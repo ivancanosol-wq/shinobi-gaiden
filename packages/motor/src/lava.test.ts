@@ -6,7 +6,7 @@ import { empujar } from "./combate/posiciones.js";
 import { escenarioDe } from "./escenarios.js";
 import { anotarDeclaracion, cerrarTurno, panelCombate } from "./turnos.js";
 
-// La lava como terreno (normas 13.11; Ivan, 24-12-2026: «una mezcla entre fuego y tierra»).
+// La lava como terreno (normas 13.15; Ivan, 24-12-2026: «una mezcla entre fuego y tierra»).
 const azar = vi.spyOn(Math, "random");
 beforeEach(() => void azar.mockReturnValue(0)); // sin críticos
 

@@ -4,7 +4,7 @@ import { buscarParticipante, cambiarEscena, empezarCombate, finDeTurno, nieblaDe
 import { verterAgua } from "./combate/fuentes.js";
 import { anotarDeclaracion, cerrarTurno, panelCombate } from "./turnos.js";
 
-// Niebla clara, y el agua que apaga el suelo ardiendo (normas 13.11 y 14; Ivan, 24-12-2026).
+// Niebla clara, y el agua que apaga el suelo ardiendo (normas 13.15 y 14; Ivan, 24-12-2026).
 const azar = vi.spyOn(Math, "random");
 beforeEach(() => void azar.mockReturnValue(0)); // sin críticos
 

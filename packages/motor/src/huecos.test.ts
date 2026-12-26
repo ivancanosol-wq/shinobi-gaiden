@@ -8,7 +8,7 @@ import { bordeEntre, encimaDe, rutaEntre } from "./combate/ruta.js";
 import { quitarDelMapa } from "./combate/terreno.js";
 import { anotarDeclaracion, panelCombate } from "./turnos.js";
 
-// Agujeros, grietas, cráteres y caídas (normas 13.11 y 14; Ivan, 24-12-2026).
+// Agujeros, grietas, cráteres y caídas (normas 13.15 y 14; Ivan, 24-12-2026).
 const azar = vi.spyOn(Math, "random");
 beforeEach(() => void azar.mockReturnValue(0)); // sin críticos
 

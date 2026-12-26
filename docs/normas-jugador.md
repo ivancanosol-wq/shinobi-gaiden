@@ -65,6 +65,10 @@ Estas son las normas de la partida: un juego de rol narrativo entre tú, que lle
 - **PV:** puntos de Vida. A 0 quedas inconsciente (sección 13.2).
 - **Árbol:** un grupo de técnicas con un jutsu base y 3 ramas (sección 10).
 - **Misión de aprendizaje:** la misión con la que se aprende una técnica (sección 11).
+- **Segundo:** cada una de las tres partes de un turno de combate. En cada uno tienes 1 acción y 1 de movimiento (sección 13.1).
+- **Iniciativa:** la tirada del principio del combate. Quien más saca declara el último (sección 13.1).
+- **Declarar:** decir qué vas a hacer en el turno, antes de que se resuelva (sección 13.1).
+- **Postura Defensiva:** técnica que esquiva o bloquea sola durante un turno (sección 13.4).
 - **Comparativa:** un atributo contra otro para ver quién gana; en empate gana quien se defiende (sección 13.8).
 - **Choque:** técnica que se lanza antes de un ninjutsu para que choque con el del rival (sección 13.7).
 - **Cooldown:** el turno de espera antes de poder repetir un jutsu (sección 13.1).
@@ -639,43 +643,84 @@ Puedes aprender todas sus técnicas que quieras.
 
 ### 13.1 Estructura del turno
 
-#### Cómo va un turno
+#### Un turno en tres pasos
 
-- **Un turno son 3 segundos.** En cada segundo tienes 1 acción y 1 de movimiento, que van a la vez. Tu primera acción va en el segundo 1, la segunda en el 2 y la tercera en el 3. Si quieres esperar, dejas pasar una acción.
-- **Quién declara antes:** al empezar el combate, cada uno tira **1d20 + Velocidad**. Quien menos saca declara primero y quien más saca, el último, que es lo mejor: ve lo que han declarado los demás y puede reaccionar. En empate declara después quien tenga más Velocidad, y si también empatan, tú.
-- **Primero declaran todos y después se resuelve:** el segundo 1, luego el 2 y luego el 3. Lo que pasa en uno cambia los siguientes: si te duermen en el 1, lo que ibas a hacer en el 2 no sale.
-- **Lo del mismo segundo pasa a la vez:** si te llega un kunai mientras lanzas una bola de fuego, el kunai te da y la bola sale. Lo que te llega en el mismo segundo lo paras con **una sola defensa**: un muro, un Bloqueo o una Esquiva que te saque de todo.
-- **Reaccionar:** solo reaccionas a lo que lanzan quienes declaran antes que tú. De quien declara después te defiende la **Postura Defensiva** (13.4), que esquiva o bloquea sola.
+1. **Todos declaran** lo que harán en los próximos 3 segundos. Quien menos sacó en la iniciativa habla primero.
+2. **Se resuelve segundo a segundo:** todo lo del 1, después lo del 2 y después lo del 3.
+3. **Acaba el turno:** se aplican los daños que duran y empieza otro.
+
+En **cada segundo** tienes **1 acción y 1 de movimiento**, que van a la vez. En total, 3 y 3 por turno. Lo que no uses se pierde.
+
+> **Ejemplo:** Ren declara antes que tú: una bola de fuego en el segundo 1 y un shuriken en el 2. Tú ya lo sabes y repartes así tu turno:
+
+| Segundo | Ren | Tu acción | Tu movimiento |
+|---|---|---|---|
+| 1 | Bola de fuego | Lanzas un kunai | Esquivas la bola |
+| 2 | Shuriken | Bloqueas el shuriken | Bloqueas el shuriken |
+| 3 | Nada | Lanzas un jutsu | Te alejas |
+
+Ren ya había declarado: si no está en Postura Defensiva, no puede reaccionar ni a tu kunai ni a tu jutsu.
+
+En tu primera misión, Claude sensei te lo enseña paso a paso con un muñeco de paja.
+
+#### Quién declara antes
+
+- Al empezar el combate, cada uno tira **1d20 + Velocidad**. Quien menos saca declara primero. Quien más saca declara el último, que es lo mejor: ve lo que han declarado los demás y puede reaccionar.
+- En empate declara después quien tenga más Velocidad. Si también empatan, tú.
+- **Los NPC no juegan con ventaja:** los que declaran antes que tú deciden sin saber lo que harás. Los que declaran después usan lo que han visto, nunca lo que haces a escondidas sin que te descubran.
+- Claude lleva también a tus compañeros NPC, que gastan sus acciones en ayudarte.
+- **Dónde empieza cada uno:** Claude os coloca en el mapa según la escena. Tú dices dónde está tu PJ si la escena lo permite.
+
+#### Segundo a segundo
+
+- **Tu primera acción** va en el segundo 1, la segunda en el 2 y la tercera en el 3. Si quieres esperar, dejas pasar una. La acción que dejas pasar aún te sirve para defenderte en ese segundo.
+- **Lo que pasa en un segundo cambia los siguientes:** si te duermen en el 1, lo que ibas a hacer en el 2 no sale.
+- **Lo del mismo segundo pasa a la vez:** si te llega un kunai mientras lanzas una bola de fuego, el kunai te da y la bola sale.
 - **Lo que lanzas es un intento:** impacta siempre, salvo que el objetivo lo esquive, lo bloquee, lo choque, lo pare con una técnica defensiva o quede fuera de su alcance. Si impacta, sus efectos se aplican solos, con las estadísticas de quien lo lanzó.
-- **Moverte te quita de en medio después, no en el momento:** si te vas en el segundo 1, lo que lancen a ese sitio en el 2 falla. De lo que llega en el mismo segundo en que te mueves solo te libra esquivar, aunque acabes detrás de algo: para que te cubra, tienes que estar ya detrás al empezar el segundo.
-- **Los NPC no juegan con ventaja:** los que declaran antes que tú deciden sin saber lo que harás. Los que declaran después usan lo que han visto, nunca lo que haces a escondidas sin que te descubran. Claude lleva también a tus compañeros NPC, que gastan sus acciones en ayudarte.
-- **Dónde empieza cada uno:** Claude os coloca en el mapa según la escena: una emboscada, un encuentro, un duelo. Tú dices dónde está tu PJ si la escena lo permite.
+- **Andar te quita de en medio después, no en el momento:** si te vas en el segundo 1, lo que lancen a ese sitio en el 2 falla. De lo que llega en el mismo segundo en que andas solo te libra esquivar.
 
-> **Ejemplo:** Ren declara antes que tú: te lanza una bola de fuego en el segundo 1 y un shuriken en el 2. Esquivas la bola, bloqueas el shuriken y le lanzas un kunai y un jutsu. Gastas 2 de movimiento, los de defenderte, y 3 acciones: la del Bloqueo, la del kunai y la del jutsu. Te queda 1 de movimiento, así que te alejas un segundo. Ren ya había declarado: si no está en Postura Defensiva, no puede reaccionar a lo tuyo.
+#### Cómo defenderte
+
+| Qué pasa | Qué puedes hacer |
+|---|---|
+| El rival declaró antes que tú | Esquivar, bloquear, chocar o usar una técnica |
+| El rival declara después que tú | Postura Defensiva (13.4), o avisar de que tu arma desvía la suya |
+| Te llegan varios ataques en el mismo segundo | Una sola defensa que te libre de todos |
+| Te llegan ataques en segundos distintos | Una defensa en cada segundo |
+| Te lanzan un genjutsu | Resistirlo: se tira solo (13.8) |
+| No ves venir el golpe | Nada, salvo Mugen Hanshoku (13.6) |
+| Estás inmovilizado | Una técnica, o gastar 1 acción en liberarte (13.8) |
+| Te cubres en el mismo segundo en que te lanzan | Te da: tienes que estar ya detrás de algo |
+
+- **Esquivar** gasta el movimiento de ese segundo. Puedes lanzar algo a la vez.
+- **Bloquear** gasta la acción y el movimiento de ese segundo. No haces nada más en él: lo que ibas a lanzar pasa a otro segundo o se queda fuera.
+- **Se paga una vez por segundo,** aunque paren varios ataques.
+- **Si no te queda lo que cuesta** defenderte, recibes el ataque.
+- **Si te defiendes con una técnica,** ese mismo ataque ya no lo puedes esquivar: recibes lo que la técnica no pare.
 
 #### Qué gasta cada cosa
-
-Cada turno, de unos **3 segundos**, tienes **3 acciones** y, aparte, **3 de movimiento**. Lo que no uses se pierde.
 
 | Qué haces | Qué gasta |
 |---|---|
 | Usar una técnica o un objeto | 1 acción |
-| Esquivar un ataque | 1 de movimiento |
-| Bloquear un ataque | 1 acción y 1 de movimiento |
+| Esquivar en un segundo | 1 de movimiento |
+| Bloquear en un segundo | 1 acción y 1 de movimiento |
 | Chocar | 2 acciones: Choque y tu ninjutsu |
 | Defenderte con otra técnica | 1 acción |
-| Moverte un segundo | 1 de movimiento |
+| Andar un segundo | 1 de movimiento |
 | Moverte oculto con un Hide | 1 acción |
 | Activar la Postura Defensiva | 1 acción |
+| Regenerar Chakra | 1 acción, y ese segundo no te defiendes |
 | Concentrarte un segundo | 1 acción |
 | Liberarte, huir o rendirte | 1 acción |
+| Recoger un arma o volver a empuñarla | 1 acción |
+| Colocar, pegar, detonar o quitarte un sello | 1 acción por sello |
+| Quitarte un Tetsubishi | 1 acción |
 | Poner una trampa | 3 acciones |
 | Activar la Esquiva o el Bloqueo, o mantener una técnica | Nada |
 
 - Una cadena de una especialidad, como Ichi-Ni o Rensoku Dageki, cuenta como una acción, aunque cada golpe paga su Chakra. Desenvainar o sacar un objeto va junto con la acción que lo usa.
 - Puedes moverte y saltar mientras haces un jutsu (13.11).
-- Si no te queda lo que cuesta defenderte, recibes el ataque.
-- Si te defiendes de un ataque con una técnica, ese mismo ataque ya no lo puedes esquivar: recibes lo que la técnica no pare.
 - **Inmovilizado** tienes 0 de movimiento: ni te mueves, ni esquivas, ni bloqueas. Tus acciones las conservas, salvo que la técnica que te retiene diga otra cosa (14). Si estás quieto por una técnica tuya, puedes bloquear, pero no moverte ni esquivar.
 - **Kawamawari** esquiva sin moverte y no gasta movimiento. Contra un ataque de área no sirve: necesitas la Esquiva normal, que tiene que sacarte de toda el área. Si evades así un ataque y en ese mismo segundo atacas a quien te lo lanzó, tu ataque es sigiloso: si no lo ve venir, no puede defenderse.
 
@@ -761,9 +806,9 @@ Las conocen todos los ninjas.
 
 > **Ejemplo:** Con 4 de potencial y la Esquiva a nivel 2, esquivas dos ataques de nivel 1 o 2, porque cada uno te gasta 2. Uno de nivel 3 no lo puedes esquivar. Con la Esquiva a nivel 1 esquivarías hasta cuatro ataques, pero solo de nivel 0 o 1, y tu movimiento te deja hacerlo tres veces por turno.
 
-- **Bloqueo:** el daño que paras va gastando su aguante, y lo que sobra te llega. El aguante solo vuelve cuando el Bloqueo sale del cooldown: pagarlo otra vez no lo rellena. Los efectos, como un veneno o una parálisis, se aplican si el ataque toca tu cuerpo.
+- **Bloqueo:** te ocupa la acción y el movimiento del segundo en que lo usas (13.1). El daño que paras va gastando su aguante, y lo que sobra te llega. El aguante solo vuelve cuando el Bloqueo sale del cooldown: pagarlo otra vez no lo rellena. Los efectos, como un veneno o una parálisis, se aplican si el ataque toca tu cuerpo.
 - <!-- estado: postura --> **Postura Defensiva:** es un estado, y su icono sale junto a tu ficha mientras está activa.
-  - **Protege desde el segundo 1 y solo el turno en que la activas.** Contra cada ataque usa la Esquiva básica, de nivel 1 y sin mejoras. Si no te queda potencial o el ataque es de más nivel, usa el Bloqueo. No gasta más acciones ni movimiento, pero la Esquiva y el Bloqueo que active cuestan su Chakra. Si te dejarían sin Chakra, no los activa.
+  - **Protege desde el segundo 1 y solo el turno en que la activas,** salvo en el segundo en que regeneras Chakra. Contra cada ataque usa la Esquiva básica, de nivel 1 y sin mejoras. Si no te queda potencial o el ataque es de más nivel, usa el Bloqueo. No gasta más acciones ni movimiento, pero la Esquiva y el Bloqueo que active cuestan su Chakra. Si te dejarían sin Chakra, no los activa.
   - **No sirve** si estás inmovilizado, ni contra los genjutsus, que se resisten como siempre.
   - **Al activarla** gastas 1 acción, y la Esquiva, el Bloqueo y Choque salen del cooldown: puedes volver a usarlos ya. El ninjutsu con el que chocaste sigue en el suyo.
   - **Ese turno,** quien te ataca a escondidas tiene [MDESx1] menos de Sigilo y tú puedes usar el **Kawarimi**, que la necesita.
@@ -797,10 +842,25 @@ Es una pelea cuerpo a cuerpo a piedra, papel o tijera. Es opcional y no se puede
 - **Golpe que no se ve venir:** si el rival no lo descubre, no puede esquivarlo, bloquearlo, chocar con él ni desviarlo, ni siquiera en Postura Defensiva. Solo Mugen Hanshoku deja esquivarlo. A ti te pasa lo mismo. Vale para un golpe y hasta el final del turno.
 - **Tu Hide:** declaras que tienes una acción oculta y la escribes marcada como [HIDE]. Claude juega a sus NPC como si no la conocieran hasta que se revele. Puedes hacer uno por turno, cuenta como una de tus 3 acciones y su Chakra se paga al declararlo. Si fallas la tirada, se revela.
 - **Hide de un NPC:** Claude te cuenta todo lo que hacen los NPC, menos lo que hagan con un Hide que supere tu tirada: eso lo descubres cuando se resuelve.
-- **Moverte oculto:** si nadie te descubre, los rivales no saben dónde estás. Lo que te lancen va al último sitio donde te vieron, y te da si sigues en esa línea o en ese Radio. Un golpe cuerpo a cuerpo a ciegas te da si te tienen al alcance, y puedes defenderte. Las sombras y los genjutsus que necesitan verte no pueden ir contra ti. Sigues oculto hasta que te descubren, atacas, te dan o tienes que defenderte, y moverte otro turno pide otra tirada. Te pasa lo mismo con un rival oculto.
-- **Meterte en el humo:** al entrar en el humo o en la niebla densa de un sitio, o si te cae encima, tiras Sigilo sin gastar acción. Quien no te descubre solo puede apuntarte a donde te vio por última vez, y también va ahí lo que ya te haya lanzado. Eso vale desde el segundo siguiente: lo que te llega en el mismo segundo en que entras te alcanza antes de cubrirte. Moverte dentro otro turno repite la tirada, y al salir se te ve. No sirve contra quien ve a través, ni con la niebla clara o la que llena todo el campo. Tus clones y tus rivales hacen lo mismo.
 - **Buscar:** al final de su turno, quien sospeche que hay alguien oculto hace la misma tirada; si iguala o supera, lo descubre.
 - **Lo que cambia la tirada:** los dōjutsu, las técnicas sensoriales y la Postura Defensiva del rival restan Sigilo a quien se oculta. Algunas técnicas cuentan si te ven de frente o por la espalda: Uso De Herramientas y Kaze No Kage restan de frente, y Reikyori Mizudeppō suma de cerca contra quien te da la espalda.
+
+#### Esconderte
+
+Hay dos formas de que los rivales te pierdan de vista:
+
+- **Moverte oculto:** gastas 1 acción en un Hide y tiras Sigilo. Moverte otro turno pide otra tirada.
+- **Meterte en el humo** o en la niebla densa de un sitio, o que te caiga encima: tiras Sigilo sin gastar acción. Moverte dentro otro turno repite la tirada, y al salir se te ve. No sirve contra quien ve a través, ni con la niebla clara o la que llena todo el campo.
+
+Mientras no te descubran, a ti y a un rival oculto os pasa lo mismo:
+
+- Lo que te lancen va al último sitio donde te vieron. Te da si sigues en esa línea o en ese Radio, y puedes defenderte.
+- Un golpe cuerpo a cuerpo a ciegas te da si te tienen al alcance. También puedes defenderte.
+- Las sombras y los genjutsus que necesitan verte no pueden ir contra ti.
+- **Vale desde el segundo siguiente:** lo que te llega en el mismo segundo en que te metes en el humo te alcanza antes de cubrirte. Lo que ya te hubieran lanzado para después va a donde te vieron por última vez.
+- **Se acaba** si te descubren, atacas, te dan o tienes que defenderte.
+
+Tus clones hacen lo mismo que tú.
 
 ### 13.7 Choque
 
@@ -899,9 +959,9 @@ Choque es una técnica que conocen todos los ninjas. Sirve para que un ninjutsu 
 ### 13.12 Trampas y emboscadas
 
 - **Poner una trampa** cuesta un turno completo, tus 3 acciones (2 con Senryaku No Ura); las que preparas antes del combate ya están puestas al empezar. Puedes tener tantas como munición tenga tu Kit de Trampas; los Tetsubishi gastan 1. Si un rival te ve ponerla, se pierde.
-- **Al pisarla**, la víctima tira Sigilo contra la trampa (tu Sigilo, más [MINTx1] con el Kit): si la ve, no la pisa; si no, salta y lo que lleva la trampa la golpea sin que lo vea venir. Las que se activan a distancia funcionan desde el turno siguiente.
+- **Al pisarla**, la víctima tira Sigilo contra la trampa (tu Sigilo, más [MINTx1] con el Kit): si la ve, no la pisa; si no, salta y lo que lleva la trampa la golpea sin que lo vea venir, así que no puede defenderse (13.6). Las que se activan a distancia funcionan desde el turno siguiente.
 - **Con un hilo tendido:** gastas un Hilo metálico (mide [MDESx5] metros como mucho) y la trampa salta cuando un rival lo cruza sin verlo. El hilo le da [MINTx1] de Sigilo más. Si lo ve, lo atraviesa sin que salte. Tus aliados lo cruzan sin tirar.
-- **Tetsubishi:** cada turno en su zona se clava uno más; cada uno hace [MINTx1] de Lesión por turno hasta que te lo quites (1 segundo cada uno).
+- **Tetsubishi:** cada turno en su zona se clava uno más; cada uno hace [MINTx1] de Lesión por turno hasta que te lo quites (1 acción cada uno).
 - **Emboscada:** no hay iniciativa: quien empieza declara primero ese turno y, desde el siguiente, se declara de menos a más Velocidad. El que llega tira Sigilo contra el que espera oculto: si lo descubre, empieza él; si no, empieza el emboscado y su primer golpe pilla por sorpresa.
 
 ## El mapa del combate
@@ -997,17 +1057,20 @@ Durante un combate, «Ver mapa» te enseña el sitio desde arriba, con el norte 
 - **Alcance:** una técnica no llega más allá de su Rango, esté en su Efecto o en su descripción, y un golpe cuerpo a cuerpo (con el cuerpo o con el arma en la mano) necesita estar a 2 metros o menos. Algunas técnicas cambian con la distancia o si el golpe llega por la espalda.
   - **Sombras Nara:** llegan hasta la sombra del objetivo. Avanzan gratis por cualquier sombra del mapa, también la de un hilo metálico, y solo gastas Rango fuera de ellas. Una roca o una pared en medio no las corta: pasan por su sombra, si la echa, o la rodean, y el rodeo cuenta para el Rango. El Kōrin alarga el Kagemane si empiezas en una sombra o tocas una, y con Kagesō varios Kōrin se suman. El Enkaku Enshū No Jin cubre su Radio Central a tu alrededor o, desde el extremo de tu Kagemane, la mitad.
 - **Técnicas de área:** salen de quien las lanza. Si dicen «a su alrededor», el área va centrada en él; si no, caen donde se apunta, dentro de su Rango. Solo alcanzan a quien esté dentro de su Radio, y cada uno reacciona por su cuenta. Los conos y las líneas salen de quien los lanza hacia donde apunta. Un cono abre 70° si la técnica no dice otra cosa. Puedes lanzar un kunai a donde no hay nadie para cubrir un sitio: si el rival esquiva hacia ahí o lo cruza, tiene que reaccionar también a ese. Un arma arrojada que no da a nadie se clava donde acaba su trayectoria, en el suelo o en lo que se encuentre, y el mapa la marca con un aspa y su número. Mientras están en el aire se ven en el mapa: un proyectil es una línea (varios, una línea cada uno, repartidas en un cono de 20°); un área en línea recta, una franja; un cono, un triángulo; la sombra del Kagemane, fuera de otras sombras, una franja oscura.
-- **Herramientas en tus armas:** atar un hilo metálico, un sello explosivo o una bomba de humo a un arma te cuesta 1 acción más al lanzarla. No te cuesta nada si la dejaste atada antes o tienes Kōgu No Ketsugō. Unir un sello y un hilo a la misma arma te lleva el turno completo; con Shunkan Riyō, 1 acción, pero gastas dos de cada uno.
-  - **Preparadas de antes:** con Kōgu No Ketsugō, al empezar el combate te preguntamos qué armas llevabas ya con herramientas atadas. Elige todas las que quieras de tu inventario: no gastas acciones.
-  - **Hilo metálico:** tu arma cuesta 1 nivel más de esquivar. Si se queda clavada, con 1 acción tiras del hilo y vuelve a tu mano en línea recta, golpeando a quien esté en medio. Mide [MDESx5] metros. Puedes llevarlo encima o soltarlo, y entonces queda clavado donde estás; elegirlo no gasta nada, y lo vuelves a coger a 2 metros o menos de esa punta. Suelto no puedes tirar de él. El de un rival solo sale en el mapa si lo descubres por Sigilo.
-  - **Sello explosivo:** eliges si estalla al llegar o si el arma se queda clavada. Clavada, la detonas con 1 acción desde el turno siguiente. La explosión alcanza a todos los que estén en su Radio, también a ti y a tus aliados.
-  - **Sello explosivo suelto:** no puedes lanzarlo si no va unido a un arma. Sí colocarlo, con Uso De Herramientas y 1 acción, a 2 metros o menos de ti. Se queda ahí sin estallar y lo detonas desde el turno siguiente, con 1 acción.
-  - **Pegar un sello a alguien:** igual, a 2 metros o menos de esa persona, 1 acción por cada sello. Un rival puede esquivarlo, pero bloquear no le sirve. El sello va con quien lo lleva y lo detonas desde el turno siguiente, con 1 acción. Quien lo lleva no puede esquivar esa explosión, pero se lo puede quitar antes con 1 acción.
-  - **Sellos en cadena:** si estalla un sello, estallan también todos los que tenga al alcance, tuyos o de otros, y los que tengan esos. Los que estén en el mismo sitio o pegados a la misma persona suman su daño en un solo golpe.
-  - **Cortar hilos y anular sellos:** arroja un kunai u otra arma arrojadiza a un hilo que hayas descubierto y lo dejas inutilizado: la trampa ya no salta, o el rival ya no tira de su arma. A un sello explosivo colocado o en un arma clavada le haces lo mismo y no explota. Te cuesta 1 acción y tiene que llegar, sin nadie en medio. A un kunai con sello que viene volando solo lo desvías: cae al suelo y su dueño aún puede detonarlo.
-  - **Kunai Granada:** clavada y con hilo, le haces soltar las hojas una vez, con 1 acción; con un sello, la explosión es mayor.
-  - **Bomba de humo:** dentro de su Radio, durante 2 turnos, es como la niebla: Reducción de Visión 10 a quien no vea a través. Al meterte dentro tiras Sigilo gratis (13.6), y quien se oculta ahí suma su [MINTx1]. Quien tenga menos Destreza que quien la lanza no puede moverse ni esquivar durante 2 segundos.
-  - **Recoger** un arma clavada, también la de un rival, te cuesta 1 acción a 2 metros o menos. Dos armas arrojadas solo chocan en el aire si dices que paras una con otra; las que se desvían caen ahí al suelo y también se recogen. Si ganas el combate y sigues en pie, recuperas las tuyas que quepan en tu inventario.
+
+#### Hilos, sellos y humo
+
+- **Atarlos a un arma:** atar un hilo metálico, un sello explosivo o una bomba de humo a un arma te cuesta 1 acción más al lanzarla. No te cuesta nada si la dejaste atada antes o tienes Kōgu No Ketsugō. Unir un sello y un hilo a la misma arma te lleva el turno completo; con Shunkan Riyō, 1 acción, pero gastas dos de cada uno.
+- **Preparadas de antes:** con Kōgu No Ketsugō, al empezar el combate te preguntamos qué armas llevabas ya con herramientas atadas. Elige todas las que quieras de tu inventario: no gastas acciones.
+- **Hilo metálico:** tu arma cuesta 1 nivel más de esquivar. Si se queda clavada, con 1 acción tiras del hilo y vuelve a tu mano en línea recta, golpeando a quien esté en medio. Mide [MDESx5] metros. Puedes llevarlo encima o soltarlo, y entonces queda clavado donde estás; elegirlo no gasta nada, y lo vuelves a coger a 2 metros o menos de esa punta. Suelto no puedes tirar de él. El de un rival solo sale en el mapa si lo descubres por Sigilo.
+- **Sello explosivo:** eliges si estalla al llegar o si el arma se queda clavada. Clavada, la detonas con 1 acción desde el turno siguiente. La explosión alcanza a todos los que estén en su Radio, también a ti y a tus aliados.
+- **Sello explosivo suelto:** no puedes lanzarlo si no va unido a un arma. Sí colocarlo, con Uso De Herramientas y 1 acción, a 2 metros o menos de ti. Se queda ahí sin estallar y lo detonas desde el turno siguiente, con 1 acción.
+- **Pegar un sello a alguien:** igual, a 2 metros o menos de esa persona, 1 acción por cada sello. Un rival puede esquivarlo, pero bloquear no le sirve. El sello va con quien lo lleva y lo detonas desde el turno siguiente, con 1 acción. Quien lo lleva no puede esquivar esa explosión, pero se lo puede quitar antes con 1 acción.
+- **Sellos en cadena:** si estalla un sello, estallan también todos los que tenga al alcance, tuyos o de otros, y los que tengan esos. Los que estén en el mismo sitio o pegados a la misma persona suman su daño en un solo golpe.
+- **Cortar hilos y anular sellos:** arroja un kunai u otra arma arrojadiza a un hilo que hayas descubierto y lo dejas inutilizado: la trampa ya no salta, o el rival ya no tira de su arma. A un sello explosivo colocado o en un arma clavada le haces lo mismo y no explota. Te cuesta 1 acción y tiene que llegar, sin nadie en medio. A un kunai con sello que viene volando solo lo desvías: cae al suelo y su dueño aún puede detonarlo.
+- **Kunai Granada:** clavada y con hilo, le haces soltar las hojas una vez, con 1 acción; con un sello, la explosión es mayor.
+- **Bomba de humo:** dentro de su Radio, durante 2 turnos, es como la niebla: Reducción de Visión 10 a quien no vea a través. Al meterte dentro tiras Sigilo gratis (13.6), y quien se oculta ahí suma su [MINTx1]. Quien tenga menos Destreza que quien la lanza no puede moverse ni esquivar durante 2 segundos.
+- **Recoger** un arma clavada, también la de un rival, te cuesta 1 acción a 2 metros o menos. Dos armas arrojadas solo chocan en el aire si dices que paras una con otra; las que se desvían caen ahí al suelo y también se recogen. Si ganas el combate y sigues en pie, recuperas las tuyas que quepan en tu inventario.
 
 ## 14. Efectos y estadísticas de cuerpo en combate
 
@@ -1083,7 +1146,7 @@ Si un estado ya dice lo mismo que otro, solo sale el que manda. Los que llevan i
 - <!-- estado: controlado --> **Bajo control:** otro decide lo que hace tu cuerpo. No puedes atacar a quien te controla, salvo que la técnica diga otra cosa, y nunca te puede obligar a quitarte la vida.
 - <!-- estado: sordo --> **Sordo:** no oyes, y a cambio no te afectan los genjutsus que entran por el oído. También te libras de los que ya sufrías.
 - <!-- estado: silencio --> **En silencio:** no puedes usar ni mantener técnicas que necesiten la voz. El resto, igual que siempre.
-- <!-- estado: concentrado --> **Concentrado:** puedes concentrarte en cualquier turno tuyo. Cada segundo gasta 1 acción; el primero te da la regeneración normal del turno (4 × Tenketsu) y cada uno más, 2 × Tenketsu si nada te rompe la concentración. Mientras tanto no usas técnicas ni te mueves, y no puedes esquivar ni bloquear los ataques que te lleguen justo después. Se rompe si quedas aturdido, inmovilizado, inconsciente o cayendo, con un golpe que te quite el 20 % de tu Vida máxima o con técnicas como Horobi No Uta y Hauringuurufu. Lo mismo corta los genjutsus que mantengas y las técnicas mantenidas que piden concentración.
+- <!-- estado: concentrado --> **Concentrado:** puedes concentrarte en cualquier turno tuyo. Cada segundo gasta 1 acción; el primero te da la regeneración normal del turno (4 × Tenketsu), sin pagarla aparte, y cada uno más, 2 × Tenketsu si nada te rompe la concentración. Mientras tanto no usas técnicas ni te mueves, y no puedes esquivar ni bloquear los ataques que te lleguen justo después. Se rompe si quedas aturdido, inmovilizado, inconsciente o cayendo, con un golpe que te quite el 20 % de tu Vida máxima o con técnicas como Horobi No Uta y Hauringuurufu. Lo mismo corta los genjutsus que mantengas y las técnicas mantenidas que piden concentración.
 
 ### 14.7 Cómo te libras y qué se anula
 
@@ -1110,11 +1173,11 @@ Si un estado ya dice lo mismo que otro, solo sale el que manda. Los que llevan i
 | Media | Salud × 5 |
 | Crítica | Salud × 10 |
 
-**Regenerar Chakra:** una vez por turno recuperas 4 × Tenketsu. Tardas 1 segundo, en el que no gastas Chakra ni puedes defenderte.
+**Regenerar Chakra:** una vez por turno recuperas 4 × Tenketsu. Gasta 1 acción, y en ese segundo no puedes esquivar ni bloquear, ni siquiera en Postura Defensiva. Andar, sí. Elige un segundo en el que no te llegue nada.
 
 ### 14.8 Ver y no ver
 
-La **Reducción de Visión** resta su número a tu tirada para descubrir a quien se oculta: 1d20 + tu Sigilo − ese número. No cambia tu propio Sigilo ni baja por sí sola tu Esquiva; la baja el golpe que no ves venir (sección 13.6).
+La **Reducción de Visión** resta su número a tu tirada para descubrir a quien se oculta: 1d20 + tu Sigilo − ese número. No cambia tu propio Sigilo ni tu Esquiva. Lo malo es lo que no descubres: de un golpe que no ves venir no puedes defenderte (sección 13.6).
 
 | Dónde estás | Reducción |
 |---|---|

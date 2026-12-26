@@ -25,7 +25,7 @@ export interface Alcance {
   atras?: true;
   /** Alrededor del usuario, menos en este cono (grados) por delante de él (Yadama). */
   salvoCono?: number;
-  /** Golpe cuerpo a cuerpo: 2 metros (normas 13.11), o el `rango` que diga. */
+  /** Golpe cuerpo a cuerpo: 2 metros (normas 13.13), o el `rango` que diga. */
   cuerpo?: true;
 }
 /** `resto`: el de las demás formas, o cuando no se dice cuál. */
@@ -34,7 +34,7 @@ type PorVariante = { variantes: Record<string, Alcance>; resto?: Alcance };
 /** Grados de un cono cuyo texto no los dice (Ivan, 22-12-2026). */
 const CONO = 70;
 
-/** Lo que alcanza un golpe cuerpo a cuerpo (normas 13.11). */
+/** Lo que alcanza un golpe cuerpo a cuerpo (normas 13.13). */
 export const METROS_CUERPO = 2;
 
 /**

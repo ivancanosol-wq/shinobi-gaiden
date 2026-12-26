@@ -4,7 +4,7 @@ import { buscarParticipante, empezarCombate, finDeTurno, prepararEscenario, regi
 import { enAgua, enHielo, metrosPorSegundo } from "./combate/posiciones.js";
 import { anotarDeclaracion, cerrarTurno, panelCombate } from "./turnos.js";
 
-// Suelo de hielo (normas 13.11; Ivan, 24-12-2026).
+// Suelo de hielo (normas 13.15; Ivan, 24-12-2026).
 const azar = vi.spyOn(Math, "random");
 beforeEach(() => void azar.mockReturnValue(0)); // sin críticos
 

@@ -6,7 +6,7 @@
  *
  * Decisiones de Claude: la Esquiva y el Bloqueo cuestan su Chakra normal, y no se activan si dejarían
  * sin Chakra a quien se defiende; el motor elige dónde aparta a quien esquiva; inmovilizado, no
- * defiende; un genjutsu se resiste, como siempre.
+ * defiende; tampoco en el segundo en que regenera Chakra; un genjutsu se resiste, como siempre.
  */
 import { esquivarConLosSuyos } from "./imitar.js";
 import type { Defensa, ResultadoAtaque } from "./ataque.js";
@@ -15,7 +15,7 @@ import { ID_BLOQUEO, ID_ESQUIVA, type Combate, type Participante, type Pendiente
 import { noLoVeVenir } from "./comparativas.js";
 import { motivoConcentrado } from "./concentrado.js";
 import { ponerEsquiva, quitarEsquiva } from "./defensas.js";
-import { esquivaEnElSitio, movimientosMaximos, noSale, segundosHasta } from "./plan.js";
+import { esquivaEnElSitio, movimientosMaximos, noSale, regenerando, segundosHasta } from "./plan.js";
 import { distanciaEntre, metrosPorSegundo, motivoNoSeMueve, mover } from "./posiciones.js";
 import { atributosEnCombate, buscarParticipante, motivoInmovilizado, posturaVale, resistenciaBloqueo } from "./preparar.js";
 import type { Punto } from "./ruta.js";
@@ -48,6 +48,7 @@ type R = ResultadoAtaque | { motivo: string };
 
 /** Se defiende solo: primero esquiva y, si no, bloquea. Null si no puede de ninguna de las dos formas. */
 export function defenderEnPostura(c: Combate, o: Participante, x: Pendiente, resolver: (d: Defensa) => R): ResultadoAtaque | null {
+  if (regenerando(o, x.segundo)) return null;
   const intenta = (id: typeof ID_ESQUIVA | typeof ID_BLOQUEO): ResultadoAtaque | null => {
     const esquiva = id === ID_ESQUIVA;
     const activa = esquiva ? o.esquiva : o.bloqueo;

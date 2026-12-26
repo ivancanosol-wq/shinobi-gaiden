@@ -860,7 +860,7 @@ function resolverSinCortar(
   if (defensa === "esquiva" && p && defendidoConTecnica(c, p, o)) {
     return { motivo: `${o.nombre} ya se ha defendido de ${p.tecnica.nombre} con una técnica: ese ataque no lo puede esquivar después (normas 13.1). Si su técnica lo intercepta, «choque»; si no, «ninguna».` };
   }
-  const no = activa ? motivoSinDefensa(o, activa, t, quienGasta(c, o)) : null;
+  const no = activa ? motivoSinDefensa(o, activa, t, quienGasta(c, o), p?.segundo) : null;
   if (no) return { motivo: no };
   const mal = activa === "esquiva" && (!o.esPJ || p?.imita !== undefined) && opciones.hacia ? motivoEsquivaHacia(c, o, p, opciones.hacia) : null;
   if (mal) return { motivo: mal };

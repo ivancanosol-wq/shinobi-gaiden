@@ -97,7 +97,7 @@ const alMuneco = (t: LanzaPlan | undefined, c: Combate): boolean => {
   const m = buscarParticipante(c, MUNECO);
   return !t?.hacia || !m?.pos || distanciaEntre(t.hacia, m.pos) <= 1;
 };
-/** Lo que alcanza un kunai suyo, en metros (normas 13.11, nivel 1). */
+/** Lo que alcanza un kunai suyo, en metros (normas 13.13, nivel 1). */
 const ALCANCE_KUNAI = 5;
 const motivoQuieto = (p: PlanPJ): string | null => (p.pasos?.length || p.mover ? 'En este ejercicio no te muevas de tu marca.' : null);
 

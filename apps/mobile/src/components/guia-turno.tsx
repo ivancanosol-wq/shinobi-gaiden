@@ -1,4 +1,4 @@
-import { CONCENTRARSE, ID_CHOQUE, ID_POSTURA, SEGUNDOS, SHUNPO, accionesDeLanza, desnivel, loQueNoLlega, partesDeArma } from '@shinobi/motor';
+import { CONCENTRARSE, ID_CHOQUE, ID_POSTURA, SEGUNDOS, SHUNPO, accionesDeLanza, desnivel, enSuSegundo, loQueNoLlega, partesDeArma } from '@shinobi/motor';
 import { useIsMutating } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
@@ -261,13 +261,14 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
   const choca = ataques.find((a) => pideChoque(a, susReacciones.get(a.id)));
   /** Lo que gasta cada acción, con las que deja pasar si espera a un segundo (motor, plan.ts), y en qué segundo va. */
   const conEsperas = (lista: Accion[], defensas: Map<number, Reaccion>) => {
-    let cola = ataques.reduce((s, a) => s + (conElDe(a, defensas) || defensas.get(a.id)?.defensa !== 'tecnica' ? 0 : gastaDe(defensas.get(a.id)!.lanza)), 0);
-    return lista.map((x) => {
-      if (!x.t) return { gasta: 0, segundo: 1 };
-      const gasta = gastaDe(x.t) + (x.t.clon ? 0 : Math.max(0, (x.t.segundo ?? 0) - 1 - cola));
-      cola += gasta;
-      return { gasta, segundo: x.t.clon ? (x.t.segundo ?? 1) : cola };
-    });
+    const suya = (a: Ataque) => (conElDe(a, defensas) ? undefined : defensas.get(a.id));
+    // Bloquear gasta la acción de su segundo: ahí no lanza nada (motor, enSuSegundo).
+    const bloquea = porSegundos ? ataques.filter((a) => suya(a)?.defensa === 'bloqueo').map((a) => a.segundo ?? 1) : [];
+    const contra = ataques.flatMap((a) => (suya(a)?.defensa === 'tecnica' ? [{ ...(suya(a)!.lanza ?? { id: '' }), segundo: undefined }] : []));
+    const todas = [...contra, ...lista.flatMap((x) => x.t ?? [])];
+    const sinBloquear = enSuSegundo(todas);
+    const lugares = enSuSegundo(todas, bloquea).map((x, i) => ({ ...x, trasBloquear: x.desde > sinBloquear[i]!.desde })).slice(contra.length);
+    return lista.map((x) => (x.t ? lugares.shift()! : { gasta: 0, desde: 1, segundo: 1, trasBloquear: false }));
   };
   const suyas = conEsperas(susAcciones, susReacciones);
   const gastos = [
@@ -350,7 +351,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
         const otro = conElDe(a, reacciones);
         return otro ? [`${a.tecnica}, de ${a.de}, llega en el mismo segundo que ${otro.tecnica}, de ${otro.de}: la misma defensa vale para los dos.`] : [];
       }),
-      ...acciones.flatMap((x, i) => (x.t?.segundo && enSegundos[i]!.gasta > gastaDe(x.t) ? [`Esperas al segundo ${x.t.segundo} para ${x.t.nombre}.`] : [])),
+      ...acciones.flatMap((x, i) => (x.t && enSegundos[i]!.trasBloquear && enSegundos[i]!.segundo <= SEGUNDOS ? [`Bloquear gasta la acción de su segundo: ${x.t.nombre} va en el ${enSegundos[i]!.desde}.`] : x.t?.segundo && enSegundos[i]!.gasta > gastaDe(x.t) ? [`Esperas al segundo ${x.t.segundo} para ${x.t.nombre}.`] : [])),
       ...(antesChoque ? [`Para chocar con ${choca.tecnica} lanzas antes Choque, que gasta 1 acción más.`] : []),
       ...(lectura?.sinMover ? [lectura.sinMover] : []),
       ...(sinUsar.length ? [`No has usado ${sinUsar.join(' ni ')}: se ${sinUsar.length > 1 || !/^1 /.test(sinUsar[0]!) ? 'pierden' : 'pierde'}.`] : []),
@@ -381,7 +382,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
     if (quieto) return quieto;
     const gasta = (a: Ataque) => (gastos.find((g) => g.clave === `ataque${a.id}`)?.movimiento ?? 0) > 0 && !fuera.includes(`ataque${a.id}`);
     if (ataques.some((a) => (a.segundo ?? 1) === segundo && gasta(a))) return 'Tu movimiento de este segundo lo gastas en defenderte.';
-    if (acciones.some((x, i) => x.t?.id === CONCENTRARSE && enSegundos[i]!.segundo - gastaDe(x.t) < segundo)) return 'Mientras te concentras no puedes moverte.';
+    if (acciones.some((x, i) => x.t?.id === CONCENTRARSE && enSegundos[i]!.desde <= segundo)) return 'Mientras te concentras no puedes moverte.';
     return total.quedanMover - pasosDados.filter((x) => !x.clon && x.segundo < segundo).length < 1 ? 'No te queda movimiento este turno.' : null;
   };
   /** Los clones a los que les queda movimiento en ese segundo. */
