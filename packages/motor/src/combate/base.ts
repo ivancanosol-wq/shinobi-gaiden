@@ -521,6 +521,8 @@ export interface Participante {
   seRevela?: true;
   /** Está dentro de un humo o una niebla densa con sitio, y ya ha tirado Sigilo al entrar; «otra»: se ha movido dentro en otro turno y tira de nuevo (en-el-humo.ts). */
   enHumo?: true | "otra";
+  /** Acaba de entrar andando, por este punto: tira Sigilo en el segundo siguiente (en-el-humo.ts). */
+  entraEnHumo?: { x: number; y: number; z?: number };
   /** Los clones de cada uno que ya ha descubierto (despiste.ts). */
   despiste?: Record<string, Delatados>;
   /** Clones ilusorios del Bunshin No Jutsu: solo cuántos quedan. Los sólidos son participantes (clones.ts). */

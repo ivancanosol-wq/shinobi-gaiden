@@ -7,7 +7,7 @@
  * al rival se le resta la Reducción de Visión de la nube aunque mire desde fuera. La niebla que llena todo
  * el campo no cuenta, porque nadie entra en ella. Al salir de la nube, o si se disipa, se le ve. No hace
  * sigiloso lo que lance desde dentro. La nube tapa desde el segundo siguiente al que se lanza; quien entra
- * andando se tapa en ese mismo segundo, antes de que le llegue nada. No tira ante quien lo tiene sujeto.
+ * andando, también: lo de ese segundo le alcanza antes de cubrirse, como tras un obstáculo (Ivan, 26-12-2026). No tira ante quien lo tiene sujeto.
  * Moverse dentro en otro turno pide otra tirada, también gratis.
  */
 import { apuntar } from "./trayectoria.js";
@@ -146,7 +146,7 @@ function entrar(c: Combate, q: Participante, nubes: Nube[], antes: Punto, segund
 
 /**
  * Mira quién ha entrado o salido de una nube. Se llama en cada segundo, después de moverse y antes de que
- * llegue nada, y al acabar el turno. `venian`: dónde estaba al empezar el segundo quien se ha movido.
+ * llegue lo suyo, y al acabar el turno. `venian`: dónde estaba al empezar el segundo quien se ha movido.
  */
 export function mirarElHumo(c: Combate, segundo?: number, venian: Map<string, Punto> = new Map()): string[] {
   if (!c.iniciativas) return [];
@@ -155,11 +155,16 @@ export function mirarElHumo(c: Combate, segundo?: number, venian: Map<string, Pu
   for (const q of c.participantes) {
     if (!q.pos || q.escapado) continue;
     const nubes = tapan.filter((n) => enNube(n, q));
+    const venia = venian.get(q.nombre);
     if (!nubes.length) {
+      delete q.entraEnHumo;
       const sale = q.enHumo ? salir(c, q) : null;
       if (sale) frases.push(sale);
+    } else if (segundo !== undefined && !q.enHumo && !q.entraEnHumo && venia && !tapan.some((n) => enNube(n, { ...q, pos: venia }))) {
+      q.entraEnHumo = ultimoSitio(nubes, q, venia);
     } else if (q.enHumo !== true && !estaInconsciente(q)) {
-      const entra = entrar(c, q, nubes, venian.get(q.nombre) ?? q.pos, segundo);
+      const entra = entrar(c, q, nubes, q.entraEnHumo ?? venia ?? q.pos, segundo);
+      delete q.entraEnHumo;
       if (entra) frases.push(entra);
     }
   }
