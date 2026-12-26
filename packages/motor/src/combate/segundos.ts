@@ -38,6 +38,7 @@ import { distanciaEntre, metrosPorSegundo, motivoNoSeMueve, mover, obstaculoLlam
 import { buscarParticipante, delBandoPJ, motivoNoActua } from "./preparar.js";
 import { finalDeRuta, recortarRuta, type Punto } from "./ruta.js";
 import { apuntar, cubre, enTrayectoria, faltanEnCamino, tapado } from "./trayectoria.js";
+import { encadenarElSegundo } from "./cadena.js";
 
 export const SEGUNDOS = 3;
 export const porSegundos = (c: Combate): boolean => !!c.iniciativas;
@@ -313,6 +314,8 @@ function pasarAlSegundo(c: Combate, s: number, rng?: Aleatorio): void {
       if (luego && distanciaEntre(a, luego) < distanciaEntre(a, antes)) delete x.estaban[nombre];
     }
   }
+  // Lo que estalla enciende los sellos que tenga al alcance (Ivan, 26-12-2026).
+  frases.push(...encadenarElSegundo(c, ahora));
   if (frases.length) c.hecho = [...(c.hecho ?? []), `Segundo ${s}: ${frases.join(" ")}`];
 }
 
