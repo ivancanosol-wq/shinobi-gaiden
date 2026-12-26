@@ -424,6 +424,8 @@ export interface Participante {
   rangoDeSombra?: { rango: number; korin: number };
   /** Está copiando ese ataque del Nara (imitar.ts), solo mientras se declara. */
   imitando?: number;
+  /** El segundo en el que se defiende con esa técnica, solo mientras se declara: si lo dejó pasar esperando, usa esa acción. */
+  reaccionaEn?: number;
   /** Ya ha regenerado Chakra por Tenketsu este turno (normas 14: una vez por turno). */
   regenerado?: boolean;
   /** Virtudes y defectos que cambian números en combate (normas 7). */
@@ -482,6 +484,10 @@ export interface Participante {
   /** Último turno en que vale: el rival que no empieza declara lo suyo en el turno 2 (turnos.ts). */
   /** En qué segundo va lo que está declarando, si no lo dicen sus acciones: un grupo, o quien tiene menos de 3. */
   enElSegundo?: number;
+  /** Segundos de este turno cuya acción dejó pasar al esperar: aún puede gastarla en bloquear o en una técnica con la que se defienda (13.1). */
+  saltados?: number[];
+  /** El segundo en el que regenera Chakra: en él no esquiva ni bloquea (14). */
+  regeneraEn?: number;
   accionExtraHasta?: number;
   hides?: number;
   /**

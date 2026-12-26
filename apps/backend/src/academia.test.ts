@@ -707,6 +707,18 @@ describe('Fuentes de dentro de los Terumi (Ivan, 26-12-2026)', () => {
     return JSON.stringify(avisos);
   };
 
+  it('regenerar gasta 1 acción y sin acciones no se puede (normas 14.7; Ivan, 26-12-2026)', async () => {
+    const s = await terumi();
+    const pide = { participante: 'Yami', tecnicas: [], doble: false, fuente: false };
+    const antes = s.yami.acciones ?? 0;
+    s.yami.chakra -= 100;
+    await s.h('regenerar_chakra', pide);
+    expect(s.yami.acciones).toBe(antes + 1);
+    siguiente(s);
+    s.yami.acciones = 3;
+    await expect(s.h('regenerar_chakra', pide)).rejects.toThrow(/acci/);
+  });
+
   it('las gasta todas y sin 3 no se puede; recupera 1 por turno en vez del Chakra', async () => {
     const s = await terumi();
     await s.el('SUIT002R', { mejoras: [0, 2], con: ['TERU302E'] });

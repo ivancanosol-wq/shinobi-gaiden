@@ -44,21 +44,49 @@ export const accionesLibres = (p: Participante): number => Math.max(0, accionesM
 /**
  * Cuenta una acción del turno. Esquivar no cuenta: gasta movimiento; chocar
  * gasta la de Choque y la del ninjutsu, al lanzarlos (13.7); bloquear
- * gasta una acción y una de movimiento por ataque (plan.ts). Devuelve el motivo si ya no le quedan.
+ * gasta la acción y el movimiento de ese segundo (plan.ts). Devuelve el motivo si ya no le quedan.
+ * `reaccionaEn`: se defiende en ese segundo; si lo había dejado pasar esperando, usa esa acción.
  */
-export function gastarAccion(p: Participante): string | null {
+export function gastarAccion(p: Participante, reaccionaEn?: number): string | null {
   const concentrado = motivoConcentrado(p);
   if (concentrado) return concentrado;
+  if (reaccionaEn !== undefined && p.saltados?.includes(reaccionaEn)) {
+    p.saltados = p.saltados.filter((s) => s !== reaccionaEn);
+    return null;
+  }
   const max = accionesMaximas(p);
   if ((p.acciones ?? 0) >= max) {
     if (p.enCaida) return `${p.nombre} ha caído este turno: solo tenía 1 acción, y ya la ha gastado (normas 14, Cayendo).`;
     if (p.aturdido) return `${p.nombre} está aturdido: este turno solo tenía 1 acción, y ya la ha gastado (normas 14, Aturdido).`;
     return p.miembros
       ? `${p.nombre} ya ha hecho sus ${max} acciones este turno (1 por miembro en pie, normas 13.9).`
-      : `${p.nombre} ya ha hecho sus ${max} acciones este turno (normas 13.1). Esquivar gasta movimiento, no acciones; bloquear, una de cada; chocar, dos acciones: Choque y el ninjutsu.`;
+      : `${p.nombre} ya ha hecho sus ${max} acciones este turno (normas 13.1). Esquivar gasta movimiento, no acciones; bloquear, las dos de su segundo; chocar, dos acciones: Choque y el ninjutsu.`;
   }
   p.acciones = (p.acciones ?? 0) + 1;
   return null;
+}
+
+/** Con una acción por segundo: no un grupo, que ataca a la vez, ni quien tiene menos de 3, que las usa cuando quiere. */
+const vaPorSegundos = (p: Participante): boolean => (p.miembros ?? 1) <= 1 && accionesMaximas(p) >= ACCIONES;
+
+/**
+ * Por qué no puede bloquear en ese segundo, o null (normas 13.1; Ivan, 26-12-2026): el Bloqueo gasta la
+ * acción de su segundo. La que dejó pasar al esperar vale; la que ya usó en otra cosa, no, salvo que le
+ * quede la de más del crítico de iniciativa. Sin segundo (combates de antes, Entablar), basta con que le quede una.
+ */
+export function motivoSinAccionParaBloquear(p: Participante, segundo?: number): string | null {
+  const usadas = p.acciones ?? 0;
+  if (segundo !== undefined && vaPorSegundos(p)) {
+    if (segundo > usadas || p.saltados?.includes(segundo)) return null;
+    if (accionesMaximas(p) > ACCIONES && accionesLibres(p) > 0) return null;
+    return `${p.nombre} ya ha gastado su acción del segundo ${segundo}: bloquear gasta la acción y el movimiento de ese segundo (normas 13.1). Se resuelve con «ninguna».`;
+  }
+  return accionesLibres(p) < 1 ? `A ${p.nombre} no le quedan acciones para bloquear (gasta 1 acción y 1 de movimiento; normas 13.1). Se resuelve con «ninguna».` : null;
+}
+/** Gasta la acción del segundo en que bloquea: las de antes que no usó ya han pasado. */
+export function gastarAlBloquear(p: Participante, segundo?: number): void {
+  if (segundo !== undefined && vaPorSegundos(p) && segundo > (p.acciones ?? 0)) p.acciones = segundo;
+  else gastarAccion(p, segundo);
 }
 
 /** Normas 13.6: un Hide por turno. */

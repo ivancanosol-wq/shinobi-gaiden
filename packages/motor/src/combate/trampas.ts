@@ -150,7 +150,7 @@ function saltar(c: Combate, t: Trampa, v: Participante, rng?: Aleatorio, alPisar
   if (t.carga === "tetsubishi") {
     if (!vista) {
       clavar(c, t, v);
-      partes.push(`Se le clava un Tetsubishi: ${formulaDe(dueño ?? v, "[MINTx1]")} de Lesión por turno hasta quitarlo (1 segundo cada uno).`);
+      partes.push(`Se le clava un Tetsubishi: ${formulaDe(dueño ?? v, "[MINTx1]")} de Lesión por turno hasta quitarlo (1 acción cada uno).`);
     }
   } else if (alPisar && vista) {
     // La ve antes de pisarla: no salta y queda a la vista (pisarTrampas lo para fuera).
@@ -353,6 +353,6 @@ export function tirarEmboscada(c: Combate, ocultos: "pj" | "rivales", rng?: Alea
   const empiezaPJ = !!ordenAlDeclarar(c)[0]?.esPJ;
   return {
     empiezaPJ,
-    resumen: `Emboscada: ${b.nombre} busca (${t.busca}) a ${o.nombre} oculto (${t.oculto}): ${t.detectada ? `lo descubre y empieza su bando` : `no lo ve; empiezan los emboscados y su primer golpe es inadvertido (−${t.oculto - t.busca} a la Esquiva)`}.`,
+    resumen: `Emboscada: ${b.nombre} busca (${t.busca}) a ${o.nombre} oculto (${t.oculto}): ${t.detectada ? `lo descubre y empieza su bando` : `no lo ve; empiezan los emboscados y de su primer golpe no se puede defender`}.`,
   };
 }

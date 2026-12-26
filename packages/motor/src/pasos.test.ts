@@ -129,6 +129,8 @@ describe("Kawamawari: el contraataque del mismo segundo en que evade es sigiloso
     const { c, tak, haruki } = cruce(2);
     expect(resolverAtaque(c, "Haruki", "Tak", "ninguna")).toMatchObject({ receptor: null });
     expect(tak.pos).toMatchObject({ x: 0, y: 0 });
+    // Aunque le quedara la acción de ese segundo, no lo ve venir.
+    haruki.saltados = [2];
     expect(resolverAtaque(c, "Tak", "Haruki", "bloqueo")).toEqual({ motivo: expect.stringContaining("Kawamawari") });
     const r = resolverAtaque(c, "Tak", "Haruki", "ninguna");
     expect(r).toMatchObject({ receptor: "Haruki" });

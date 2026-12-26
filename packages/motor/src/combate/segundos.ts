@@ -5,6 +5,8 @@
  * - Al empezar, todos tiran iniciativa y declaran de menos a más: quien más saca declara el último
  *   y ve lo que ya han declarado los demás. Cuando han declarado todos se resuelve el segundo 1,
  *   luego el 2 y luego el 3.
+ * - Bloquear gasta la acción y el movimiento de ese segundo; la que se deja pasar esperando vale para
+ *   bloquear (Ivan, 26-12-2026; `saltados`, acciones.ts).
  * - Lo que llega en el mismo segundo se para con una sola defensa. Lo que deja a alguien sin poder
  *   actuar o moverse corta lo suyo de los segundos siguientes, según las normas de cada estado; lo
  *   del mismo segundo sale igual.
@@ -31,7 +33,8 @@ import { ajustarEscena } from "./medidores.js";
 import { motivoNoAtaca } from "./cuerpo-ajeno.js";
 import { apuntarCopias, avisoDeCopia, imitaA, pasaACopia, tieneImitadores } from "./imitar.js";
 import { quienGasta, quienPaga } from "./invocaciones.js";
-import { accionesMaximas } from "./acciones.js";
+import { accionesLibres, accionesMaximas, gastarAccion } from "./acciones.js";
+import { regenerarChakra, type ResultadoRegenerar } from "./comparativas.js";
 import { enGuardia } from "./postura.js";
 import { esquivaEnElSitio, ID_KAWAMAWARI, movimientosLibres, type DefensaActiva } from "./plan.js";
 import { distanciaEntre, metrosPorSegundo, motivoNoSeMueve, mover, obstaculoLlamado, rutaDe } from "./posiciones.js";
@@ -116,8 +119,42 @@ export function esperarHasta(c: Combate, p: Participante, segundo: number): { mo
     return { deshacer: () => delete p.enElSegundo };
   }
   if (antes >= segundo - 1) return nada;
+  // En los que deja pasar aún puede defenderse (13.1; Ivan, 26-12-2026).
+  const saltados = quien.saltados;
+  quien.saltados = [...(saltados ?? []), ...Array.from({ length: segundo - 1 - antes }, (_, i) => antes + 1 + i)];
   quien.acciones = segundo - 1;
-  return { deshacer: () => (quien.acciones = antes) };
+  return {
+    deshacer: () => {
+      quien.acciones = antes;
+      quien.saltados = saltados;
+    },
+  };
+}
+
+/**
+ * Regenerar Chakra en su turno (14; Ivan, 26-12-2026): gasta 1 acción y en ese segundo no esquiva ni bloquea. Va en el
+ * que diga (`segundo`) o en el siguiente que le quede; no en uno en el que ya se ha defendido. Lanza RangeError si no puede.
+ */
+export function regenerarEnSuSegundo(c: Combate, p: Participante, opciones: Parameters<typeof regenerarChakra>[1] = {}, segundo = 0): ResultadoRegenerar & { segundo?: number } {
+  const quien = quienGasta(c, p);
+  const no = motivoNoActua(p) ?? (accionesLibres(quien) < 1 ? `A ${quien.nombre} no le quedan acciones: regenerar Chakra gasta 1 (normas 14).` : null);
+  if (no) throw new RangeError(no);
+  let s = Math.min(SEGUNDOS, Math.max(segundo, c.segundo ?? 1, (quien.acciones ?? 0) + 1));
+  if (porSegundos(c)) while ((c.pendientes ?? []).some((x) => x.segundo === s && x.defensas?.[p.nombre])) s += 1;
+  if (s > SEGUNDOS) throw new RangeError(`${p.nombre} ya se ha defendido en los segundos que le quedaban: en el que regenera Chakra no puede (normas 14).`);
+  const espera = esperarHasta(c, p, s);
+  if ("motivo" in espera) throw new RangeError(espera.motivo);
+  let r: ResultadoRegenerar;
+  try {
+    r = regenerarChakra(p, opciones);
+  } catch (e) {
+    espera.deshacer();
+    throw e;
+  }
+  gastarAccion(quien);
+  if (!porSegundos(c)) return r;
+  p.regeneraEn = s;
+  return { ...r, segundo: s };
 }
 
 /** Los otros ataques que llegan en el mismo segundo. */

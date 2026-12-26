@@ -1951,12 +1951,18 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const copia = reaccion ? null : gestoQueImita(c, yo, id, typeof d.segundo === 'number' ? d.segundo : undefined);
       const cierre = await antesDeDeclarar(ctx, c, yo, reaccion || !!copia || d.variante === HONO || sigueEnLoSuyo(id, separarVentajas(declaradas(d.con)).con), id);
       const pedido = (yo.esPJ || luchaConLoDeSuDueno(yo) ? segundoDelPlan(c, id, yo.esPJ ? undefined : yo.nombre) : undefined) ?? (typeof d.segundo === 'number' ? d.segundo : 0);
-      const espera = reaccion || copia ? { deshacer: () => {} } : esperarHasta(c, yo, pedido);
+      const espera = copia ? { deshacer: () => {} } : esperarHasta(c, yo, pedido);
       if ('motivo' in espera) throw new ErrorHerramienta(espera.motivo);
       const volver = ponerEnSuSitio(c, yo, copia ? (copia.segundo ?? 1) : reaccion ? (c.segundo ?? 1) : Math.max(pedido, c.segundo ?? 1, Math.min(SEGUNDOS, (quienGasta(c, yo).acciones ?? 0) + 1)));
       if (copia) {
         yo.imitando = copia.id;
         yo.enElSegundo = copia.segundo ?? 1;
+      }
+      // Se defiende en un segundo que había dejado pasar: usa esa acción (acciones.ts del motor).
+      const hueco = reaccion ? pedido || c.segundo : undefined;
+      if (hueco && quienGasta(c, yo).saltados?.includes(hueco)) {
+        yo.reaccionaEn = hueco;
+        yo.enElSegundo = hueco;
       }
       try {
         const r = await conTodo(d, () => h.ejecutar(e, ...resto));
@@ -1970,6 +1976,10 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         volver();
         if (copia) {
           delete yo.imitando;
+          delete yo.enElSegundo;
+        }
+        if (yo.reaccionaEn !== undefined) {
+          delete yo.reaccionaEn;
           delete yo.enElSegundo;
         }
         if (combateDe(ctx) === c) await guardarCombate(ctx, c);
@@ -2227,7 +2237,7 @@ function accionEnCombate(p: Participante, id: string, reaccion: boolean, nivel: 
     const gratis = sinAccion(p, { id, naturaleza }, con);
     if (gratis) return [gratis, castigoRestriccion(p, nivel)].filter(Boolean).join(' ');
     // Una invocación actúa con las acciones de su invocador (tecnicas-invocaciones.md).
-    const m = gastarAccion(quienActua);
+    const m = gastarAccion(quienActua, p.reaccionaEn);
     if (m) throw new ErrorHerramienta(m);
   }
   return castigoRestriccion(p, nivel);

@@ -141,6 +141,8 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   delete c.planPJ;
   for (const p of c.participantes) {
     p.regenerado = false;
+    delete p.regeneraEn;
+    delete p.saltados;
     delete p.enElSegundo;
     // Solo dura el turno en que se activa (Ivan, 25-12-2026).
     p.mantenidas = p.mantenidas.filter((m) => m.id !== ID_POSTURA);

@@ -1,5 +1,5 @@
 /**
- * Combate: un arma arrojada contra un hilo o un sello explosivo (Ivan, 26-12-2026; normas 13.11).
+ * Combate: un arma arrojada contra un hilo o un sello explosivo (Ivan, 26-12-2026; normas 13.14).
  *
  * - Apuntada a un hilo, lo deja inutilizado: el de una trampa ya no la hace saltar y el de un arma
  *   clavada ya no tira de ella.
@@ -44,7 +44,7 @@ function masCerca(a: Punto, b: Punto, p: Punto): Punto {
 export function sitioDelCorte(c: Combate, p: Participante, x: NonNullable<TecnicaLanzada["corta"]>, segundo: number): { motivo: string } | { punto: Punto } {
   if (!p.pos) return { motivo: `${p.nombre} no está colocado: primero escenario.` };
   const suBando = (n: string) => { const o = buscarParticipante(c, n); return !!o && delBandoPJ(c, o) === delBandoPJ(c, p); };
-  const sinVer = { motivo: `${p.nombre} no ha descubierto ${comoSeLlama(x)}: no puede apuntarle (normas 13.11).` };
+  const sinVer = { motivo: `${p.nombre} no ha descubierto ${comoSeLlama(x)}: no puede apuntarle (normas 13.14).` };
   if (x.trampa) {
     const t = (c.trampas ?? []).find((y) => y.id === x.id);
     if (!t) return { motivo: `No hay ninguna trampa n.º ${x.id}.` };

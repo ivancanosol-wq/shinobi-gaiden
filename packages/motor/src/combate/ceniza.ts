@@ -9,7 +9,7 @@
  *   ella, sea de quien sea, aunque no le dé a nadie; o el chasquido de dientes del Sarutobi que tenga
  *   Katon. Explota en toda su zona contra todos los que estén dentro, con su Daño y su Quemadura.
  * - «Cuenta como sigilosa»: cada uno tira Sigilo contra el del Sarutobi, como con una trampa; quien
- *   no la ve venir tiene la diferencia menos de Esquiva contra ella.
+ *   no la ve venir no puede defenderse de ella (13.6).
  *
  * Decisiones de Claude: «frente a sí» es que la nube empieza como mucho donde está él (si se pide más
  * lejos, se queda en ese borde); el chasquido gasta 1 acción, como detonar un sello, y puede hacerse

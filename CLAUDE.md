@@ -30,7 +30,8 @@ distinta por rango que se suman al ascender, en `components/insignias-rango.tsx`
   numeración) y en `packages/motor`.
 - `normas-jugador.md`: lo que la app enseña en «Normas del juego». Una viñeta que empieza por `<!-- estado: congelado -->` o
   `<!-- mapa: agua -->` lleva ese icono, el mismo del combate (`components/iconos-normas.tsx`; Ivan, 24-12-2026): un estado nuevo
-  se explica en su sección 14 y algo nuevo del mapa, en «El mapa del combate», que lleva dentro la 13.11.
+  se explica en su sección 14 y algo nuevo del mapa, en «El mapa del combate», que lleva dentro la 13.11. En las normas de Claude (Ivan, 26-12-2026) lo mismo está repartido: 13.11 escenario y movimiento,
+  13.13 alcance y apuntar, 13.14 hilos, sellos y humo, 13.15 terreno; la 14 lleva los mismos números en los dos documentos, y las fechas de las decisiones van en la sección 20, no en el texto.
 - Técnicas (`clan-*`, `elemento-*`, `tecnicas-*`), `objetos.md`,
   `resumen-clanes.md`, `personajes-del-mundo.md` (casos de prueba), `lore.md`.
 
@@ -47,7 +48,7 @@ documentos del proyecto «App De Shinobi Gaiden» de claude.ai y los ponga ahí.
   (`declaraDespues`, `ordenAlDeclarar`); después `avanzar` lleva el turno por los segundos 1 a 3 (`Pendiente.segundo`),
   mueve a quien lo haya declarado (`declararMovimiento`, `Combate.movimientos`) y `fotoDeFila` + `cortarFila` quitan lo
   que ya no llega a salir. Los NPC que ganan al jugador declaran en la respuesta en que se resuelve; los demás, al final,
-  para el turno nuevo (`antesDeDeclarar`, `esperaAlJugador`). Postura Defensiva, en `combate/postura.ts`: 1 acción, solo
+  para el turno nuevo (`antesDeDeclarar`, `esperaAlJugador`). Bloquear gasta la acción de su segundo (`gastarAlBloquear`; la que se deja pasar esperando vale, `Participante.saltados`; en las ventanas, `enSuSegundo` coloca lo demás) y regenerar gasta 1 acción y ese segundo no se defiende (`regenerarEnSuSegundo`, `regeneraEn`; Ivan, 26-12-2026). Postura Defensiva, en `combate/postura.ts`: 1 acción, solo
   ese turno, esquiva o bloquea sola. Inmovilizado no se mueve ni se defiende, pero actúa (`motivoInmovilizado`); sin
   acciones, `motivoNoActua` (una técnica nueva que las quite va en `SIN_ACTUAR`).
   El combate (`combate.ts`) solo reexporta: el código está en `src/combate/`, un archivo por

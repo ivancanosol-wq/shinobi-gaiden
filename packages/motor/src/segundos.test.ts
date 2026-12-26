@@ -5,6 +5,7 @@ import {
   declaraDespues,
   declararMovimiento,
   empezarCombate,
+  enSuSegundo,
   esperarHasta,
   fijarCentro,
   gastarAccion,
@@ -17,10 +18,12 @@ import {
   ponerEnSuSitio,
   prepararEscenario,
   recogerClavada,
+  regenerarEnSuSegundo,
   registrarTecnica,
   resolverAtaque,
   tirarEmboscada,
   type Defensa,
+  type LanzaPlan,
   type TecnicaLanzada,
 } from "./combate.js";
 import { anotarDeclaracion, cerrarTurno, faltaPorResolver, panelCombate } from "./turnos.js";
@@ -315,8 +318,125 @@ describe("Postura Defensiva", () => {
     lanza("Ren", kunai("R"), "Kaito");
     postura("Kaito");
     activa("Kaito", "DEFE002R");
-    expect(ok(da("Ren", "Kaito", "bloqueo")).resumen).not.toMatch(/solo/);
+    // La acción de ese segundo ya la ha gastado en la Postura: bloquear a mano, no; esquivar, sí.
+    expect(da("Ren", "Kaito", "bloqueo")).toEqual({ motivo: expect.stringMatching(/ya ha gastado su acción del segundo 1/) });
+    activa("Kaito", "DEFE001R");
+    expect(ok(da("Ren", "Kaito", "esquiva")).resumen).not.toMatch(/solo/);
+    expect([de("Kaito").acciones, movimientosLibres(de("Kaito"))]).toEqual([1, 2]);
+  });
+});
+
+/** Ivan, 26-12-2026: bloquear gasta la acción y el movimiento de su segundo, y regenerar Chakra, 1 acción sin defenderse en ese segundo. */
+describe("bloquear gasta la acción de su segundo", () => {
+  const T = (segundo?: number, id = "T"): LanzaPlan => ({ id, nombre: id, apunta: false, ...(segundo ? { segundo } : {}) });
+  /** Ren le lanza uno en cada uno de esos segundos; Kaito declara el último y tiene activo el Bloqueo. */
+  const bajoFuego = (...en: number[]) => {
+    const d = duelo(["Aiko", "Ren", "Kaito"]);
+    for (const s of en) d.lanza("Ren", kunai(`R${s}`), "Kaito", { segundo: s });
+    d.activa("Kaito", "DEFE002R");
+    return { ...d, id: (s: number) => d.c.pendientes!.find((x) => x.tecnica.id === `R${s}`)!.id! };
+  };
+  it("quien espera al 3 puede bloquear en el 2, y no le queda nada más", () => {
+    const { de, lanza, da } = bajoFuego(2);
+    lanza("Kaito", tec("K"), "Ren", { segundo: 3 });
+    expect(ok(da("Ren", "Kaito", "bloqueo", "R2")).daño).toBe(0);
+    expect(de("Kaito").saltados).toEqual([1]);
+    expect(gastarAccion(de("Kaito"))).toMatch(/ya ha hecho sus 3/);
+  });
+  it("en el segundo en que ya ha lanzado algo no bloquea, pero sí esquiva", () => {
+    const { lanza, activa, da } = bajoFuego(1);
+    lanza("Kaito", tec("K"), "Ren");
+    expect(da("Ren", "Kaito", "bloqueo", "R1")).toEqual({ motivo: expect.stringMatching(/acción del segundo 1/) });
+    activa("Kaito", "DEFE001R");
+    ok(da("Ren", "Kaito", "esquiva", "R1"));
+  });
+  it("lo que lanza después de bloquear va en los segundos que quedan", () => {
+    const { de, lanza, da, segundos } = bajoFuego(2);
+    ok(da("Ren", "Kaito", "bloqueo", "R2"));
     expect(de("Kaito").acciones).toBe(2);
+    lanza("Kaito", tec("K"), "Ren");
+    expect(segundos()).toContainEqual(["K", 3]);
+  });
+  it("deshacer la espera devuelve sus segundos; el turno siguiente empieza limpio", () => {
+    const { c, de } = duelo();
+    const r = ok(esperarHasta(c, de("Kaito"), 3)) as { deshacer: () => void };
+    expect(de("Kaito").saltados).toEqual([1, 2]);
+    r.deshacer();
+    expect([de("Kaito").acciones ?? 0, de("Kaito").saltados]).toEqual([0, undefined]);
+    esperarHasta(c, de("Kaito"), 3);
+    cerrarTurno(c);
+    expect(de("Kaito").saltados).toBeUndefined();
+  });
+  it("con la acción de más del crítico de iniciativa, también bloquea en un segundo ya usado", () => {
+    const { de, lanza, da } = bajoFuego(1);
+    de("Kaito").accionExtra = 1;
+    lanza("Kaito", tec("K"), "Ren");
+    ok(da("Ren", "Kaito", "bloqueo", "R1"));
+    expect(de("Kaito").acciones).toBe(2);
+  });
+  it("el plan pone lo que lanza alrededor de los bloqueos", () => {
+    const { c, id } = bajoFuego(2);
+    const reacciones = [{ ataque: id(2), defensa: "bloqueo" as const }];
+    ok(planearPJ(c, { reacciones, acciones: [T(undefined, "A"), T(undefined, "B")] }));
+    expect(c.planPJ!.acciones!.map((t) => t.segundo)).toEqual([undefined, 3]);
+    // Esperar al 3 y bloquear en el 2: antes contaba dos veces ese segundo.
+    ok(planearPJ(c, { reacciones, acciones: [T(3)] }));
+    // Pide lanzarla en el que bloquea: va en el siguiente.
+    ok(planearPJ(c, { reacciones, acciones: [T(2)] }));
+    expect(c.planPJ!.acciones![0]!.segundo).toBe(3);
+    expect(planearPJ(c, { reacciones, acciones: [T(undefined, "A"), T(undefined, "B"), T(undefined, "C")] })).toEqual({ motivo: "Eso gasta 4 acciones y te quedan 3." });
+  });
+  it("bloquea en el 1 y se defiende del 2 con una técnica; las dos cosas en el mismo segundo, no", () => {
+    const { c, id } = bajoFuego(1, 2);
+    ok(planearPJ(c, { reacciones: [{ ataque: id(1), defensa: "bloqueo" }, { ataque: id(2), defensa: "tecnica", lanza: T() }] }));
+    expect(c.planPJ!.reacciones[1]!.lanza!.segundo).toBe(2);
+    const dos = bajoFuego(1);
+    dos.lanza("Aiko", kunai("A"), "Kaito");
+    const a = dos.c.pendientes!.find((x) => x.tecnica.id === "A")!;
+    a.atacante = "Ren";
+    expect(planearPJ(dos.c, { reacciones: [{ ataque: dos.id(1), defensa: "bloqueo" }, { ataque: a.id!, defensa: "tecnica", lanza: T() }] })).toEqual({ motivo: expect.stringMatching(/una sola acción/) });
+  });
+  it("solo se concentra cuando ya no le queda nada que bloquear, y una técnica de dos acciones no se parte", () => {
+    expect(enSuSegundo([{ id: "CONCENTRARSE", cantidad: 1 }], [2])).toEqual([{ gasta: 2, desde: 3, segundo: 3 }]);
+    expect(enSuSegundo([{ id: "T", atar: 1 }], [1])).toEqual([{ gasta: 2, desde: 2, segundo: 3 }]);
+    expect(enSuSegundo([{ id: "T", atar: 1 }], [2])[0]).toMatchObject({ gasta: 3, desde: 3 });
+    expect(enSuSegundo([{ id: "T" }, { id: "T", segundo: 3 }, { id: "T", clon: "Clon 1" }])).toEqual([{ gasta: 1, desde: 1, segundo: 1 }, { gasta: 2, desde: 3, segundo: 3 }, { gasta: 0, desde: 1, segundo: 1 }]);
+  });
+});
+
+describe("regenerar Chakra gasta 1 acción y ese segundo no se defiende", () => {
+  it("ni esquiva, ni bloquea, ni le defiende la Postura; en los demás segundos, sí", () => {
+    const { c, de, lanza, postura, da } = duelo(["Kaito", "Aiko", "Ren"]);
+    postura("Kaito");
+    // Sin Esquiva, bloquea y sigue en su sitio.
+    de("Kaito").cooldowns.DEFE001R = 5;
+    de("Kaito").chakra = 100;
+    expect(regenerarEnSuSegundo(c, de("Kaito"))).toMatchObject({ ganado: 160, segundo: 2 });
+    expect(de("Kaito").acciones).toBe(2);
+    lanza("Ren", kunai("R1"), "Kaito");
+    lanza("Ren", kunai("R2"), "Kaito");
+    expect(ok(da("Ren", "Kaito", "ninguna", "R1")).daño).toBe(0);
+    expect(ok(da("Ren", "Kaito", "ninguna", "R2")).daño).toBe(10);
+  });
+  it("quien declara el último tampoco: va en el siguiente a los que ya se ha defendido", () => {
+    const { c, de, lanza, activa, da } = duelo(["Aiko", "Ren", "Kaito"]);
+    lanza("Ren", kunai("R1"), "Kaito");
+    lanza("Ren", kunai("R2"), "Kaito");
+    activa("Kaito", "DEFE001R");
+    ok(da("Ren", "Kaito", "esquiva", "R1"));
+    de("Kaito").chakra = 100;
+    expect(regenerarEnSuSegundo(c, de("Kaito")).segundo).toBe(2);
+    for (const d of ["esquiva", "bloqueo"] as const) expect(da("Ren", "Kaito", d, "R2")).toEqual({ motivo: expect.stringMatching(/regenera Chakra en el segundo 2/) });
+    cerrarTurno(c);
+    expect(de("Kaito").regeneraEn).toBeUndefined();
+  });
+  it("sin acciones no regenera, y si falla no gasta nada", () => {
+    const { c, de } = duelo();
+    de("Ren").acciones = 3;
+    expect(() => regenerarEnSuSegundo(c, de("Ren"))).toThrow(/no le quedan acciones/);
+    de("Aiko").regenerado = true;
+    expect(() => regenerarEnSuSegundo(c, de("Aiko"), {}, 3)).toThrow(/ya ha regenerado/);
+    expect(de("Aiko").acciones ?? 0).toBe(0);
   });
 });
 

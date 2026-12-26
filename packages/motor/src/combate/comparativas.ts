@@ -182,7 +182,6 @@ export function pasaInadvertido(c: Combate, oculto: string, buscador: string, mo
   return true;
 }
 
-/** Ataque sigiloso inadvertido: el que no lo vio venir tiene esa diferencia menos de Esquiva contra el siguiente golpe del oculto. */
 /**
  * Reflejos (Ivan, 18-12-2026: «que refleje solo el tipo de ataque que pueda»).
  * Go-Banme (IWATAI) lanzado como reacción, sin variante: desde nivel 3 refleja un
@@ -359,8 +358,8 @@ export interface ResultadoRegenerar {
 }
 
 /**
- * Normas 14: regenera 4 × Tenketsu de Chakra, una vez por turno, en un segundo
- * en el que no gasta Chakra ni puede defenderse. Cuenta el Tenketsu actual, así
+ * Normas 14: regenera 4 × Tenketsu de Chakra, una vez por turno. En su turno gasta
+ * 1 acción y ese segundo no se defiende (regenerarEnSuSegundo, en segundos.ts). Cuenta el Tenketsu actual, así
  * que el efecto Bloqueo la reduce. Suman las técnicas mantenidas con «Chakra
  * Regenerado» y el extra (pasivas, técnicas que el motor no lleva); «doble»,
  * cuando una técnica dice que ese turno regenera el doble.

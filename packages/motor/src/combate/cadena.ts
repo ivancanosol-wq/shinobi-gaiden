@@ -1,6 +1,6 @@
 /**
  * Combate: los sellos explosivos estallan en cadena (Ivan, 26-12-2026: «Si detona un sello y hay más al
- * alcance también detonan»; normas 13.11).
+ * alcance también detonan»; normas 13.14).
  *
  * Vale para los colocados, los pegados a alguien, los de las armas clavadas y los de las trampas, sean de
  * quien sean, y sigue: cada uno enciende a los que tenga en su Radio. Los que alguien lleva guardados no cuentan.
