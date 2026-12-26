@@ -5,7 +5,7 @@
  *
  * - No se separa más de [MDESx5] m de su dueño; con Enshō Tsūga (INUZ301E), [MDESx10]. Si el dueño cae, va donde quiera.
  * - Solo técnicas del clan, Taijutsu y defensa; con Ninken Jūjin Bunshin (INUZ102E), también Bukijutsu.
- * - Su tamaño sale del modificador de Destreza de su dueño (objetos.md): pequeño (hasta 2), Golpe Rápido y Esquiva; mediano (3),
+ * - Su tamaño sale de la Destreza de su dueño más su modificador (objetos.md; el modificador que da esa suma): pequeño (hasta 2), Golpe Rápido y Esquiva; mediano (3),
  *   además Golpe Fuerte y Choque; grande (4 o más), además Agarre y Bloqueo (se suman: Ivan, 26-12-2026). De Taijutsu y
  *   Defensivo, solo los jutsus básicos, sin especialidades, y no entabla Taijutsu.
  * - Muerde y da zarpazos: cada Taijutsu suyo que haga daño añade [MDESx1] de Sangrado, el de su dueño (Ivan, 26-12-2026).
@@ -20,7 +20,7 @@
  * lobo de Sōtōrō hace siempre Gatsūga; fundido no está en el mapa y al separarse aparece junto a su dueño; transformado
  * despista como un clon (Ivan, 25-12-2026; despiste.ts), y si cae recupera su forma; el PJ ve en el mapa a su copia como a sus clones.
  */
-import type { Atributos, Cuerpo } from "../atributos.js";
+import { modificador, type Atributos, type Cuerpo } from "../atributos.js";
 import { accionesLibres, gastarAccion } from "./acciones.js";
 import { estaInconsciente } from "./ataque.js";
 import { ID_BLOQUEO, type Combate, type EfectoActivo, type Participante, type TecnicaLanzada } from "./base.js";
@@ -49,14 +49,17 @@ const menos = <T extends object>(o: T, n: number): T => Object.fromEntries(Objec
 
 export type TamanoDeNinken = "pequeño" | "mediano" | "grande";
 const TAMANOS: TamanoDeNinken[] = ["pequeño", "mediano", "grande"];
-/** objetos.md: pequeño (1–2), mediano (3), grande (4–5), según el modificador de Destreza de su dueño. */
-export const tamanoDeNinken = (mdes: number): TamanoDeNinken => (mdes >= 4 ? "grande" : mdes === 3 ? "mediano" : "pequeño");
+/** objetos.md: pequeño (1–2), mediano (3), grande (4–5), según el modificador de la Destreza de su dueño más [MDESx1] (Ivan, 26-12-2026). */
+export function tamanoDeNinken(des: number): TamanoDeNinken {
+  const mdes = modificador(des + modificador(des));
+  return mdes >= 4 ? "grande" : mdes === 3 ? "mediano" : "pequeño";
+}
 /** Desde qué tamaño puede con cada uno; lo de los pequeños, siempre. */
 const DESDE_TAMANO: Record<string, TamanoDeNinken> = { TAIJ002R: "mediano", DEFE003R: "mediano", TAIJ003R: "grande", [ID_BLOQUEO]: "grande" };
 /** Le falta tamaño para eso, o null. Los combates de antes no lo llevan apuntado: puede con todo. */
 export function motivoTamanoDeNinken(x: Participante, id: string): string | null {
   const [tiene, pide] = [x.invocacion?.ninken?.tamano, DESDE_TAMANO[id]];
-  return tiene && pide && TAMANOS.indexOf(tiene) < TAMANOS.indexOf(pide) ? `${x.nombre} es un Ninken ${tiene}: para eso tiene que ser ${pide} (modificador de Destreza ${pide === "grande" ? 4 : 3} de ${x.invocador}).` : null;
+  return tiene && pide && TAMANOS.indexOf(tiene) < TAMANOS.indexOf(pide) ? `${x.nombre} es un Ninken ${tiene}: para eso tiene que ser ${pide} (desde ${pide === "grande" ? 72 : 48} de Destreza de ${x.invocador}).` : null;
 }
 /** Una especialidad de Taijutsu o de Defensivo: él solo hace los jutsus básicos. */
 const DE_ACADEMIA = /^(TAIJ|DEFE)\d+E$/;
@@ -64,7 +67,7 @@ const DE_ACADEMIA = /^(TAIJ|DEFE)\d+E$/;
 /** Los números de su ficha, que salen de los de su dueño: suben con él. */
 export function numerosDeNinken(d: { atributos: Atributos; cuerpo: Cuerpo; vidaMax: number; chakraMax: number }): { atributos: Atributos; cuerpo: Cuerpo; vidaMax: number; chakraMax: number; tamano: TamanoDeNinken } {
   const parte = (n: number) => Math.max(1, Math.floor(n * PARTE + 1e-9));
-  return { atributos: menos(d.atributos, MENOS_ATRIBUTOS), cuerpo: { ...menos(d.cuerpo, MENOS_CUERPO), velocidad: d.cuerpo.velocidad + modDe(d.atributos, "DES") }, vidaMax: parte(d.vidaMax), chakraMax: parte(d.chakraMax), tamano: tamanoDeNinken(modDe(d.atributos, "DES")) };
+  return { atributos: menos(d.atributos, MENOS_ATRIBUTOS), cuerpo: { ...menos(d.cuerpo, MENOS_CUERPO), velocidad: d.cuerpo.velocidad + modDe(d.atributos, "DES") }, vidaMax: parte(d.vidaMax), chakraMax: parte(d.chakraMax), tamano: tamanoDeNinken(d.atributos.DES) };
 }
 
 /** Cuántos puede llevar: uno o, con Ninken Ikusei (INUZ202E), tantos como su modificador de Destreza. */

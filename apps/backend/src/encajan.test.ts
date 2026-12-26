@@ -987,7 +987,7 @@ describe('Ninken', () => {
   });
 
   it('Según su tamaño hace más cosas, que se suman; sin especialidades de academia ni entablar', () => {
-    expect([1, 2, 3, 4, 5].map(tamanoDeNinken)).toEqual(['pequeño', 'pequeño', 'mediano', 'grande', 'grande']);
+    expect([1, 47, 48, 71, 72, 100].map(tamanoDeNinken)).toEqual(['pequeño', 'pequeño', 'mediano', 'mediano', 'grande', 'grande']);
     const { c, r, kuro } = con(['TAIJ103E', 'INUZ102E']);
     expect([kuro.invocacion!.ninken!.tamano, kuro.especialidades]).toEqual(['pequeño', ['INUZ102E']]);
     const puede = () => ['TAIJ001R', 'DEFE001R', 'TAIJ002R', 'DEFE003R', 'TAIJ003R', 'DEFE002R'].filter((id) => !motivoTecnicaDeNinken(kuro, id)).length;

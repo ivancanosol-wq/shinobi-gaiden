@@ -508,7 +508,7 @@ export interface NinkenPJ extends NinkenPedido {
   cuerpo: { salud: number; velocidad: number; tenketsu: number; sigilo: number };
   vidaMax: number;
   chakraMax: number;
-  /** Según tu modificador de Destreza (objetos.md). Los servidores de antes no lo mandan. */
+  /** Según tu Destreza (objetos.md). Los servidores de antes no lo mandan. */
   tamano?: 'pequeño' | 'mediano' | 'grande';
 }
 
