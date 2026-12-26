@@ -142,7 +142,7 @@ export function queEs(nombre: string, rect: boolean): Que {
   if (hay(/caja|barril|carro|vagoneta/)) return 'cajas';
   if (hay(/barco|barca/)) return 'barco';
   if (hay(/muelle|puente|tablon|plataforma/)) return 'madera';
-  if (hay(/valla|cerca|empalizada/)) return 'valla';
+  if (hay(/valla|cerca|empalizada|biombo/)) return 'valla';
   if (hay(/poste|farol|campana/)) return 'poste';
   if (hay(/estatua|memorial|pilar|columna|lapida/)) return 'piedra';
   if (hay(/roca|penasco|pared|ladera|piedra|monte|acantilado/)) return 'roca';

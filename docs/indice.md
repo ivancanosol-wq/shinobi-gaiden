@@ -191,6 +191,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 25 de diciembre (interrumpir, de Ivan):** las técnicas que interrumpen cancelan el jutsu recién lanzado y rompen la concentración; los de 2 segundos o más de preparación se pueden cortar (normas 13.4).
 
+**Decisión del 26 de diciembre (examen de la academia, de Ivan):** la misión de academia es el examen y el tutorial, contra un muñeco de paja y con trampas. Claude sensei da la lección con frases fijas, sin IA; el narrador cuenta la presentación y el examen (normas 4.1 y «Guía: examen de la academia», `normas-jugador.md` 4.1 y `app.md` 4).
+
 **Decisión del 26 de diciembre (sellos explosivos, de Ivan):** cada uno hace [CCKx0,75] de Daño, el 75 % que antes; Lesión y Radio, igual (`objetos.md`).
 
 **Decisión del 26 de diciembre (Mimesis y Naizai Rensei, de Ivan):** Mimesis no se puede usar sin 3 fuentes de agua, las que el Terumi crea dentro de su cuerpo; Naizai Rensei gasta esas mismas para hacer más daño (normas 14 y `normas-jugador.md` 14.13).

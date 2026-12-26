@@ -81,6 +81,7 @@ export const DIBUJO = {
   nevada: { base: '#8E9CA8', claro: '#EDF4F8', oscuro: '#5E6C78', borde: '#434F5A' },
   tierra: { base: '#A07E55', claro: '#C2A077', oscuro: '#6B5033', borde: '#4A361F' },
   muralla: { base: '#B5AA96', claro: '#D0C7B5', oscuro: '#8C816D', borde: '#5D5444' },
+  paja: { claro: '#E2C073', borde: '#6B4A1C' },
   madera: { base: '#8A623B', claro: '#B48A5C', oscuro: '#7A5531', borde: '#4B321B' },
   adobe: { base: '#D2A874', claro: '#DDB887', oscuro: '#B98C58', borde: '#80592F' },
   tejadoRojo: { base: '#A8483A', claro: '#C0604F', oscuro: '#95402F', borde: '#5B2219' },

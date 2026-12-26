@@ -394,6 +394,40 @@ describe('servidor', () => {
     expect(r.json().motivo).toContain('todavía no tiene clave');
   });
 
+  it('la lección de la academia no pide saldo ni clave, salvo con la cuenta en pausa (Ivan, 26-12-2026)', async () => {
+    const sinSaldo = construirServidor({ ...depsBase, claveServidor: { clave: 'sk-ant-servidor', jugadores: [] } });
+    const t = await firmarComo('novato');
+    const ir = (url: string, metodo: 'GET' | 'POST' = 'GET', cuerpo?: object) =>
+      sinSaldo.inject({ method: metodo, url, headers: { authorization: `Bearer ${t}` }, ...(cuerpo ? { payload: cuerpo } : {}) });
+    const antes = contextoFalso;
+    const c = empezarCombate(
+      { nombre: 'Kenta', vida: 200, vidaMax: 200, chakra: 200, chakraMax: 200, atributos: { FUE: 5, DES: 5, CCK: 5, INT: 1 }, cuerpo: { salud: 9, velocidad: 9, tenketsu: 9, sigilo: 9 } } as never,
+      [{ nombre: 'Muñeco de paja', vida: 200, vidaMax: 200, chakra: 200, chakraMax: 200, atributos: { FUE: 1, DES: 5, CCK: 5, INT: 1 }, cuerpo: { salud: 20, velocidad: 20, tenketsu: 9, sigilo: 9 } }] as never,
+    );
+    partidas.set('novato', partida({ id: 'p-novato', ficha: fichaBase, misionActiva: { enPausaExamen: false } as never }));
+    contextoFalso = { ...antes, mision: { id: 'm1', tipo: 'ACADEMIA', rangoInicial: 'E', rangoFinal: 'E', estado: { academia: { fase: 'leccion', paso: 1 }, combate: c } } as never };
+    try {
+      clavesUsadas.length = 0;
+      peticiones.length = 0;
+      expect((await ir('/partida/estado')).json().tieneClave).toBe(true);
+      expect((await ir('/chat/SESION/iniciar', 'POST')).json().mensajes).toEqual([]);
+      const r = await ir('/chat/SESION/mensajes', 'POST', { contenido: 'Le doy los buenos días' });
+      expect(r.statusCode).toBe(200);
+      expect(r.json().mensajes[1].contenido).toMatch(/^Claude sensei: /);
+      expect(peticiones).toHaveLength(0);
+      // En el examen vuelve a narrar la IA: sin saldo no se sigue.
+      contextoFalso.mision!.estado.academia = { fase: 'examen' };
+      expect((await ir('/partida/estado')).json().tieneClave).toBe(false);
+      expect((await ir('/chat/SESION/mensajes', 'POST', { contenido: 'Corro' })).statusCode).toBe(402);
+      contextoFalso.mision!.estado.academia = { fase: 'leccion', paso: 1 };
+      await datos.cambiarJugador('novato', { bloqueado: true });
+      expect((await ir('/partida/estado')).json().tieneClave).toBe(false);
+      expect((await ir('/chat/SESION/mensajes', 'POST', { contenido: 'Lanzo un kunai' })).statusCode).toBe(403);
+    } finally {
+      contextoFalso = antes;
+    }
+  });
+
   it('saldo por jugador con la clave del servidor (Ivan, 23-12-2026)', async () => {
     const conSaldo = construirServidor({ ...depsBase, claveServidor: { clave: 'sk-ant-servidor', jugadores: [] }, administradores: ['admin-1'] });
     const ir = (url: string, t: string, metodo: 'GET' | 'POST' = 'GET', cuerpo?: object) =>

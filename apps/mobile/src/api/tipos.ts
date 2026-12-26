@@ -201,6 +201,8 @@ export interface LecturaTurno {
   sinMover?: string;
   /** En qué orden lo escribes: `ataque7`, `accion0`, `mover`. */
   orden: string[];
+  /** No es lo que ha pedido Claude sensei en la lección de la academia: va al chat sin ventanas, y él contesta. */
+  directo?: true;
 }
 
 export interface PanelCombate {

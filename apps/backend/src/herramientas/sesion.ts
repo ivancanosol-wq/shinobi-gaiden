@@ -255,6 +255,7 @@ import { fichaDeJefe } from '../jefes.js';
 import { sueltaEnFicha, tecnicaSuelta, type TecnicaSueltaLeida } from '../tecnicas-sueltas.js';
 import { catalogoDeUso, compradorDe } from '../tienda.js';
 import { inventarioDe } from '../ficha-datos.js';
+import { academiaDe, devolverKunais } from '../leccion.js';
 import { antesDeDeclarar, combateDe, despuesDeDeclarar, ESQUEMA_NUMEROS, guardarCombate, herramientasCombate, numerosDe, vaPorSegundos } from './combate.js';
 
 /**
@@ -301,6 +302,8 @@ export interface RespuestaEnCurso {
   corte?: string;
   /** El corte espera a que Claude ponga el escenario (posiciones.ts, 19-12-2026). */
   corteTrasEscenario?: string;
+  /** Mensaje fijo de Claude sensei que sale detrás del narrador (leccion.ts; Ivan, 26-12-2026). */
+  sensei?: string;
 }
 
 /** Técnica de aldea o general lanzada (normas 10.2 y 10.3). */
@@ -1505,6 +1508,11 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if (f.rango !== 'ACADEMIA' && tipo === 'ACADEMIA') throw new ErrorHerramienta('La misión de academia solo se hace una vez (normas 4.1)');
       ctx.estado.mision = await ctx.sesion.empezarMision(ctx.partida.id, tipo as TipoMision, r);
       ctx.partida.misionActiva = { enPausaExamen: false };
+      if (tipo === 'ACADEMIA') {
+        // Presentación, lección de Claude sensei y examen (leccion.ts; Ivan, 26-12-2026).
+        ctx.estado.mision.estado = { ...ctx.estado.mision.estado, academia: { fase: 'presentacion' } };
+        await ctx.sesion.actualizarMision(ctx.estado.mision.id, { estado: ctx.estado.mision.estado });
+      }
       return { empezada: true, tipo, rango, fecha: fechaMundo(ctx.partida) };
     },
   };
@@ -1554,6 +1562,10 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       }
       const academia = m.tipo === 'ACADEMIA';
       if (academia && resultado !== 'exito') throw new ErrorHerramienta('La misión de academia no se puede fracasar ni abandonar (normas 4.1)');
+      const fase = academiaDe(m)?.fase;
+      if (fase && fase !== 'examen') throw new ErrorHerramienta('Antes tiene que hacer el examen: al acabar la presentación, empezar_examen.');
+      if (fase && combateDe(ctx)) throw new ErrorHerramienta('El examen sigue: cuando le quite la bandana al muñeco, termina antes el combate con terminar_combate.');
+      if (fase) await devolverKunais(ctx);
       const aprendizaje = m.tipo === 'APRENDIZAJE';
       const objetivo = aprendizaje ? (m.objetivoAprendizaje as ObjetivoAprendizaje | null | undefined) : null;
       if (aprendizaje && !objetivo) throw new ErrorHerramienta('La misión de aprendizaje no tiene objetivo guardado');

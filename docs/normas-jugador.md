@@ -150,8 +150,10 @@ Juegas **misiones**: historias completas que Claude crea y dirige. Cada misión 
 
 ### 4.1 Misión de academia
 
-- Es tu **primera misión** y sirve de tutorial. Es de **rango E** y no se puede fracasar ni abandonar.
+- Es tu **primera misión**: el **examen de graduación** de la Academia, que sirve de tutorial. Es de **rango E** y no se puede fracasar ni abandonar.
 - Al empezar, Claude te da pie para **presentar a tu PJ** (cómo es, cómo se comporta, de dónde viene).
+- **La lección:** Claude sensei te enseña a luchar contra un muñeco de paja, paso a paso: lanzar un kunai, desviar uno, la Postura Defensiva, qué pasa si no te defiendes, esquivar y bloquear, y repartir lo que haces entre los 3 segundos del turno. Haz lo que te pide: si haces otra cosa, te lo repite y el turno no pasa. Si ya sabes jugar, dilo al presentarte y vas directo al examen.
+- **El examen:** quítale la bandana al muñeco. Hay trampas en el patio. Los kunais son prestados.
 - **Recompensa:** 450 Ryos y 50 EXP, como una misión de rango E, que bastan para subir al **nivel 2**. Además pasas de Academia a **Genin** y recibes la bandana, el porta-kunais y el porta-utilidades (sección 15.2).
 - **Después:** la siguiente misión es la formación de los equipos: te asignan dos compañeros Genin y un maestro (sección 17).
 
@@ -763,7 +765,7 @@ Las conocen todos los ninjas.
 - <!-- estado: postura --> **Postura Defensiva:** es un estado, y su icono sale junto a tu ficha mientras está activa.
   - **Protege desde el segundo 1 y solo el turno en que la activas.** Contra cada ataque usa la Esquiva básica, de nivel 1 y sin mejoras. Si no te queda potencial o el ataque es de más nivel, usa el Bloqueo. No gasta más acciones ni movimiento, pero la Esquiva y el Bloqueo que active cuestan su Chakra. Si te dejarían sin Chakra, no los activa.
   - **No sirve** si estás inmovilizado, ni contra los genjutsus, que se resisten como siempre.
-  - **Al activarla** gastas 2 acciones, y la Esquiva, el Bloqueo y Choque salen del cooldown: puedes volver a usarlos ya. El ninjutsu con el que chocaste sigue en el suyo.
+  - **Al activarla** gastas 1 acción, y la Esquiva, el Bloqueo y Choque salen del cooldown: puedes volver a usarlos ya. El ninjutsu con el que chocaste sigue en el suyo.
   - **Ese turno,** quien te ataca a escondidas tiene [MDESx1] menos de Sigilo y tú puedes usar el **Kawarimi**, que la necesita.
   - Puedes activarla con un Hide para que no te la vean.
 

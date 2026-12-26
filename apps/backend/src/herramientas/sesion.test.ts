@@ -126,6 +126,9 @@ describe('herramientas del narrador', () => {
     await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
     await expect(h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' })).rejects.toThrow(/una a la vez/);
     await expect(h('cambiar_rango_mision').ejecutar({ rango: 'C', motivo: 'x' })).rejects.toThrow(/siempre de rango E/);
+    // Primero, la lección y el examen (Ivan, 26-12-2026; el recorrido entero, en leccion.test.ts).
+    await expect(h('terminar_mision').ejecutar({ resultado: 'exito', resumen: 'Hinoka llegó tarde, superó el circuito y el examen de kunai, se enfrentó a su rival Ren y se graduó como Genin ante el profesor.', notasSecretas: '' })).rejects.toThrow(/empezar_examen/);
+    estado.mision!.estado.academia = { fase: 'examen' };
     // Sin resumen no se cierra (diario obligatorio).
     await expect(h('terminar_mision').ejecutar({ resultado: 'exito', resumen: 'Se graduó.', notasSecretas: '' })).rejects.toThrow(/Falta el resumen/);
     await expect(h('terminar_mision').ejecutar({ resultado: 'fracaso', resumen: 'Hinoka llegó tarde, superó el circuito y el examen de kunai, se enfrentó a su rival Ren y se graduó como Genin ante el profesor.', notasSecretas: '' })).rejects.toThrow(/no se puede fracasar/);

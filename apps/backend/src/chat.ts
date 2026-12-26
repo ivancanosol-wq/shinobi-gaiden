@@ -17,6 +17,7 @@ import type { DatosSesion, EntradaDiario, NpcSesion } from './datos-sesion.js';
 import { diarioParaNarrador, hechosParaNarrador, pedidoAntecedentes, tocaRehacerAntecedentes, type Antecedentes, type MisionDiario } from './memoria.js';
 import { guardarNotas, herramientasSesion, RANGO_MOTOR, type RespuestaEnCurso } from './herramientas/sesion.js';
 import { cerrarAlTerminar } from './herramientas/combate.js';
+import { academiaDe, enLeccion, faseParaNarrador, herramientaEmpezarExamen, responderLeccion } from './leccion.js';
 import { aperturaCreacion, partesSesion, RECORDATORIO_RITMO, sistemaCreacion, sistemaFicha, sistemaNormas, sistemaSesion } from './prompts.js';
 import { calcularEstado } from './estado.js';
 import {
@@ -333,10 +334,13 @@ export function guiasDelMomento(
   m: { tipo: string; estado: Record<string, unknown> } | null | undefined,
   contenido: string,
   modo: 'SESION' | 'APRENDIZAJE',
+  rango?: string,
 ): string[] {
   const guias: string[] = [];
   if (!m || contenido === ORDEN_DE_INICIO || contenido === ORDEN_DE_APRENDIZAJE) guias.push('Guía: empezar una escena');
   if (modo === 'APRENDIZAJE') guias.push('Guía: misión de aprendizaje');
+  // Las misiones de academia de antes del 26-12-2026 no tienen fases: siguen como empezaron.
+  if (modo === 'SESION' && (m ? academiaDe(m) : rango === 'ACADEMIA')) guias.push('Guía: examen de la academia');
   if (m?.estado.combate) guias.push('Guía: combate');
   return guias;
 }
@@ -401,6 +405,7 @@ async function peticionSesion(
       ? (m.tipo === 'APRENDIZAJE'
           ? textoAprendizaje(m)
           : `En curso: ${m.tipo === 'ACADEMIA' ? 'misión de academia' : 'misión normal'}, rango ${m.rangoFinal ?? m.rangoInicial}.`) +
+        faseParaNarrador(m) +
         (combate ? '\nCombate en curso: su estado va aparte, en <combate>.' : '') +
         (!combate && m.estado.secuelasPJ ? `\nEl PJ sigue con ${textoSecuelas(m.estado.secuelasPJ as Secuelas)} de un combate anterior (normas 13.10).` : '')
       : `No hay misión en curso. El PJ es de rango ${RANGO_MOTOR[(f as { rango: keyof typeof RANGO_MOTOR }).rango]}.`,
@@ -412,7 +417,7 @@ async function peticionSesion(
     // Memoria que envejece: la última misión entera, las 4 anteriores en una línea, el resto en antecedentes.
     diario: diarioParaNarrador(diario, estado.antecedentes ?? null),
     historia: estado.historia.map((h) => `- ${h.fechaMundo}: ${h.resumen}`).join('\n') || 'Nada anotado todavía en esta misión.',
-    guias: guiasDelMomento(m, contenido, modo),
+    guias: guiasDelMomento(m, contenido, modo, (f as { rango?: string }).rango),
   };
   const [fijo] = await sistemaSesion(datosNarrador);
   // Solo lo que ha cambiado desde lo que Claude ya tiene en la conversación
@@ -438,6 +443,7 @@ async function peticionSesion(
     leerDocumento(ctx.rutaDocs, { narrador: true }),
     leerTecnica(ctx.rutaDocs),
     herramientaEmpezarConversacion({ sesion: ctx.sesion, estado }),
+    herramientaEmpezarExamen(ctxHerramientas),
   ];
   const sesion = ctx.sesion;
   return {
@@ -454,6 +460,7 @@ async function peticionSesion(
     herramientas: herramientasNarrador(todas),
     // Si el PJ gana la iniciativa, la respuesta acaba con «Empiezas tú» sin otra ronda de Claude.
     cortarTras: () => respuesta.corte ?? null,
+    detras: () => respuesta.sensei ?? null,
     // El turno se cierra aunque ningún NPC declare nada; si falta algo, Claude lo arregla antes.
     antesDeTerminar: () => cerrarAlTerminar(ctxHerramientas),
     ...(terminada
@@ -573,6 +580,18 @@ export async function turno(
   if (EN_CURSO.has(clave)) throw new ErrorNarrador(409, 'El narrador todavía está contestando a tu mensaje anterior. Espera a su respuesta.');
   EN_CURSO.add(clave);
   try {
+    // La lección de la academia no gasta IA: contesta Claude sensei con frases fijas (leccion.ts; Ivan, 26-12-2026).
+    if (modo === 'SESION' && !inicio && ctx.sesion) {
+      const estado = await ctx.sesion.contexto(ctx.partida.id);
+      if (enLeccion(estado.mision)) {
+        const respuesta: RespuestaEnCurso = { id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, cerrar: true, cerrado: false };
+        const dicho = await responderLeccion({ sesion: ctx.sesion, partida: ctx.partida, estado, rutaDocs: ctx.rutaDocs, respuesta });
+        return await ctx.datos.guardarMensajes(ctx.partida.id, modo, [
+          { autor: 'JUGADOR', contenido },
+          { autor: 'CLAUDE', contenido: dicho },
+        ]);
+      }
+    }
     const previos = await abrirChat(ctx, modo);
     if (!inicio && esRepetido(previos, contenido)) {
       throw new ErrorNarrador(409, 'Ese mensaje es igual que el anterior y el narrador ya lo contestó, así que no se ha enviado otra vez. Escribe lo que hace tu personaje ahora.');
@@ -632,7 +651,8 @@ async function turnoSinBloqueo(
       return turnoSinBloqueo(ctx, modo, contenido, inicio, previos);
     }
   }
-  const texto = peticion.limpiarTexto ? await peticion.limpiarTexto(respuesta.texto) : respuesta.texto;
+  const detras = peticion.detras?.() ?? null;
+  const texto = (peticion.limpiarTexto ? await peticion.limpiarTexto(respuesta.texto) : respuesta.texto) || (detras ? 'Claude sensei cruza el patio de la Academia y se para delante de ti.' : '');
   const guardados = await ctx.datos.guardarMensajes(ctx.partida.id, modo, [
     ...(inicio ? [] : [{ autor: 'JUGADOR' as const, contenido }]),
     {
@@ -646,6 +666,7 @@ async function turnoSinBloqueo(
         ...(peticion.enviado ? { enviado: peticion.enviado } : {}),
       },
     },
+    ...(detras ? [{ autor: 'CLAUDE' as const, contenido: detras }] : []),
   ]);
   await peticion.alTerminar?.();
   return guardados;

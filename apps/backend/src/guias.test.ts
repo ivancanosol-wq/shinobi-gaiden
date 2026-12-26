@@ -11,7 +11,7 @@ const rutaDocs = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../
 describe('guías de cada momento del narrador', () => {
   it('existen en las normas con el título que usa la app', async () => {
     const titulos = (await seccionesDe(rutaDocs, 'normas-juego-shinobi.md')).map((s) => s.titulo);
-    for (const g of ['Guía: empezar una escena', 'Guía: combate', 'Guía: misión de aprendizaje', 'Guía: examen de rango']) {
+    for (const g of ['Guía: empezar una escena', 'Guía: combate', 'Guía: misión de aprendizaje', 'Guía: examen de la academia', 'Guía: examen de rango']) {
       expect(titulos).toContain(g);
     }
   });
@@ -22,6 +22,15 @@ describe('guías de cada momento del narrador', () => {
     expect(guiasDelMomento({ tipo: 'NORMAL', estado: { combate: {} } }, 'ataco', 'SESION')).toEqual(['Guía: combate']);
     expect(guiasDelMomento({ tipo: 'APRENDIZAJE', estado: {} }, 'entreno', 'APRENDIZAJE')).toEqual(['Guía: misión de aprendizaje']);
     expect(guiasDelMomento({ tipo: 'NORMAL', estado: {} }, ORDEN_DE_INICIO, 'SESION')).toEqual(['Guía: empezar una escena']);
+  });
+
+  it('la del examen de la academia: al empezar siendo estudiante y durante toda la misión (Ivan, 26-12-2026)', () => {
+    const academia = 'Guía: examen de la academia';
+    expect(guiasDelMomento(null, ORDEN_DE_INICIO, 'SESION', 'ACADEMIA')).toContain(academia);
+    expect(guiasDelMomento(null, ORDEN_DE_INICIO, 'SESION', 'GENIN')).not.toContain(academia);
+    expect(guiasDelMomento({ tipo: 'ACADEMIA', estado: { academia: { fase: 'examen' }, combate: {} } }, 'corro', 'SESION', 'ACADEMIA')).toEqual([academia, 'Guía: combate']);
+    // Una de antes, sin fases, sigue como empezó.
+    expect(guiasDelMomento({ tipo: 'ACADEMIA', estado: {} }, 'corro', 'SESION', 'ACADEMIA')).toEqual([]);
   });
 
   it('la guía va en la parte variable del prompt, no en el bloque fijo', async () => {
