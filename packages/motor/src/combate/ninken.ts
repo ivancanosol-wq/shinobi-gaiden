@@ -8,6 +8,7 @@
  * - Su tamaño sale del modificador de Destreza de su dueño (objetos.md): pequeño (hasta 2), Golpe Rápido y Esquiva; mediano (3),
  *   además Golpe Fuerte y Choque; grande (4 o más), además Agarre y Bloqueo (se suman: Ivan, 26-12-2026). De Taijutsu y
  *   Defensivo, solo los jutsus básicos, sin especialidades, y no entabla Taijutsu.
+ * - Muerde y da zarpazos: cada Taijutsu suyo que haga daño añade [MDESx1] de Sangrado, el de su dueño (Ivan, 26-12-2026).
  * - Tras un golpe con daño queda desestabilizado: no hace Taijutsu hasta que pase un turno entero; del clan y defensas, sí.
  * - El Inuzuka y él son una unidad: su bando no cae hasta que caen los dos.
  * - INUZ102E lo transforma en una copia de su dueño, tocándolo; INUZ103E los funde en un lobo Gigante (Santōrō, con
@@ -25,6 +26,7 @@ import { estaInconsciente } from "./ataque.js";
 import { ID_BLOQUEO, type Combate, type EfectoActivo, type Participante, type TecnicaLanzada } from "./base.js";
 import { clonesDe } from "./clones.js";
 import { distinguir, mezclarse, olvidarClones } from "./despiste.js";
+import { dañoDe } from "./medidores.js";
 import { distanciaEntre } from "./posiciones.js";
 import { buscarParticipante, delBandoPJ, modDe, normal, nuevoParticipante, valorDe } from "./preparar.js";
 import { sitioJunto } from "./seres.js";
@@ -192,7 +194,16 @@ export function ajustarNinken(c: Combate): string[] {
   return notas;
 }
 
-// ---- Shikyaku y Tsūga ----
+// ---- Mordiscos, Shikyaku y Tsūga ----
+
+/** objetos.md: «aplicando sangrado en cada acometida», [MDESx1] de su dueño. */
+export function morder(c: Combate | undefined, p: Participante, t: TecnicaLanzada): string[] {
+  const dueño = esNinken(p) && /^TAIJ/.test(t.id) && dañoDe(t) > 0 ? duenoDe(c, p) : undefined;
+  if (!dueño) return [];
+  const valor = modDe(dueño.atributos, "DES");
+  t.efectos.push({ valor, tipo: "de Sangrado" });
+  return [`Colmillos y garras de ${p.nombre}: +${valor} de Sangrado`];
+}
 
 /** Las mejoras del Shikyaku No Jutsu van a sus golpes, no son un ataque. */
 export function prepararShikyaku(t: TecnicaLanzada): string[] {

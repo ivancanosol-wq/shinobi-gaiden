@@ -1001,6 +1001,18 @@ describe('Ninken', () => {
     expect(entablarTaijutsu(c, kuro.nombre, r.nombre)).toEqual({ motivo: expect.stringMatching(/no entabla/) });
   });
 
+  it('Al morder hace sangrar con el modificador de Destreza de su dueño, y las mejoras del Shikyaku se suman', async () => {
+    const { s, r, kuro, lanza, da } = con([], ['Kuro'], 1);
+    kuro.pos = { x: 1, y: 1 };
+    // La de Sala da modificador 2; la del Ninken, 1.
+    kuro.atributos = { ...kuro.atributos, DES: 24 };
+    s.mantenidas.push({ id: 'INUZ001R', nombre: 'Shikyaku', porTurno: 10, efectos: [{ valor: 2, tipo: 'de Sangrado en ataques cuerpo a cuerpo' }] });
+    await lanza(kuro, 'TAIJ001R');
+    da(kuro, 'Ren');
+    expect(r.efectos.filter((e) => /^Sangrado/.test(e.nombre)).map((e) => e.valor)).toEqual([4]);
+    expect((await lanza(s, 'TAIJ001R')).efectos.filter((e) => e.tipo === 'de Sangrado').map((e) => e.valor)).toEqual([2]);
+  });
+
   it('Tsūga: Velocidad más Sangrado; en el Gatsūga se suma el del Ninken y gasta su acción', async () => {
     const x = con();
     const t = await x.lanza(x.s, 'INUZ003R', { variante: 'Tsūga' });
