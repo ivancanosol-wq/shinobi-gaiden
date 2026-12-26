@@ -24,6 +24,7 @@
  *   oculto: si lo descubre, empieza él; si falla, empieza el emboscado y su primer golpe es
  *   inadvertido.
  */
+import { olorConocido } from "./rastro.js";
 import { noLoSorprende, seisOjos, ventajaAlDescubrir } from "./aturdido.js";
 import type { Aleatorio } from "../dados.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
@@ -342,7 +343,7 @@ export function tirarEmboscada(c: Combate, ocultos: "pj" | "rivales", rng?: Alea
   const mejor = (l: Participante[]) => l.reduce((a, b) => (b.cuerpoActual.sigilo > a.cuerpoActual.sigilo ? b : a), l[0]!);
   const o = mejor(esconden);
   const b = mejor(llegan);
-  const t = tiradaSigilo(o.cuerpoActual.sigilo, 0, rng, b.cuerpoActual.sigilo);
+  const t = tiradaSigilo(o.cuerpoActual.sigilo, 0, rng, b.cuerpoActual.sigilo + olorConocido(c, b, o));
   const empiezanOcultos = !t.detectada;
   // Los emboscadores que el PJ no ve no salen en el mapa.
   if (empiezanOcultos && ocultos === "rivales") for (const x of esconden) x.inadvertido = { posicion: true };

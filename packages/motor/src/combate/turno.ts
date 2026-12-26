@@ -3,7 +3,7 @@ import { mirarElHumo } from "./en-el-humo.js";
 import { ocultoAlFinal, textoOculto } from "./oculto.js";
 import { contarAtrapados, ilusionesAlFinal } from "./ilusiones.js";
 import { controladaAlFinal } from "./remedios.js";
-import { ajustarNinken } from "./ninken.js";
+import { ajustarNinken, pagarTurno } from "./ninken.js";
 import { armadurasAlFinal, textoArmaduras } from "./armaduras.js";
 import { saludAlFinal } from "./efectos-texto.js";
 import { DORMIDO, desvelar, elementosDondeEsta, trasAlterar } from "./alterados.js";
@@ -49,7 +49,7 @@ import { chakraRegenerado } from "./comparativas.js";
 import { quienGasta, retirarInvocaciones } from "./invocaciones.js";
 import { ajustarEscena, aurasAlFinal, finDePildora, recursosAlFinal } from "./medidores.js";
 import { abrazoDe, atributosEnCombate, buscarParticipante, delBandoPJ, rasgoActivo } from "./preparar.js";
-import { chakraDisponible, finDeTurnoSenjutsu, meditarAlFinal, pagarChakra, textoSenjutsu } from "./senjutsu.js";
+import { finDeTurnoSenjutsu, meditarAlFinal, textoSenjutsu } from "./senjutsu.js";
 import { desactivarMantenida, nubesAlFinal } from "./tecnicas.js";
 import { calorEnHielo, hieloAlFinal } from "./suelo-hielo.js";
 import { ajustarRyoiki } from "./yuki.js";
@@ -191,8 +191,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     }
     for (const m of [...p.mantenidas]) {
       if (m.gratis) m.gratis -= 1;
-      else if (chakraDisponible(quienGasta(c, p)) >= m.porTurno) pagarChakra(quienGasta(c, p), m.porTurno); // lo de una invocación normal, su dueño
-      else {
+      else if (!pagarTurno(c, p, quienGasta(c, p), m)) { // lo de una invocación normal, su dueño
         desactivarMantenida(p, m.id);
         avisos.push(`${p.nombre} no puede pagar ${m.nombre} (${m.porTurno} de Chakra): se desactiva.`);
       }
@@ -341,6 +340,7 @@ export function estadoCombate(c: Combate, verRivales = true): string {
       const partes = [`${p.nombre}${p.esPJ ? " (PJ)" : ""}: ${p.vida}/${p.vidaMax} PV`];
       if (p.invocacion?.ser) partes.push(`ser de ${p.invocador}${p.invocacion.ordenes ? `, órdenes: ${p.invocacion.ordenes.join(", ")}` : ""}${p.invocacion.turnos ? `, le quedan ${p.invocacion.turnos} turnos` : ""}`);
       else if (p.invocacion?.clon) partes.push(`clon de ${p.invocador} (${p.invocacion.familia})`, ...(p.invocacion.clon.medita ? [`medita, ${p.invocacion.clon.medita.puntos} de chakra natural reunidos`] : []), `${p.chakra}/${p.chakraMax} de Chakra`, `${accionesLibres(p)} de 1 acción`);
+      else if (p.invocacion?.ninken) partes.push(`Ninken${p.invocacion.ninken.tamano ? ` ${p.invocacion.ninken.tamano}` : ""} de ${p.invocador}`);
       else if (p.invocador) partes.push(`invocación de ${p.invocador}${p.escudo ? `, Resistencia ${p.escudo}` : ""}`);
       else if (p.esPJ || verRivales) partes.push(`${p.chakra}/${p.chakraMax} de Chakra`);
       if (p.esquiva) partes.push(`Esquiva nivel ${p.esquiva.nivel} (${p.esquiva.potencial} de potencial)`);

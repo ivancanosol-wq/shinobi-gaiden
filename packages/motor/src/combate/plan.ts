@@ -15,9 +15,11 @@
  * escrito y el motor lo mueve: al esquivar, a donde dijo; lo demás, tras reaccionar o al cerrar
  * el turno.
  */
+import { ID_MARCAR } from "./rastro.js";
 import { esquivarConLosSuyos, esquivarEnElSitioConLosSuyos } from "./imitar.js";
 import { esIlusion, motivoSoloResistir } from "./ilusiones.js";
-import { ninkenDe, ninkenLibres } from "./ninken.js";
+import { motivoTsuga } from "./tsuga.js";
+import { esNinken, motivoNinken, ninkenDe, ninkenLibres } from "./ninken.js";
 import { clonesDe, clonesLibres, motivoTecnicaDeClon, TOQUE_DE_CLON } from "./clones.js";
 import { seHaDespistado } from "./despiste.js";
 import { CLONES_CONCENTRADOS, CONCENTRARSE, motivoConcentrado, salirDeConcentracion } from "./concentrado.js";
@@ -34,7 +36,7 @@ import { ID_CHOQUE, choqueContra, refuerzaCon } from "./choque.js";
 import { SEGUNDOS, juntosCon, porSegundos, sigueAlcanzado, sitioPrevisto, yaDefendido, yaHabiaDeclarado } from "./segundos.js";
 import { formulaDe, motivoCooldown } from "./tecnicas.js";
 import { SHUNPO } from "./yuki.js";
-import { enLinea, enTrayectoria } from "./trayectoria.js";
+import { enLinea, enTrayectoria, ladoDe } from "./trayectoria.js";
 import { porElAgua } from "./electricidad.js";
 import { quedanEnExplosion } from "./herramientas.js";
 import { asentar, encimaDe, type Punto } from "./ruta.js";
@@ -98,6 +100,8 @@ export interface LanzaPlan {
   alcance?: number;
   /** Siempre un punto, no una persona: aún se puede mover (Ivan, 22-12-2026). */
   hacia?: Punto;
+  /** Gatsūga con Sōretsu: hacia dónde va cada Ninken (tsuga.ts); sin ellos, juntos por su línea. */
+  haciaNinken?: Punto[];
   /** Ataca: con Pánico o Decaimiento solo vale para defenderse. */
   ofensiva?: true;
   /** Es un ninjutsu: para defenderse con él hay que lanzar antes Choque (choque.ts). */
@@ -222,7 +226,7 @@ export function noSale(c: Combate, x: Pendiente, desde: Punto, hacia: Punto): st
   const centro = a && radio > 0 ? centroDelArea(c, a, x.tecnica, []) : null;
   if (centro && (x.tecnica.centros ?? [centro]).some((q) => distanciaEntre(q, hacia) <= radio + 0.05)) return `Ahí sigues dentro del área de ${x.tecnica.nombre} (${radio} m).`;
   const tiro = x.tecnica.tiro;
-  if (tiro && (tiro.cono?.filter((l) => !l.parado) ?? [tiro]).some((l) => enLinea(tiro.desde, l.hacia, hacia))) return `Ahí sigues en la trayectoria de ${x.tecnica.nombre}: apártate al menos 1 m de su línea.`;
+  if (tiro && (tiro.cono?.filter((l) => !l.parado) ?? [tiro]).some((l) => enLinea(tiro.desde, l.hacia, hacia, Infinity, ladoDe(x.tecnica)))) return `Ahí sigues en la trayectoria de ${x.tecnica.nombre}: apártate al menos ${Math.ceil(ladoDe(x.tecnica) - 0.1)} m de su línea.`;
   return distanciaEntre(desde, hacia) < 0.95 ? `Para esquivar ${x.tecnica.nombre} tienes que moverte al menos 1 m.` : null;
 }
 
@@ -246,7 +250,9 @@ function motivoNoLanza(c: Combate, p: Participante, t: LanzaPlan, desde: Punto |
     if (![...clonesLibres(c, p), ...ninkenLibres(c, p)].includes(x)) return `${x.nombre} ya ha hecho su acción este turno.`;
     if (t.sombra) return `${x.nombre} solo tiene una acción: no le da para repetirlo con Kage Shuriken.`;
     if (t.atar) return `${x.nombre} solo tiene una acción: no le da para atar nada al arma. Llévala ya preparada.`;
-    return (t.id === TOQUE_DE_CLON ? (x.invocacion?.golpe ? null : `${x.nombre} no ataca al tocar.`) : motivoTecnicaDeClon(x, t.id)) ?? motivoNoLanza(c, x, { ...t, clon: undefined }, porSegundos(c) ? sitioPrevisto(c, x, t.segundo ?? 1) : x.pos);
+    // Oler no es una técnica: si llega a la muestra se mira al hacerlo, cuando ya se haya movido (rastro.ts).
+    if (/^OLFATEAR:/.test(t.id)) return motivoNoActua(x);
+    return (t.id === TOQUE_DE_CLON ? (x.invocacion?.golpe ? null : `${x.nombre} no ataca al tocar.`) : motivoTecnicaDeClon(x, t.id)) ?? (esNinken(x) ? motivoNinken(c, x, t.id, t.variante) ?? motivoTsuga(c, x, t.id, t.variante) : null) ?? motivoNoLanza(c, x, { ...t, clon: undefined }, porSegundos(c) ? sitioPrevisto(c, x, t.segundo ?? 1) : x.pos);
   }
   // Con solo el torso de piedra, al lanzarla se mira su naturaleza.
   const inm = (soloTecnicas(p) ? null : motivoNoActua(p)) ?? motivoCooldown(p, t.id);
@@ -514,13 +520,16 @@ const como = (t: LanzaPlan) => {
   if (t.id === CONCENTRARSE) return `se concentra ${t.cantidad ?? 1} s (concentrarse, segundos ${t.cantidad ?? 1})`;
   if (t.id === CLONES_CONCENTRADOS) return `manda ${t.cantidad ?? 1} de sus clones a concentrarse (concentrarse, clones ${t.cantidad ?? 1})`;
   if (t.id === TOQUE_DE_CLON) return `${t.clon} se lanza a tocar a un rival (invocacion «atacar», nombre «${t.clon}»)`;
+  if (t.id === ID_MARCAR) return `${t.clon} marca a los rivales que tenga en su radio (herramienta: marcar, personaje «${t.clon}»)`;
+  const olor = /^OLFATEAR:(.+)$/.exec(t.id)?.[1];
+  if (olor) return `${t.clon} memoriza el olor de ${olor} (herramienta: olfatear, personaje «${t.clon}», objetivo «${olor}»)`;
   const [, remedio, para] = leerRemedio(t.id) ?? [];
   if (remedio) return `${t.nombre} (herramienta: ${remedio}, para ${para})`;
   const [, uso, numero] = /^CLAVADA:(\w+):(\d+)$/.exec(t.id) ?? [];
   return uso ? `${t.nombre} (herramienta: ${uso}, numero ${numero})` : comoLanza(t);
 };
 const comoLanza = (t: LanzaPlan) =>
-  `${t.nombre} (${t.id}${t.variante ? `, ${t.variante}` : ""})${t.clon ? ` con ${t.clon} (tecnica_npc, npc «${t.clon}»)` : ""}${conMejoras(t)}${t.cantidad ? `, cantidad ${t.cantidad}` : ""}${t.objetos?.length ? ` con ${contar(t.objetos)}` : ""}${t.sello ? (t.sello === "clavado" ? ", sello clavado (no estalla al llegar)" : ", sello al_llegar") : ""}${t.ventaja ? `, con «Chakura Tō:${t.ventaja}»` : ""}${t.hacia ? ` hacia ${punto(t.hacia)}` : ""}${t.sombra ? ", y justo después lo repite en su sombra (usar_tecnica BUKI202E, con los mismos «objetos»)" : ""}`;
+  `${t.nombre} (${t.id}${t.variante ? `, ${t.variante}` : ""})${t.clon ? ` con ${t.clon} (tecnica_npc, npc «${t.clon}»)` : ""}${conMejoras(t)}${t.cantidad ? `, cantidad ${t.cantidad}` : ""}${t.objetos?.length ? ` con ${contar(t.objetos)}` : ""}${t.sello ? (t.sello === "clavado" ? ", sello clavado (no estalla al llegar)" : ", sello al_llegar") : ""}${t.ventaja ? `, con «Chakura Tō:${t.ventaja}»` : ""}${t.hacia ? ` hacia ${punto(t.hacia)}` : ""}${t.hacia && t.haciaNinken ? ` y sus Ninken, cada uno por su lado, hacia ${t.haciaNinken.map(punto).join(" y ")} (centro «${[t.hacia, ...t.haciaNinken].map((q) => `${q.x}, ${q.y}`).join("; ")}»)` : ""}${t.sombra ? ", y justo después lo repite en su sombra (usar_tecnica BUKI202E, con los mismos «objetos»)" : ""}`;
 
 /** A qué punto apuntó en las ventanas esa técnica (y la da por lanzada), o null. */
 export function puntoDelPlan(c: Combate, id: string, clon?: string): string | null {
@@ -528,7 +537,7 @@ export function puntoDelPlan(c: Combate, id: string, clon?: string): string | nu
   const t = [...(plan?.reacciones ?? []).map((r) => r.lanza), ...(plan?.acciones ?? [])].find((x) => x?.id === id && x.clon === clon && !x.lanzada);
   if (!t) return null;
   t.lanzada = true;
-  return t.hacia ? `${t.hacia.x}, ${t.hacia.y}` : null;
+  return t.hacia ? `${t.hacia.x}, ${t.hacia.y}${(t.haciaNinken ?? []).map((q) => `; ${q.x}, ${q.y}`).join("")}` : null;
 }
 
 /** En qué segundo dijo en las ventanas que la lanza, si esperaba. */
@@ -575,7 +584,7 @@ export function describirPlan(c: Combate): string[] {
   if (plan.mover && porSegundos(c)) lineas.push(`Se mueve a ${punto(plan.mover)}${suyos.length ? ` en ${suyos.length > 1 ? `los segundos ${suyos.join(", ")}` : `el segundo ${suyos[0]}`}` : ""}, a la vez que actúa: lo mueve el motor, no uses mover.`);
   else if (plan.mover) lineas.push(`Se mueve a ${punto(plan.mover)} ${plan.cuando === "despues" ? "al final del turno" : "después de reaccionar y antes de actuar"}.`);
   const pj = c.participantes.find((x) => x.esPJ);
-  plan.acciones?.filter((t) => t !== choque).forEach((t, i) => lineas.push(`Acción ${i + 1}: ${/^(CLAVADA|CONCENTRARSE|TOQUE|REMEDIO)/.test(t.id) ? "" : "lanza "}${como(t)}${t.segundo ? `, en el segundo ${t.segundo} (espera: «segundo» ${t.segundo})` : ""}${pj && refuerzaCon(pj, t.id) ? " (con reaccion: refuerza el choque en el que está)" : ""}.`));
+  plan.acciones?.filter((t) => t !== choque).forEach((t, i) => lineas.push(`Acción ${i + 1}: ${/^(CLAVADA|CONCENTRARSE|TOQUE|REMEDIO|OLFATEAR)/.test(t.id) ? "" : "lanza "}${como(t)}${t.segundo ? `, en el segundo ${t.segundo} (espera: «segundo» ${t.segundo})` : ""}${pj && refuerzaCon(pj, t.id) ? " (con reaccion: refuerza el choque en el que está)" : ""}.`));
   return lineas;
 }
 

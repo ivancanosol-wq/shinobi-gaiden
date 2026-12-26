@@ -112,6 +112,8 @@ export interface LanzaPlan {
   /** Hay que decir en el mapa hacia dónde va. */
   apunta?: boolean;
   hacia?: { x: number; y: number; z?: number };
+  /** Gatsūga con Sōretsu: hacia dónde va tu Ninken. */
+  haciaNinken?: { x: number; y: number; z?: number }[];
   /** Las que le pones, por su posición en la rama; `de`: la técnica que te la presta. */
   mejoras?: { indice: number; nombre: string; de?: string }[];
   /** Un ninjutsu: para defenderte con él hay que lanzar antes Choque. */
@@ -140,8 +142,18 @@ export interface FormaDeLanzar {
   radio?: number;
   /** Proyectil: sigue recto más allá del punto y va contra todo el que pille. */
   recta?: true;
+  /** Garōga Kaidō: metros a cada lado de su línea a los que da. */
+  ancho?: number;
   /** Manda siempre varios proyectiles: salen en cono hacia el punto. */
   proyectiles?: number;
+  /** Gatsūga con Sōretsu: los Ninken que pueden llevar su propia trayectoria. */
+  ninkens?: { nombre: string; alcance: number }[];
+  /** También pueden ir todos juntos por una sola línea. */
+  juntos?: true;
+  /** Lo más que puede separarse un Ninken de su dueño. */
+  separa?: number;
+  /** Enshō Tsūga: si lo inicia un Ninken, lo que avanza él y, en su Gatsūga con Sōretsu, los otros Ninken. */
+  porClon?: Record<string, { chakra: number; alcance: number; ninkens?: { nombre: string; alcance: number }[]; juntos?: true }>;
   /** Un ninjutsu: para defenderte con él hay que lanzar antes Choque. */
   choca?: true;
   /** Cobra cada uno: eliges cuántos. */
@@ -498,9 +510,12 @@ export interface ObjetoPJ {
   municion?: number;
 }
 
+/** Ōkami No Alfa: el efecto sale de una lista; el nombre y la descripción los pone el jugador (Ivan, 26-12-2026). */
+export type MejoraAlfa = 'velocidad' | 'sangrado' | 'rastreo' | 'mandibula' | 'aguante';
 export interface NinkenPedido {
   nombre: string;
   aspecto: string;
+  alfa?: { mejora: MejoraAlfa; nombre: string; descripcion: string };
 }
 /** El Ninken de un Inuzuka: sus números salen de los del PJ y suben con él (Ivan, 24-12-2026). */
 export interface NinkenPJ extends NinkenPedido {
@@ -508,6 +523,8 @@ export interface NinkenPJ extends NinkenPedido {
   cuerpo: { salud: number; velocidad: number; tenketsu: number; sigilo: number };
   vidaMax: number;
   chakraMax: number;
+  /** Según tu Destreza (objetos.md). Los servidores de antes no lo mandan. */
+  tamano?: 'pequeño' | 'mediano' | 'grande';
 }
 
 export interface FichaPJ {
@@ -542,7 +559,7 @@ export interface FichaPJ {
   /** Lo que queda por repartir en el chat de la Ficha (app.md 4). */
   pendientes: { atributos: number; cuerpo: number; nivelesRama: number };
   /** Solo los Inuzuka; `maximo`, cuántos puede llevar. */
-  ninken?: { maximo: number; lista: NinkenPJ[] };
+  ninken?: { maximo: number; lista: NinkenPJ[]; /** Con Ōkami No Alfa: las mejoras que puede tener su Alfa. */ alfas?: { mejora: MejoraAlfa; nombre: string; efecto: string }[] };
   origenes: OrigenPJ[];
   virtudes: RasgoPJ[];
   defectos: RasgoPJ[];

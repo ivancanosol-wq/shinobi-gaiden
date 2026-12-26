@@ -43,8 +43,12 @@ import {
   motivoReparar,
   maximoDeNinken,
   motivoFin,
+  entablarTaijutsu,
+  motivoCooldown,
+  desactivarTecnica,
   motivoNinken,
   motivoTecnicaDeNinken,
+  tamanoDeNinken,
   sacarNinken,
 } from '@shinobi/motor';
 import { conVariante, lanzada, lanzadaSuelta } from './herramientas/sesion.js';
@@ -66,7 +70,7 @@ function preparar(elementos: ElementoMapa[] = [], yRen = 5) {
   const lanza = async (p: Participante, id: string, opciones: { variante?: string; aliados?: Participante[] } = {}): Promise<TecnicaLanzada> => {
     const t0 = await tecnicaParaUso(rutaDocs, id, true);
     if ('motivo' in t0) throw new Error(t0.motivo);
-    const t = conVariante(t0, opciones.variante);
+    const t = conVariante(t0, opciones.variante, p.especialidades);
     const uso = usoDeTecnica(t, [], 'activar', atributosEnCombate(p));
     if ('motivo' in uso) throw new Error(`${id}: ${uso.motivo}`);
     const l = lanzada(t, uso, atributosEnCombate(p));
@@ -950,9 +954,9 @@ describe('Ninken', () => {
     return { ...x, kuro, otro };
   };
 
-  it('Entra junto a su dueño con su ficha: 20 % de la Vida y el Chakra, −5 y −3', () => {
+  it('Entra junto a su dueño con su ficha: 50 % de la Vida, 80 % del Chakra, −5 y −3, y más Velocidad que él', () => {
     const { kuro, s } = con();
-    expect([kuro.vida, kuro.chakra, kuro.atributos.FUE, kuro.cuerpoActual.velocidad, kuro.invocador]).toEqual([200, 200, 25, 17, 'Sala']);
+    expect([kuro.vida, kuro.chakra, kuro.atributos.FUE, kuro.cuerpoActual.velocidad, kuro.invocador]).toEqual([500, 800, 25, 22, 'Sala']);
     expect(Math.hypot(kuro.pos!.x - s.pos!.x, kuro.pos!.y - s.pos!.y)).toBeLessThanOrEqual(2);
     expect([maximoDeNinken(atributos), maximoDeNinken(atributos, ['INUZ202E'])]).toEqual([1, 2]);
   });
@@ -984,13 +988,56 @@ describe('Ninken', () => {
     expect(motivoTecnicaDeNinken(con(['INUZ301E']).kuro, 'INUZ003R')).toBeNull();
   });
 
+  it('Según su tamaño hace más cosas, que se suman; sin especialidades de academia ni entablar', () => {
+    expect([1, 47, 48, 71, 72, 100].map(tamanoDeNinken)).toEqual(['pequeño', 'pequeño', 'mediano', 'mediano', 'grande', 'grande']);
+    const { c, r, kuro } = con(['TAIJ103E', 'INUZ102E']);
+    expect([kuro.invocacion!.ninken!.tamano, kuro.especialidades]).toEqual(['pequeño', ['INUZ102E']]);
+    const puede = () => ['TAIJ001R', 'DEFE001R', 'TAIJ002R', 'DEFE003R', 'TAIJ003R', 'DEFE002R'].filter((id) => !motivoTecnicaDeNinken(kuro, id)).length;
+    expect(puede()).toBe(2);
+    expect(motivoTecnicaDeNinken(kuro, 'TAIJ002R')).toMatch(/tiene que ser mediano/);
+    for (const [tamano, n] of [['mediano', 4], ['grande', 6]] as const) {
+      kuro.invocacion!.ninken!.tamano = tamano;
+      expect(puede()).toBe(n);
+    }
+    expect(motivoTecnicaDeNinken(kuro, 'TAIJ103E')).toMatch(/sin especialidades/);
+    expect(entablarTaijutsu(c, kuro.nombre, r.nombre)).toEqual({ motivo: expect.stringMatching(/no entabla/) });
+  });
+
+  it('Al morder hace sangrar con el modificador de Destreza de su dueño, y las mejoras del Shikyaku se suman', async () => {
+    const { s, r, kuro, lanza, da } = con([], ['Kuro'], 1);
+    kuro.pos = { x: 1, y: 1 };
+    // La de Sala da modificador 2; la del Ninken, 1.
+    kuro.atributos = { ...kuro.atributos, DES: 24 };
+    s.mantenidas.push({ id: 'INUZ001R', nombre: 'Shikyaku', porTurno: 10, efectos: [{ valor: 2, tipo: 'de Sangrado en ataques cuerpo a cuerpo' }] });
+    await lanza(kuro, 'TAIJ001R');
+    da(kuro, 'Ren');
+    expect(r.efectos.filter((e) => /^Sangrado/.test(e.nombre)).map((e) => e.valor)).toEqual([4]);
+    expect((await lanza(s, 'TAIJ001R')).efectos.filter((e) => e.tipo === 'de Sangrado').map((e) => e.valor)).toEqual([2, 2]);
+  });
+
+  it('Shikyaku: a cuatro patas gana Velocidad y Sangrado, y solo usa lo del clan, Taijutsu, defensa y Bukijutsu', async () => {
+    const { c, s, r, lanza, da } = con([], ['Kuro'], 1);
+    expect(motivoCooldown(s, 'KATO001R')).toBeNull();
+    const antes = s.cuerpoActual.velocidad;
+    await lanza(s, 'INUZ001R');
+    expect([s.cuerpoActual.velocidad - antes, c.pendientes ?? []]).toEqual([2, []]);
+    for (const id of ['KATO001R', 'KONFUU', 'YANG001R']) expect(motivoCooldown(s, id), id).toMatch(/cuatro patas/);
+    for (const id of ['INUZ002R', 'TAIJ001R', 'DEFE001R', 'BUKI001R', 'TAIJ103E']) expect(motivoCooldown(s, id), id).toBeNull();
+    await lanza(s, 'TAIJ001R');
+    da(s, 'Ren');
+    expect(r.efectos.filter((e) => /^Sangrado/.test(e.nombre)).map((e) => e.valor)).toEqual([2]);
+    expect(entablarTaijutsu(c, 'Sala', 'Ren')).toEqual({ motivo: expect.stringMatching(/cuatro patas.*no entabla/) });
+    desactivarTecnica(s, 'INUZ001R');
+    expect([s.cuerpoActual.velocidad, motivoCooldown(s, 'KATO001R')]).toEqual([antes, null]);
+  });
+
   it('Tsūga: Velocidad más Sangrado; en el Gatsūga se suma el del Ninken y gasta su acción', async () => {
     const x = con();
     const t = await x.lanza(x.s, 'INUZ003R', { variante: 'Tsūga' });
     expect([t.coste, t.dañoBase]).toEqual([25, 24]);
     const y = con();
     const g = await y.lanza(y.s, 'INUZ003R', { variante: 'Gatsūga' });
-    expect([g.coste, g.dañoBase]).toEqual([50, 37]);
+    expect([g.coste, g.dañoBase]).toEqual([50, 48]); // con los 4 de Velocidad de la técnica y los 2 de Sangrado de los colmillos del Ninken
     expect(motivoNinken(y.c, y.s, 'INUZ003R', 'Gatsūga')).toMatch(/Tsūga/);
     y.turno();
     expect(motivoNinken(y.c, y.s, 'INUZ003R', 'Gatsūga')).toBeNull();
@@ -1004,6 +1051,8 @@ describe('Ninken', () => {
     await x.lanza(x.s, 'INUZ102E');
     expect(x.kuro.invocacion!.ninken!.copia).toBe(true);
     const y = con(['INUZ103E']);
+    expect(motivoNinken(y.c, y.s, 'INUZ103E', 'Santoro')).toMatch(/transformar/);
+    await y.lanza(y.s, 'INUZ102E');
     expect(motivoNinken(y.c, y.s, 'INUZ103E', 'Santoro')).toMatch(/tres/);
     await y.lanza(y.s, 'INUZ103E', { variante: 'Sotoro' });
     expect([y.kuro.invocacion!.ninken!.fundido, y.kuro.pos]).toEqual([true, undefined]);

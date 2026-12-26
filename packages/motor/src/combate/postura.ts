@@ -15,6 +15,7 @@ import { ID_BLOQUEO, ID_ESQUIVA, type Combate, type Participante, type Pendiente
 import { noLoVeVenir } from "./comparativas.js";
 import { motivoConcentrado } from "./concentrado.js";
 import { ponerEsquiva, quitarEsquiva } from "./defensas.js";
+import { motivoTamanoDeNinken } from "./ninken.js";
 import { esquivaEnElSitio, movimientosMaximos, noSale, regenerando, segundosHasta } from "./plan.js";
 import { distanciaEntre, metrosPorSegundo, motivoNoSeMueve, mover } from "./posiciones.js";
 import { atributosEnCombate, buscarParticipante, motivoInmovilizado, posturaVale, resistenciaBloqueo } from "./preparar.js";
@@ -54,7 +55,7 @@ export function defenderEnPostura(c: Combate, o: Participante, x: Pendiente, res
     const activa = esquiva ? o.esquiva : o.bloqueo;
     if (!activa && (o.cooldowns[id] || o.chakra <= chakraDe(id))) return null;
     if (!esquiva && activa && o.bloqueo!.resistencia <= 0) return null;
-    if (!esquiva && noLoVeVenir(o, x)) return null;
+    if (!esquiva && (noLoVeVenir(o, x) || motivoTamanoDeNinken(o, ID_BLOQUEO))) return null;
     const quieto = esquiva && !esquivaEnElSitio(o, x.tecnica);
     if (quieto && (motivoNoSeMueve(o) || o.segundosPerdidos)) return null;
     const sitio = quieto && o.pos ? dondeSeAparta(c, o, x) : null;

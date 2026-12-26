@@ -1,3 +1,4 @@
+import { arrancarTsuga, llegarConTsuga } from "./combate/tsuga.js";
 import { clavaODrena } from "./combate/efectos-texto.js";
 import type { Aspecto } from "./combate/terreno.js";
 import type { Hueco } from "./combate/base.js";
@@ -16,6 +17,7 @@ import { arrasa } from "./combate/gigante.js";
 import { interrumpe } from "./combate/interrumpir.js";
 import { esDaño } from "./combate/preparar.js";
 import { llevarPegados } from "./combate/herramientas.js";
+import { esFormaInuzuka } from "./combate/ninken.js";
 import { ID_CHOQUE, anotarRefuerzo, choqueContra, describirForcejeo, esperaRefuerzoDelPJ, marcarForcejeos } from "./combate/choque.js";
 import {
   accionesMaximas,
@@ -134,7 +136,7 @@ const golpea = (t: TecnicaLanzada): boolean => t.efectos.some((e) => e.valor !==
 /** Ataca a alguien: hace daño o deja algún efecto en el cuerpo. Las defensas y la Postura no. */
 export function esOfensiva(t: TecnicaLanzada): boolean {
   if ([ID_ESQUIVA, ID_BLOQUEO, ID_POSTURA, ID_KAWARIMI, ID_CHOQUE].includes(t.id) || confundeAlGolpear(t)) return false;
-  if (t.finta === "fuera") return false;
+  if (t.finta === "fuera" || esFormaInuzuka(t.id)) return false;
   return golpea(t) || !!t.encadenado || !!t.finta || esIlusion(t) || cegadora(t) || interrumpe(t) || clavaODrena(t) || esOfensivaDeBabosa(t) || esControl(t) || sujeta(t) || efectosAlCuerpo(t.efectos, t.id).length > 0 || (t.golpes ?? 0) > 0;
 }
 
@@ -155,6 +157,7 @@ export function anotarDeclaracion(c: Combate, p: Participante, opciones: { reacc
   if (!ofensiva) return;
   if (p.ocultoDe) p.seRevela = true;
   soltarCuervos(c, p);
+  arrancarTsuga(c, p, t);
   apuntarAlDeclarar(c, p, t);
   c.ultimoAtaque = (c.ultimoAtaque ?? 0) + 1;
   c.pendientes = [...(c.pendientes ?? []), { id: c.ultimoAtaque, atacante: p.nombre, tecnica: t, ...(opciones.respuesta ? { respuesta: opciones.respuesta } : {}), ...(t.ola ? { alcanza: [] } : {}), ...(p.imitando !== undefined ? { imita: p.imitando } : {}), resueltoContra: [] }];
@@ -209,7 +212,7 @@ export function cerrarTurno(c: Combate, respuesta?: string): CierreTurno {
   const pj = c.participantes.find((p) => p.esPJ);
   // Si el jugador eligió moverse al final del turno, va ahora (plan.ts).
   avanzar(c, { cierre: true });
-  const segundos = [...loHecho(c), ...cortar(c)];
+  const segundos = [...loHecho(c), ...cortar(c), ...(c.pendientes ?? []).flatMap((x) => llegarConTsuga(c, x))];
   const alFinal = seguirPlan(c, { cierre: true });
   // Un choque en el que el jugador aún puede reforzar su jutsu sigue el turno que viene (choque.ts).
   const forcejeos = (c.pendientes ?? []).filter((x) => esperaRefuerzoDelPJ(c, x, respuesta));

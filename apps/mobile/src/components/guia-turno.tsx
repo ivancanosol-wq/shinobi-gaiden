@@ -511,7 +511,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
   const parecidas = (ids: string[], de: Ataque | number) =>
     (opciones.data?.tecnicas ?? [])
       .filter((t) => ids.includes(t.id))
-      .map((t) => <Opcion key={t.id} titulo={t.nombre} detalle={/^(CONCENTRARSE|REMEDIO)/.test(t.id) ? t.arbol : `${t.arbol} · ${t.chakra} de Chakra`} motivo={t.motivo} elegida={false} onPress={() => ponerTecnica(de, { id: t.id, nombre: t.nombre, apunta: t.apunta, ...(t.choca ? { choca: true } : {}) })} />);
+      .map((t) => <Opcion key={t.id} titulo={t.nombre} detalle={/^(CONCENTRARSE|REMEDIO|OLFATEAR)/.test(t.id) ? t.arbol : `${t.arbol} · ${t.chakra} de Chakra`} motivo={t.motivo} elegida={false} onPress={() => ponerTecnica(de, { id: t.id, nombre: t.nombre, apunta: t.apunta, ...(t.choca ? { choca: true } : {}) })} />);
   const buscar = (onElegir: (t: LanzaPlan) => void, contra?: Ataque) => <ElegirTecnica clave={clave} contra={contra} quedan={contra && cuenta(ataques.filter((x) => x !== contra)).acciones - lanzadas} onCancelar={() => setEligiendo(false)} onElegir={onElegir} />;
 
   if (!ahora)
@@ -692,7 +692,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
       case 'apuntar': {
         const { de } = ahora;
         const ataque = typeof de === 'number' ? null : de;
-        return <ApuntarTecnica clave={clave} mapa={mapaPara(ataque, false, typeof de === 'number' ? enSegundos[de]!.segundo : 1)} atacante={ataque?.de} lanza={lanzaDe(de)} onApuntar={(hacia) => ponerTecnica(de, { ...lanzaDe(de), hacia })} />;
+        return <ApuntarTecnica clave={clave} mapa={mapaPara(ataque, false, typeof de === 'number' ? enSegundos[de]!.segundo : 1)} atacante={ataque?.de} lanza={lanzaDe(de)} onApuntar={(hacia, haciaNinken) => ponerTecnica(de, { ...lanzaDe(de), hacia, haciaNinken })} />;
       }
     }
   };

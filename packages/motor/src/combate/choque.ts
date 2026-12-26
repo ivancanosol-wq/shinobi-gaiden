@@ -20,6 +20,7 @@ import { resolverAtaque, type Defensa, type ResultadoAtaque } from "./ataque.js"
 import { accionesLibres } from "./acciones.js";
 import type { Combate, Participante, Pendiente, TecnicaLanzada } from "./base.js";
 import { esPalma } from "./gigante.js";
+import { TSUGA } from "./ninken.js";
 import { dañoDe, resistenciaDe } from "./medidores.js";
 import { buscarParticipante, delBandoPJ, motivoNoActua, normal } from "./preparar.js";
 import { motivoNoLoVeVenir, noLoVeVenir } from "./comparativas.js";
@@ -41,6 +42,7 @@ export const pideChoque = (t: TecnicaLanzada): boolean => dañoDe(t) > 0 && resi
 /** Lo que le pasa a un ninjutsu suyo contra ese ataque, para las ventanas (plan.ts): si le hace falta Choque y si aun así no puede. */
 export function choqueContra(p: Participante, t: TecnicaLanzada): { conChoque?: true; noChoca?: string } {
   if (esIlusion(t)) return { noChoca: `${t.nombre} es una ilusión: no choca, se resiste.` };
+  if (t.id === TSUGA) return { conChoque: true };
   if (!chocaComoNinjutsu(t) && !p.especialidades?.includes(ID_SAKIDORI)) return { noChoca: `${t.nombre} no es un ninjutsu: para chocar con él hace falta Kōgeki Sakidori.` };
   return t.choque || p.choque ? { conChoque: true } : {};
 }
@@ -50,7 +52,8 @@ export const necesitaChoque = (p: Participante, t: TecnicaLanzada): boolean => p
 /** Las que chocan sin lanzar Choque porque lo dice su texto. */
 function chocaSolo(p: Participante, t: TecnicaLanzada, contra: TecnicaLanzada): boolean {
   // Chō Harite: «puede chocar contra Ninjutsus y Taijutsus». Raijinga: «ataques básicos que chocan contra jutsus».
-  if (esPalma(p, t) || t.id === "JIKI203E" || t.id.startsWith("SER:")) return true;
+  // Tsūga: golpea «arma, Ninjutsu o Taijutsu que toque su trayectoria».
+  if (t.id === TSUGA || esPalma(p, t) || t.id === "JIKI203E" || t.id.startsWith("SER:")) return true;
   // Una invocación o un Ninken mediano: «Golpe Fuerte y Choque». Un jefe, también.
   if (t.id.startsWith("GOLPE:")) return p.invocacion?.tamano !== "pequeño" && p.invocacion?.tamano !== "grande";
   // Amanoyumi: Midori, la flecha que «incrementa su daño frente a choques».
@@ -64,7 +67,7 @@ function chocaSolo(p: Participante, t: TecnicaLanzada, contra: TecnicaLanzada): 
 
 /** Por qué `suya` no choca con `t`, o null. */
 export function motivoNoChocan(atq: Participante, t: TecnicaLanzada, obj: Participante, suya: TecnicaLanzada): string | null {
-  if (dañoDe(suya) <= 0 || resistenciaDe(suya) > 0 || chocaSolo(obj, suya, t)) return null;
+  if (dañoDe(suya) <= 0 || resistenciaDe(suya) > 0 || t.id === TSUGA || chocaSolo(obj, suya, t)) return null;
   // Parar con un arma tiene sus reglas (BUKI101B, normas 15.1 y 15.4).
   if (modoArmaDe(suya)) return null;
   const [a, b] = [chocaComoNinjutsu(t), chocaComoNinjutsu(suya)];

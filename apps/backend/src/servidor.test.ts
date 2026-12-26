@@ -716,7 +716,7 @@ describe('servidor', () => {
     p.ficha = { ...fichaBase, nombre: 'Hana Inuzuka', clan: 'Inuzuka', datos: guardada.datos } as typeof p.ficha;
     const f = (await pedir('/ficha', token)).json();
     expect(f.ficha.ninken).toMatchObject({ maximo: 1, lista: [{ nombre: 'Kuro' }] });
-    expect(f.ficha.ninken.lista[0].vidaMax).toBe(Math.floor(f.ficha.vidaMax / 5));
+    expect(f.ficha.ninken.lista[0].vidaMax).toBe(Math.floor(f.ficha.vidaMax / 2));
     expect(f.texto).toContain('NINKEN: Kuro (Negro y grande)');
     const otro = await pedir('/ficha/ninken', token, 'PUT', { ninken: [{ nombre: 'Shiro', aspecto: '' }] });
     expect(otro.json().ficha.ninken.lista[0].nombre).toBe('Shiro');

@@ -90,6 +90,12 @@ export interface Dragon {
 }
 
 export interface TecnicaLanzada {
+  /** Gatsūga: el Ninken que ataca con él (ninken.ts). */
+  conNinken?: string[];
+  /** Lo que añade el tercero de Garōga Kaidō yendo juntos; por líneas separadas, cada impacto es de dos. */
+  delTercero?: { daño: number; sangrado: number };
+  /** Tsūga: los segundos que avanza, y si ya está al final de su línea (tsuga.ts). */
+  taladro?: { segundos: number; /** Garōga Kaidō: metros a cada lado de su línea. */ radio?: number; /** Metros que corre si nada lo corta. */ largo: number; llegado?: true; /** Con líneas separadas, los Ninken que van con él por la suya. */ lleva?: string[]; /** Dónde lo ha parado un arma o un jutsu. */ fin?: Punto; /** Ya ha chocado con lo que le venía de frente. */ cruzado?: true };
   /** Ya ha reaparecido con ella (desplazar.ts). */
   saltado?: true;
   /** Manzen Shotto: lo que resta a la Esquiva contra esta flecha (efectos-texto.ts). */
@@ -394,7 +400,7 @@ export interface Participante {
   /** ID de técnica → turnos de cooldown que quedan (normas 13.1: 1 turno). */
   cooldowns: Record<string, number>;
   /** Técnicas mantenidas: se pagan al final de cada turno. */
-  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number; nivel?: number; /** Variante con la que la mantiene (materiales.ts). */ forma?: string; /** Es un genjutsu (Sousai No Ne lo anula). */ genjutsu?: true; /** Lanzada como ilusión (ilusiones.ts). */ como?: string; /** Turnos que aún no paga (Yūdokuna Tatchi, «Duradero»). */ gratis?: number; /** Sabaku No Yoroi: lo que cuesta cada forma (satetsu.ts). */ porForma?: number; /** Kagemane: ya ha atrapado a alguien, y el turno en que se soltó el último con Kageshibari (sombras.ts). */ atrapo?: true; suelta?: number; /** Suiki Sōsei: las armas que ya ha moldeado (armas-creadas.ts). */ moldeadas?: { nombre: string; tamano: number }[] }[];
+  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number; nivel?: number; /** Variante con la que la mantiene (materiales.ts). */ forma?: string; /** Tsūga: cómo se lanzó, para las embestidas de los turnos siguientes (tsuga.ts). */ lanzada?: Pick<TecnicaLanzada, "efectos" | "nivel" | "mejoraDaño">; /** Gatsūga: los Ninken que pagan su parte de cada turno (ninken.ts). */ medias?: string[]; /** Es un genjutsu (Sousai No Ne lo anula). */ genjutsu?: true; /** Lanzada como ilusión (ilusiones.ts). */ como?: string; /** Turnos que aún no paga (Yūdokuna Tatchi, «Duradero»). */ gratis?: number; /** Sabaku No Yoroi: lo que cuesta cada forma (satetsu.ts). */ porForma?: number; /** Kagemane: ya ha atrapado a alguien, y el turno en que se soltó el último con Kageshibari (sombras.ts). */ atrapo?: true; suelta?: number; /** Suiki Sōsei: las armas que ya ha moldeado (armas-creadas.ts). */ moldeadas?: { nombre: string; tamano: number }[] }[];
   /** Técnica que lo deja quieto lo que queda de turno (posiciones.ts, `QUIETO_AL_USARLA`); se borra al cerrar el turno. */
   quieto?: string;
   /** Mordeduras de murciélagos con el virus estimulado (virus.ts). */
@@ -446,6 +452,8 @@ export interface Participante {
   gigante?: { por: string; puntos?: number; antes?: number | null };
   /** Escudo del Gigante [FUE+CCK]: para el daño antes que la Vida y se rellena cada turno. */
   escudo?: number;
+  /** Kirisaku No Inuzuka: el turno en que cambió de postura (ninken.ts). */
+  cambioDePostura?: number;
   /** Normas 13.5: con quién tiene entablado el Taijutsu. */
   entablado?: string | null;
   /** Ganó con Agarre: ventaja en la siguiente maniobra (+[MFUEx1]). */
@@ -892,6 +900,10 @@ export interface Pendiente {
   pasado?: true;
   /** Sale aunque quien lo lanzó haya caído: iba en el mismo segundo que el golpe que lo tumbó. */
   sale?: true;
+  /** Sōretsu Gatsūga: número del ataque de su dueño; las líneas que lo comparten son un solo Gatsūga (tsuga.ts). */
+  aLaVez?: number;
+  /** Gatsūga con varias líneas: a quién ha dado ya esta. */
+  impactos?: string[];
   /** Copia ese ataque (su número) del Nara que lo tiene en su sombra (imitar.ts). */
   imita?: number;
   /** A quiénes ya no les da: han copiado una esquiva en el sitio (imitar.ts). */

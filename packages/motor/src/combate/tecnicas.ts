@@ -1,7 +1,8 @@
 /** Combate: tecnicas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { motivoGirando, retomarTsuga } from "./tsuga.js";
 import { abrirCampo, declararIlusion, esGenjutsu, esIlusion, kaiAOtros, sumarALaIlusion } from "./ilusiones.js";
 import { apuntarCreada, reforzarArmas } from "./armas-creadas.js";
-import { prepararShikyaku, prepararTsuga, usarNinken } from "./ninken.js";
+import { enfriarShikyaku, esPosturaAnimal, morder, POSTURA_HUMANA, SHIKYAKU, motivoCuatroPatas, prepararShikyaku, prepararSotoro, prepararTsuga, prepararYoshi, usarNinken, vaFundido } from "./ninken.js";
 import { esArmadura, ponerArmadura } from "./armaduras.js";
 import { masEsquiva, prepararZigzag, sumarEsquiva, quemarseConCadenas, sumarBrazos } from "./efectos-texto.js";
 import { motivoSinVoz } from "./alterados.js";
@@ -83,6 +84,8 @@ export function motivoCooldown(p: Participante, id: string): string | null {
   if (sinVoz) return sinVoz;
   const soloSuyas = motivoSoloArbol(p, id);
   if (soloSuyas) return soloSuyas;
+  const cuatroPatas = motivoCuatroPatas(p, id) ?? motivoGirando(p, id);
+  if (cuatroPatas) return cuatroPatas;
   // Quien va perdiendo un choque lo refuerza sin esperar (choque.ts).
   if (refuerzaCon(p, id)) return null;
   const c = p.cooldowns[id] ?? 0;
@@ -307,6 +310,9 @@ export function registrarTecnica(
   if (t.id === ID_CHOQUE) return prepararChoque(p, t);
   if (opciones.combate && refuerzaCon(p, t.id)) return reforzarChoque(opciones.combate, p, t);
   const con = opciones.con ?? [];
+  const giro = retomarTsuga(p, t);
+  // La postura de Kirisaku se mantiene sin pagar.
+  const mantiene = !!opciones.porTurno || esPosturaAnimal(t.id, t.variante);
   const aliados = aliadosDeTecnica(opciones.combate, p, t, opciones.aliados);
   if (t.id === CENIZA && t.variante === HONO) {
     const da = prestarCeniza(opciones.combate, p, t, opciones.aliados);
@@ -318,10 +324,10 @@ export function registrarTecnica(
     ...avisoDeTenrou(p),
     ...lanzarDeClanNPC(opciones.combate, p, t),
     ...prepararLlamaradas(p, t),
-    ...prepararSerpientes(p, t, !!opciones.porTurno),
+    ...prepararSerpientes(p, t, mantiene),
     ...aplicarEscena(p, t, opciones.combate),
     ...aplicarModos(p, t),
-    ...usarRecursos(p, t, !!opciones.porTurno),
+    ...usarRecursos(p, t, mantiene),
     ...aplicarDeclaradas(p, t, con),
     ...prepararManiobra(opciones.combate, p, t, con),
     ...(t.id === ID_KAWARIMI ? prepararKawarimi(p, t) : t.id === UCHI_MAWASHI ? prepararUchi(p, t) : activarInstinto(p, t)),
@@ -333,23 +339,26 @@ export function registrarTecnica(
     ...sumarBrazos(p, t),
     ...quemarseConCadenas(p, t),
     ...prepararZigzag(p, t),
-    ...prepararShikyaku(t),
+    ...morder(opciones.combate, p, t),
+    ...prepararShikyaku(p, t, opciones.combate?.turno),
+    ...prepararSotoro(p, t),
+    ...prepararYoshi(opciones.combate, p, t),
     ...prepararTsuga(opciones.combate, p, t),
     ...reforzarArmas(opciones.combate, p, t),
     ...sumarBonos(p, t, opciones.combate),
-    ...amputar(p, t, con, !!opciones.porTurno),
+    ...amputar(p, t, con, mantiene),
     ...aplicarMaterial(p, t, opciones.combate),
     ...evadirComoPapel(p, t),
     ...aplicarClima(opciones.combate, t),
     ...doblarSenjutsu(p, t),
-    ...darBonos(p, t, !!opciones.porTurno, opciones.combate, aliados),
-    ...darMejoras(p, t, !!opciones.porTurno, opciones.combate, aliados),
-    ...prepararContraataques(p, t, !!opciones.porTurno),
+    ...darBonos(p, t, mantiene, opciones.combate, aliados),
+    ...darMejoras(p, t, mantiene, opciones.combate, aliados),
+    ...prepararContraataques(p, t, mantiene),
     ...ponerManta(p, t),
-    ...ponerArmadura(p, t, !!opciones.porTurno),
-    ...sumarEsquiva(p, t, !!opciones.porTurno),
+    ...ponerArmadura(p, t, mantiene),
+    ...sumarEsquiva(p, t, mantiene),
     ...hinoiri(opciones.combate, p),
-    ...(t.id === CENIZA && (p.pos || t.variante) ? crearCeniza(opciones.combate, p, t) : nubeDeTecnica(opciones.combate, p, t, !!opciones.porTurno)),
+    ...(t.id === CENIZA && (p.pos || t.variante) ? crearCeniza(opciones.combate, p, t) : nubeDeTecnica(opciones.combate, p, t, mantiene)),
     ...levantarPolvo(opciones.combate, p, t),
     ...descubrirHilo(opciones.combate, p, t),
     ...crearClones(opciones.combate, p, t),
@@ -375,7 +384,7 @@ export function registrarTecnica(
     ...abrirCampo(opciones.combate, p, t),
     ...ponerCascabeles(opciones.combate, p, t),
     ...invocarOsoFantasma(opciones.combate, p, t),
-    ...crearSeres(opciones.combate, p, t, !!opciones.porTurno, opciones.aliados),
+    ...crearSeres(opciones.combate, p, t, mantiene, opciones.aliados),
     ...usarNinken(opciones.combate, p, t, opciones.aliados),
     ...crearCopias(opciones.combate, p, t, opciones.aliados),
     ...lanzarSanpo(opciones.combate, p, t, opciones.aliados),
@@ -385,17 +394,17 @@ export function registrarTecnica(
     ...hacerseGoma(p, t),
     ...prepararAterrizaje(p, t, opciones.aliados),
     ...cambiarClima(opciones.combate, p, t),
-    ...echarAVolar(p, t, !!opciones.porTurno, opciones.aliados),
-    ...hacerseGigante(p, t, !!opciones.porTurno, opciones.aliados),
+    ...echarAVolar(p, t, mantiene, opciones.aliados),
+    ...hacerseGigante(p, t, mantiene, opciones.aliados),
     ...hacerseArena(p, t),
     ...avisoDeSalto(t),
     ...lanzarBola(opciones.combate, p, t),
-    ...usarSatetsu(opciones.combate, p, t, !!opciones.porTurno),
-    ...cambiarTerreno(opciones.combate, p, t, !!opciones.porTurno, con, aliados),
-    ...dejarAgua(opciones.combate, p, t, !!opciones.porTurno),
+    ...usarSatetsu(opciones.combate, p, t, mantiene),
+    ...cambiarTerreno(opciones.combate, p, t, mantiene, con, aliados),
+    ...dejarAgua(opciones.combate, p, t, mantiene),
     ...crearOla(opciones.combate, p, t),
     ...crearDragones(opciones.combate, p, t),
-    ...crearEsfera(opciones.combate, p, t, !!opciones.porTurno),
+    ...crearEsfera(opciones.combate, p, t, mantiene),
     ...prepararShunpo(opciones.combate, p, t),
     ...apuntarCreada(opciones.combate, p, t),
     ...ajustarRyoiki(opciones.combate),
@@ -452,7 +461,8 @@ export function registrarTecnica(
   }
   // La Postura Defensiva dura solo este turno, y no se cobra más (Ivan, 25-12-2026).
   const porTurno = t.id === ID_POSTURA ? 0 : opciones.porTurno;
-  if (opciones.porTurno || t.id === ID_POSTURA) {
+  if (t.id === SHIKYAKU && t.variante === POSTURA_HUMANA) desactivarMantenida(p, SHIKYAKU);
+  else if (mantiene || t.id === ID_POSTURA) {
     moverAumento(p, p.mantenidas.find((m) => m.id === t.id)?.aumento, -1);
     // La Fuerza de las mejoras del Agarre es la del propio agarre (comparativaPropia).
     const aumento = t.id === AGARRE ? {} : aumentoDeMantenida(t.efectos);
@@ -468,6 +478,8 @@ export function registrarTecnica(
         efectos: t.efectos,
         nivel: t.nivel,
         ...(t.variante ? { forma: t.variante } : {}),
+        ...(giro ? { lanzada: giro } : {}),
+        ...(opciones.combate && t.conNinken?.length && !vaFundido(opciones.combate, p) ? { medias: t.conNinken } : {}),
         ...(turnosSinPagar(t) ? { gratis: turnosSinPagar(t) } : {}),
         ...(esGenjutsu(t) ? { genjutsu: true as const } : {}),
         ...(t.como ? { como: t.como } : {}),
@@ -630,6 +642,7 @@ export function desactivarMantenida(p: Participante, id: string): boolean {
   if (valorDe(m.efectos ?? [], UMBRAL) > 0) quitarTorpeza(p);
   p.mantenidas = p.mantenidas.filter((x) => x.id !== id);
   p.cooldowns[id] = 2;
+  enfriarShikyaku(p, m);
   quitarVolando(p, id);
   borrarImagenes(p, id);
   dejarDeSerGigante(p, id);

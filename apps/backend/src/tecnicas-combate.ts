@@ -32,10 +32,31 @@ import {
   ninkenLibres,
   CLONES_CONCENTRADOS,
   CONCENTRARSE,
+  motivoCuatroPatas,
   motivoTecnicaDeClon,
   motivoSellos,
   motivoSanpo,
   TOQUE_DE_CLON,
+  aLaVista,
+  ID_MARCAR,
+  avanceDeTsuga,
+  conSuTrayectoria,
+  formaDeGiro,
+  sigueGirando,
+  pagaAMedias,
+  parteDelGatsuga,
+  losQueEmbisten,
+  radioDeGaroga,
+  gatsugaDe,
+  participantesDe,
+  maximoDeGatsuga,
+  maximoJuntos,
+  vaFundido,
+  motivoTsuga,
+  idDeOlfatear,
+  porMarcar,
+  radioDeMarca,
+  puedeOlfatear,
   motivoInmovilizado, motivoNoActua,
   motivoSinConcentracion,
   trasConcentrarse,
@@ -98,6 +119,8 @@ import {
   esOla,
   ELEVACION,
   formasDeExtremidad,
+  formasDeShikyaku,
+  motivoNinken,
   formasDeHueco,
   formasDeOla,
   medidasDeHueco,
@@ -137,8 +160,18 @@ export interface FormaDeLanzar {
   radio?: number;
   /** Proyectil: va en línea recta y sigue más allá del punto. */
   recta?: true;
+  /** Garōga Kaidō: metros a cada lado de su línea a los que da. */
+  ancho?: number;
   /** Cuántos manda siempre, si son varios: salen en cono hacia el punto (Ivan, 22-12-2026). */
   proyectiles?: number;
+  /** Gatsūga con Sōretsu: los Ninken que pueden llevar su propia trayectoria y los metros que avanzan. */
+  ninkens?: { nombre: string; alcance: number }[];
+  /** También pueden ir todos juntos por una sola línea. */
+  juntos?: true;
+  /** Lo más que puede separarse un Ninken de su dueño. */
+  separa?: number;
+  /** Enshō Tsūga: si lo inicia un Ninken, lo que avanza él y, en su Gatsūga con Sōretsu, los otros Ninken. */
+  porClon?: Record<string, { chakra: number; alcance: number; ninkens?: { nombre: string; alcance: number }[]; juntos?: true }>;
   /** Ataca (motor: esOfensiva). */
   ofensiva?: true;
   /** Un ninjutsu: para defenderse con él hay que lanzar antes Choque (normas 13.7). */
@@ -267,7 +300,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     if (cargando) return { motivo: cargando };
     const maniobra = yo ? (motivoManiobra(c, yo, id, []) ?? (id === ID_KAWARIMI ? motivoKawarimi(yo, c.turno) : null)) : null;
     if (maniobra) return { motivo: maniobra };
-    const aparte = yo ? (motivoSellos(yo, { id, naturaleza }, [], c.turno) ?? motivoSanpo(c, yo, id)) : null;
+    const aparte = yo ? (motivoTsuga(c, yo, id) ?? motivoCuatroPatas(yo, id) ?? motivoSellos(yo, { id, naturaleza }, [], c.turno) ?? motivoSanpo(c, yo, id)) : null;
     if (aparte) return { motivo: aparte };
     const m = yo && !(id === 'JIKI302E' && puedeTaiso(c, yo)) ? motivoCooldown(yo, id) : null;
     return m ? { motivo: 'En cooldown.' } : {};
@@ -312,6 +345,42 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
         const vortice = alcanceDeVortice(yo);
         return { chakra: uso.chakra, ofensiva: true, apunta: l.variante === OLA_FRONTAL || vortice > 0, ...(l.variante !== OLA_FRONTAL && vortice ? { alcance: vortice } : {}) };
       }
+      // El Tsūga va en línea recta hacia donde diga, tan lejos como corra lo que queda de turno (tsuga.ts del motor).
+      if (yo?.pos && x.tecnica.id === 'INUZ003R') {
+        const gira = sigueGirando(yo, x.tecnica.id);
+        const son = participantesDe(x.variante);
+        // Con Sōretsu: los Ninken que pueden ir por su propia línea.
+        const sueltos = (n: Combate['participantes'][number]) => {
+          const s = (n.acciones ?? 0) + 1;
+          const ninkens = losQueEmbisten(c, n, x.variante).flatMap((o) => (conSuTrayectoria(c, n, s, o) ? [{ nombre: o.nombre, alcance: avanceDeTsuga(c, o, 0, s) }] : []));
+          return ninkens.length ? { ninkens, ...(son <= maximoJuntos(n) ? { juntos: true as const } : {}) } : {};
+        };
+        // En el Gatsūga cada uno paga lo suyo.
+        const suParte = (n: Combate['participantes'][number]) => {
+          const otros = pagaAMedias(c, n, x.tecnica.id, x.variante).length;
+          return uso.chakra - otros * parteDelGatsuga(uso.chakra, otros);
+        };
+        const radio = radioDeGaroga(c, yo, son - 1);
+        // Con Enshō Tsūga lo puede iniciar un Ninken, con sus números.
+        const inician = ninkenLibres(c, yo).filter((n) => !motivoTecnicaDeClon(n, x.tecnica.id) && !motivoNinken(c, n, x.tecnica.id, x.variante) && !motivoTsuga(c, n, x.tecnica.id, x.variante));
+        const porClon = Object.fromEntries(
+          inician.map((n) => {
+            const suGiro = sigueGirando(n, x.tecnica.id);
+            return [n.nombre, { chakra: suGiro ? 0 : suParte(n), alcance: avanceDeTsuga(c, n, suGiro ? 0 : 2 * modificador(n.atributos.FUE)), ...sueltos(n) }];
+          }),
+        );
+        return {
+          chakra: gira ? 0 : suParte(yo),
+          ofensiva: true,
+          apunta: true,
+          recta: true,
+          ...(radio ? { ancho: radio } : {}),
+          alcance: avanceDeTsuga(c, yo, gira ? 0 : (l.efectos.find((e) => /^de velocidad$/i.test(e.tipo))?.valor ?? 0)),
+          ...(inician.length ? { porClon } : {}),
+          ...sueltos(yo),
+          ...(son > 1 && ninkenLibres(c, yo)[0]?.invocacion?.hasta ? { separa: ninkenLibres(c, yo)[0]!.invocacion!.hasta! } : {}),
+        };
+      }
       const f = comoVa(l, uso.chakra, herramientas, yo, mejoras.some((m) => /\bde daño/i.test(m.efecto)));
       const cada = costePorUnidad(x.datos.coste.texto);
       const nombre = nombreDeUnidad(x.datos.coste.texto);
@@ -329,9 +398,26 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     const formas = formasDeCeniza(doc.id, especialidades).filter((nombre) => nombre !== HONO || (yo && !motivoHono(c, yo)));
     formas.push(...formasDeOla(doc.id).filter((nombre) => !motivoOla(c, yo ?? c.participantes[0]!, doc.id, nombre)));
     formas.push(...formasDeHueco(doc.id, especialidades), ...formasDeExtremidad(doc.id));
+    // Kirisaku No Inuzuka: solo las que puede ahora.
+    const posturas = formasDeShikyaku(doc.id, especialidades);
+    const posibles = posturas.filter((nombre) => !yo || !motivoNinken(c, yo, doc.id, nombre));
+    formas.push(...(posibles.length ? posibles : posturas));
+    // Sin Ninken a mano (o sin transformar, para Sōtōrō) no puede: que lo diga la ventana.
+    const motivoDeForma = yo && !posibles.length ? motivoNinken(c, yo, doc.id, posturas[1]) : null;
     if (yo) formas.push(...repartosDeDragones(c, yo, doc.id));
-    const variantes = (formas.length > 1 ? formas : variantesDe(t.efecto)).flatMap((nombre) => {
-      const x = forma(conVariante(t, nombre, especialidades));
+    // Girando en pleno Tsūga embiste con la forma y las mejoras con que lo lanzó.
+    const gira = sigueGirando(yo, doc.id) ? formaDeGiro(yo) : undefined;
+    if (gira) formas.splice(0, formas.length, gira);
+    // Fundidos en Sōtōrō, solo Gatsūga.
+    else if (doc.id === 'INUZ003R' && vaFundido(c, yo)) formas.push('Gatsūga');
+    // Garōga Kaidō y Sōretsu: con más Ninken libres, de tres o más, él o uno de los suyos.
+    else if (doc.id === 'INUZ003R' && yo) {
+      const inician = [yo, ...ninkenLibres(c, yo)].filter((n) => !motivoTecnicaDeClon(n, doc.id));
+      const mas = Array.from({ length: Math.max(0, maximoDeGatsuga(yo) - 2) }, (_, i) => gatsugaDe(i + 3)).filter((v) => inician.some((n) => !motivoNinken(c, n, doc.id, v)));
+      if (mas.length) formas.push(...variantesDe(t.efecto), ...mas);
+    }
+    const variantes = (gira || formas.length > 1 || (doc.id === 'INUZ003R' && formas.length) || posturas.length ? formas : variantesDe(t.efecto)).flatMap((nombre) => {
+      const x = forma(conVariante(t, nombre, especialidades, vaFundido(c, yo)));
       return x ? [{ nombre, ...x }] : [];
     });
     const base = variantes[0] ?? (variantesDe(t.efecto).length ? null : forma(t));
@@ -348,6 +434,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       ...(base.ofensiva ? { ofensiva: true as const } : {}),
       ...(base.choca ? { choca: true as const } : {}),
       ...(base.recta ? { recta: true as const } : {}),
+      ...(base.porClon ? { porClon: base.porClon } : {}),
       ...(base.proyectiles ? { proyectiles: base.proyectiles } : {}),
       ...(base.unidad ? { unidad: base.unidad } : {}),
       // Cada arma de más sube 1 el nivel del lanzamiento, y varias no llevan mejoras (BUKI002R).
@@ -356,8 +443,9 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       ...(herramientas ? { herramientas: true as const } : {}),
       ...(grandes.length && base.ofensiva && !herramientas && seCanaliza(t) ? { canaliza: grandes } : {}),
       ...(variantes.length ? { variantes } : {}),
-      ...(mejoras.length ? { mejoras } : {}),
+      ...(mejoras.length && !sigueGirando(yo, doc.id) ? { mejoras } : {}),
       ...cooldown(doc.id, t.datos.naturaleza),
+      ...(motivoDeForma ? { motivo: motivoDeForma } : {}),
     });
   }
   const ata = { atadas: yo?.atadas ?? [], especialidades: especialidades.filter((x) => x === ID_KOGU || x === ID_SHUNKAN || x === TOMEI_SOBI), ...(yo?.efectos.some((e) => e.nombre === DESARMADO) ? { desarmado: true as const } : {}) };
@@ -383,11 +471,20 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
   if (yo) {
     const clones = [...clonesLibres(c, yo), ...ninkenLibres(c, yo)].filter((x) => !motivoNoActua(x));
     for (const t of tecnicas) {
-      const saben = /^(CLAVADA|REMEDIO):/.test(t.id) ? [] : clones.filter((x) => !motivoTecnicaDeClon(x, t.id) && !motivoCooldown(x, t.id));
+      const saben = /^(CLAVADA|REMEDIO):/.test(t.id) ? [] : clones.filter((x) => !motivoTecnicaDeClon(x, t.id) && !motivoCooldown(x, t.id) && !motivoTsuga(c, x, t.id));
       if (saben.length) t.clones = saben.map((x) => x.nombre);
     }
     const tocan = clones.filter((x) => x.invocacion?.golpe);
     if (tocan.length) tecnicas.push({ id: TOQUE_DE_CLON, nombre: 'Un clon toca a un rival y se deshace sobre él', arbol: 'Clones', chakra: 0, apunta: false, clones: tocan.map((x) => x.nombre) });
+    // El rastro de Yoshi No Ko, solo con esa rama (Ivan, 26-12-2026).
+    if (tecnicas.some((t) => t.id === 'INUZ002R')) {
+      for (const o of c.participantes.filter((x) => aLaVista(c, yo, x))) {
+        const huelen = ninkenLibres(c, yo).filter((x) => !motivoNoActua(x) && puedeOlfatear(c, x).includes(o));
+        if (huelen.length) tecnicas.push({ id: idDeOlfatear(o.nombre), nombre: `Memorizar el olor de ${o.nombre} (cerca de él o de un arma suya, o tras morderlo)`, arbol: 'Rastro del Ninken', chakra: 0, apunta: false, clones: huelen.map((x) => x.nombre) });
+      }
+      const marcan = ninkenLibres(c, yo).filter((x) => !motivoNoActua(x) && porMarcar(c, x).length);
+      if (marcan.length) tecnicas.push({ id: ID_MARCAR, nombre: `Marcar a los rivales a ${radioDeMarca(c, marcan[0]!)} m o menos de tu Ninken (Shuryō Mark)`, arbol: 'Rastro del Ninken', chakra: 0, apunta: false, clones: marcan.map((x) => x.nombre) });
+    }
     tecnicas.push(...deConcentrarse(c, yo));
   }
   const { inventario } = await inventarioDe(datos.inventario, rutaDocs);
@@ -506,17 +603,22 @@ function motivoDeMas(o: OpcionesDeTurno, t: TecnicaCombate, objetos: string[], v
 }
 
 /** Lo que pide la app, comprobado con lo que tiene el PJ; el alcance y el nombre los pone el servidor. */
-export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: string; hacia?: LanzaPlan['hacia']; objetos?: string[]; cantidad?: number; mejoras?: number[]; prestadas?: number[]; sello?: string; clon?: string; sombra?: boolean; ventaja?: string; segundo?: number }): LanzaPlan | { motivo: string } {
+export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: string; hacia?: LanzaPlan['hacia']; haciaNinken?: LanzaPlan['haciaNinken']; objetos?: string[]; cantidad?: number; mejoras?: number[]; prestadas?: number[]; sello?: string; clon?: string; sombra?: boolean; ventaja?: string; segundo?: number }): LanzaPlan | { motivo: string } {
   const t = o.tecnicas.find((x) => x.id === v.id);
   if (!t) return { motivo: 'No tienes esa técnica.' };
   // Lo que a él no le deja (un cooldown), a su clon sí.
   if (t.motivo && !v.clon) return { motivo: `${t.nombre}: ${t.motivo}` };
   if (v.clon && !t.clones?.includes(v.clon)) return { motivo: `${v.clon} no puede lanzar ${t.nombre} ahora.` };
   if (t.id === TOQUE_DE_CLON && !v.clon) return { motivo: 'Elige qué clon ataca.' };
+  if (/^OLFATEAR:/.test(t.id) && !v.clon) return { motivo: 'Elige qué Ninken lo huele.' };
   const variante = t.variantes?.find((x) => x.nombre === v.variante);
   if (t.variantes && !variante) return { motivo: `Elige cómo usas ${t.nombre}: ${t.variantes.map((x) => x.nombre).join(', ')}.` };
   const canal = canalDe(t, v.objetos);
-  const f = canal ? porElArma(variante ?? t) : (variante ?? t);
+  const deTodos = canal ? porElArma(variante ?? t) : (variante ?? t);
+  const suya = v.clon ? deTodos.porClon?.[v.clon] : undefined;
+  if (v.clon && deTodos.porClon && !suya) return { motivo: `${v.clon} no puede hacer ${variante?.nombre ?? t.nombre} ahora.` };
+  const f = suya ? { ...deTodos, ninkens: undefined, juntos: undefined, ...suya } : deTodos;
+  if (f.ninkens && v.hacia && (v.haciaNinken ? v.haciaNinken.length !== f.ninkens.length : !f.juntos)) return { motivo: `Di hacia dónde va cada Ninken: ${f.ninkens.map((x) => x.nombre).join(', ')}.` };
   for (const n of new Set(v.objetos ?? [])) {
     const h = o.herramientas.find((x) => x.nombre === n);
     if (!h) return { motivo: `No llevas «${n}».` };
@@ -556,6 +658,7 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
     // «Espero al segundo 3»: las acciones que deja pasar las cuenta el motor (plan.ts).
     ...(v.segundo && Number.isInteger(v.segundo) && v.segundo > 0 && v.segundo <= SEGUNDOS ? { segundo: v.segundo } : {}),
     ...(f.apunta && v.hacia ? { hacia: v.hacia } : {}),
+    ...(f.ninkens && v.hacia && v.haciaNinken ? { haciaNinken: v.haciaNinken } : {}),
     ...(f.unidad && (v.cantidad ?? 1) > 1 ? { cantidad: v.cantidad } : {}),
     ...((t.herramientas || canal) && v.objetos?.length ? { objetos: v.objetos, ...loQueAta(o, t, v.objetos, v.sello), ...loDeMas(o, t, v.objetos, v) } : {}),
   };

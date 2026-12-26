@@ -153,7 +153,7 @@ const POR_ENCIMA = ['obstaculo', 'cupula'] as const;
 type Props = {
   mapa: MapaPanel;
   /** Apuntar una técnica: hasta dónde llega, el Radio de su área y si es un proyectil (sigue recto) y, si son varios, cuántos salen en cono. */
-  tiro?: { alcance?: number; radio?: number; recta?: boolean; proyectiles?: number; /** Las armas que arroja. */ objetos?: string[] };
+  tiro?: { alcance?: number; radio?: number; recta?: boolean; /** Metros a cada lado de su línea. */ ancho?: number; proyectiles?: number; /** Las armas que arroja. */ objetos?: string[] };
   /** Quién te ataca: una línea de cada uno hasta ti. */
   atacantes?: string[];
   destino?: Punto | null;
@@ -504,14 +504,16 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
                 ? lineasDeCono(mapa.tu, destino, tiro.proyectiles ?? 1).map((q) => [mapa.tu!, finRecto(mapa.tu!, q, tiro.alcance ?? lado)])
                 : [[mapa.tu, destino]]
             ).map((linea, i) => (
+              <G key={`l${i}`}>
+              {tiro?.ancho ? <Polyline points={linea.map((p) => `${p.x},${Y(p.y)}`).join(' ')} fill="none" stroke={skin.punteria.color} strokeOpacity={skin.punteria.opacidad} strokeWidth={tiro.ancho * 2} /> : null}
               <Polyline
-                key={`l${i}`}
                 points={linea.map((p) => `${p.x},${Y(p.y)}`).join(' ')}
                 fill="none"
                 stroke={skin.destino}
                 strokeWidth={k * 0.15}
                 strokeDasharray={`${k * 0.4} ${k * 0.3}`}
               />
+              </G>
             ))}
             {tiro?.recta && tiro.objetos?.length
               ? lineasDeCono(mapa.tu, destino, tiro.proyectiles ?? 1).map((q, i) => <EnElAire key={`v${i}`} objeto={tiro.objetos![i] ?? tiro.objetos![0]!} desde={mapa.tu!} hasta={finRecto(mapa.tu!, q, tiro.alcance ?? lado)} k={k} persona={persona} />)

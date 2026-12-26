@@ -18,7 +18,7 @@ import { ErrorNarrador, type Narrador } from './claude.js';
 import { MODOS, type Datos, type DatosJugador } from './datos.js';
 import { lanzarDelPlan, loQueLleva, opcionesDeTurno, tecnicaConMejoras, type ConMejoras, type OpcionesDeTurno, type TecnicaCombate } from './tecnicas-combate.js';
 import { especialidadesDelPJ } from './especialidades.js';
-import { leerNinken } from './ninken.js';
+import { leerNinken, ninkenDeFicha } from './ninken.js';
 import { calcularEstado, leerAtributos, tienePuntosSinRepartir } from './estado.js';
 import { opcionesCreacion } from './creacion.js';
 import { terminarCreacion, type DatosFormulario } from './creacion-final.js';
@@ -725,8 +725,9 @@ export function construirServidor(depsRecibidas: Dependencias) {
       for (const modo of ['SESION', 'APRENDIZAJE']) if (turnos.estado(`${partida.id}:${modo}`).estado === 'en_curso') throw new ErrorConMotivo(409, OCUPADO);
       const { mision } = await deps.sesion.contexto(partida.id);
       if ((mision?.estado as { combate?: unknown } | undefined)?.combate) throw new ErrorConMotivo(409, 'En pleno combate no se cambia: hazlo al terminar.');
-      const maximo = maximoDeNinken(leerAtributos(partida.ficha.atributos), await especialidadesDelPJ(partida.ficha.datos, deps.rutaDocs));
-      const r = leerNinken(req.body?.ninken, partida.ficha, maximo);
+      const especialidades = await especialidadesDelPJ(partida.ficha.datos, deps.rutaDocs);
+      const maximo = maximoDeNinken(leerAtributos(partida.ficha.atributos), especialidades);
+      const r = leerNinken(req.body?.ninken, partida.ficha, maximo, especialidades, ninkenDeFicha(partida.ficha, Infinity));
       if ('motivo' in r) throw new ErrorConMotivo(422, r.motivo);
       const datos = { ...((partida.ficha.datos ?? {}) as Record<string, unknown>), ninken: r.ninken };
       await deps.sesion.actualizarFicha(partida.id, { datos });
@@ -918,6 +919,8 @@ async function leerPlan(cuerpo: unknown, opciones: OpcionesDeTurno | null, conMe
     const t = (v ?? {}) as { id?: unknown; variante?: unknown; hacia?: unknown; objetos?: unknown; cantidad?: unknown; sello?: unknown; clon?: unknown; sombra?: unknown; ventaja?: unknown; segundo?: unknown };
     if (typeof t.id !== 'string' || !opciones) throw new ErrorConMotivo(400, 'Esa técnica no vale.');
     const hacia = punto(t.hacia);
+    const deEllos = (t as { haciaNinken?: unknown }).haciaNinken;
+    const haciaNinken = Array.isArray(deEllos) ? deEllos.slice(0, 8).flatMap((q) => punto(q) ?? []) : [];
     const con = leerMejoras(v)!;
     let suyas = opciones;
     if (con.mejoras.length || con.prestadas.length) {
@@ -929,6 +932,7 @@ async function leerPlan(cuerpo: unknown, opciones: OpcionesDeTurno | null, conMe
       ...con,
       ...(typeof t.variante === 'string' ? { variante: t.variante } : {}),
       ...(hacia ? { hacia } : {}),
+      ...(haciaNinken.length ? { haciaNinken } : {}),
       ...(typeof t.sello === 'string' ? { sello: t.sello } : {}),
       ...(t.sombra === true ? { sombra: true as const } : {}),
       ...(typeof t.ventaja === 'string' && t.ventaja ? { ventaja: t.ventaja } : {}),

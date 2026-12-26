@@ -14,6 +14,7 @@
  * Decisiones de Claude: donde el texto no da número, [MCCKx1] (y el doble a menos de 2 m de la flecha Ao);
  * otro aturdimiento no se suma, vale el que más dure.
  */
+import { olorConocido } from "./rastro.js";
 import { aplicarEfecto, centroDelArea, estaInconsciente, quitarEfecto, type ResultadoAtaque } from "./ataque.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { distanciaEntre, esCuerpoACuerpo } from "./posiciones.js";
@@ -96,8 +97,8 @@ export function aturdidosDelTurno(c: Combate): string[] {
 
 // ---- Descubrir ----
 
-/** Lo que suma a su tirada para descubrir. `ataque`: lo oculto es una técnica, no alguien que se mueve. */
-export function ventajaAlDescubrir(p: Participante, ataque: boolean): { valor: number; notas: string[] } {
+/** Lo que suma a su tirada para descubrir. `ataque`: lo oculto es una técnica, no alguien que se mueve. `quien`: a quién busca. */
+export function ventajaAlDescubrir(p: Participante, ataque: boolean, quien?: { c: Combate; o: Participante }): { valor: number; notas: string[] } {
   const notas: string[] = [];
   let valor = 0;
   const suma = (n: number, por: string) => {
@@ -109,6 +110,7 @@ export function ventajaAlDescubrir(p: Participante, ataque: boolean): { valor: n
   for (const e of p.efectos) if (e.nombre === DESCUBRIR) suma(e.valor, e.tecnica ?? DESCUBRIR);
   // Shūhenshiryoku: +[MDESx1] de Sigilo para detectar.
   if (seisOjos(p)) suma(modDe(atributosEnCombate(p), "DES"), "Shūhenshiryoku");
+  if (quien) suma(olorConocido(quien.c, p, quien.o), "Shuryō Mark");
   return { valor, notas };
 }
 

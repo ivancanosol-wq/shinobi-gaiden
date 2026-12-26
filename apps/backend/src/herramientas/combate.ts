@@ -79,9 +79,21 @@ import {
   reduccionDeteccion,
   motivoNoLoVe,
   tapadoPorCeniza,
-  reduccionVision,
+  quienLoRastrea,
+  ID_MARCAR,
+  idDeOlfatear,
+  marcar,
+  marcasDelCombate,
+  recordarOlores,
+  olfatear,
+  rastrosDelCombate,
+  recuperarRastro,
+  sigiloAnte,
+  visionAnte,
   ventajaAlDescubrir,
   desactivarTecnica,
+  esPosturaAnimal,
+  POSTURA_HUMANA,
   cambiarRespiracion,
   gastarAccion,
   gastarHide,
@@ -377,6 +389,25 @@ async function guardarAmputaciones(ctx: ContextoHerramientas, c: Combate): Promi
   }
 }
 
+const SIN_YOSHI = 'El rastro es de Yoshi No Ko (INUZ002R): el PJ no tiene esa rama.';
+const tieneYoshi = (ctx: ContextoHerramientas): boolean => /inuzuka/i.test(clanDe(ficha(ctx).nombre)) && ramasDe(ctx).some((r) => r === 2);
+const ramasDe = (ctx: ContextoHerramientas): number[] =>
+  (((ficha(ctx).datos as { arboles?: { documento?: string; arbol?: string; ramas?: { rama?: number; nivel?: number }[] }[] } | null)?.arboles ?? []).find((a) => /inuzuka/i.test(`${a.documento} ${a.arbol}`))?.ramas ?? []).flatMap((r) => (r.rama && (r.nivel ?? 1) > 0 ? [r.rama] : []));
+/** Fuera de combate, el Ninken del PJ memoriza un olor sin gastar nada: lo tendrá en los combates de esta misión. */
+async function olfatearSinCombate(ctx: ContextoHerramientas, d: Record<string, unknown>): Promise<object> {
+  const m = ctx.estado.mision;
+  if (!m) throw new ErrorHerramienta('No hay misión en curso');
+  if (!tieneYoshi(ctx)) throw new ErrorHerramienta(SIN_YOSHI);
+  const f = ficha(ctx);
+  const pedido = texto(d.personaje, 'personaje');
+  const perro = ninkenDeFicha(f, Infinity).find((n) => n.nombre.toLowerCase() === pedido.toLowerCase());
+  if (!perro) throw new ErrorHerramienta(`«${pedido}» no es un Ninken del PJ.`);
+  const de = texto(d.objetivo, 'objetivo');
+  m.estado = { ...m.estado, rastros: { ...((m.estado.rastros as Record<string, string> | undefined) ?? {}), [perro.nombre]: de } };
+  await ctx.sesion.actualizarMision(m.id, { estado: m.estado });
+  return { resumen: `${perro.nombre} memoriza el olor de ${de}: seguirá su rastro lo que queda de misión o hasta memorizar otro.` };
+}
+
 /** Termina el combate (normas 13.10): heridas que siguen, NPC como han quedado y armas que recupera el PJ. */
 export async function acabarCombate(ctx: ContextoHerramientas, c: Combate): Promise<{ estadoFinal: string; secuelasPJ: string | null; armas: string | null }> {
   juntarTodos(c); // Bunretsu: los dos cuerpos vuelven a ser uno
@@ -390,11 +421,13 @@ export async function acabarCombate(ctx: ContextoHerramientas, c: Combate): Prom
   await guardarCombate(ctx, null);
   const m = ctx.estado.mision!;
   const { secuelasPJ: _antes, heridasNPC: previas, ...resto } = m.estado;
+  const rastros = { ...((resto.rastros as Record<string, string> | undefined) ?? {}), ...rastrosDelCombate(c) };
+  const marcas = { ...((resto.marcas as Record<string, string[]> | undefined) ?? {}), ...marcasDelCombate(c) };
   const heridasNPC = { ...((previas as Record<string, HeridasNPC> | undefined) ?? {}) };
   // Quien luchó ahora se guarda como ha quedado (sin heridas, se borra).
   for (const p of c.participantes.filter((x) => !x.esPJ)) delete heridasNPC[p.nombre.toLowerCase()];
   Object.assign(heridasNPC, rivales);
-  m.estado = { ...resto, ...(secuelas ? { secuelasPJ: secuelas } : {}), ...(Object.keys(heridasNPC).length ? { heridasNPC } : {}) };
+  m.estado = { ...resto, ...(secuelas ? { secuelasPJ: secuelas } : {}), ...(Object.keys(heridasNPC).length ? { heridasNPC } : {}), ...(Object.keys(rastros).length ? { rastros } : {}), ...(Object.keys(marcas).length ? { marcas } : {}) };
   await ctx.sesion.actualizarMision(m.id, { estado: m.estado });
   return { estadoFinal: final, secuelasPJ: secuelas ? textoSecuelas(secuelas) : null, armas };
 }
@@ -648,10 +681,19 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       }
       // El Ninken de cada Inuzuka, desde el principio y junto a él (Ivan, 24-12-2026; ninken.ts del motor).
       const ninken = c.participantes.slice().flatMap((p) => {
-        if (p.esPJ) return sacarNinken(c, p, ninkenDeFicha(f, maximoDeNinken(p.atributos, p.especialidades)).map((n) => n.nombre));
+        if (p.esPJ) return sacarNinken(c, p, ninkenDeFicha(f, maximoDeNinken(p.atributos, p.especialidades)).map((n) => ({ nombre: n.nombre, ...(n.alfa ? { alfa: n.alfa.mejora } : {}) })));
         return esInuzukaNPC(p.nombre, ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === p.nombre.toLowerCase())?.ficha) ? sacarNinken(c, p, [`Ninken de ${p.nombre}`]) : [];
       });
       for (const p of ninken) aplicarHeridasNPC(p, heridos[p.nombre.toLowerCase()]);
+      // El rastro «dura la misión en que se obtuvo» (Yoshi No Ko).
+      const rastros = (ctx.estado.mision.estado.rastros ?? {}) as Record<string, string>;
+      for (const p of ninken) recuperarRastro(p, rastros[p.nombre], ((ctx.estado.mision.estado.marcas ?? {}) as Record<string, string[]>)[p.nombre]);
+      // Shuryō Mark: el Ninken recuerda a quienes su dueño ya conocía (Ivan, 26-12-2026).
+      const conocidos = new Set(ctx.estado.npcs.filter((n) => n.ficha.conocido !== false).map((n) => n.nombre.toLowerCase()));
+      for (const x of ninken) {
+        const esMio = c.participantes.some((p) => p.esPJ && p.nombre === x.invocador);
+        recordarOlores(x, c.participantes.filter((p) => !p.invocador && (esMio ? conocidos.has(p.nombre.toLowerCase()) : !!p.esPJ && conocidos.has(x.invocador!.toLowerCase()))).map((p) => p.nombre));
+      }
       // Clones que ya estaban fuera (Ivan, 24-12-2026): entran como luchadores, sin volver a pagarlos.
       const fuera = (ctx.estado.mision.estado.clonesFuera ?? {}) as Record<string, TecnicaLanzada>;
       const pedidos = (e as { clones?: unknown }).clones;
@@ -1054,9 +1096,9 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       // Normas 13.6: las técnicas mantenidas del buscador (dōjutsu, sensoriales) restan solas.
       const auto = c ? reduccionDeteccion(participante(c, d.buscador, 'buscador'), c.turno, participante(c, d.personaje, 'personaje')) : 0;
       // Reducción de Visión del buscador: resta a su tirada para descubrir; al ocultarse él, no cuenta (Ivan, 16-12-2026).
-      const vision = c ? reduccionVision(participante(c, d.buscador, 'buscador')) : 0;
+      const vision = c ? visionAnte(c, participante(c, d.buscador, 'buscador'), participante(c, d.personaje, 'personaje')) : 0;
       // Gakki y Kumoryū Uragiri: lo que suma a descubrir (Ivan, 24-12-2026).
-      const ventaja = c ? ventajaAlDescubrir(participante(c, d.buscador, 'buscador'), !sinTecnica) : { valor: 0, notas: [] };
+      const ventaja = c ? ventajaAlDescubrir(participante(c, d.buscador, 'buscador'), !sinTecnica, { c, o: participante(c, d.personaje, 'personaje') }) : { valor: 0, notas: [] };
       // De frente o por la espalda, con la técnica que hace oculto (Ivan, 20-12-2026).
       // Moverse o seguir oculto no usa la última técnica: ni su resta de frente ni sus mejoras (26-12-2026).
       const porPosicion = c && !sinTecnica ? sigiloPorPosicion(c, participante(c, d.personaje, 'personaje'), participante(c, d.buscador, 'buscador')) : { valor: 0, notas: [] };
@@ -1070,6 +1112,13 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       if (deHumo) {
         porPosicion.valor += deHumo;
         porPosicion.notas.push(`+${deHumo} por el humo`);
+      }
+      // Con su rastro, un Ninken quita todo lo que suba su Sigilo (Yoshi No Ko; Ivan, 26-12-2026).
+      const rastrea = c ? quienLoRastrea(c, participante(c, d.buscador, 'buscador'), participante(c, d.personaje, 'personaje')) : undefined;
+      if (c && rastrea) {
+        oculto.valor = sigiloAnte(c, participante(c, d.buscador, 'buscador'), participante(c, d.personaje, 'personaje'));
+        porPosicion.valor = 0;
+        porPosicion.notas = [`${rastrea.nombre} sigue su rastro: sin modificadores`];
       }
       const r = tiradaSigilo(oculto.valor + porPosicion.valor, (typeof d.reduccion === 'number' ? d.reduccion : 0) + auto, undefined, Math.max(0, busca.valor - vision) + ventaja.valor);
       // Byakugan: si falla, gasta sus puntos de visión en búsquedas adicionales (una por punto y turno).
@@ -1112,6 +1161,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const c = enCombate(ctx);
       const d = (e ?? {}) as Record<string, unknown>;
       const p = participante(c, d.usuario, 'usuario');
+      if (texto(d.id, 'id').toUpperCase() === 'INUZ001R' && p.mantenidas.some((m) => esPosturaAnimal(m.id, m.forma))) throw new ErrorHerramienta(`${p.nombre} está a cuatro patas por Kirisaku No Inuzuka: vuelve a la humana con su Shikyaku No Jutsu (INUZ001R), variante «${POSTURA_HUMANA}», que gasta 1 acción.`);
       if (!desactivarTecnica(p, texto(d.id, 'id').toUpperCase())) throw new ErrorHerramienta(`${p.nombre} no tiene activa esa técnica.`);
       const avisos = trasDesactivar(c);
       await guardarCombate(ctx, c);
@@ -1480,10 +1530,10 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'herramienta',
       description:
-        'Herramientas de Bukijutsu en combate (Ivan, 22-12-2026); cada una gasta 1 acción de personaje, menos soltar o coger el hilo. «atar»: deja preparada un arma con hilo metálico, sello explosivo o bomba de humo (arma y herramienta; varias, separadas por comas) para lanzarla después sin pagar la acción de atar (con Kōgu No Ketsugō no gasta). Unir sello explosivo e hilo metálico a la misma arma cuesta las 3 acciones del turno, también con esa especialidad (1 acción con Shunkan Riyō, y el motor gasta dos de cada uno; si no le llegan, las 3); un NPC que la tenga ya las trae hechas y el PJ lo dice al empezar el combate («lleva preparado» en el estado). Sobre un arma clavada o un sello explosivo colocado suelto (BUKI003R) (numero, el n.º que sale en el escenario): «detonar» la suya con sello, desde el turno siguiente a clavarse, o soltar las hojas de su Kunai Granada con el hilo; «tirar_hilo», si lleva hilo que llegue: vuelve en línea recta a su mano y es un ataque contra quien esté en medio; «soltar_hilo»: deja la punta del hilo clavada donde está, y «coger_hilo», a 2 m o menos de ella, la vuelve a llevar; no gastan nada y el jugador lo elige en la app o escribiéndolo. «recoger», a 2 m o menos, también la de un rival. «chasquido»: el Sarutobi con Katon enciende su nube de ceniza (Haisekishō), sin numero. «botiquin» y «analgesico»: pide el turno entero (3 acciones; 1 con Shunkan Riyō y dos usos), sin estar entablado ni con un ataque encima, en él o en «objetivo» a 2 m. «para»: con el botiquín, vida, salud, velocidad o sangrado; con los analgésicos, salud, velocidad, tenketsu o sigilo (a cambio de una Infección que baja sola). El motor aplica todo: lo que diga que pilla a alguien se resuelve con resolver_ataque contra cada uno, con su reacción. Si el jugador lo eligió en las ventanas del turno, sale en su plan: hazlo tal cual.',
+        'Herramientas de Bukijutsu en combate (Ivan, 22-12-2026); cada una gasta 1 acción de personaje, menos soltar o coger el hilo. «atar»: deja preparada un arma con hilo metálico, sello explosivo o bomba de humo (arma y herramienta; varias, separadas por comas) para lanzarla después sin pagar la acción de atar (con Kōgu No Ketsugō no gasta). Unir sello explosivo e hilo metálico a la misma arma cuesta las 3 acciones del turno, también con esa especialidad (1 acción con Shunkan Riyō, y el motor gasta dos de cada uno; si no le llegan, las 3); un NPC que la tenga ya las trae hechas y el PJ lo dice al empezar el combate («lleva preparado» en el estado). Sobre un arma clavada o un sello explosivo colocado suelto (BUKI003R) (numero, el n.º que sale en el escenario): «detonar» la suya con sello, desde el turno siguiente a clavarse, o soltar las hojas de su Kunai Granada con el hilo; «tirar_hilo», si lleva hilo que llegue: vuelve en línea recta a su mano y es un ataque contra quien esté en medio; «soltar_hilo»: deja la punta del hilo clavada donde está, y «coger_hilo», a 2 m o menos de ella, la vuelve a llevar; no gastan nada y el jugador lo elige en la app o escribiéndolo. «recoger», a 2 m o menos, también la de un rival. «olfatear»: un Ninken (personaje) memoriza el olor de «objetivo» para seguir su rastro, si su dueño tiene Yoshi No Ko; en combate gasta su acción, y vale tenerlo a 2 m, un arma suya a 2 m o haberlo mordido. «herramienta»: solo si lleva encima una muestra (ropa, sangre u otro objeto suyo) que ya haya salido en la historia. Fuera de combate no gasta nada. Dura la misión. «marcar»: el Ninken (personaje) de quien tenga Shuryō Mark gasta su acción y marca a todos los rivales que vea en su radio, sin objetivo. «chasquido»: el Sarutobi con Katon enciende su nube de ceniza (Haisekishō), sin numero. «botiquin» y «analgesico»: pide el turno entero (3 acciones; 1 con Shunkan Riyō y dos usos), sin estar entablado ni con un ataque encima, en él o en «objetivo» a 2 m. «para»: con el botiquín, vida, salud, velocidad o sangrado; con los analgésicos, salud, velocidad, tenketsu o sigilo (a cambio de una Infección que baja sola). El motor aplica todo: lo que diga que pilla a alguien se resuelve con resolver_ataque contra cada uno, con su reacción. Si el jugador lo eligió en las ventanas del turno, sale en su plan: hazlo tal cual.',
       input_schema: esquema(
         {
-          accion: { type: 'string', enum: ['atar', 'detonar', 'tirar_hilo', 'soltar_hilo', 'coger_hilo', 'recoger', 'chasquido', 'botiquin', 'analgesico'] },
+          accion: { type: 'string', enum: ['atar', 'detonar', 'tirar_hilo', 'soltar_hilo', 'coger_hilo', 'recoger', 'chasquido', 'botiquin', 'analgesico', 'olfatear', 'marcar'] },
           personaje: { type: 'string' },
           numero: { type: 'integer' },
           arma: { type: 'string' },
@@ -1497,12 +1547,13 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       strict: false,
     },
     async ejecutar(e) {
-      const c = enCombate(ctx);
       const d = (e ?? {}) as Record<string, unknown>;
+      if (d.accion === 'olfatear' && !combateDe(ctx)) return olfatearSinCombate(ctx, d);
+      const c = enCombate(ctx);
       const p = participante(c, d.personaje, 'personaje');
       const cierre = await antesDeDeclarar(ctx, c, p, false, 'BUKI003R');
       // Desde donde esté en ese segundo (segundos.ts del motor).
-      const pedido = (p.esPJ && typeof d.numero === 'number' ? segundoDelPlan(c, idDeClavada(String(d.accion), d.numero)) : undefined) ?? (typeof d.segundo === 'number' ? d.segundo : 0);
+      const pedido = (d.accion === 'marcar' ? segundoDelPlan(c, ID_MARCAR, p.nombre) : undefined) ?? (d.accion === 'olfatear' && typeof d.objetivo === 'string' ? segundoDelPlan(c, idDeOlfatear(participante(c, d.objetivo, 'objetivo').nombre), p.nombre) : undefined) ?? (p.esPJ && typeof d.numero === 'number' ? segundoDelPlan(c, idDeClavada(String(d.accion), d.numero)) : undefined) ?? (typeof d.segundo === 'number' ? d.segundo : 0);
       // Soltar o coger el hilo no gasta acción: no deja pasar ninguna.
       const espera = d.accion === 'soltar_hilo' || d.accion === 'coger_hilo' ? { deshacer: () => {} } : esperarHasta(c, p, pedido);
       if ('motivo' in espera) throw new ErrorHerramienta(espera.motivo);
@@ -1535,6 +1586,12 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
           if (comprador) await guardarInventario(ctx, ficha(ctx), gastarUnidades(comprador.inventario, objeto, hecho.gastados));
           else usarArmas(p, de(hecho.gastados));
         }
+      } else if (d.accion === 'olfatear') {
+        const dueño = p.invocador ? participante(c, p.invocador, 'personaje') : p;
+        if (dueño.esPJ && !tieneYoshi(ctx)) throw new ErrorHerramienta(SIN_YOSHI);
+        r = olfatear(c, p, participante(c, d.objetivo, 'objetivo'), typeof d.herramienta === 'string' && d.herramienta.trim() ? d.herramienta.trim() : undefined);
+      } else if (d.accion === 'marcar') {
+        r = marcar(c, p);
       } else if (d.accion === 'chasquido') {
         r = chasquido(c, p, ctx.respuesta?.id);
       } else {
@@ -1549,7 +1606,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
           r = d.accion === 'recoger' ? recogerClavada(c, p, d.numero) : tirarDelHilo(c, p, d.numero, id);
           if (!('motivo' in r) && despues) await guardarInventario(ctx, ficha(ctx), despues.inventario);
         } else if (d.accion === 'soltar_hilo' || d.accion === 'coger_hilo') r = soltarHilo(c, p, d.numero, d.accion === 'soltar_hilo');
-        else throw new ErrorHerramienta('«accion» es atar, detonar, tirar_hilo, soltar_hilo, coger_hilo, recoger, chasquido, botiquin o analgesico.');
+        else throw new ErrorHerramienta('«accion» es atar, detonar, tirar_hilo, soltar_hilo, coger_hilo, recoger, chasquido, botiquin, analgesico, olfatear o marcar.');
       }
       if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
       return { ...(cierre ? { turnoCerrado: cierre } : {}), resumen: r.resumen };

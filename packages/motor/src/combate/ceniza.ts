@@ -23,6 +23,7 @@
  * - Honō No Renkei (SARU203E): sin nube; las mejoras que elija pasan al Katon que un compañero acaba de
  *   lanzar, sin subirle el nivel. Lo paga como el Haisekishō (Chakra, 1 acción y cooldown; decisión de Claude).
  */
+import { quienLoRastrea } from "./rastro.js";
 import { gastarAccion } from "./acciones.js";
 import { estaInconsciente, radioDeArea } from "./ataque.js";
 import { pasaPorZona } from "./babas.js";
@@ -163,7 +164,7 @@ function cenizaEntre(c: Combate, busca: Participante, oculto: Participante): Cen
 }
 /** Por qué la ceniza no le deja ver a quien se oculta, y lo que suma a su Sigilo; o null. */
 export function tapadoPorCeniza(c: Combate, busca: Participante, oculto: Participante): { motivo: string; sigilo: number } | null {
-  const n = cenizaEntre(c, busca, oculto);
+  const n = quienLoRastrea(c, busca, oculto) ? undefined : cenizaEntre(c, busca, oculto);
   return n ? { motivo: `La ceniza de ${n.de} tapa a ${oculto.nombre}: ${busca.nombre} no le ve.`, sigilo: n.carga.sigilo } : null;
 }
 

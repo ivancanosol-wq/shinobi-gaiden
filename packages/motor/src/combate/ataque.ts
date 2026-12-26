@@ -1,4 +1,6 @@
 /** Combate: ataque (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { anteEl, apuntarLineas, atarASuDueno, chocarDeFrente, frenar, menosNivelDeTsuga, yaImpactado } from "./tsuga.js";
+import { dañoDeShuryo, guardarOlor } from "./rastro.js";
 import { aCiegas, descubrir, dondeLoCree } from "./oculto.js";
 import { imitaA } from "./imitar.js";
 import { BAJO_CONTROL, CONTROL_FISICO, avisarInstinto, motivoContraQuienControla, motivoSoloResistir, soltarIlusiones, esIlusion } from "./ilusiones.js";
@@ -752,8 +754,10 @@ export function resolverAtaque(
   const o = buscarParticipante(c, conClonSolido(c, nombreObjetivo));
   const x = a ? pendienteDe(c, a, opciones.tecnica) : undefined;
   const foto = fotoDeFila(c, x);
+  const deFrente = chocarDeFrente(c);
+  if (deFrente.length) c.hecho = [...(c.hecho ?? []), ...deFrente];
   const gastado = motivoChocado(x);
-  if (gastado) return { motivo: gastado };
+  if (gastado) return { motivo: [...loHecho(c), gastado].join(" ") };
   // Avisó al arrojar la suya de que desviaría esta (Ivan, 26-12-2026).
   const avisada = a && o && a !== o && x && defensa !== "fuera_de_alcance" ? armaAvisada(c, x, o) : undefined;
   if (avisada) defensa = "choque";
@@ -805,7 +809,8 @@ function conLoQueYaLanzo(c: Combate, x: Pendiente, choca: Participante, avisada?
   return {
     acabar: (hecho, atq) => {
       if (choca.ultima === y.tecnica) choca.ultima = antes;
-      if (!hecho) return;
+      // El Tsūga que gana sigue por su línea.
+      if (!hecho || (y.tecnica.taladro && !y.tecnica.parado)) return;
       // Se queda ahí hasta que acabe el turno, por si llevaba algo atado (finDeTrayectorias).
       y.chocado = atq.nombre;
       y.resueltoContra.push(atq.nombre);
@@ -965,6 +970,12 @@ function resolverConReaccion(
   // Senpō: Hakkei (SPGT303E; Ivan, 20-12-2026): «Mitad de Daño a los Lados». Tras el objetivo,
   // quienes estén a 3 m o menos de él reciben, cada uno como golpe aparte, la mitad del Daño y nada más.
   const p = pendienteDe(c, a, opciones.tecnica);
+  if (p?.tecnica.taladro && p.resueltoContra.includes(o.nombre)) return { motivo: `${p.tecnica.nombre} golpea a cada uno una sola vez por turno, y a ${o.nombre} ya lo ha golpeado.` };
+  // Un Tsūga sin punto, con varios rivales: va hacia el primero contra el que se resuelve.
+  if (p?.tecnica.taladro && !p.tecnica.tiro && o.pos) {
+    apuntar(a, p.tecnica, o.pos, true);
+    if (p.aLaVez === undefined) atarASuDueno(c, a, p.tecnica);
+  }
   // Bajo control, de piedra o sellado (cuerpo-ajeno.ts).
   const lanzo = p?.tecnica ?? a.ultima;
   // Lo que aún se carga (Doku Outsu, Koshi Tandan) no golpea hasta el turno siguiente.
@@ -1072,8 +1083,13 @@ function resolverConReaccion(
   if (p?.tecnica.ola) return resolverOla(c, a, o, p, defensa, opciones, () => resolverUltima(c, nombreAtacante, nombreObjetivo, defensa));
   if (p?.tecnica.tiro?.cono && defensa !== "fuera_de_alcance") return resolverCono(c, a, o, p, defensa, opciones);
   const r = conPendiente(c, a, o, opciones, () => resolverUltima(c, nombreAtacante, nombreObjetivo, defensa));
+  // El Tsūga que no rompe un muro de jutsu se queda ante él.
+  const enPie = p?.tecnica.taladro && !("motivo" in r) ? c.mapa?.elementos.find((e) => p.tecnica.contraMuros?.[e.nombre] !== undefined) : undefined;
+  if (enPie) p!.tecnica.parado = enPie.nombre;
+  // Las dos líneas de un Gatsūga (tsuga.ts): un solo impacto a cada uno.
+  if (p?.aLaVez !== undefined && !("motivo" in r) && (r.receptor === o.nombre || ["bloqueo", "choque", "reflejo"].includes(defensa))) yaImpactado(c, p, o);
   // Se para en quien le da o lo para; si lo esquivan, sigue su trayectoria.
-  if (p?.tecnica.tiro && !variosProyectiles(p.tecnica) && !("motivo" in r) && (r.receptor === o.nombre || ["bloqueo", "choque", "reflejo"].includes(defensa))) p.tecnica.parado = o.nombre;
+  if (p?.tecnica.tiro && !p.tecnica.taladro && !variosProyectiles(p.tecnica) && !("motivo" in r) && (r.receptor === o.nombre || ["bloqueo", "choque", "reflejo"].includes(defensa))) p.tecnica.parado = o.nombre;
   return r;
 }
 /**
@@ -1178,7 +1194,7 @@ export function objetivoDe(c: Combate, a: Participante, resueltos: string[]): Pa
 export const rectaSiApunta = (t: TecnicaLanzada): boolean => vaEnRecta(t) || (dañoDe(t) > 0 && rangoDe(t) === 0 && vaEnRecta({ ...t, proyectil: true }));
 /** Proyectiles y lo que se lanza en recta contra alguien: ni áreas, ni golpes de cerca, ni ilusiones o sombras (Yin). */
 export function vaEnRecta(t: TecnicaLanzada): boolean {
-  if (t.tiro) return true;
+  if (t.tiro || t.taladro) return true;
   if (esOla(t)) return false;
   // Sanpō Fūin estalla bajo los pies del objetivo.
   if (VAN_SOLAS.includes(t.id) || t.id === SANPO) return false;
@@ -1193,6 +1209,15 @@ export function vaEnRecta(t: TecnicaLanzada): boolean {
  */
 export function dibujoDe(c: Combate, a: Participante, t: TecnicaLanzada, resueltos: string[]): { puntos: { x: number; y: number }[] } | { hasta: { x: number; y: number }; x?: number; y?: number } | null {
   if (t.salvoCono) return sinFrente(c, a, t);
+  if (t.tiro && t.taladro?.radio) {
+    // Garōga Kaidō: una franja con su ancho.
+    const { desde } = t.tiro;
+    const fin = finDeTiro(c, t);
+    const l = distanciaPlana(desde, fin) || 1;
+    const [ux, uy, m] = [(fin.x - desde.x) / l, (fin.y - desde.y) / l, t.taladro.radio];
+    const r = (n: number) => Math.round(n * 10) / 10 + 0;
+    return { puntos: [[desde, m], [fin, m], [fin, -m], [desde, -m]].map(([q, k]) => ({ x: r((q as Punto).x - uy * (k as number)), y: r((q as Punto).y + ux * (k as number)) })) };
+  }
   if (t.tiro) return { x: t.tiro.desde.x, y: t.tiro.desde.y, hasta: finDeTiro(c, t) };
   const hacia = a.pos ? destinoDe(c, a, t, resueltos) : null;
   if (!a.pos || !hacia || distanciaPlana(a.pos, hacia) < 0.1) return null;
@@ -1260,7 +1285,9 @@ export function puntoPedido(c: Combate, texto: string): { punto?: Punto; persona
  * El narrador dice dónde cae una técnica de área (`centro`: un personaje o «x, y»). Tiene que
  * estar a su alcance si la técnica tiene Rango o Alcance; las que salen del usuario no lo necesitan.
  */
-export function fijarCentro(c: Combate, p: Participante, centro: string): { resumen: string } | { motivo: string } {
+export const fijarCentro = (c: Combate, p: Participante, centro: string): { resumen: string } | { motivo: string } =>
+  apuntarLineas(c, p, centro, (de, punto) => fijarUno(c, de, punto)) ?? fijarUno(c, p, centro);
+function fijarUno(c: Combate, p: Participante, centro: string): { resumen: string } | { motivo: string } {
   const t = p.ultima;
   if (!t) return { motivo: `${p.nombre} no ha lanzado ninguna técnica.` };
   if (esDeGases(c, p, t)) {
@@ -1282,7 +1309,7 @@ export function fijarCentro(c: Combate, p: Participante, centro: string): { resu
     const centros: Punto[] = [];
     const textos: string[] = [];
     for (const x of partes) {
-      const f = fijarCentro(c, p, x);
+      const f = fijarUno(c, p, x);
       if ("motivo" in f) return f;
       centros.push({ ...t.centro! });
       textos.push(f.resumen);
@@ -1323,7 +1350,8 @@ export function fijarCentro(c: Combate, p: Participante, centro: string): { resu
   if (recta) {
     apuntar(p, t, punto, !!q);
     const x = (c.pendientes ?? []).find((q) => q.tecnica === t);
-    return { resumen: `${t.nombre} va hacia (${punto.x}, ${punto.y})${x ? describirTrayectoria(c, x).replace(/^ hacia \([^)]*\)/, "") : ""}.` };
+    const corto = x?.aLaVez === undefined ? atarASuDueno(c, p, t) : "";
+    return { resumen: `${t.nombre} va hacia (${punto.x}, ${punto.y})${x ? describirTrayectoria(c, x).replace(/^ hacia \([^)]*\)/, "") : ""}.${corto}` };
   }
   if (t.salvoCono && p.pos) {
     if (distanciaEntre(p.pos, punto) < 0.1) return { motivo: `Con ${t.nombre}, «centro» es hacia dónde mira ${p.nombre}: di otro punto.` };
@@ -1450,6 +1478,7 @@ function resolverElGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: str
   quitarMantaRota(obj);
   const muertos = enjambresMuertos(atq, t, obj, defensa, r);
   // Chi No Meiyaku y Kuroyuketsu (SPMU302E): lo que hace la sangre tras el golpe.
+  guardarOlor(atq, obj, r.daño);
   const sangre = golpeDeSangre(c, atq, obj, r, sangraba);
   // Hyaku-Biki No Doku Kumo (INAR201E): el veneno de las armas escala con los otros venenos.
   const veneno = golpeDeVeneno(c, atq, obj, t, r);
@@ -1636,7 +1665,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
   const marcado = obj.efectos.filter((e) => (e.nombre === "Marca" && e.origen !== t.id) || e.nombre === SIN_RESISTENCIA).reduce((s, e) => s + e.valor, 0);
   // Reducción de Daño (Yasui, ICHI201E): quien la sufre hace menos daño con cada golpe.
   const amansado = atq.efectos.filter((e) => e.nombre === "Reducción de Daño").reduce((s, e) => s + e.valor, 0);
-  const bruto = Math.max(0, dañoDe(t) + (herido ? dañoSi(t, "heridos") : 0) + (dañoDe(t) > 0 ? marcado + dañoTrasLaTinta(atq, obj) + dañoDeLaViuda(atq, obj) : 0) - (dañoDe(t) > 0 ? amansado : 0) - gastado);
+  const bruto = Math.max(0, dañoDe(t) + (herido ? dañoSi(t, "heridos") : 0) + (dañoDe(t) > 0 ? marcado + dañoTrasLaTinta(atq, obj) + dañoDeLaViuda(atq, obj) + dañoDeShuryo(c, atq, obj, t) : 0) - (dañoDe(t) > 0 ? amansado : 0) - gastado);
   // Normas 14: el daño de un Diminuto se calcula al 50 %.
   const daño = atq.tamano === "diminuto" ? Math.floor(bruto / 2) : bruto;
   // Zutsū Uchi: con cualquier defensa por medio, el golpe no llega limpio a la cabeza.
@@ -1661,7 +1690,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     if (obj.tamano === "gigante" && !atacaComoGigante(c, atq)) return { motivo: `${obj.nombre} es Gigante: no puede esquivar ofensivas de quien no lo es (normas 14).` };
     // Yokushi Gainen (UCHI302E): sus jutsus ofensivos cuentan más nivel contra la Esquiva, sin pasar de 5.
     const masNivel = dañoDe(t) > 0 ? reglasDe(atq).reduce((s, r) => s + (r.regla.nivelContraEsquiva ?? 0), 0) : 0;
-    const nivelT = Math.min(5, t.nivel + masNivel + (t.hilo ? 1 : 0));
+    const nivelT = Math.min(5, t.nivel + masNivel + (t.hilo ? 1 : 0)) - menosNivelDeTsuga(c, atq, obj, t);
     const alcance = alcanceDeEsquiva(obj, t.nivel === 0 ? 0 : nivelT);
     if (nivelT > alcance.nivel) {
       return { motivo: `${obj.kawarimi ? "El Kawarimi" : "La Esquiva"} de ${obj.nombre} es de nivel ${alcance.nivel} y ${t.nombre} es de nivel ${nivelT}${masNivel ? " (Yokushi Gainen)" : t.hilo ? " (+1 por el hilo metálico)" : ""}: no puede esquivarla (normas 13.4).` };
@@ -1700,6 +1729,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     obj.bloqueo.resistencia = Math.max(0, aguanta - contraDefensa) * (esEmbestida(t) ? 2 : 1);
     const roto = Math.max(0, contraDefensa - aguanta);
     const excedente = roto + directo;
+    frenar(t, aguanta, `el Bloqueo de ${obj.nombre}`, anteEl(t, obj), contraDefensa);
     // DEFE002R: el excedente pasa al usuario; los efectos, si el ataque toca su cuerpo.
     const alCuerpo = roto > 0 ? suavizar(obj, efectos) : [];
     const golpe = {
@@ -1762,6 +1792,11 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     // Utsushi No Kage (DEFE303E): quien gana el choque arrastra los efectos del jutsu vencido.
     const arrastra = (p: Participante) => reglasDe(p).some((r) => r.regla.choque?.arrastraEfectos);
     const fuerzas = !defensiva && chocaComoNinjutsu(t) && chocaComoNinjutsu(suya) ? { fuerzas: { a, d } } : {};
+    frenar(t, d, suya.nombre, anteEl(t, choca), a);
+    if (suya.taladro) {
+      frenar(suya, a, t.nombre, anteEl(suya, atq), d);
+      if (d > a) return { resumen: `${suya.nombre} (${d}) gana el choque a ${t.nombre} (${a}) y sigue por su línea con ${dañoDe(suya)} de Daño.`, daño: 0, receptor: null, efectos: [] };
+    }
     if (a === d) {
       return { resumen: `${t.nombre} y ${suya.nombre} chocan con la misma fuerza (${a}) y se anulan.`, daño: 0, receptor: null, efectos: [], empate: true, ...fuerzas };
     }

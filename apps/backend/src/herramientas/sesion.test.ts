@@ -261,7 +261,7 @@ describe('herramientas del narrador', () => {
     expect(r.ninken).toContain('Kuro (de Hinoka), Ninken de Tsume Inuzuka (de Tsume Inuzuka)');
     const c = estado.mision!.estado.combate as Combate;
     expect(c.participantes.map((p) => [p.nombre, p.invocador])).toEqual([['Hinoka', undefined], ['Tsume Inuzuka', undefined], ['Ren', undefined], ['Kuro', 'Hinoka'], ['Ninken de Tsume Inuzuka', 'Tsume Inuzuka']]);
-    expect(c.participantes[3]!.vidaMax).toBe(39);
+    expect(c.participantes[3]!.vidaMax).toBe(97);
   });
 
   it('turnos por el motor: el NPC espera la reacción del PJ y el turno se cierra solo (Ivan, 18-12-2026)', async () => {

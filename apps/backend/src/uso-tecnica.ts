@@ -202,6 +202,9 @@ export function mejorasCompradas(datos: unknown, t: TecnicaParaUso): MejoraTecni
   return t.mejorasRama.filter((_, i) => tomadas.has(i));
 }
 
+/** Especialidades que dejan lanzar otra sin tenerla: Sōtōrō «permite» transformar antes al Ninken (Ivan, 26-12-2026). */
+const LA_PERMITE: Record<string, string[]> = { INUZ102E: ['Jinjū Konbi Henge: Sōtōrō'] };
+
 /**
  * Comprueba en la ficha del PJ que puede usar la técnica y las mejoras pedidas:
  * tiene el árbol, la rama activa (salvo academia, que conoce sus tres ramas,
@@ -216,7 +219,8 @@ export function comprobarEnFicha(datos: unknown, t: TecnicaParaUso, indices: num
   const arbol = arbolDe(datos, t);
   if (!arbol) return { motivo: `El PJ no tiene el árbol de «${t.tecnica.nombre}» (${t.tecnica.lugar}).` };
   // Una especialidad solo la usa quien la ha aprendido (Ivan, 13-12-2026).
-  if (/^[A-Z]{3,4}\d{3}E$/.test(t.tecnica.id) && !lista(arbol.especialidades).some((x) => normalizar(cadena(x)) === normalizar(t.tecnica.nombre))) {
+  const permiten = [t.tecnica.nombre, ...(LA_PERMITE[t.tecnica.id] ?? [])].map(normalizar);
+  if (/^[A-Z]{3,4}\d{3}E$/.test(t.tecnica.id) && !lista(arbol.especialidades).some((x) => permiten.includes(normalizar(cadena(x))))) {
     return { motivo: `El PJ no ha aprendido la especialidad «${t.tecnica.nombre}» (se elige al subir de nivel la rama).` };
   }
   if (!t.rama) return indices.length ? { motivo: 'El jutsu base no tiene mejoras de rama.' } : { arboles };

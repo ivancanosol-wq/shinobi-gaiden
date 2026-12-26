@@ -231,9 +231,11 @@ Es una marioneta ritual capaz de almacenar temporalmente la conciencia y los Ten
 ### Ninken
 Chico · Precio: 0 ryos · Munición: 1 · No se vende en tienda
 
-El Ninken es un perro de combate que actúa como el arma característica del Clan Inuzuka y ejecuta sus acciones utilizando las estadísticas de su usuario, respondiendo únicamente a órdenes simples. Puede usar técnicas del clan Inuzuka y jutsus básicos sin especialidad de los árboles de Taijutsu y Defensivo, aunque no puede entablar Taijutsu como un shinobi humano; en su lugar ataca mediante mordidas y zarpazos, aplicando sangrado en cada acometida. Tamaño del Ninken: Pequeño (1–2), Mediano (3), Grande (4–5) según el modificador de Destreza del usuario. Dependiendo del tamaño accede a distintas acciones: - Pequeño: Golpe Rápido y Esquiva
-- Mediano: Golpe Fuerte y Choque
-- Grande: Agarre y Bloqueo Al ser cuadrúpedo posee mayor velocidad que su usuario y, si se aleja demasiado, volverá instintivamente hacia él. El Ninken no puede transferirse a otro usuario; si el Inuzuka muere, puede darle una última orden antes de que el Ninken quede libre y pase a ser NPC.
+El Ninken es un perro de combate que actúa como el arma característica del Clan Inuzuka y ejecuta sus acciones utilizando las estadísticas de su usuario, respondiendo únicamente a órdenes simples. Puede usar técnicas del clan Inuzuka y jutsus básicos sin especialidad de los árboles de Taijutsu y Defensivo, aunque no puede entablar Taijutsu como un shinobi humano; en su lugar ataca mediante mordidas y zarpazos, aplicando sangrado en cada acometida. Tamaño del Ninken: Pequeño (1–2), Mediano (3), Grande (4–5) según el modificador de la Destreza del usuario más su [MDESx1]: mediano desde 48 de Destreza y grande desde 72. Dependiendo del tamaño accede a distintas acciones, que se suman al crecer: - Pequeño: Golpe Rápido y Esquiva
+- Mediano: además, Golpe Fuerte y Choque
+- Grande: además, Agarre y Bloqueo
+
+Al ser cuadrúpedo posee mayor velocidad que su usuario y, si se aleja demasiado, volverá instintivamente hacia él. El Ninken no puede transferirse a otro usuario; si el Inuzuka muere, puede darle una última orden antes de que el Ninken quede libre y pase a ser NPC.
 
 **Efectos:** [MDESx1] de Velocidad · [MDESx1] de Sangrado · [MDESx1] de Destreza para Calculo de Tamaño
 

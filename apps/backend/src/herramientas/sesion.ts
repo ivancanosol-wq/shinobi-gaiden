@@ -153,6 +153,8 @@ import {
   CHORRO,
   KAIHO,
   formasDeExtremidad,
+  formasDeShikyaku,
+  POSTURA_HUMANA,
   formasDeHueco,
   formasDeOla,
   motivoOla,
@@ -188,6 +190,13 @@ import {
   motivoTecnicaDeClon,
   luchaConLoDeSuDueno,
   motivoNinken,
+  motivoTsuga,
+  sigueGirando,
+  pagaAMedias,
+  parteDelGatsuga,
+  participantesDe,
+  gatsugaDe,
+  vaFundido,
   motivoSellos,
   motivoCopias,
   motivoSanpo,
@@ -499,7 +508,19 @@ function aplicarCantidad(
  * el narrador dice cuál usa en «variante» y el motor toma solo esa. Lo mismo con
  * el rasgo «Arrojadiza (Hachi Senbon)»: solo cuenta en esa forma.
  */
-export function conVariante(t0: TecnicaParaUso, v: unknown, especialidades: string[] = []): TecnicaParaUso {
+export function conVariante(t0: TecnicaParaUso, v: unknown, especialidades: string[] = [], fundido = false): TecnicaParaUso {
+  // Fundidos en Sōtōrō, el Tsūga es siempre un Gatsūga con el coste del Tsūga (ninken.ts del motor).
+  if (fundido && t0.tecnica.id === 'INUZ003R') {
+    const g = conVariante(t0, 'Gatsūga', especialidades);
+    return { ...g, datos: { ...g.datos, coste: t0.datos.coste } };
+  }
+  // Garōga Kaidō y Sōretsu: un Gatsūga con más participantes; cada uno paga lo suyo.
+  const son = t0.tecnica.id === 'INUZ003R' && typeof v === 'string' ? participantesDe(v) : 0;
+  if (son > 2) {
+    const g = conVariante(t0, 'Gatsūga', especialidades);
+    const { activacion, porTurno } = t0.datos.coste;
+    return { ...g, datos: { ...g.datos, coste: { ...g.datos.coste, activacion: activacion === null ? null : activacion * son, porTurno: porTurno === null ? null : porTurno * son } }, variante: gatsugaDe(son) };
+  }
   // El Haisekishō de los Sarutobi, con las formas que le dan sus especialidades (ceniza.ts del motor).
   const formas = formasDeCeniza(t0.tecnica.id, especialidades);
   const forma = formas.length && typeof v === 'string' && v.trim() ? formas.find((x) => normalizar(x) === normalizar(v)) : formas[0];
@@ -521,6 +542,15 @@ export function conVariante(t0: TecnicaParaUso, v: unknown, especialidades: stri
     const cual = huecos.find((x) => normalizar(x) === normalizar(v));
     if (!cual) throw new ErrorHerramienta(`«${t0.tecnica.nombre}» puede ir como: ${huecos.join(', ')}.`);
     return cual === huecos[0] ? t0 : { ...t0, tecnica: { ...t0.tecnica, nombre: `${t0.tecnica.nombre} (${cual.toLowerCase()})` }, variante: cual };
+  }
+  // El Shikyaku con Kirisaku No Inuzuka: activo como siempre, o solo cambiar de postura, sin Chakra (ninken.ts del motor).
+  const posturas = formasDeShikyaku(t0.tecnica.id, especialidades);
+  if (posturas.length && typeof v === 'string' && v.trim()) {
+    const cual = posturas.find((x) => normalizar(x) === normalizar(v));
+    if (!cual) throw new ErrorHerramienta(`«${t0.tecnica.nombre}» puede ir como: ${posturas.join(', ')}.`);
+    if (cual === posturas[0]) return t0;
+    const humana = cual === POSTURA_HUMANA;
+    return { ...t0, tecnica: { ...t0.tecnica, nombre: cual }, datos: { ...t0.datos, coste: { ...t0.datos.coste, activacion: 0, porTurno: humana ? null : 0 } }, ...(humana ? { mejorasRama: [] } : {}), variante: cual };
   }
   // Kansetsu Dageki y Kouseitani Soeki: a qué extremidad (manos.ts del motor).
   const partes = formasDeExtremidad(t0.tecnica.id);
@@ -1035,7 +1065,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if ('motivo' in t0) throw new ErrorHerramienta(t0.motivo);
       const t1 = segunSexo(t0, sexoDe(((f.datos as { basicos?: { sexoGenero?: unknown } } | null)?.basicos ?? {}).sexoGenero));
       if ('motivo' in t1) throw new ErrorHerramienta(t1.motivo);
-      const t = conVariante(t1, (e as { variante?: unknown })?.variante, await especialidadesDelPJ(f.datos, ctx.rutaDocs));
+      const t = conVariante(t1, (e as { variante?: unknown })?.variante, await especialidadesDelPJ(f.datos, ctx.rutaDocs), vaFundido(combateDe(ctx) ?? undefined, combateDe(ctx)?.participantes.find((x) => x.esPJ)));
       const enFicha = comprobarEnFicha(f.datos, t, modo === 'activar' ? indices : []);
       if ('motivo' in enFicha) throw new ErrorHerramienta(enFicha.motivo);
       // Chiouken (INMU001R): el grande, solo con su mejora «Quiróptero Mayor» (la cuarta).
@@ -1100,7 +1130,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = modo === 'activar' && TAI_ATARI.test(t.efecto) ? motivoTaiAtari(yo) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre) ?? (modo === 'activar' ? motivoReparar(combate!, yo, t.tecnica.id, t.variante) ?? motivoIdo(combate!, yo, t.tecnica.id) ?? motivoNinken(combate!, yo, t.tecnica.id, t.variante) ?? motivoVirus(combate!, yo, t.tecnica.id) ?? motivoSumar(combate!, yo, t.tecnica.id) ?? motivoAgua(combate!, yo, t.tecnica.id, fuentesQueGasta(con)) ?? motivoOla(combate!, yo, t.tecnica.id, t.variante, fuentesQueGasta(con)) ?? motivoDragones(combate!, yo, t.tecnica.id, t.variante) ?? motivoSatetsu(combate!, yo, t.tecnica.id, t.variante, (e as { cantidad?: number })?.cantidad ?? undefined) ?? motivoGigante(combate!, yo, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) ?? motivoSelloDeSangre(yo, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, yo, t.tecnica.id) ?? motivoNieve(combate!, yo, t.tecnica.id) ?? motivoClima(combate!, yo, t.tecnica.id) ?? motivoSer(combate!, yo, t.tecnica.id, t.variante) ?? motivoSellos(yo, { id: t.tecnica.id, naturaleza: t.datos.naturaleza, variante: t.variante }, con, combate!.turno) ?? motivoSanpo(combate!, yo, t.tecnica.id, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) ?? motivoNiji(combate!, yo, t.tecnica.id, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) : null);
+        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre) ?? (modo === 'activar' ? motivoReparar(combate!, yo, t.tecnica.id, t.variante) ?? motivoIdo(combate!, yo, t.tecnica.id) ?? motivoNinken(combate!, yo, t.tecnica.id, t.variante) ?? motivoTsuga(combate!, yo, t.tecnica.id, t.variante) ?? motivoVirus(combate!, yo, t.tecnica.id) ?? motivoSumar(combate!, yo, t.tecnica.id) ?? motivoAgua(combate!, yo, t.tecnica.id, fuentesQueGasta(con)) ?? motivoOla(combate!, yo, t.tecnica.id, t.variante, fuentesQueGasta(con)) ?? motivoDragones(combate!, yo, t.tecnica.id, t.variante) ?? motivoSatetsu(combate!, yo, t.tecnica.id, t.variante, (e as { cantidad?: number })?.cantidad ?? undefined) ?? motivoGigante(combate!, yo, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) ?? motivoSelloDeSangre(yo, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, yo, t.tecnica.id) ?? motivoNieve(combate!, yo, t.tecnica.id) ?? motivoClima(combate!, yo, t.tecnica.id) ?? motivoSer(combate!, yo, t.tecnica.id, t.variante) ?? motivoSellos(yo, { id: t.tecnica.id, naturaleza: t.datos.naturaleza, variante: t.variante }, con, combate!.turno) ?? motivoSanpo(combate!, yo, t.tecnica.id, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) ?? motivoNiji(combate!, yo, t.tecnica.id, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) : null);
         if (req) throw new ErrorHerramienta(req);
       }
       const atrPJ = yo ? atributosEnCombate(yo) : leerAtributos(f.atributos);
@@ -1175,17 +1205,24 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         uso.chakra += costeDeDeclaradas(con);
         // Especialidades del PJ que dejan la técnica sin coste (Senju: el sello pasa a ser pasivo).
         gratis = gratisPorEspecialidad(yo, t.tecnica.id);
-        if (gratis) uso.chakra = 0;
+        if (gratis || sigueGirando(yo, t.tecnica.id)) uso.chakra = 0;
         if (esReparar(t.tecnica.id, t.variante)) (uso as { unidades?: number }).unidades = uso.chakra = costeDeReparar(combate, yo, (uso as { unidades?: number }).unidades);
         // Clima de un Otenki y venenos que encarecen sus técnicas (Ivan, 22-12-2026).
         const conCampo = costeEnCombate(combate, yo, { naturaleza: t.datos.naturaleza, ...(t.elemento ? { elemento: t.elemento } : {}) }, costeDeSanpo(combate, yo, t.tecnica.id, uso.chakra, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)));
         uso.chakra = conCampo.coste;
         // Abura Shotto con un jefe (Ivan, 21-12-2026): la parte «de la invocación» la paga el jefe.
         const repartoT = pagarConInvocacion(combate!, yo, t.datos.coste.texto, cantidadDe((e as { cantidad?: unknown })?.cantidad), uso.chakra);
-        if (!repartoT) pagarChakra(yo, uso.chakra); // primero la reserva del Modo Sennin (normas 10.1)
+        const mediasT = pagaAMedias(combate, yo, t.tecnica.id, t.variante);
+        const mediasTSuyo = parteDelGatsuga(uso.chakra, mediasT.length);
+        if (!repartoT) pagarChakra(yo, uso.chakra - mediasTSuyo * mediasT.length); // primero la reserva del Modo Sennin (normas 10.1)
         else espReparto = repartoT;
         nuevoChakra = yo.chakra;
         espT = registrarTecnica(yo, lanzada(t, { ...uso, mejoras: elegidas, mejoraDaño: mejoraT, arma: armasPJ?.modo, deArmas: armasPJ?.deArmas, clava: armasPJ?.clava, explosivo: armasPJ?.explosivo, ...loAtado(armasPJ), ...(armasPJ?.lanzadas ? { proyectiles: armasPJ.lanzadas.length, arrojadas: armasPJ.lanzadas } : {}), forjadas: armasPJ?.forjadas }, atributosEnCombate(yo)), { porTurno: turnoDe(t, (e as { cantidad?: unknown })?.cantidad), con, combate, aliados: aliadosDe(combate, (e as { aliados?: unknown })?.aliados) });
+        // Después de declararlo: si se queda sin Chakra, ya ha salido con él.
+        for (const x of mediasTSuyo ? mediasT : []) {
+          pagarChakra(x, mediasTSuyo);
+          espT = [...espT, `${x.nombre} paga su parte: ${mediasTSuyo} de Chakra (${x.chakra} / ${x.chakraMax})`];
+        }
         if (armasPJ) espT = [...espT, ...usarLasArmas(combate, yo, yo, t.tecnica.id, reaccionDe(e), armasPJ, uso.chakra, repite)];
         const atado = armasPJ && !deTrampa ? pagarAtado(yo, armasPJ.conAtado, llevaPJ) : null;
         if (atado) espT = [...espT, atado];
@@ -1329,7 +1366,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const fichaNPC = (ctx.estado.npcs.find((x) => x.nombre.toLowerCase() === conFicha)?.ficha ?? {}) as Record<string, unknown>;
       const t1 = segunSexo(t0, deClon ? sexoDe(((deClon.datos as { basicos?: { sexoGenero?: unknown } } | null)?.basicos ?? {}).sexoGenero) : (sexoDe(fichaNPC.sexo) ?? sexoDe(fichaNPC.descripcion)));
       if ('motivo' in t1) throw new ErrorHerramienta(t1.motivo);
-      const t = conVariante(t1, d.variante, deClon ? await especialidadesDelPJ(deClon.datos, ctx.rutaDocs) : p?.especialidades ?? (await especialidadesDeNPC(fichaNPC, ctx.rutaDocs)));
+      const t = conVariante(t1, d.variante, deClon ? await especialidadesDelPJ(deClon.datos, ctx.rutaDocs) : p?.especialidades ?? (await especialidadesDeNPC(fichaNPC, ctx.rutaDocs)), vaFundido(combate ?? undefined, p));
       const elegidas = mejorasPedidas(t, enteros(d.mejoras, 'mejoras'));
       if ('motivo' in elegidas) throw new ErrorHerramienta(elegidas.motivo);
       if (p?.esPJ) throw new ErrorHerramienta('Para el PJ usa usar_tecnica.');
@@ -1373,7 +1410,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = TAI_ATARI.test(t.efecto) ? motivoTaiAtari(p) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoReparar(combate!, p, t.tecnica.id, t.variante) ?? motivoIdo(combate!, p, t.tecnica.id) ?? motivoNinken(combate!, p, t.tecnica.id, t.variante) ?? motivoVirus(combate!, p, t.tecnica.id) ?? motivoSumar(combate!, p, t.tecnica.id) ?? motivoAgua(combate!, p, t.tecnica.id, fuentesQueGasta(conN)) ?? motivoOla(combate!, p, t.tecnica.id, t.variante, fuentesQueGasta(conN)) ?? motivoDragones(combate!, p, t.tecnica.id, t.variante) ?? motivoSatetsu(combate!, p, t.tecnica.id, t.variante, typeof d.cantidad === 'number' ? d.cantidad : undefined) ?? motivoGigante(combate!, p, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, d.aliados)) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, p, t.tecnica.id) ?? motivoNieve(combate!, p, t.tecnica.id) ?? motivoClima(combate!, p, t.tecnica.id) ?? motivoTerreno(p, t.tecnica.id, t.variante) ?? motivoSer(combate!, p, t.tecnica.id, t.variante) ?? motivoSellos(p, { id: t.tecnica.id, naturaleza: t.datos.naturaleza, variante: t.variante }, conN, combate!.turno) ?? motivoSanpo(combate!, p, t.tecnica.id, aliadosDe(combate, d.aliados)) ?? motivoNiji(combate!, p, t.tecnica.id, aliadosDe(combate, d.aliados)) ?? motivoTensei(p, t.tecnica.id, t.variante, aliadosDe(combate, d.aliados));
+        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoReparar(combate!, p, t.tecnica.id, t.variante) ?? motivoIdo(combate!, p, t.tecnica.id) ?? motivoNinken(combate!, p, t.tecnica.id, t.variante) ?? motivoTsuga(combate!, p, t.tecnica.id, t.variante) ?? motivoVirus(combate!, p, t.tecnica.id) ?? motivoSumar(combate!, p, t.tecnica.id) ?? motivoAgua(combate!, p, t.tecnica.id, fuentesQueGasta(conN)) ?? motivoOla(combate!, p, t.tecnica.id, t.variante, fuentesQueGasta(conN)) ?? motivoDragones(combate!, p, t.tecnica.id, t.variante) ?? motivoSatetsu(combate!, p, t.tecnica.id, t.variante, typeof d.cantidad === 'number' ? d.cantidad : undefined) ?? motivoGigante(combate!, p, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, d.aliados)) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, p, t.tecnica.id) ?? motivoNieve(combate!, p, t.tecnica.id) ?? motivoClima(combate!, p, t.tecnica.id) ?? motivoTerreno(p, t.tecnica.id, t.variante) ?? motivoSer(combate!, p, t.tecnica.id, t.variante) ?? motivoSellos(p, { id: t.tecnica.id, naturaleza: t.datos.naturaleza, variante: t.variante }, conN, combate!.turno) ?? motivoSanpo(combate!, p, t.tecnica.id, aliadosDe(combate, d.aliados)) ?? motivoNiji(combate!, p, t.tecnica.id, aliadosDe(combate, d.aliados)) ?? motivoTensei(p, t.tecnica.id, t.variante, aliadosDe(combate, d.aliados));
         if (req) throw new ErrorHerramienta(req);
       }
       const topeClon = deClon ? nivelMaxTecnica(nivelPorExp(deClon.exp)) : undefined;
@@ -1439,7 +1476,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         uso.chakra += costeDeDeclaradas(conN);
         // Decisión de Ivan (13-12-2026): sin Chakra suficiente se lanza igual y cae inconsciente.
         gratisP = gratisPorEspecialidad(p, t.tecnica.id);
-        if (gratisP) uso.chakra = 0;
+        if (gratisP || sigueGirando(p, t.tecnica.id)) uso.chakra = 0;
         if (esReparar(t.tecnica.id, t.variante)) (uso as { unidades?: number }).unidades = uso.chakra = costeDeReparar(combate, p, (uso as { unidades?: number }).unidades);
         const conCampoP = costeEnCombate(combate, p, { naturaleza: t.datos.naturaleza, ...(t.elemento ? { elemento: t.elemento } : {}) }, costeDeSanpo(combate, p, t.tecnica.id, uso.chakra, aliadosDe(combate, d.aliados)));
         uso.chakra = conCampoP.coste;
@@ -1447,9 +1484,16 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const arbol = arbolQueCuenta(t.tecnica.id);
         const nivelArbol = arbol ? nivelDelArbolNPC(fichaNPC, arbol) : 0;
         const repartoP = pagarConInvocacion(combate!, p, t.datos.coste.texto, cantidadDe(d.cantidad), uso.chakra);
-        if (!repartoP) pagarChakra(pagador!, uso.chakra); // la normal gasta el Chakra de su invocador; el jefe, el suyo
+        const mediasP = pagaAMedias(combate, p, t.tecnica.id, t.variante);
+        const mediasPSuyo = parteDelGatsuga(uso.chakra, mediasP.length);
+        if (!repartoP) pagarChakra(pagador!, uso.chakra - mediasPSuyo * mediasP.length); // la normal gasta el Chakra de su invocador; el jefe, el suyo
         else espRepartoN = repartoP;
         espP = registrarTecnica(p, { ...lanzada(t, { ...uso, mejoras: elegidas, mejoraDaño: mejoraN, arma: armasN?.modo, deArmas: armasN?.deArmas, clava: armasN?.clava, explosivo: armasN?.explosivo || t.tecnica.id === 'EMAK102E', ...loAtado(armasN), ...(armasN?.lanzadas ? { proyectiles: armasN.lanzadas.length, arrojadas: armasN.lanzadas } : {}), forjadas: armasN?.forjadas }, atributosEnCombate(p)), ...(nivelArbol ? { nivelArbol } : {}) }, { porTurno: turnoDe(t, d.cantidad), con: conN, combate, aliados: aliadosDe(combate, d.aliados) });
+        // Después de declararlo: si se queda sin Chakra, ya ha salido con él.
+        for (const x of mediasPSuyo ? mediasP : []) {
+          pagarChakra(x, mediasPSuyo);
+          espP = [...espP, `${x.nombre} paga su parte: ${mediasPSuyo} de Chakra (${x.chakra} / ${x.chakraMax})`];
+        }
         if (dueñoClon?.atadas) p.atadas = dueñoClon.atadas;
         if (armasN) espP = [...espP, ...usarLasArmas(combate, p, pagador!, t.tecnica.id, reaccionDe(d), armasN, uso.chakra, repiteN)];
         const atado = armasN && !deTrampa ? pagarAtado(p, armasN.conAtado) : null;
@@ -1914,7 +1958,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           },
           centro: {
             type: 'string',
-            description: 'Solo en combate, proyectiles, técnicas de área (con Radio) que no salen del usuario, conos y líneas: dónde cae o hacia dónde apunta, un personaje (cuenta el punto donde está ahora o, si quien lanza declara después y le ve correr, donde estará en ese segundo) o un punto «x, y». Un proyectil sigue recto hasta su Rango y va contra todo el que esté en su línea; se queda en el primero que alcanza y, si lo esquiva, sigue. Varios a la vez salen en un cono de 20° hacia ahí, repartidos en líneas rectas: el motor dice a quién llega cada uno. Si el jugador lo eligió en las ventanas, lo pone el motor. El motor comprueba su Rango y luego solo deja resolverla contra quien esté dentro del Radio. Contra alguien con clones, di siempre aquí a quién cree atacar, sea cual sea la técnica: el motor tira para ver si lo distingue y dice contra quién va de verdad (`va_contra`). Varias áreas a la vez (Tsuba Haki): un punto o personaje para cada una, separados por «;»; sin separar, todas al mismo sitio. Un arma arrojada contra un hilo o un sello explosivo que haya descubierto, para que no salten ni exploten: «hilo 3» o «sello 3» (el n.º del arma clavada o del sello colocado), «hilo de trampa 2» o «sello de trampa 2». También dónde se levanta un muro (Doryūheki, Kōri No Tate…) o hacia qué lado. Las que dicen «a su alrededor» van centradas en el usuario solas.',
+            description: 'Solo en combate, proyectiles, técnicas de área (con Radio) que no salen del usuario, conos y líneas: dónde cae o hacia dónde apunta, un personaje (cuenta el punto donde está ahora o, si quien lanza declara después y le ve correr, donde estará en ese segundo) o un punto «x, y». Un proyectil sigue recto hasta su Rango y va contra todo el que esté en su línea; se queda en el primero que alcanza y, si lo esquiva, sigue. Varios a la vez salen en un cono de 20° hacia ahí, repartidos en líneas rectas: el motor dice a quién llega cada uno. Si el jugador lo eligió en las ventanas, lo pone el motor. El motor comprueba su Rango y luego solo deja resolverla contra quien esté dentro del Radio. Contra alguien con clones, di siempre aquí a quién cree atacar, sea cual sea la técnica: el motor tira para ver si lo distingue y dice contra quién va de verdad (`va_contra`). Varias áreas a la vez (Tsuba Haki): un punto o personaje para cada una, separados por «;»; sin separar, todas al mismo sitio. Gatsūga con Sōretsu Gatsūga: «el del usuario; el del Ninken», cada uno su trayectoria. Un arma arrojada contra un hilo o un sello explosivo que haya descubierto, para que no salten ni exploten: «hilo 3» o «sello 3» (el n.º del arma clavada o del sello colocado), «hilo de trampa 2» o «sello de trampa 2». También dónde se levanta un muro (Doryūheki, Kōri No Tate…) o hacia qué lado. Las que dicen «a su alrededor» van centradas en el usuario solas.',
           },
           sello: {
             type: 'string',
