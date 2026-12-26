@@ -81,6 +81,7 @@ import {
   apuntarAlDeclarar,
   cubre,
   faltanEnCamino,
+  cortar,
   finDeTrayectorias,
   columnasAlFinal,
   lavaSinDar,
@@ -207,7 +208,7 @@ export function cerrarTurno(c: Combate, respuesta?: string): CierreTurno {
   const pj = c.participantes.find((p) => p.esPJ);
   // Si el jugador eligió moverse al final del turno, va ahora (plan.ts).
   avanzar(c, { cierre: true });
-  const segundos = loHecho(c);
+  const segundos = [...loHecho(c), ...cortar(c)];
   const alFinal = seguirPlan(c, { cierre: true });
   // Un choque en el que el jugador aún puede reforzar su jutsu sigue el turno que viene (choque.ts).
   const forcejeos = (c.pendientes ?? []).filter((x) => esperaRefuerzoDelPJ(c, x, respuesta));

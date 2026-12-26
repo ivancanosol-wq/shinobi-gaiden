@@ -160,8 +160,8 @@ function saltar(c: Combate, t: Trampa, v: Participante, rng?: Aleatorio, alPisar
     else if (dueño && !sola) dueño.trampaDisparada = t.id;
     // Golpe inadvertido (13.6): no puede defenderse de él.
     // Con Shūhenshiryoku, según el nivel de lo que lanza; si aún no se sabe, se mira al resolverlo.
-    const lanza = sola ? (c.pendientes ?? []).at(-1)?.tecnica : gatos ? t.tecnica : undefined;
-    if (!vista && dueño && !(lanza && noLoSorprende(v, lanza)) && (!sola || (c.pendientes ?? []).at(-1)?.alcanza?.includes(v.nombre))) v.sorpresa = { de: dueño.nombre, valor: Math.max(1, tirada.oculto - tirada.busca) };
+    const lanza = sola ? (c.pendientes ?? []).find((x) => x.id === c.ultimoAtaque)?.tecnica : gatos ? t.tecnica : undefined;
+    if (!vista && dueño && !(lanza && noLoSorprende(v, lanza)) && (!sola || (c.pendientes ?? []).find((x) => x.id === c.ultimoAtaque)?.alcanza?.includes(v.nombre))) v.sorpresa = { de: dueño.nombre, valor: Math.max(1, tirada.oculto - tirada.busca) };
     if (sola) partes.push(`Salta. ${sola}${v.sorpresa ? ` ${v.nombre} no lo vio venir y no puede defenderse.` : ""}`);
     else if (gatos) partes.push(`Saltan los gatos sobre ${v.nombre}: resuélvelo con resolver_ataque (atacante ${t.dueño}, tecnica «${t.tecnica!.id}»)${v.sorpresa ? `; no lo vio venir y no puede defenderse` : ""}.`);
     else partes.push(`Salta: lanza ${t.lleva} de ${t.dueño} contra ${v.nombre} (usar_tecnica o tecnica_npc; no gasta acción) y resuélvelo con resolver_ataque${vista ? "" : `; no lo vio venir y no puede defenderse${seisOjos(v) ? " (sí puede si es de nivel 3 o menos: Shūhenshiryoku)" : ""}`}.`);

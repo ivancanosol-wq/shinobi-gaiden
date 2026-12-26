@@ -124,6 +124,8 @@ export interface TecnicaLanzada {
   centros?: Punto[];
   /** En línea recta: de dónde salió y a qué punto va (trayectoria.ts; Ivan, 22-12-2026). */
   tiro?: { desde: Punto; hacia: Punto; /** Se apuntó a una persona. */ aPersona?: true; /** Un arma clavada que vuelve tirando de su hilo: no sale de quien la usa. */ clavada?: true; cono?: LineaDeCono[] };
+  /** Va contra un hilo o un sello explosivo, no contra alguien (cortar.ts; Ivan, 26-12-2026). `id`: el de la trampa o el arma clavada. */
+  corta?: { que: "hilo" | "sello"; id: number; trampa?: true; hecho?: true };
   /** Fushichō No Hikō con la mejora «Pasajero» (vuelo.ts): puede llevar a otro. */
   pasajero?: true;
   /** Cuántos proyectiles manda a la vez, si su Efecto no lo dice (armas arrojadas, esferas, senbon…). */
@@ -848,6 +850,8 @@ export interface Pendiente {
   defensas?: Record<string, "esquiva" | "bloqueo">;
   /** Quién se ha defendido ya de él con una técnica: no lo esquiva después (Ivan, 22-12-2026). */
   conTecnica?: string[];
+  /** Una detonación: el arma clavada o el sello que estalla, por si lo anulan antes (cortar.ts). */
+  detona?: ArmaClavada;
   /** Avisó al arrojarla de que con ella desvía el arma que le lancen en ese segundo (armas-turno.ts; Ivan, 26-12-2026). */
   desvia?: true;
   /** En qué segundo del turno sale y llega (segundos.ts; Ivan, 25-12-2026). */

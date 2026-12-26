@@ -36,6 +36,7 @@ import { fueraPorSello } from "./cuerpo-ajeno.js";
 import { atributosEnCombate, buscarParticipante, delBandoPJ, motivoNoActua, normal } from "./preparar.js";
 import { distanciaEntre, type Punto } from "./posiciones.js";
 import { enNube, formulaDe, ponerNube, reduccionVision } from "./tecnicas.js";
+import { SEGUNDOS, ordenar, porSegundos, segundoDe } from "./segundos.js";
 import { cubre } from "./trayectoria.js";
 
 export const ID_KOGU = "BUKI303E";
@@ -263,8 +264,7 @@ export function estallar(c: Combate, dueño: Participante, punto: Punto, t: Pick
   if (pilla.includes(dueño)) frases.push(leEstalla(dueño, tecnica));
   const otros = pilla.filter((p) => p !== dueño).map((p) => p.nombre);
   if (otros.length) {
-    declararSinAccion(c, dueño, tecnica, respuesta);
-    c.pendientes!.at(-1)!.alcanza = otros;
+    declararSinAccion(c, dueño, tecnica, respuesta).alcanza = otros;
     frases.push(`Pilla a ${otros.join(" y a ")}: resuélvela contra cada uno, con su reacción (resolver_ataque, atacante ${dueño.nombre}, tecnica ${tecnica.id}).`);
   } else if (!pilla.length) frases.push("No pilla a nadie.");
   // Un sello que alcanza la ceniza de los Sarutobi la enciende (ceniza.ts).
@@ -336,6 +336,13 @@ export function usosDeClavada(c: Combate, p: Participante, k: ArmaClavada): ("de
   ];
 }
 
+/** Sale en el segundo de la acción que acaba de gastar, no en el 1 (segundos.ts). */
+function enSuAccion(c: Combate, p: Participante, x: Pendiente): void {
+  if (!porSegundos(c)) return;
+  x.segundo = Math.max(c.segundo ?? 1, Math.min(SEGUNDOS, segundoDe(c, p)));
+  ordenar(c);
+}
+
 /** Detona un arma clavada con sello, o suelta las hojas de una Kunai Granada con hilo: 1 acción. */
 export function detonarClavada(c: Combate, p: Participante, numero: number, respuesta?: string): { motivo: string } | { resumen: string } {
   const k = clavadaNumero(c, numero);
@@ -347,9 +354,18 @@ export function detonarClavada(c: Combate, p: Participante, numero: number, resp
   if (!usosDeClavada(c, p, k).includes("detonar")) return { motivo: k.sinHojas ? `${arma} ya ha soltado las hojas.` : `Para soltar las hojas de ${arma} hace falta un hilo atado, en la mano y que llegue (${largoDelHilo(p)} m).` };
   const no = noActua(p) ?? gastarAccion(p);
   if (no) return { motivo: no };
+  const antes = c.ultimoAtaque;
+  /** Estalla en el segundo de esa acción. */
+  const suya = () => (c.ultimoAtaque === antes ? undefined : c.pendientes?.find((x) => x.id === c.ultimoAtaque && x.alcanza));
   if (sellos) {
     quitarClavada(c, k);
-    return { resumen: `${p.nombre} detona ${k.nombre}. ${explotar(c, p, k, sellos, esGranada(arma) && !k.sinHojas, respuesta)}` };
+    const estalla = explotar(c, p, k, sellos, esGranada(arma) && !k.sinHojas, respuesta);
+    const x = suya();
+    if (x) {
+      x.detona = k;
+      enSuAccion(c, p, x);
+    }
+    return { resumen: `${p.nombre} detona ${k.nombre}. ${estalla}` };
   }
   k.sinHojas = true;
   return { resumen: `${p.nombre} tira del hilo y ${arma} suelta las hojas. ${soltarHojas(c, p, k, respuesta)}` };
@@ -413,8 +429,8 @@ export function tirarDelHilo(c: Combate, p: Participante, numero: number, respue
       efectos: [...k.golpe.efectos.filter((e) => !/^de (rango|radio)$/i.test(e.tipo)).map((e) => ({ ...e })), { valor: Math.ceil(metros), tipo: "de Rango" }],
       tiro: { desde, hacia: { ...p.pos }, clavada: true },
     };
-    declararSinAccion(c, p, vuelta, respuesta);
-    const x = c.pendientes!.at(-1)!;
+    const x = declararSinAccion(c, p, vuelta, respuesta);
+    enSuAccion(c, p, x);
     if (cubre(c, x)) c.pendientes = c.pendientes!.filter((y) => y !== x);
     else pilla = c.participantes.filter((q) => q !== p && q.pos && !cubre(c, { ...x, resueltoContra: c.participantes.filter((y) => y !== q).map((y) => y.nombre) })).map((q) => q.nombre);
   }

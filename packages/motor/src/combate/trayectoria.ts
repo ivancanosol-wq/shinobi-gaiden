@@ -130,8 +130,9 @@ export function apuntarAlDeclarar(c: Combate, p: Participante, t: TecnicaLanzada
 }
 
 /** Algo que no se puede romper lo tapa: contra un muro de jutsu el proyectil sí choca (terreno.ts). */
-const tapado = (c: Combate, t: TecnicaLanzada, a: Punto, b: Punto) => !!obstaculoPara(c, t, a, b, rompible);
-const largoDe = (t: TecnicaLanzada) => rangoDe(t) || Infinity;
+export const tapado = (c: Combate, t: TecnicaLanzada, a: Punto, b: Punto) => !!obstaculoPara(c, t, a, b, rompible);
+/** La que va contra un hilo o un sello acaba ahí, y no da a quien está junto a él (cortar.ts). */
+const largoDe = (t: TecnicaLanzada) => Math.min(rangoDe(t) || Infinity, t.corta && t.tiro ? distanciaEntre(t.tiro.desde, t.tiro.hacia) - 1 : Infinity);
 
 type EnElAire = Pick<Pendiente, "tecnica" | "cruzan" | "estaban" | "pasado">;
 /** Si en ese segundo se estaba yendo de ahí, le pilla donde estaba (segundos.ts). */
@@ -229,7 +230,7 @@ export function finDeTiro(c: Combate, t: TecnicaLanzada, hacia: Punto = t.tiro!.
   const { desde } = t.tiro!;
   const l = distanciaEntre(desde, hacia);
   const lejos = Math.max(l, ...c.participantes.map((p) => (p.pos ? respectoALinea(desde, hacia, p.pos).delante : 0)));
-  const largo = rangoDe(t) || lejos;
+  const largo = t.corta ? Math.min(rangoDe(t) || l, l) : rangoDe(t) || lejos;
   const en = (d: number): Punto => ({ x: desde.x + ((hacia.x - desde.x) * d) / l, y: desde.y + ((hacia.y - desde.y) * d) / l, z: Math.max(0, (desde.z ?? 0) + (((hacia.z ?? 0) - (desde.z ?? 0)) * d) / l) });
   const d = topeDe(c, t, desde, hacia, largo)?.d ?? largo;
   const r = (n: number) => Math.round(n * 10) / 10 + 0;
