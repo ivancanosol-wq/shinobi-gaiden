@@ -81,6 +81,7 @@ import { esOla, moverOla, resolverOla } from "./ola.js";
 import { salirDelAgua, soltarCarceles } from "./agua.js";
 import { descargaDe, describirAgua, electrifica, porElAgua } from "./electricidad.js";
 import { quienGasta, reservaPropia } from "./invocaciones.js";
+import { alcanzarAlResto } from "./herramientas.js";
 import { apuntar, describirTrayectoria, enCono, enSuCamino, finDeTiro, cuantosProyectiles, dejarCaer, dondeSeCruzan, lineasQueLlegan, MARGEN_PROYECTIL, motivoTrayectoria, parteDelCono, puntoDeExplosion, variosProyectiles } from "./trayectoria.js";
 import { avanzar, cortarFila, dondeLoEspera, fotoDeFila, loHecho, ponerDondeLePilla, yaDefendido, yaHabiaDeclarado } from "./segundos.js";
 import { defenderEnPostura, enGuardia } from "./postura.js";
@@ -989,7 +990,9 @@ function resolverConReaccion(
   // alcanzan a quien esté dentro de su Radio, desde el usuario («a su alrededor»), desde el
   // centro que dijo el narrador o, si no lo dijo, desde el primer objetivo.
   const fuera = fueraDelArea(c, a, o, p?.tecnica ?? a.ultima, p?.resueltoContra ?? []);
-  if (fuera) return { motivo: fuera };
+  // Si se han ido todos, «fuera_de_alcance» lo cierra; si queda alguien dentro, se resuelve contra él.
+  const vacia = defensa === "fuera_de_alcance" && !!p && !c.participantes.some((x) => x !== a && x.pos && !x.escapado && !estaInconsciente(x) && !fueraDelArea(c, a, x, p.tecnica, p.resueltoContra));
+  if (fuera && !vacia) return { motivo: fuera };
   // Quien atraviesa la zona de un área en línea recta recibe su daño (Ivan, 22-12-2026).
   if (p?.tecnica.forma && p.cruzan?.includes(o.nombre) && defensa === "esquiva") return { motivo: `${o.nombre} ha atravesado la zona de ${p.tecnica.nombre}: recibe su daño, no puede esquivarlo.` };
   // Ha copiado la esquiva en el sitio del Nara que lo tiene en su sombra (imitar.ts).
@@ -1019,12 +1022,13 @@ function resolverConReaccion(
     }
   }
   // Un sello que estalla al llegar (herramientas.ts): el arma solo da al que está donde estalla; a los demás, la explosión.
-  if (p?.tecnica.explosion && p.tecnica.centro && o.pos && defensa !== "fuera_de_alcance") {
+  if (p?.tecnica.explosion && p.tecnica.centro && o.pos) {
     const entera = p.tecnica;
     const punto = centroDelArea(c, a, entera, [])!;
     const leDa = distanciaEntre(o.pos, punto) < MARGEN_PROYECTIL;
     const { arma: _a, clava: _c, hilo: _h, ...sinArma } = entera;
-    p.tecnica = leDa ? entera : { ...sinArma, nombre: `Explosión de ${entera.nombre}`, efectos: entera.explosion! };
+    const explosion = { ...sinArma, nombre: `Explosión de ${entera.nombre}`, efectos: entera.explosion! };
+    p.tecnica = leDa ? entera : explosion;
     const r = (() => {
       try {
         return conPendiente(c, a, o, opciones, () => resolverUltima(c, nombreAtacante, nombreObjetivo, defensa));
@@ -1033,8 +1037,11 @@ function resolverConReaccion(
       }
     })();
     if (!("motivo" in r)) {
+      const estalla = !!entera.vuelo;
       entera.centro = punto;
       delete entera.vuelo;
+      // Si la paran por el camino, no llega a estallar contra nadie más.
+      if (estalla && !["choque", "reflejo"].includes(defensa)) return { ...r, resumen: r.resumen + alcanzarAlResto(c, a, p, explosion) };
     }
     return r;
   }

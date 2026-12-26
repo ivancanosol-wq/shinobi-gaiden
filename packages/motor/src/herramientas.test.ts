@@ -168,6 +168,39 @@ describe("sello explosivo", () => {
     cerrarTurno(c);
     expect(c.clavadas).toBeUndefined();
   });
+  it("al llegar, también le estalla a quien la lanza y queda pendiente contra los demás de su Radio", () => {
+    const c = campo({ Ren: [0, 1], Aiko: [0, 2], Sora: [1, 1] });
+    arroja(c, "Kenta", [kunai, sello], "0, 1");
+    expect(resolverAtaque(c, "Kenta", "Ren", "ninguna")).toMatchObject({ receptor: "Ren", resumen: expect.stringMatching(/Le pilla a Kenta.*40 de Daño.*pilla también a Aiko y a Sora/) });
+    expect(en(c, "Kenta").vida).toBe(en(c, "Kenta").vidaMax - 40);
+    expect(faltaPorResolver(c)).toContain("contra Aiko");
+    expect(resolverAtaque(c, "Kenta", "Aiko", "ninguna")).toMatchObject({ daño: 40 });
+    expect(resolverAtaque(c, "Kenta", "Sora", "ninguna")).toMatchObject({ daño: 40 });
+    expect(faltaPorResolver(c)).toBeNull();
+    expect(en(c, "Kenta").vida).toBe(en(c, "Kenta").vidaMax - 40);
+    // Aunque el objetivo la esquive, estalla igual; lejos, a quien la lanza no le llega.
+    const d = campo({ Ren: [0, 1] });
+    arroja(d, "Kenta", [kunai, sello], "0, 1");
+    esquiva(d, "Ren", 3);
+    resolverAtaque(d, "Kenta", "Ren", "esquiva");
+    expect(en(d, "Kenta").vida).toBe(en(d, "Kenta").vidaMax - 40);
+    const e = campo({ Ren: [0, 8] });
+    arroja(e, "Kenta", [kunai, sello], "0, 8");
+    resolverAtaque(e, "Kenta", "Ren", "ninguna");
+    expect(en(e, "Kenta").vida).toBe(en(e, "Kenta").vidaMax);
+    expect(faltaPorResolver(e)).toBeNull();
+    // Se ha ido de ahí: estalla donde iba.
+    const f = campo({ Ren: [0, 1] });
+    arroja(f, "Kenta", [kunai, sello], "0, 1");
+    en(f, "Ren").pos = { x: 20, y: 1 };
+    en(f, "Sora").pos = { x: 1, y: 1 };
+    expect(resolverAtaque(f, "Kenta", "Ren", "fuera_de_alcance")).toHaveProperty("motivo");
+    en(f, "Sora").pos = { x: 60, y: 1 };
+    expect(resolverAtaque(f, "Kenta", "Ren", "fuera_de_alcance")).toMatchObject({ daño: 0 });
+    expect(faltaPorResolver(f)).toBeNull();
+    expect(en(f, "Kenta").vida).toBe(en(f, "Kenta").vidaMax - 40);
+    expect(en(f, "Ren").vida).toBe(en(f, "Ren").vidaMax);
+  });
   it("si el de delante se aparta antes, llega hasta el punto; una roca la para", () => {
     const c = campo({ Ren: [0, 5] });
     arroja(c, "Kenta", [kunai, sello], "0, 15");

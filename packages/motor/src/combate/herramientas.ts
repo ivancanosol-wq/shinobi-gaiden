@@ -233,17 +233,34 @@ export function quedanEnExplosion(c: Combate, x: Pendiente): string[] {
   });
 }
 
+/** Quien provoca una explosión la recibe sin reaccionar. */
+function leEstalla(dueño: Participante, tecnica: TecnicaLanzada): string {
+  const daño = tecnica.efectos.filter((e) => e.tipo === "de Daño").reduce((s, e) => s + (e.valor ?? 0), 0);
+  recibir(dueño, daño, efectosAlCuerpo(tecnica.efectos, tecnica.id), tecnica);
+  return `Le pilla a ${dueño.nombre}, que la ha provocado: ${daño} de Daño (${dueño.vida} / ${dueño.vidaMax} PV).`;
+}
+
+/** Ha estallado al llegar (`explosion`, ya sin el arma): la recibe quien la lanzó y queda pendiente contra los demás de su Radio. */
+export function alcanzarAlResto(c: Combate, dueño: Participante, x: Pendiente, explosion: TecnicaLanzada): string {
+  const radio = explosion.efectos.find((e) => e.tipo === "de Radio")?.valor ?? 0;
+  const pilla = c.participantes.filter((p) => p.pos && !p.escapado && !estaInconsciente(p) && !x.resueltoContra.includes(p.nombre) && distanciaEntre(p.pos, x.tecnica.centro!) <= radio + 0.05);
+  const frases: string[] = [];
+  if (pilla.includes(dueño)) {
+    frases.push(leEstalla(dueño, explosion));
+    x.resueltoContra.push(dueño.nombre);
+  }
+  x.alcanza = pilla.filter((p) => p !== dueño).map((p) => p.nombre);
+  if (x.alcanza.length) frases.push(`La explosión pilla también a ${x.alcanza.join(" y a ")}: resuélvela contra cada uno, con su reacción (resolver_ataque, tecnica ${explosion.id}).`);
+  return frases.map((f) => ` ${f}`).join("");
+}
+
 /** Algo estalla en un punto: daña a quien lo provoca si está dentro y queda pendiente contra los demás. */
 export function estallar(c: Combate, dueño: Participante, punto: Punto, t: Pick<TecnicaLanzada, "nombre" | "nivel" | "efectos" | "explosivo"> & Partial<Pick<TecnicaLanzada, "id" | "naturaleza">>, respuesta?: string): string {
   const radio = t.efectos.find((e) => e.tipo === "de Radio")!.valor!;
   const tecnica: TecnicaLanzada = { id: ID_HERRAMIENTAS, naturaleza: "Bukijutsu", suelta: true, centro: { ...punto }, ...t };
   const pilla = c.participantes.filter((p) => p.pos && !p.escapado && !estaInconsciente(p) && distanciaEntre(p.pos, punto) <= radio + 0.05);
   const frases = [`${t.nombre} en (${punto.x}, ${punto.y}), ${radio} m de Radio.`];
-  if (pilla.includes(dueño)) {
-    const daño = t.efectos.filter((e) => e.tipo === "de Daño").reduce((s, e) => s + (e.valor ?? 0), 0);
-    recibir(dueño, daño, efectosAlCuerpo(t.efectos, tecnica.id), tecnica);
-    frases.push(`Le pilla a ${dueño.nombre}, que la ha provocado: ${daño} de Daño (${dueño.vida} / ${dueño.vidaMax} PV).`);
-  }
+  if (pilla.includes(dueño)) frases.push(leEstalla(dueño, tecnica));
   const otros = pilla.filter((p) => p !== dueño).map((p) => p.nombre);
   if (otros.length) {
     declararSinAccion(c, dueño, tecnica, respuesta);
