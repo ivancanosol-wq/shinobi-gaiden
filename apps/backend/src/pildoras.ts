@@ -9,6 +9,8 @@ import { normalizar, tecnicasPJ } from './documentos.js';
  */
 const PILDORAS = 'AKIM301E';
 export const esPildora = (id: string): boolean => id === PILDORAS;
+/** Dan lo suyo: las mejoras de la rama son para comer. */
+export const SIN_MEJORAS = 'Las píldoras no llevan mejoras: las de esa rama son del Shokuji No Jutsu.';
 const ENTRE = ' · ';
 
 async function lasQueDa(p: Participante, rutaDocs: string): Promise<{ id: string; nombre: string }[]> {

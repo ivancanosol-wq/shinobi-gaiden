@@ -278,7 +278,7 @@ import { sueltaEnFicha, tecnicaSuelta, type TecnicaSueltaLeida } from '../tecnic
 import { catalogoDeUso, compradorDe } from '../tienda.js';
 import { inventarioDe } from '../ficha-datos.js';
 import { academiaDe, devolverKunais } from '../leccion.js';
-import { esPildora, leerPildora } from '../pildoras.js';
+import { esPildora, leerPildora, SIN_MEJORAS } from '../pildoras.js';
 import { antesDeDeclarar, combateDe, despuesDeDeclarar, ESQUEMA_NUMEROS, guardarCombate, herramientasCombate, numerosDe, vaPorSegundos } from './combate.js';
 
 /**
@@ -366,8 +366,9 @@ const pideGordura = (p: Combate['participantes'][number] | undefined, t: Tecnica
   !!p && enChoModo(p) && !esPalma(p, t.tecnica) && valorEfecto(efectos, /^de gordura maxima/) > 0;
 
 /** La píldora Akimichi que declara, comprobada (pildoras.ts). */
-async function pildoraDe(ctx: ContextoHerramientas, p: Participante | undefined, variante: unknown, con: string[]): Promise<{ color: string; especialidad?: string }> {
+async function pildoraDe(ctx: ContextoHerramientas, p: Participante | undefined, variante: unknown, con: string[], mejoras: number): Promise<{ color: string; especialidad?: string }> {
   if (!p) throw new ErrorHerramienta('Las píldoras Akimichi solo se toman en combate.');
+  if (mejoras) throw new ErrorHerramienta(SIN_MEJORAS);
   const r = await leerPildora(p, variante, con, ctx.rutaDocs!);
   if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
   return r;
@@ -1156,7 +1157,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const { con: conPJ, ...ventajas } = separarVentajas(modo === 'activar' ? declaradas((e as { con?: unknown })?.con) : []);
       let con = modo === 'activar' && !(e as { objetos?: unknown[] })?.objetos?.length ? conDominio(yo, t.tecnica.id, conPJ) : conPJ;
       // Sanshoku No Ganyaku (Ivan, 18-12-2026): el color va en «variante» y la especialidad que da, en «con».
-      const pildora = modo === 'activar' && esPildora(t.tecnica.id) ? await pildoraDe(ctx, yo, (e as { variante?: unknown })?.variante, con) : null;
+      const pildora = modo === 'activar' && esPildora(t.tecnica.id) ? await pildoraDe(ctx, yo, (e as { variante?: unknown })?.variante, con, elegidas.length) : null;
       if (pildora) con = [];
       if (con.length && !yo) throw new ErrorHerramienta('Las especialidades que se declaran («con») solo cuentan en combate.');
       if (yo) {
@@ -1418,7 +1419,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if (!atr) throw new ErrorHerramienta(`No tengo la ficha de «${npc}»: pasa sus atributos y su cuerpo en «numeros».`);
       const { con: conD, ...ventajasN } = separarVentajas(declaradas(d.con));
       let conN = (d.objetos as unknown[] | undefined)?.length ? conD : conDominio(p, t.tecnica.id, conD);
-      const pildoraN = esPildora(t.tecnica.id) ? await pildoraDe(ctx, p ?? undefined, d.variante, conN) : null;
+      const pildoraN = esPildora(t.tecnica.id) ? await pildoraDe(ctx, p ?? undefined, d.variante, conN, elegidas.length) : null;
       if (pildoraN) conN = [];
       if (conN.length && !p) throw new ErrorHerramienta('Las especialidades que se declaran («con») solo cuentan en combate.');
       // Invocaciones (Ivan, 14 y 16-12-2026): sus técnicas van ligadas a su ficha. Los jefes,

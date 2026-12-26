@@ -157,7 +157,7 @@ import { inventarioDe } from './ficha-datos.js';
 import { conVariante, lanzada, lanzadaSuelta, seCanaliza } from './herramientas/sesion.js';
 import { catalogoDeUso } from './tienda.js';
 import { normalizar, tecnicasPJ } from './documentos.js';
-import { esPildora, formasDePildora } from './pildoras.js';
+import { esPildora, formasDePildora, SIN_MEJORAS } from './pildoras.js';
 import { sueltaEnFicha, tecnicasSueltas } from './tecnicas-sueltas.js';
 import { arbolesParaPasivas, comprobarEnFicha, mejorasCompradas, mejorasPedidas, segunSexo, sexoDe, tecnicaParaUso, type TecnicaParaUso } from './uso-tecnica.js';
 
@@ -334,6 +334,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     // Sin coste indicado: es una pasiva o se declara con otra técnica (el Kawarimi, Jihi y otras sí se lanzan).
     if ((t0.datos.coste.activacion === null && (!SE_LANZAN_GRATIS.includes(doc.id) || APARTE_GRATIS.includes(doc.id))) || vaConOtra(doc.id) || motivoSeComeSolo(doc.id)) continue;
     const enFicha = comprobarEnFicha(f.datos, t0, con?.mejoras ?? [], prestadasAhora);
+    if (esPildora(doc.id) && con?.mejoras.length) return { motivo: SIN_MEJORAS };
     const t = segunSexo(t0, sexoDe(datos.basicos?.sexoGenero));
     if (con && 'motivo' in enFicha) return enFicha;
     if ('motivo' in enFicha || 'motivo' in t) continue;
@@ -493,7 +494,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       ...(herramientas ? { herramientas: true as const } : {}),
       ...(grandes.length && base.ofensiva && !herramientas && seCanaliza(t) ? { canaliza: grandes } : {}),
       ...(variantes.length ? { variantes } : {}),
-      ...(mejoras.length && !sigueGirando(yo, doc.id) && !mismoNikudan(yo, doc.id, 'Nikudan Sensha') ? { mejoras } : {}),
+      ...(mejoras.length && !esPildora(doc.id) && !sigueGirando(yo, doc.id) && !mismoNikudan(yo, doc.id, 'Nikudan Sensha') ? { mejoras } : {}),
       ...cooldown(doc.id, t.datos.naturaleza),
       ...(motivoDeForma ? { motivo: motivoDeForma } : {}),
     });

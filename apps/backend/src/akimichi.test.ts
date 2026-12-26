@@ -615,5 +615,6 @@ describe('Sanshoku No Ganyaku: las tres píldoras', () => {
     await expect(usa(PILDORA, { variante: 'verde', con: ['AKIM302E'] })).rejects.toThrow(/no sea de la rama/);
     await expect(usa(PILDORA, { variante: 'verde', con: ['TAIJ101E'] })).rejects.toThrow(/Akimichi/);
     await expect(usa(PILDORA, { variante: 'roja · Chō Mōdo' })).rejects.toThrow(/orden/);
+    await expect(usa(PILDORA, { variante: 'verde', con: ['AKIM101E'], mejoras: [0] })).rejects.toThrow(/no llevan mejoras/);
   });
 });
