@@ -239,6 +239,13 @@ export function llevarUnidos(c: Combate, p: Participante): void {
     if (pos) x.pos = pos;
   });
 }
+/** Tras el Gatsūga acaban juntos. */
+export function llevarAlLado(c: Combate, p: Participante): void {
+  ninkenDe(c, p).forEach((x, i) => {
+    const pos = enPie(x) && x.pos && sitioJunto(c, p, i);
+    if (pos) x.pos = pos;
+  });
+}
 /** Unido no se mueve por su cuenta, o null. */
 export const motivoUnido = (x: Participante): string | null => (x.invocacion?.ninken?.unido ? `${x.nombre} va unido a ${x.invocador} (Yoshi No Ko): se mueve con ${x.invocador}.` : null);
 

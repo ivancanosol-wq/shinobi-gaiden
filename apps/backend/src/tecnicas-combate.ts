@@ -39,6 +39,8 @@ import {
   TOQUE_DE_CLON,
   aLaVista,
   ID_MARCAR,
+  avanceDeTsuga,
+  motivoTsuga,
   idDeOlfatear,
   porMarcar,
   radioDeMarca,
@@ -276,7 +278,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     if (cargando) return { motivo: cargando };
     const maniobra = yo ? (motivoManiobra(c, yo, id, []) ?? (id === ID_KAWARIMI ? motivoKawarimi(yo, c.turno) : null)) : null;
     if (maniobra) return { motivo: maniobra };
-    const aparte = yo ? (motivoCuatroPatas(yo, id) ?? motivoSellos(yo, { id, naturaleza }, [], c.turno) ?? motivoSanpo(c, yo, id)) : null;
+    const aparte = yo ? (motivoTsuga(c, yo, id) ?? motivoCuatroPatas(yo, id) ?? motivoSellos(yo, { id, naturaleza }, [], c.turno) ?? motivoSanpo(c, yo, id)) : null;
     if (aparte) return { motivo: aparte };
     const m = yo && !(id === 'JIKI302E' && puedeTaiso(c, yo)) ? motivoCooldown(yo, id) : null;
     return m ? { motivo: 'En cooldown.' } : {};
@@ -321,6 +323,8 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
         const vortice = alcanceDeVortice(yo);
         return { chakra: uso.chakra, ofensiva: true, apunta: l.variante === OLA_FRONTAL || vortice > 0, ...(l.variante !== OLA_FRONTAL && vortice ? { alcance: vortice } : {}) };
       }
+      // El Tsūga va en línea recta hacia donde diga, tan lejos como corra lo que queda de turno (tsuga.ts del motor).
+      if (yo?.pos && x.tecnica.id === 'INUZ003R') return { chakra: uso.chakra, ofensiva: true, apunta: true, recta: true, alcance: avanceDeTsuga(c, yo, l.efectos.find((e) => /^de velocidad$/i.test(e.tipo))?.valor ?? 0) };
       const f = comoVa(l, uso.chakra, herramientas, yo, mejoras.some((m) => /\bde daño/i.test(m.efecto)));
       const cada = costePorUnidad(x.datos.coste.texto);
       const nombre = nombreDeUnidad(x.datos.coste.texto);

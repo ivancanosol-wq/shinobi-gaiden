@@ -163,7 +163,7 @@ export function enSuCamino(c: Combate, x: Pendiente): Participante[] {
   if (!tiro || x.tecnica.parado) return [];
   const delante = (p: Participante) => (tiro.cono ? distanciaEntre(tiro.desde, dondeLePilla(x, p)!) : respectoALinea(tiro.desde, tiro.hacia, dondeLePilla(x, p)!).delante);
   return c.participantes
-    .filter((p) => p.pos && p.nombre !== x.atacante && !p.escapado && !estaInconsciente(p) && (tiro.cono || !x.resueltoContra.includes(p.nombre)) && enTrayectoria(c, x, p))
+    .filter((p) => p.pos && p.nombre !== x.atacante && !(x.tecnica.taladro && (p.invocador === x.atacante || buscarParticipante(c, x.atacante)?.invocador === p.nombre)) && !p.escapado && !estaInconsciente(p) && (tiro.cono || !x.resueltoContra.includes(p.nombre)) && enTrayectoria(c, x, p))
     .sort((a, b) => delante(a) - delante(b));
 }
 
@@ -247,7 +247,7 @@ export function finDeTrayectorias(c: Combate): string[] {
   const frases: string[] = [];
   for (const x of c.pendientes ?? []) {
     const t = x.tecnica;
-    if (!t.tiro || x.opcional) continue;
+    if (!t.tiro || t.taladro || x.opcional) continue;
     const todas = t.tiro.cono ? t.tiro.cono.map((l, i) => ({ hacia: l.hacia, parado: l.parado, i })) : [{ hacia: t.tiro.hacia, parado: t.parado, i: 0 }];
     // La que ha dado a alguien (o se la han parado) solo cuenta si lleva algo atado: cae a sus pies.
     for (const l of todas) {

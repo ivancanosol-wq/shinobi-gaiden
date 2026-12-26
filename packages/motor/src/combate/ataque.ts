@@ -1,4 +1,5 @@
 /** Combate: ataque (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { menosNivelDeTsuga } from "./tsuga.js";
 import { dañoDeShuryo, guardarOlor } from "./rastro.js";
 import { aCiegas, descubrir, dondeLoCree } from "./oculto.js";
 import { imitaA } from "./imitar.js";
@@ -966,6 +967,9 @@ function resolverConReaccion(
   // Senpō: Hakkei (SPGT303E; Ivan, 20-12-2026): «Mitad de Daño a los Lados». Tras el objetivo,
   // quienes estén a 3 m o menos de él reciben, cada uno como golpe aparte, la mitad del Daño y nada más.
   const p = pendienteDe(c, a, opciones.tecnica);
+  if (p?.tecnica.taladro && p.resueltoContra.includes(o.nombre)) return { motivo: `${p.tecnica.nombre} golpea a cada uno una sola vez por turno, y a ${o.nombre} ya lo ha golpeado.` };
+  // Un Tsūga sin punto, con varios rivales: va hacia el primero contra el que se resuelve.
+  if (p?.tecnica.taladro && !p.tecnica.tiro && o.pos) apuntar(a, p.tecnica, o.pos, true);
   // Bajo control, de piedra o sellado (cuerpo-ajeno.ts).
   const lanzo = p?.tecnica ?? a.ultima;
   // Lo que aún se carga (Doku Outsu, Koshi Tandan) no golpea hasta el turno siguiente.
@@ -1074,7 +1078,7 @@ function resolverConReaccion(
   if (p?.tecnica.tiro?.cono && defensa !== "fuera_de_alcance") return resolverCono(c, a, o, p, defensa, opciones);
   const r = conPendiente(c, a, o, opciones, () => resolverUltima(c, nombreAtacante, nombreObjetivo, defensa));
   // Se para en quien le da o lo para; si lo esquivan, sigue su trayectoria.
-  if (p?.tecnica.tiro && !variosProyectiles(p.tecnica) && !("motivo" in r) && (r.receptor === o.nombre || ["bloqueo", "choque", "reflejo"].includes(defensa))) p.tecnica.parado = o.nombre;
+  if (p?.tecnica.tiro && !p.tecnica.taladro && !variosProyectiles(p.tecnica) && !("motivo" in r) && (r.receptor === o.nombre || ["bloqueo", "choque", "reflejo"].includes(defensa))) p.tecnica.parado = o.nombre;
   return r;
 }
 /**
@@ -1179,7 +1183,7 @@ export function objetivoDe(c: Combate, a: Participante, resueltos: string[]): Pa
 export const rectaSiApunta = (t: TecnicaLanzada): boolean => vaEnRecta(t) || (dañoDe(t) > 0 && rangoDe(t) === 0 && vaEnRecta({ ...t, proyectil: true }));
 /** Proyectiles y lo que se lanza en recta contra alguien: ni áreas, ni golpes de cerca, ni ilusiones o sombras (Yin). */
 export function vaEnRecta(t: TecnicaLanzada): boolean {
-  if (t.tiro) return true;
+  if (t.tiro || t.taladro) return true;
   if (esOla(t)) return false;
   // Sanpō Fūin estalla bajo los pies del objetivo.
   if (VAN_SOLAS.includes(t.id) || t.id === SANPO) return false;
@@ -1663,7 +1667,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     if (obj.tamano === "gigante" && !atacaComoGigante(c, atq)) return { motivo: `${obj.nombre} es Gigante: no puede esquivar ofensivas de quien no lo es (normas 14).` };
     // Yokushi Gainen (UCHI302E): sus jutsus ofensivos cuentan más nivel contra la Esquiva, sin pasar de 5.
     const masNivel = dañoDe(t) > 0 ? reglasDe(atq).reduce((s, r) => s + (r.regla.nivelContraEsquiva ?? 0), 0) : 0;
-    const nivelT = Math.min(5, t.nivel + masNivel + (t.hilo ? 1 : 0));
+    const nivelT = Math.min(5, t.nivel + masNivel + (t.hilo ? 1 : 0)) - menosNivelDeTsuga(c, atq, obj, t);
     const alcance = alcanceDeEsquiva(obj, t.nivel === 0 ? 0 : nivelT);
     if (nivelT > alcance.nivel) {
       return { motivo: `${obj.kawarimi ? "El Kawarimi" : "La Esquiva"} de ${obj.nombre} es de nivel ${alcance.nivel} y ${t.nombre} es de nivel ${nivelT}${masNivel ? " (Yokushi Gainen)" : t.hilo ? " (+1 por el hilo metálico)" : ""}: no puede esquivarla (normas 13.4).` };

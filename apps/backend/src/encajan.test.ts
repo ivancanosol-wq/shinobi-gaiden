@@ -1037,7 +1037,7 @@ describe('Ninken', () => {
     expect([t.coste, t.dañoBase]).toEqual([25, 24]);
     const y = con();
     const g = await y.lanza(y.s, 'INUZ003R', { variante: 'Gatsūga' });
-    expect([g.coste, g.dañoBase]).toEqual([50, 42]);
+    expect([g.coste, g.dañoBase]).toEqual([50, 46]); // los 4 de Velocidad de la técnica, también en el Gatsūga
     expect(motivoNinken(y.c, y.s, 'INUZ003R', 'Gatsūga')).toMatch(/Tsūga/);
     y.turno();
     expect(motivoNinken(y.c, y.s, 'INUZ003R', 'Gatsūga')).toBeNull();

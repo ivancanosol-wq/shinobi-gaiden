@@ -92,7 +92,7 @@ export const EFECTO_CON_FORMAS: Record<string, string> = {
   SPSA303E: "[MCCKx1] de Daño por Turno (Dokubutsu Kyūnyū) - [CCKx1] de Gas por turno (Doku Kikan No Gisei)",
   // Seres (combate/seres.ts).
   // Tsūga, él solo, o Gatsūga, con el Ninken (combate/ninken.ts).
-  INUZ003R: "[MFUEx2] de Velocidad - Solo (Tsūga) - Con el Ninken (Gatsūga)",
+  INUZ003R: "[MFUEx2] de Velocidad (Tsūga) - [MFUEx2] de Velocidad (Gatsūga)",
   KUSA203E: "[CCKx1] de Daño del ser - [CCKx2] de Vida del ser - [MDESx1] de Reducción de Velocidad del ser",
   INGT001R: "[CCKx1] de Daño del ser - [MCCKx2] de Vida del ser",
   INMU001R: "[MFUEx2] de Daño del ser (Dos medianos) - [MFUEx3] de Daño del ser (Quiróptero Mayor)",

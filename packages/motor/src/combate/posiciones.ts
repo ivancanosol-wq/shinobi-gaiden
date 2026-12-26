@@ -1006,7 +1006,7 @@ export function noLlega(c: Combate, atq: Participante, obj: Participante, t: Tec
   // Raitoningu Sutorēto: con el Raiton Chakura Mōdo se desplaza desde 5 metros.
   const max = t.id === "YOTS201E" && atq.mantenidas.some((m) => m.id === "YOTS101B") ? 5 : DISTANCIA_MAXIMA[t.id];
   if (max !== undefined) return pos.distancia > max ? `${t.nombre} solo llega a ${max} metros y ${obj.nombre} está a ${pos.distancia}.` : tapa(cupula);
-  if (esCuerpoACuerpo(t) && !(t.id === RYUHA_NO_CHUKEI && t.centroUsuario)) {
+  if (esCuerpoACuerpo(t) && !t.taladro && !(t.id === RYUHA_NO_CHUKEI && t.centroUsuario)) {
     // Dōka, Gomu: sus golpes se estiran 5 o 10 m (materiales.ts).
     if (pos.distancia > alcanceDeZanzo(atq) + Math.max(ALCANCE_CUERPO, alcanceDeGoma(atq), alcanceDeBubun(atq, t)) + (t.alcanceArma ?? 0)) return `${t.nombre} es cuerpo a cuerpo y ${obj.nombre} está a ${pos.distancia} m: primero hay que acercarse (mover).`;
     // Los muros de jutsu también paran los golpes (terreno.ts).

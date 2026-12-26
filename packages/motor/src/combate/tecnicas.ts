@@ -1,4 +1,5 @@
 /** Combate: tecnicas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { motivoGirando } from "./tsuga.js";
 import { abrirCampo, declararIlusion, esGenjutsu, esIlusion, kaiAOtros, sumarALaIlusion } from "./ilusiones.js";
 import { apuntarCreada, reforzarArmas } from "./armas-creadas.js";
 import { enfriarShikyaku, esPosturaAnimal, morder, POSTURA_HUMANA, SHIKYAKU, motivoCuatroPatas, prepararShikyaku, prepararSotoro, prepararTsuga, prepararYoshi, usarNinken } from "./ninken.js";
@@ -83,7 +84,7 @@ export function motivoCooldown(p: Participante, id: string): string | null {
   if (sinVoz) return sinVoz;
   const soloSuyas = motivoSoloArbol(p, id);
   if (soloSuyas) return soloSuyas;
-  const cuatroPatas = motivoCuatroPatas(p, id);
+  const cuatroPatas = motivoCuatroPatas(p, id) ?? motivoGirando(p, id);
   if (cuatroPatas) return cuatroPatas;
   // Quien va perdiendo un choque lo refuerza sin esperar (choque.ts).
   if (refuerzaCon(p, id)) return null;

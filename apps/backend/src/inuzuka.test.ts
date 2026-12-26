@@ -358,3 +358,79 @@ describe('Ōkami No Alfa', () => {
     expect(ninkenParaApp(ficha, [])!.alfas).toBeUndefined();
   });
 });
+
+describe('Tsūga y Gatsūga', () => {
+  const YO = 'Kiba Inuzuka';
+  const ahi = (n: number) => Math.round(n * 10) / 10;
+  /** Con otro rival más lejos en la misma línea. */
+  const linea = async (especialidades: string[] = []) => {
+    const x = await sala(especialidades);
+    x.perro.pos = { x: 2, y: -2 };
+    x.yami.pos = { x: 0, y: 6 };
+    const otro = structuredClone(x.yami);
+    Object.assign(otro, { nombre: 'Ren', pos: { x: 0, y: 12 } });
+    x.c.participantes.push(otro);
+    return { ...x, otro, turno: () => cerrarTurno(x.c) };
+  };
+
+  it('avanza en línea recta lo que corre en el turno, da a todos los que pilla y acaba al final', async () => {
+    const { c, yo, yami, otro, usa, h, turno, formas } = await linea();
+    expect(await formas('INUZ003R')).toMatchObject({ variantes: [{ apunta: true, recta: true, alcance: 27 }, { apunta: true, alcance: 27 }] });
+    await usa('INUZ003R', { variante: 'Tsūga', centro: '0, 20' });
+    // Velocidad 10 y 8 que da la técnica: 9 m por segundo.
+    expect(metrosPorSegundo(yo, c)).toBe(9);
+    expect([yo.segundosMovidos, mover(c, YO, { hacia: 'Yami', segundos: 1 })]).toEqual([3, { motivo: expect.stringMatching(/le quedan 0/) }]);
+    const da = (objetivo: string) => h('resolver_ataque', { atacante: YO, objetivo, defensa: 'ninguna' });
+    await da('Yami');
+    await da('Ren');
+    expect([yami.vida < 5000, otro.vida < 5000]).toEqual([true, true]);
+    await expect(da('Yami')).rejects.toThrow();
+    turno();
+    expect([ahi(yo.pos!.x), yo.pos!.y > 26 && yo.pos!.y <= 27]).toEqual([0, true]);
+  });
+
+  it('para delante de un obstáculo, y a quien está detrás no le llega', async () => {
+    const { c, yo, otro, usa, h, turno } = await linea();
+    c.mapa!.elementos.push({ nombre: 'Roca', tipo: 'obstaculo', x: 0, y: 9, radio: 1, altura: 3 } as never);
+    await usa('INUZ003R', { variante: 'Tsūga', centro: '0, 20' });
+    await h('resolver_ataque', { atacante: YO, objetivo: 'Yami', defensa: 'ninguna' });
+    expect(otro.vida).toBe(5000);
+    turno();
+    expect(yo.pos!.y).toBeLessThan(8);
+    expect(yo.pos!.y).toBeGreaterThan(7);
+  });
+
+  it('sin movimiento no puede lanzarlo, y mientras gira solo usa jutsus del clan', async () => {
+    const x = await linea();
+    x.yo.segundosMovidos = 3;
+    await expect(x.usa('INUZ003R', { variante: 'Tsūga' })).rejects.toThrow(/no le queda movimiento/);
+    x.yo.segundosMovidos = 1;
+    await x.usa('INUZ003R', { variante: 'Tsūga', centro: '0, 20' });
+    expect(x.yo.ultima!.efectos.find((e) => e.tipo === 'de Rango')!.valor).toBe(18);
+    expect([motivoCooldown(x.yo, 'TAIJ001R'), motivoCooldown(x.yo, 'INUZ002R')]).toEqual([expect.stringMatching(/solo puede usar jutsus del clan/), null]);
+  });
+
+  it('el Gatsūga no golpea a su Ninken, que acaba a su lado', async () => {
+    const { yo, perro, usa, turno, h, c } = await linea();
+    perro.pos = { x: 0, y: 2 };
+    await usa('INUZ003R', { variante: 'Gatsūga', centro: '0, 20' });
+    for (const objetivo of ['Yami', 'Ren']) await h('resolver_ataque', { atacante: YO, objetivo, defensa: 'ninguna' });
+    expect(perro.vida).toBe(perro.vidaMax);
+    turno();
+    expect([yo.pos!.y > 26, Math.hypot(perro.pos!.x - yo.pos!.x, perro.pos!.y - yo.pos!.y) <= 2.1, c.pendientes]).toEqual([true, true, []]);
+  });
+
+  it('sin rastro baja de nivel para la Esquiva, hasta el 1; con rastro o con Sōretsu, no', async () => {
+    const nivel = async (especialidades: string[], marca: boolean) => {
+      const x = await linea(especialidades);
+      if (marca) x.perro.invocacion!.ninken!.marcados = ['Yami'];
+      await x.usa('INUZ003R', { variante: 'Tsūga', centro: '0, 20' });
+      x.yo.ultima!.nivel = 5;
+      x.yami.esquiva = { potencial: 50, nivel: 1 } as never;
+      return x.h('resolver_ataque', { atacante: YO, objetivo: 'Yami', defensa: 'esquiva', hacia: '5, 6' }).then((r) => String(r.resumen), (e) => String(e.message));
+    };
+    expect(await nivel([], false)).toMatch(/es de nivel 2/);
+    expect(await nivel([], true)).toMatch(/es de nivel 5/);
+    expect(await nivel(['Sōretsu Gatsūga'], false)).toMatch(/es de nivel 5/);
+  });
+});

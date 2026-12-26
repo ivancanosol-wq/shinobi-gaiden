@@ -20,6 +20,7 @@
  * segundo 1 y cualquiera puede defenderse de ello. Sin iniciativa tirada (combates de antes), todo
  * va en el orden en que se declara.
  */
+import { llegarConTsuga } from "./tsuga.js";
 import { cortar } from "./cortar.js";
 import { dondeLoCree, ocultoPara } from "./oculto.js";
 import type { Aleatorio } from "../dados.js";
@@ -291,6 +292,9 @@ function pasarAlSegundo(c: Combate, s: number, rng?: Aleatorio): void {
   const cortados = cortar(c, s);
   if (cortados.length) c.hecho = [...(c.hecho ?? []), ...cortados];
   const lista = c.pendientes ?? [];
+  // El Tsūga que ya ha golpeado está al final de su línea (tsuga.ts).
+  const llegan = lista.filter((x) => (x.segundo ?? 1) < s).flatMap((x) => llegarConTsuga(c, x));
+  if (llegan.length) c.hecho = [...(c.hecho ?? []), ...llegan];
   // Lo de antes ya ha pasado: nadie más se lo cruza.
   for (const x of lista) if ((x.segundo ?? 1) < s && !x.forcejeo) x.pasado = true;
   c.segundo = s;
