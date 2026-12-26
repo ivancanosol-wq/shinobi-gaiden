@@ -44,7 +44,7 @@ import { dondeLoCree, moverseOculto } from "./oculto.js";
 import { imitarPasos } from "./imitar.js";
 import { EN_ILUSION, clavado, motivoClavado, motivoNoSaleDeLaNiebla } from "./ilusiones.js";
 import { RYUHA_NO_CHUKEI } from "../armas.js";
-import { colocarNinken } from "./ninken.js";
+import { colocarNinken, llevarUnidos, motivoUnido } from "./ninken.js";
 import { motivoConcentrado } from "./concentrado.js";
 import { noLoSorprende } from "./aturdido.js";
 import { motivoAlterado } from "./alterados.js";
@@ -590,7 +590,7 @@ export function mover(
     if (va) return { resumen: va };
   }
   // A quien mueve otro (Shihai No Enshuu, Sunekosuri) no le frena estar inmóvil o caído.
-  const quieto = loMuevenOtros(p) ? null : motivoNoSeMueve(p) ?? motivoHuracan(c, p);
+  const quieto = loMuevenOtros(p) ? null : motivoNoSeMueve(p) ?? motivoUnido(p) ?? motivoHuracan(c, p);
   if (quieto) return { motivo: quieto };
   const seg = Math.floor(datos.segundos);
   // Cayendo, lo primero es agarrarse (huecos.ts); si luego no llega a donde quería, no ha gastado nada.
@@ -646,6 +646,7 @@ export function mover(
   if (lejos) return { motivo: lejos };
   const desde = p.pos;
   p.pos = queda;
+  llevarUnidos(c, p);
   p.segundosMovidos = (p.segundosMovidos ?? 0) + seg;
   p.metrosMovidos = redondo((p.metrosMovidos ?? 0) + metros);
   if (ref?.pos && datos.hacia) mirarA(p, ref.pos);

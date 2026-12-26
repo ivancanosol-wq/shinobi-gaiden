@@ -336,6 +336,8 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     const posturas = formasDeShikyaku(doc.id, especialidades);
     const posibles = posturas.filter((nombre) => !yo || !motivoNinken(c, yo, doc.id, nombre));
     formas.push(...(posibles.length ? posibles : posturas));
+    // Sin Ninken a mano (o sin transformar, para Sōtōrō) no puede: que lo diga la ventana.
+    const motivoDeForma = yo && !posibles.length ? motivoNinken(c, yo, doc.id, posturas[1]) : null;
     if (yo) formas.push(...repartosDeDragones(c, yo, doc.id));
     const variantes = (formas.length > 1 || posturas.length ? formas : variantesDe(t.efecto)).flatMap((nombre) => {
       const x = forma(conVariante(t, nombre, especialidades));
@@ -365,7 +367,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       ...(variantes.length ? { variantes } : {}),
       ...(mejoras.length ? { mejoras } : {}),
       ...cooldown(doc.id, t.datos.naturaleza),
-      ...(posturas.length && !posibles.length ? { motivo: motivoNinken(c, yo!, doc.id, posturas[1])! } : {}),
+      ...(motivoDeForma ? { motivo: motivoDeForma } : {}),
     });
   }
   const ata = { atadas: yo?.atadas ?? [], especialidades: especialidades.filter((x) => x === ID_KOGU || x === ID_SHUNKAN || x === TOMEI_SOBI), ...(yo?.efectos.some((e) => e.nombre === DESARMADO) ? { desarmado: true as const } : {}) };

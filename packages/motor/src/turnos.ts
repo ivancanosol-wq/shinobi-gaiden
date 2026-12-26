@@ -16,6 +16,7 @@ import { arrasa } from "./combate/gigante.js";
 import { interrumpe } from "./combate/interrumpir.js";
 import { esDaño } from "./combate/preparar.js";
 import { llevarPegados } from "./combate/herramientas.js";
+import { esFormaInuzuka } from "./combate/ninken.js";
 import { ID_CHOQUE, anotarRefuerzo, choqueContra, describirForcejeo, esperaRefuerzoDelPJ, marcarForcejeos } from "./combate/choque.js";
 import {
   accionesMaximas,
@@ -134,7 +135,7 @@ const golpea = (t: TecnicaLanzada): boolean => t.efectos.some((e) => e.valor !==
 /** Ataca a alguien: hace daño o deja algún efecto en el cuerpo. Las defensas y la Postura no. */
 export function esOfensiva(t: TecnicaLanzada): boolean {
   if ([ID_ESQUIVA, ID_BLOQUEO, ID_POSTURA, ID_KAWARIMI, ID_CHOQUE].includes(t.id) || confundeAlGolpear(t)) return false;
-  if (t.finta === "fuera") return false;
+  if (t.finta === "fuera" || esFormaInuzuka(t.id)) return false;
   return golpea(t) || !!t.encadenado || !!t.finta || esIlusion(t) || cegadora(t) || interrumpe(t) || clavaODrena(t) || esOfensivaDeBabosa(t) || esControl(t) || sujeta(t) || efectosAlCuerpo(t.efectos, t.id).length > 0 || (t.golpes ?? 0) > 0;
 }
 

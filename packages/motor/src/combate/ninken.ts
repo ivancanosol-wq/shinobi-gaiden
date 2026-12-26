@@ -16,6 +16,8 @@
  *   (Velocidad, Sangrado y solo lo que puede usar un Ninken, más Bukijutsu), y sus mejoras valen para los dos.
  * - Kirisaku No Inuzuka (INUZ101E; Ivan, 26-12-2026): el Shikyaku es pasivo. Cambiar de postura gasta 1 acción, una vez por
  *   turno, y nada de Chakra salvo las mejoras; en la humana conserva el Sangrado. Activándolo de la forma normal, [MFUEx1] más.
+ * - Yoshi No Ko (INUZ002R): unidos, el Ninken va con su dueño, que gana [MDESx1] de Velocidad con uno mediano, [MDESx2]
+ *   con uno grande y nada con uno pequeño (Ivan, 26-12-2026).
  * - Tsūga / Gatsūga (INUZ003R): el daño es su Velocidad más su Nivel de Sangrado; en el Gatsūga se suman los del
  *   Ninken y cuesta el doble. Con Enshō Tsūga puede hacer el Tsūga él solo.
  *
@@ -40,6 +42,7 @@ export const SHIKYAKU = "INUZ001R";
 const KIRISAKU = "INUZ101E";
 const COPIA = "INUZ102E";
 const SOTORO = "INUZ103E";
+const YOSHI = "INUZ002R";
 export const TSUGA = "INUZ003R";
 const IKUSEI = "INUZ202E";
 const ENSHO = "INUZ301E";
@@ -82,6 +85,8 @@ export const esNinken = (p: Participante | undefined): boolean => !!p?.invocacio
 export const ninkenDe = (c: Combate, p: Participante): Participante[] => c.participantes.filter((x) => x.invocador === p.nombre && x.invocacion?.ninken);
 const duenoDe = (c: Combate | undefined, x: Participante): Participante | undefined => (c && x.invocador ? buscarParticipante(c, x.invocador) : undefined);
 const enPie = (x: Participante) => !x.escapado && !estaInconsciente(x) && !x.invocacion?.ninken?.fundido;
+/** Formas del clan: lo que dan va a los golpes, no son un ataque contra nadie. */
+export const esFormaInuzuka = (id: string): boolean => [SHIKYAKU, COPIA, SOTORO, YOSHI].includes(id);
 /** Los que aún tienen su acción. */
 export const ninkenLibres = (c: Combate, p: Participante): Participante[] => ninkenDe(c, p).filter((x) => enPie(x) && !x.concentrado && accionesLibres(x) > 0);
 /** Clones y Ninken luchan con lo que sabe y lleva su dueño. */
@@ -121,7 +126,7 @@ export function colocarNinken(c: Combate, dichos: string[]): void {
 export function motivoTecnicaDeNinken(x: Participante, id: string): string | null {
   if (!esNinken(x)) return null;
   if (x.invocacion!.ninken!.fundido) return `${x.nombre} está fundido con ${x.invocador}: actúan como uno solo.`;
-  if ([SHIKYAKU, COPIA, SOTORO, NINKEN, "INUZ002R"].includes(id)) return `Esa técnica la hace ${x.invocador}, no ${x.nombre}.`;
+  if ([SHIKYAKU, COPIA, SOTORO, NINKEN, YOSHI].includes(id)) return `Esa técnica la hace ${x.invocador}, no ${x.nombre}.`;
   if (id === TSUGA && !x.especialidades?.includes(ENSHO)) return `${x.nombre} solo inicia el Tsūga con Enshō Tsūga (INUZ301E).`;
   if (/^TAIJ/.test(id) && x.efectos.some((e) => e.nombre === DESESTABILIZADO)) return `${x.nombre} está desestabilizado por el golpe que ha recibido: no puede hacer Taijutsu durante un turno completo, aunque sí defenderse o usar jutsus del clan.`;
   if (DE_ACADEMIA.test(id)) return `${x.nombre} solo hace los jutsus básicos de Taijutsu y Defensivo, sin especialidades.`;
@@ -152,10 +157,11 @@ export function motivoNinken(c: Combate, p: Participante, id: string, variante?:
   if (id === TSUGA && esGatsuga(v)) return conAccion(c, p) ? null : `${p.nombre} no tiene a ningún Ninken en pie y con su acción libre: el Gatsūga es de los dos. Sin él, Tsūga.`;
   if (id === SHIKYAKU) return motivoPostura(c, p, v);
   if (id === SOTORO && p.entablado) return `${p.nombre} tiene entablado el Taijutsu con ${p.entablado}: antes tiene que romperlo.`;
-  if (id !== COPIA && id !== SOTORO) return null;
+  if (id !== COPIA && id !== SOTORO && id !== YOSHI) return null;
   const x = ninkenDe(c, p).filter(enPie);
   if (!x.length) return `${p.nombre} no tiene a ningún Ninken en pie en el combate.`;
   if (!x.some((y) => aMano(p, y))) return `${p.nombre} tiene que tocar a ${x.map((y) => y.nombre).join(" o a ")}: acércalos a ${TOCAR} m (mover).`;
+  if (id === YOSHI) return null;
   if (id === COPIA) return x.some((y) => aMano(p, y) && !y.invocacion!.ninken!.copia) ? null : `${x.map((y) => y.nombre).join(" y ")} ya está transformado en una copia de ${p.nombre}.`;
   // «Debe transformarse antes»: un paso aparte, con su acción y su Chakra (Ivan, 26-12-2026).
   const copias = x.filter((y) => y.invocacion!.ninken!.copia);
@@ -192,6 +198,40 @@ export function usarNinken(c: Combate | undefined, p: Participante, t: TecnicaLa
   return [t.id === COPIA ? `${quienes} se transforma en una copia exacta de ${p.nombre}` : `${quienes} se funde con ${p.nombre}: son una sola criatura mientras la mantenga`];
 }
 
+/** El que se une a él: el primero que tenga a mano (todos son del mismo tamaño: sale de su Destreza). */
+const paraUnirse = (c: Combate, p: Participante) => ninkenDe(c, p).find((x) => enPie(x) && aMano(p, x));
+
+/**
+ * Yoshi No Ko: «el pequeño va posado sobre el usuario y usa la Velocidad base de este; el mediano, con la Velocidad del
+ * usuario más el bono normal; el grande puede montarse, con su bono mejorado»: [MDESx0], [MDESx1] y [MDESx2] sobre la
+ * del dueño (Ivan, 26-12-2026). No es un ataque: su Daño va a los golpes cuerpo a cuerpo.
+ */
+export function prepararYoshi(c: Combate | undefined, p: Participante, t: TecnicaLanzada): string[] {
+  const x = c && t.id === YOSHI ? paraUnirse(c, p) : undefined;
+  if (!x) return [];
+  const n = x.invocacion!.ninken!;
+  n.unido = true;
+  t.efectos = t.efectos.filter((e) => !/en ninken grande/i.test(e.tipo)).map((e) => ({ ...e, tipo: e.tipo.replace(/^de Daño$/i, "de Daño a Taijutsu") }));
+  delete t.mejoraDaño;
+  const veces = n.tamano === "grande" ? 2 : n.tamano === "mediano" ? 1 : 0;
+  const valor = modDe(p.atributos, "DES") * veces;
+  if (valor) t.efectos.push({ valor, tipo: "de Velocidad" });
+  llevarUnidos(c!, p);
+  const como = veces === 2 ? `${p.nombre} monta a ${x.nombre}` : veces ? `${x.nombre} corre al lado de ${p.nombre}` : `${x.nombre} va posado sobre ${p.nombre}`;
+  return [`${como}: van juntos mientras la mantenga${valor ? `, con +${valor} de Velocidad` : ""}`];
+}
+
+/** Unidos, donde va el dueño va su Ninken. */
+export function llevarUnidos(c: Combate, p: Participante): void {
+  ninkenDe(c, p).forEach((x, i) => {
+    if (!x.invocacion!.ninken!.unido || !p.pos || (x.pos && aMano(p, x))) return;
+    const pos = sitioJunto(c, p, i);
+    if (pos) x.pos = pos;
+  });
+}
+/** Unido no se mueve por su cuenta, o null. */
+export const motivoUnido = (x: Participante): string | null => (x.invocacion?.ninken?.unido ? `${x.nombre} va unido a ${x.invocador} (Yoshi No Ko): se mueve con ${x.invocador}.` : null);
+
 /** Al dejar de mantenerlas (o caer su dueño): vuelve a su forma, junto a él si estaban fundidos. */
 export function ajustarNinken(c: Combate): string[] {
   const notas: string[] = [];
@@ -203,6 +243,12 @@ export function ajustarNinken(c: Combate): string[] {
       delete n.copia;
       notas.push(`${x.nombre} recupera su forma.`);
     }
+    // Si cae el Ninken, ya no hay con quién ir unido: deja de pagarse.
+    if (n.unido && (!sigue(YOSHI) || estaInconsciente(x) || n.fundido)) {
+      delete n.unido;
+      if (p) desactivarMantenida(p, YOSHI);
+      notas.push(`${x.nombre} deja de ir unido a ${x.invocador}.`);
+    } else if (n.unido && p) llevarUnidos(c, p);
     if (n.fundido && !sigue(SOTORO)) {
       delete n.fundido;
       const pos = p && sitioJunto(c, p, ninkenDe(c, p).indexOf(x));

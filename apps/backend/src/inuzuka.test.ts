@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { cerrarTurno, entablarTaijutsu, metrosPorSegundo, motivoCooldown, ninkenDe, type Combate } from '@shinobi/motor';
+import { cerrarTurno, dañoDe, entablarTaijutsu, metrosPorSegundo, motivoCooldown, mover, ninkenDe, type Combate } from '@shinobi/motor';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ContextoSesion, DatosSesion } from './datos-sesion.js';
@@ -148,5 +148,38 @@ describe('Jinjū Konbi Henge: Sōtōrō', () => {
     const daño = yo.ultima!.efectos.filter((e) => e.tipo === 'de Daño').reduce((s, e) => s + (e.valor ?? 0), 0);
     expect(daño).toBe(yo.ultima!.dañoBase);
     expect(perro.invocacion!.ninken!.fundido).toBe(true);
+  });
+});
+
+describe('Yoshi No Ko', () => {
+  const unidos = async (tamano: 'pequeño' | 'mediano' | 'grande') => {
+    const x = await sala();
+    x.perro.invocacion!.ninken!.tamano = tamano;
+    expect((await x.formas('INUZ002R')).ofensiva).toBeUndefined();
+    await x.usa('INUZ002R');
+    return x;
+  };
+
+  it('la Velocidad según el tamaño: la suya, con uno pequeño; +Mod. con uno mediano; +Mod. ×2 montado en uno grande', async () => {
+    expect((await unidos('pequeño')).yo.cuerpoActual.velocidad).toBe(10);
+    expect((await unidos('mediano')).yo.cuerpoActual.velocidad).toBe(13);
+    const { yo, usa, c } = await unidos('grande');
+    expect([yo.cuerpoActual.velocidad, (c.pendientes ?? []).length]).toEqual([16, 0]);
+    // Los golpes de Taijutsu llevan sus [MDESx1] de Daño.
+    await usa('TAIJ001R');
+    const sola = await sala();
+    await sola.usa('TAIJ001R');
+    expect(dañoDe(yo.ultima!) - dañoDe(sola.yo.ultima!)).toBe(3);
+  });
+
+  it('van juntos: el Ninken se mueve con su dueño y no por su cuenta, y si cae se acaba', async () => {
+    const { c, yo, perro, turno, formas } = await unidos('grande');
+    expect(mover(c, perro.nombre, { punto: { x: 3, y: 0 }, segundos: 1 })).toMatchObject({ motivo: expect.stringMatching(/va unido/) });
+    expect(mover(c, yo.nombre, { punto: { x: -7, y: 0 }, segundos: 1 })).toHaveProperty('resumen');
+    expect(Math.hypot(perro.pos!.x - yo.pos!.x, perro.pos!.y - yo.pos!.y)).toBeLessThanOrEqual(2);
+    perro.vida = 0;
+    turno();
+    expect([yo.mantenidas.some((m) => m.id === 'INUZ002R'), yo.cuerpoActual.velocidad]).toEqual([false, 10]);
+    expect((await formas('INUZ002R')).motivo).toMatch(/ningún Ninken en pie/);
   });
 });
