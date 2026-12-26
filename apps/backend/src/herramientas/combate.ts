@@ -1347,7 +1347,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       };
       // Segundo a segundo (segundos.ts del motor; Ivan, 25-12-2026): se declara y el motor lo mueve al llegar.
       if (vaPorSegundos(c, p)) {
-        if (p.esPJ && c.planPJ?.mover) throw new ErrorHerramienta('El jugador ya eligió en las ventanas a dónde va: lo mueve el motor.');
+        if ((p.esPJ && c.planPJ?.mover) || c.planPJ?.pasos?.some((x) => (p.esPJ ? !x.clon : x.clon === p.nombre))) throw new ErrorHerramienta('El jugador ya eligió en las ventanas a dónde va: lo mueve el motor.');
         const cierre = await antesDeDeclarar(ctx, c, p, false, 'MOVER');
         const ya = declararMovimiento(c, p.nombre, { ...datos, ...(typeof d.desde === 'number' ? { desde: d.desde } : {}) });
         if ('motivo' in ya) throw new ErrorHerramienta(`${ya.motivo}${cierre ? ` (El motor ya ha cerrado el turno anterior: empieza el ${c.turno}.)` : ''}`);

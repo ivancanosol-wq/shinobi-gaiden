@@ -872,7 +872,7 @@ function resolverSinCortar(
   if (conArma && movimientosLibres(o) < 1) return { motivo: `A ${o.nombre} no le quedan acciones de movimiento: parar un ninjutsu con un arma creada cuenta como bloquear (normas 15.1). Se resuelve con «ninguna».` };
   const estaba = o.pos && { ...o.pos };
   const sola = guardia ? defenderEnPostura(c, o, p!, (d) => resolverConReaccion(c, nombreAtacante, nombreObjetivo, d, opciones)) : null;
-  if (sola) defensa = p!.defensas![o.nombre]!;
+  if (sola && !sola.falla) defensa = p!.defensas![o.nombre]!;
   const sinVerlo = guardia && !sola && noLoVeVenir(o, p!) ? motivoNoLoVeVenir(o, p!) : "";
   const r = sola ?? resolverConReaccion(c, nombreAtacante, nombreObjetivo, defensa, opciones);
   if ("motivo" in r) return r;

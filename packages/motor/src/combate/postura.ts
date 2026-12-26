@@ -62,17 +62,18 @@ export function defenderEnPostura(c: Combate, o: Participante, x: Pendiente, res
       else o.bloqueo = { resistencia: resistenciaBloqueo(atributosEnCombate(o)) };
     }
     const r = resolver(esquiva ? "esquiva" : "bloqueo");
-    if ("motivo" in r) {
+    if ("motivo" in r || r.falla) {
       if (!activa && esquiva) quitarEsquiva(o);
       else if (!activa) o.bloqueo = null;
-      return null;
+      // Lo que ni pasa por donde está no gasta nada.
+      return "motivo" in r ? null : r;
     }
     if (!activa) {
       o.chakra -= CHAKRA[id];
       o.cooldowns[id] = 2;
     }
     x.defensas = { ...x.defensas, [o.nombre]: esquiva ? "esquiva" : "bloqueo" };
-    const seVa = sitio && !r.falla ? apartar(c, o, sitio) : "";
+    const seVa = sitio ? apartar(c, o, sitio) : "";
     return { ...r, resumen: `${o.nombre}, en Postura Defensiva, ${esquiva ? "esquiva" : "bloquea"} solo. ${r.resumen}${seVa ? ` ${seVa}` : ""}` };
   };
   return intenta(ID_ESQUIVA) ?? intenta(ID_BLOQUEO);
