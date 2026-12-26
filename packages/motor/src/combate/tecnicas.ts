@@ -2,7 +2,7 @@
 import { motivoGirando, retomarTsuga } from "./tsuga.js";
 import { abrirCampo, declararIlusion, esGenjutsu, esIlusion, kaiAOtros, sumarALaIlusion } from "./ilusiones.js";
 import { apuntarCreada, reforzarArmas } from "./armas-creadas.js";
-import { enfriarShikyaku, esPosturaAnimal, morder, POSTURA_HUMANA, SHIKYAKU, motivoCuatroPatas, prepararShikyaku, prepararSotoro, prepararTsuga, prepararYoshi, usarNinken } from "./ninken.js";
+import { enfriarShikyaku, esPosturaAnimal, morder, POSTURA_HUMANA, SHIKYAKU, motivoCuatroPatas, prepararShikyaku, prepararSotoro, prepararTsuga, prepararYoshi, usarNinken, vaFundido } from "./ninken.js";
 import { esArmadura, ponerArmadura } from "./armaduras.js";
 import { masEsquiva, prepararZigzag, sumarEsquiva, quemarseConCadenas, sumarBrazos } from "./efectos-texto.js";
 import { motivoSinVoz } from "./alterados.js";
@@ -479,6 +479,7 @@ export function registrarTecnica(
         nivel: t.nivel,
         ...(t.variante ? { forma: t.variante } : {}),
         ...(giro ? { lanzada: giro } : {}),
+        ...(opciones.combate && t.conNinken && !vaFundido(opciones.combate, p) ? { medias: t.conNinken } : {}),
         ...(turnosSinPagar(t) ? { gratis: turnosSinPagar(t) } : {}),
         ...(esGenjutsu(t) ? { genjutsu: true as const } : {}),
         ...(t.como ? { como: t.como } : {}),

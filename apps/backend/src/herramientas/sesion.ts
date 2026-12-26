@@ -192,6 +192,7 @@ import {
   motivoNinken,
   motivoTsuga,
   sigueGirando,
+  pagaAMedias,
   vaFundido,
   motivoSellos,
   motivoCopias,
@@ -1201,10 +1202,17 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         uso.chakra = conCampo.coste;
         // Abura Shotto con un jefe (Ivan, 21-12-2026): la parte «de la invocación» la paga el jefe.
         const repartoT = pagarConInvocacion(combate!, yo, t.datos.coste.texto, cantidadDe((e as { cantidad?: unknown })?.cantidad), uso.chakra);
-        if (!repartoT) pagarChakra(yo, uso.chakra); // primero la reserva del Modo Sennin (normas 10.1)
+        const mediasT = pagaAMedias(combate, yo, t.tecnica.id, t.variante);
+        const mediasTSuyo = mediasT ? Math.floor(uso.chakra / 2) : 0;
+        if (!repartoT) pagarChakra(yo, uso.chakra - mediasTSuyo); // primero la reserva del Modo Sennin (normas 10.1)
         else espReparto = repartoT;
         nuevoChakra = yo.chakra;
         espT = registrarTecnica(yo, lanzada(t, { ...uso, mejoras: elegidas, mejoraDaño: mejoraT, arma: armasPJ?.modo, deArmas: armasPJ?.deArmas, clava: armasPJ?.clava, explosivo: armasPJ?.explosivo, ...loAtado(armasPJ), ...(armasPJ?.lanzadas ? { proyectiles: armasPJ.lanzadas.length, arrojadas: armasPJ.lanzadas } : {}), forjadas: armasPJ?.forjadas }, atributosEnCombate(yo)), { porTurno: turnoDe(t, (e as { cantidad?: unknown })?.cantidad), con, combate, aliados: aliadosDe(combate, (e as { aliados?: unknown })?.aliados) });
+        // Después de declararlo: si se queda sin Chakra, ya ha salido con él.
+        if (mediasT && mediasTSuyo) {
+          pagarChakra(mediasT, mediasTSuyo);
+          espT = [...espT, `${mediasT.nombre} paga la otra mitad: ${mediasTSuyo} de Chakra (${mediasT.chakra} / ${mediasT.chakraMax})`];
+        }
         if (armasPJ) espT = [...espT, ...usarLasArmas(combate, yo, yo, t.tecnica.id, reaccionDe(e), armasPJ, uso.chakra, repite)];
         const atado = armasPJ && !deTrampa ? pagarAtado(yo, armasPJ.conAtado, llevaPJ) : null;
         if (atado) espT = [...espT, atado];
@@ -1466,9 +1474,16 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const arbol = arbolQueCuenta(t.tecnica.id);
         const nivelArbol = arbol ? nivelDelArbolNPC(fichaNPC, arbol) : 0;
         const repartoP = pagarConInvocacion(combate!, p, t.datos.coste.texto, cantidadDe(d.cantidad), uso.chakra);
-        if (!repartoP) pagarChakra(pagador!, uso.chakra); // la normal gasta el Chakra de su invocador; el jefe, el suyo
+        const mediasP = pagaAMedias(combate, p, t.tecnica.id, t.variante);
+        const mediasPSuyo = mediasP ? Math.floor(uso.chakra / 2) : 0;
+        if (!repartoP) pagarChakra(pagador!, uso.chakra - mediasPSuyo); // la normal gasta el Chakra de su invocador; el jefe, el suyo
         else espRepartoN = repartoP;
         espP = registrarTecnica(p, { ...lanzada(t, { ...uso, mejoras: elegidas, mejoraDaño: mejoraN, arma: armasN?.modo, deArmas: armasN?.deArmas, clava: armasN?.clava, explosivo: armasN?.explosivo || t.tecnica.id === 'EMAK102E', ...loAtado(armasN), ...(armasN?.lanzadas ? { proyectiles: armasN.lanzadas.length, arrojadas: armasN.lanzadas } : {}), forjadas: armasN?.forjadas }, atributosEnCombate(p)), ...(nivelArbol ? { nivelArbol } : {}) }, { porTurno: turnoDe(t, d.cantidad), con: conN, combate, aliados: aliadosDe(combate, d.aliados) });
+        // Después de declararlo: si se queda sin Chakra, ya ha salido con él.
+        if (mediasP && mediasPSuyo) {
+          pagarChakra(mediasP, mediasPSuyo);
+          espP = [...espP, `${mediasP.nombre} paga la otra mitad: ${mediasPSuyo} de Chakra (${mediasP.chakra} / ${mediasP.chakraMax})`];
+        }
         if (dueñoClon?.atadas) p.atadas = dueñoClon.atadas;
         if (armasN) espP = [...espP, ...usarLasArmas(combate, p, pagador!, t.tecnica.id, reaccionDe(d), armasN, uso.chakra, repiteN)];
         const atado = armasN && !deTrampa ? pagarAtado(p, armasN.conAtado) : null;

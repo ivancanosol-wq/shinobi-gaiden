@@ -43,6 +43,7 @@ import {
   conSuTrayectoria,
   formaDeGiro,
   sigueGirando,
+  pagaAMedias,
   vaFundido,
   motivoTsuga,
   idDeOlfatear,
@@ -337,16 +338,18 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
         const dos = /gats/i.test(x.variante ?? '');
         const suyo = dos ? conSuTrayectoria(c, yo) : undefined;
         // Con Enshō Tsūga lo puede iniciar un Ninken, con sus números.
+        // En el Gatsūga cada uno paga la mitad.
+        const suParte = (n: Combate['participantes'][number]) => (pagaAMedias(c, n, x.tecnica.id, x.variante) ? Math.ceil(uso.chakra / 2) : uso.chakra);
         const inician = ninkenLibres(c, yo).filter((n) => !motivoTecnicaDeClon(n, x.tecnica.id) && !motivoNinken(c, n, x.tecnica.id, x.variante) && !motivoTsuga(c, n, x.tecnica.id, x.variante));
         const porClon = Object.fromEntries(
           inician.map((n) => {
             const suGiro = sigueGirando(n, x.tecnica.id);
             const otro = dos ? conSuTrayectoria(c, n) : undefined;
-            return [n.nombre, { chakra: suGiro ? 0 : uso.chakra, alcance: avanceDeTsuga(c, n, suGiro ? 0 : 2 * modificador(n.atributos.FUE)), ...(otro ? { ninken: { nombre: otro.nombre, alcance: avanceDeTsuga(c, otro, 0, (n.acciones ?? 0) + 1) } } : {}) }];
+            return [n.nombre, { chakra: suGiro ? 0 : suParte(n), alcance: avanceDeTsuga(c, n, suGiro ? 0 : 2 * modificador(n.atributos.FUE)), ...(otro ? { ninken: { nombre: otro.nombre, alcance: avanceDeTsuga(c, otro, 0, (n.acciones ?? 0) + 1) } } : {}) }];
           }),
         );
         return {
-          chakra: gira ? 0 : uso.chakra,
+          chakra: gira ? 0 : suParte(yo),
           ofensiva: true,
           apunta: true,
           recta: true,

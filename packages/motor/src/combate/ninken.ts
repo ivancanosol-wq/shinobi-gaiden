@@ -1,7 +1,7 @@
 /**
  * Combate: el Ninken de los Inuzuka (INUZ101B; Ivan, 24-12-2026). Está en el combate desde el principio, junto a
- * su dueño y en su bando, con ficha propia en el mapa, su acción y su movimiento: 20 % de la Vida y el Chakra
- * del Inuzuka, atributos −5 y cuerpo −3, menos la Velocidad: la de su dueño más [MDESx1] (objetos.md; Ivan, 26-12-2026). Si cae, queda fuera de combate, pero ni desaparece ni muere.
+ * su dueño y en su bando, con ficha propia en el mapa, su acción y su movimiento: 50 % de la Vida y 80 % del
+ * Chakra del Inuzuka (Ivan, 26-12-2026), atributos −5 y cuerpo −3, menos la Velocidad: la de su dueño más [MDESx1] (objetos.md; Ivan, 26-12-2026). Si cae, queda fuera de combate, pero ni desaparece ni muere.
  *
  * - No se separa más de [MDESx5] m de su dueño; con Enshō Tsūga (INUZ301E), [MDESx10]. Si el dueño cae, va donde quiera.
  * - Solo técnicas del clan, Taijutsu y defensa; con Ninken Jūjin Bunshin (INUZ102E), también Bukijutsu.
@@ -25,6 +25,7 @@
  * lobo de Sōtōrō hace siempre Gatsūga; fundido no está en el mapa y al separarse aparece junto a su dueño; transformado
  * despista como un clon (Ivan, 25-12-2026; despiste.ts), y si cae recupera su forma; el PJ ve en el mapa a su copia como a sus clones.
  */
+import { chakraDisponible, pagarChakra } from "./senjutsu.js";
 import { modificador, type Atributos, type Cuerpo } from "../atributos.js";
 import { ID_ALFA, tieneAlfa, type MejoraAlfa } from "./alfa.js";
 import { accionesLibres, gastarAccion } from "./acciones.js";
@@ -48,7 +49,8 @@ export const TSUGA = "INUZ003R";
 const IKUSEI = "INUZ202E";
 const ENSHO = "INUZ301E";
 export const DESESTABILIZADO = "Desestabilizado";
-const PARTE = 0.2;
+const PARTE_VIDA = 0.5;
+const PARTE_CHAKRA = 0.8;
 const MENOS_ATRIBUTOS = 5;
 const MENOS_CUERPO = 3;
 /** Tocarlo: lo que se alcanza cuerpo a cuerpo. */
@@ -75,8 +77,8 @@ const DE_ACADEMIA = /^(TAIJ|DEFE)\d+E$/;
 
 /** Los números de su ficha, que salen de los de su dueño: suben con él. */
 export function numerosDeNinken(d: { atributos: Atributos; cuerpo: Cuerpo; vidaMax: number; chakraMax: number }): { atributos: Atributos; cuerpo: Cuerpo; vidaMax: number; chakraMax: number; tamano: TamanoDeNinken } {
-  const parte = (n: number) => Math.max(1, Math.floor(n * PARTE + 1e-9));
-  return { atributos: menos(d.atributos, MENOS_ATRIBUTOS), cuerpo: { ...menos(d.cuerpo, MENOS_CUERPO), velocidad: d.cuerpo.velocidad + modDe(d.atributos, "DES") }, vidaMax: parte(d.vidaMax), chakraMax: parte(d.chakraMax), tamano: tamanoDeNinken(d.atributos.DES) };
+  const parte = (n: number, k: number) => Math.max(1, Math.floor(n * k + 1e-9));
+  return { atributos: menos(d.atributos, MENOS_ATRIBUTOS), cuerpo: { ...menos(d.cuerpo, MENOS_CUERPO), velocidad: d.cuerpo.velocidad + modDe(d.atributos, "DES") }, vidaMax: parte(d.vidaMax, PARTE_VIDA), chakraMax: parte(d.chakraMax, PARTE_CHAKRA), tamano: tamanoDeNinken(d.atributos.DES) };
 }
 
 /** Cuántos puede llevar: uno o, con Ninken Ikusei (INUZ202E), tantos como su modificador de Destreza. */
@@ -162,6 +164,19 @@ export const conAccion = (c: Combate, p: Participante): Participante | undefined
   return conSuNinken(c, p);
 };
 const conSuNinken = (c: Combate, p: Participante) => ninkenDe(c, p).find((x) => (enPie(x) && accionesLibres(x) > 0) || (x.invocacion!.ninken!.fundido && !estaInconsciente(x)));
+
+/** «Cada uno paga lo suyo» (Ivan, 26-12-2026): el Ninken que pone la mitad del Chakra del Gatsūga. Fundidos, son uno solo. */
+export const pagaAMedias = (c: Combate, p: Participante, id: string, variante?: string | null): Participante | undefined => (id === TSUGA && esGatsuga(variante) && !vaFundido(c, p) ? conAccion(c, p) : undefined);
+/** El Chakra que cuesta mantener una técnica este turno. Un Gatsūga lo pagan los dos: false si falta uno o a alguno no le llega. */
+export function pagarTurno(c: Combate, p: Participante, paga: Participante, m: Participante["mantenidas"][number]): boolean {
+  const x = m.medias ? buscarParticipante(c, m.medias) : undefined;
+  if (m.medias && (!x || !enPie(x))) return false;
+  const suyo = x ? Math.floor(m.porTurno / 2) : 0;
+  if (chakraDisponible(paga) < m.porTurno - suyo || (x && x.chakra < suyo)) return false;
+  pagarChakra(paga, m.porTurno - suyo);
+  if (x) pagarChakra(x, suyo);
+  return true;
+}
 
 /** Lo que piden sus técnicas de su Ninken antes de lanzarlas, o null. */
 export function motivoNinken(c: Combate, p: Participante, id: string, variante?: unknown): string | null {
@@ -266,11 +281,13 @@ export const motivoUnido = (x: Participante): string | null => (x.invocacion?.ni
 /** Va fundido con su Ninken en Sōtōrō o Santōrō: su Tsūga es siempre un Gatsūga y cuesta como un Tsūga (Ivan, 26-12-2026). */
 export const vaFundido = (c: Combate | undefined, p: Participante | undefined): boolean => !!c && !!p && !esNinken(p) && ninkenDe(c, p).some((x) => x.invocacion!.ninken!.fundido);
 /** Si se funden o se separan en plena embestida: como Gatsūga, 15 de Chakra por turno fundidos y 30 separados. */
-function cobrarGiro(p: Participante, fundido: boolean): void {
+function cobrarGiro(p: Participante, fundido: boolean, con?: string): void {
   const m = p.mantenidas.find((x) => x.id === TSUGA);
   if (!m || (!fundido && !esGatsuga(m.forma))) return;
   m.forma = "Gatsūga";
   if (m.porTurno) m.porTurno = fundido ? 15 : 30;
+  if (con) m.medias = con;
+  else delete m.medias;
 }
 
 /** Al dejar de mantenerlas (o caer su dueño): vuelve a su forma, junto a él si estaban fundidos. */
@@ -292,7 +309,7 @@ export function ajustarNinken(c: Combate): string[] {
     } else if (n.unido && p) llevarUnidos(c, p);
     if (n.fundido && !sigue(SOTORO)) {
       delete n.fundido;
-      if (p) cobrarGiro(p, false);
+      if (p) cobrarGiro(p, false, x.nombre);
       const pos = p && sitioJunto(c, p, ninkenDe(c, p).indexOf(x));
       if (pos) x.pos = pos;
       notas.push(`${x.nombre} se separa de ${x.invocador} y queda a su lado.`);

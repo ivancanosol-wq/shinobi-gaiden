@@ -476,6 +476,20 @@ describe('Tsūga y Gatsūga', () => {
     expect([x.perro.invocacion!.ninken!.fundido, giro().porTurno]).toEqual([undefined, 30]);
   });
 
+  it('el Gatsūga lo pagan a medias: 25 y 25, y 15 y 15 por turno; sin el Ninken se acaba', async () => {
+    const x = await linea();
+    x.perro.chakra = x.perro.chakraMax = 500;
+    expect((await x.formas('INUZ003R')).variantes!.map((v) => v.chakra)).toEqual([25, 25]);
+    await x.usa('INUZ003R', { variante: 'Gatsūga', centro: '0, 20' });
+    expect([9000 - x.yo.chakra, 500 - x.perro.chakra]).toEqual([25, 25]);
+    x.turno();
+    expect([9000 - x.yo.chakra, 500 - x.perro.chakra]).toEqual([40, 40]);
+    // Al Ninken no le llega: se deja, sin cobrar a nadie.
+    x.perro.chakra = 10;
+    x.turno();
+    expect([x.yo.mantenidas.some((m) => m.id === 'INUZ003R'), 9000 - x.yo.chakra, x.perro.chakra]).toEqual([false, 40, 10]);
+  });
+
   it('mantenido, cada turno embiste otra vez hacia donde elija: 1 acción y solo lo que cuesta mantenerlo', async () => {
     const { c, yo, yami, usa, h, turno, formas } = await linea();
     await usa('INUZ003R', { variante: 'Tsūga', centro: '0, 20' });
@@ -630,6 +644,7 @@ describe('Tsūga y Gatsūga', () => {
       const x = await linea(['Enshō Tsūga', ...mas]);
       x.perro.pos = { x: 0, y: 2 };
       const kuro = structuredClone(x.perro);
+      for (const n of [x.perro, kuro]) n.chakra = n.chakraMax = 500;
       Object.assign(kuro, { nombre: 'Kuro', pos: { x: 4, y: 0 } });
       x.c.participantes.push(kuro);
       const deEl = (variante: string, centro = '0, 20', npc = 'Akamaru') => x.h('tecnica_npc', { npc, id: 'INUZ003R', modo: 'activar', mejoras: [], nivel: 1, variante, centro });
@@ -655,9 +670,10 @@ describe('Tsūga y Gatsūga', () => {
       x.perro.chakra = x.perro.chakraMax = 500;
       await x.deEl('Gatsūga');
       const v = (p: typeof x.perro) => p.cuerpoActual.velocidad + 3;
-      expect([x.perro.ultima!.dañoBase, x.perro.ultima!.conNinken, 500 - x.perro.chakra, x.kuro.acciones, x.yo.acciones ?? 0]).toEqual([v(x.perro) + v(x.kuro), 'Kuro', 50, 1, 0]);
+      expect([x.perro.ultima!.dañoBase, x.perro.ultima!.conNinken, [500 - x.perro.chakra, 500 - x.kuro.chakra, 9000 - x.yo.chakra], x.kuro.acciones, x.yo.acciones ?? 0]).toEqual([v(x.perro) + v(x.kuro), 'Kuro', [25, 25, 0], 1, 0]);
       for (const objetivo of ['Yami', 'Ren']) await x.h('resolver_ataque', { atacante: 'Akamaru', objetivo, defensa: 'ninguna' });
       x.turno();
+      expect([x.perro.chakra, x.kuro.chakra, x.yo.chakra]).toEqual([460, 460, 9000]);
       expect([Math.hypot(x.kuro.pos!.x - x.perro.pos!.x, x.kuro.pos!.y - x.perro.pos!.y) <= 2.1, x.yo.pos]).toEqual([true, { x: 0, y: 0 }]);
       const y = await jauria();
       y.c.participantes = y.c.participantes.filter((p) => p !== y.kuro);
@@ -698,7 +714,7 @@ describe('Tsūga y Gatsūga', () => {
       expect(t.clones).toEqual(['Akamaru', 'Kuro']);
       const suyo = t.variantes!.find((v) => v.nombre === 'Gatsūga')!.porClon!.Akamaru!;
       await x.deEl('Gatsūga');
-      expect([suyo.chakra, suyo.alcance]).toEqual([50, x.perro.ultima!.taladro!.largo]);
+      expect([suyo.chakra, suyo.alcance]).toEqual([25, x.perro.ultima!.taladro!.largo]);
       // Ya gira: solo él puede seguir, y ha gastado su acción.
       expect((await x.formas('INUZ003R')).clones).toBeUndefined();
     });
