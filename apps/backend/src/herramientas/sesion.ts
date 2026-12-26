@@ -2000,7 +2000,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         }
         const base = r && typeof r === 'object' && !Array.isArray(r) ? (r as Record<string, unknown>) : { resultado: r };
         // Un sello explosivo suelto no se lanza: se coloca (Ivan, 25-12-2026).
-        const puesto = c && yo ? colocarSellos(c, yo, centro) : null;
+        const puesto = c && yo ? colocarSellos(c, yo, centro, ctx.respuesta?.id) : null;
         if (c && puesto) {
           await guardarCombate(ctx, c);
           r = { ...base, sello: puesto };

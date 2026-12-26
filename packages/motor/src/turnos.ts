@@ -15,6 +15,7 @@ import { burbujasDe, esferaEn } from "./combate/agua.js";
 import { arrasa } from "./combate/gigante.js";
 import { interrumpe } from "./combate/interrumpir.js";
 import { esDaño } from "./combate/preparar.js";
+import { llevarPegados } from "./combate/herramientas.js";
 import { ID_CHOQUE, anotarRefuerzo, choqueContra, describirForcejeo, esperaRefuerzoDelPJ, marcarForcejeos } from "./combate/choque.js";
 import {
   accionesMaximas,
@@ -588,6 +589,7 @@ function olasDelMapa(c: Combate): Pick<MapaPanel, "olas"> {
 function mapaPanel(c: Combate): MapaPanel {
   const m = c.mapa!;
   const pj = c.participantes.find((p) => p.esPJ);
+  llevarPegados(c);
   return {
     elementos: [...m.elementos.map(({ nombre, tipo, x, y, radio, ancho, largo, altura, hondo, lleno, aspecto, jutsu, contorno }) => ({ nombre, tipo, x, y, ...(contorno ? { contorno } : {}), ...(radio !== undefined ? { radio } : {}), ...(ancho !== undefined ? { ancho } : {}), ...(largo !== undefined ? { largo } : {}), ...(altura !== undefined ? { altura } : {}), ...(hondo !== undefined ? { hondo } : {}), ...(lleno ? { lleno: lleno.de } : {}), ...(aspecto ? { aspecto } : esHoguera({ nombre, tipo }) ? { aspecto: "fuego" as const } : {}), ...(tipo === "cupula" && jutsu?.de === pj?.nombre ? { tuya: true as const } : {}), ...(jutsu ? { rival: esDeRival(c, jutsu.de), ...(jutsu.resistencia !== undefined ? { resistencia: jutsu.resistencia } : {}) } : {}) })), ...enLlamas(c), ...enCorriente(c)],
     ...olasDelMapa(c),

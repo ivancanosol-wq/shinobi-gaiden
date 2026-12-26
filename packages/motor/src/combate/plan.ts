@@ -62,11 +62,14 @@ export const ID_KAWAMAWARI = "DEFE103E";
 export const esquivaEnElSitio = (p: Participante, t: TecnicaLanzada | null | undefined): boolean =>
   !!t && !!p.especialidades?.includes(ID_KAWAMAWARI) && !t.forma && !t.centroUsuario && radioDeArea(t) <= 0;
 
+/** El sello que va con él no se esquiva (herramientas.ts; Ivan, 26-12-2026). */
+export const motivoPegado = (p: Participante) => `${p.nombre} lleva el sello pegado: no puede esquivar su explosión.`;
 /** Por qué no puede defenderse así ahora (de esa técnica), o null. */
 export function motivoSinDefensa(p: Participante, defensa: DefensaActiva, t?: TecnicaLanzada | null, quien: Participante = p): string | null {
   // quien: de quién son las acciones (una invocación normal gasta las de su invocador).
   const concentrado = motivoConcentrado(p) ?? motivoSoloResistir(t, p);
   if (concentrado) return concentrado;
+  if (defensa === "esquiva" && t?.pegadoA === p.nombre) return motivoPegado(p);
   if (defensa === "esquiva" && (esquivaEnElSitio(p, t) || (p.kawarimi && p.enCaida))) return motivoInmovilizado(p);
   if (p.enCaida) return `${p.nombre} está cayendo: este turno no tiene movimiento para ${COMO[defensa]}. Se resuelve con «ninguna», o usa su acción en una técnica que lo defienda.`;
   const quieto = defensa === "esquiva" ? motivoNoSeMueve(p) : motivoInmovilizado(p);

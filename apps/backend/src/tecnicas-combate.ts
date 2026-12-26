@@ -454,7 +454,7 @@ function deClavadas(c: Combate): TecnicaCombate[] {
     const usos = usosDeClavada(c, yo, k);
     // Aunque ahora esté lejos, puede acercarse antes.
     if (!usos.includes('recoger') && distanciaEntre(yo.pos!, k) <= llega + ALCANCE_RECOGER) usos.push('recoger');
-    return usos.map((uso) => ({ id: idDeClavada(uso, k.id), nombre: `${USOS_DE_CLAVADA[uso]} ${k.nombre} (n.º ${k.id})`, arbol: 'Armas clavadas', chakra: 0, apunta: false }));
+    return usos.map((uso) => ({ id: idDeClavada(uso, k.id), nombre: `${USOS_DE_CLAVADA[uso]} ${k.nombre}${k.pegado ? ` pegado a ${k.pegado === yo.nombre ? 'ti' : k.pegado}` : ''} (n.º ${k.id})`, arbol: 'Armas clavadas', chakra: 0, apunta: false }));
   });
 }
 

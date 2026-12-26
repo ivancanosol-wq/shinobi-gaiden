@@ -13,7 +13,7 @@
  */
 import type { ArmaClavada, Combate, Participante, Pendiente, TecnicaLanzada } from "./base.js";
 import { manoDelHilo } from "./camino-sombra.js";
-import { conLoAtado, esHilo, esSello, partesDeArma } from "./herramientas.js";
+import { conLoAtado, esHilo, esSello, llevarPegados, partesDeArma } from "./herramientas.js";
 import { distanciaEntre } from "./posiciones.js";
 import { buscarParticipante, delBandoPJ } from "./preparar.js";
 import type { Punto } from "./ruta.js";
@@ -52,6 +52,7 @@ export function sitioDelCorte(c: Combate, p: Participante, x: NonNullable<Tecnic
     if (x.que === "sello") return cosasDe(t.lleva).some(esSello) ? { punto: { x: t.x, y: t.y, ...(t.z ? { z: t.z } : {}) } } : { motivo: `${t.nombre} no lleva sello explosivo.` };
     return t.hilo ? { punto: masCerca(t.hilo.desde, t.hilo.hasta, p.pos) } : { motivo: `${t.nombre} no tiene hilo tendido.` };
   }
+  llevarPegados(c);
   const k = (c.clavadas ?? []).find((y) => y.id === x.id);
   if (x.que === "sello") {
     const sitio = k ?? detonacionDe(c, x.id, segundo)?.detona;

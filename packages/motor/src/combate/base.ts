@@ -41,6 +41,8 @@ export interface ArmaClavada {
   aLosPies?: true;
   /** Un sello explosivo suelto, colocado y no arrojado (Ivan, 25-12-2026). */
   colocado?: true;
+  /** Pegado al cuerpo de alguien: va donde va él (Ivan, 26-12-2026). */
+  pegado?: string;
   /** Se desvió al chocar en el aire con otra: está suelta en el suelo. */
   desviada?: true;
   /** De un rival: si el PJ ha visto su hilo. Sin verlo, ni él ni su sombra salen en el mapa. */
@@ -209,6 +211,10 @@ export interface TecnicaLanzada {
   humo?: true;
   /** Sellos explosivos sueltos que coloca y aún no ha dejado en su sitio (Uso De Herramientas); 0, ya puestos. */
   sellos?: number;
+  /** Va a pegarle a alguien estos sellos con la mano; se quita al resolverse (herramientas.ts; Ivan, 26-12-2026). */
+  pega?: number;
+  /** Explosión de un sello que esa persona lleva pegado: sale de donde esté y ella no la esquiva. */
+  pegadoA?: string;
   /** Con un sello que estalla al llegar: de dónde salió. Va recta y explota en lo primero que encuentra hasta su centro. */
   vuelo?: Punto;
   /** Lo que suma el sello: a quien solo pilla la explosión no le da el arma. */

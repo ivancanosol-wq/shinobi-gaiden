@@ -241,6 +241,19 @@ describe("sello explosivo", () => {
     expect(detonarClavada(c, en(c, "Kenta"), 1)).toEqual({ resumen: expect.stringContaining("No pilla a nadie") });
     expect(faltaPorResolver(c)).toBeNull();
   });
+  it("la explosión de un sello pegado sale de donde esté quien lo lleva cuando llega (Ivan, 26-12-2026)", () => {
+    const c = campo({});
+    const [kenta, ren] = [en(c, "Kenta"), en(c, "Ren")];
+    kenta.pos = { x: 0, y: -60 };
+    ren.pos = { x: 0, y: 10 };
+    c.clavadas = [{ id: 1, desde: 1, nombre: "Sello explosivo", de: "Kenta", colocado: true, pegado: "Ren", x: 0, y: 0 }];
+    expect(detonarClavada(c, kenta, 1)).toEqual({ resumen: expect.stringContaining("en (0, 10)") });
+    ren.pos = { x: 30, y: 10 };
+    const r = resolverAtaque(c, "Kenta", "Ren", "ninguna", { tecnica: "BUKI003R" });
+    expect(r).toMatchObject({ receptor: "Ren" });
+    expect((r as { daño: number }).daño).toBeGreaterThan(0);
+  });
+
   it("la que detona un rival es un ataque contra el PJ; si sale de su Radio, ya no", () => {
     const c = campo({ Ren: [0, 30] });
     c.clavadas = [{ id: 1, desde: 1, nombre: "Kunai con Sello explosivo", de: "Ren", x: 1, y: 0 }];
