@@ -181,7 +181,7 @@ Chico · Precio: 1.960 ryos · Munición: 3
 
 El sello explosivo es una herramienta clásica de combate utilizada para causar daño en un área mediante una explosión generada por chakra. El daño que produce está determinado por el Control de Chakra del usuario al momento de activar el sello, y se distribuye en un área alrededor del punto de detonación. Cualquier persona dentro del rango de explosión recibe daño y sufre lesiones directas por el impacto. Este sello puede activarse de distintas formas, lo que lo convierte en una herramienta versátil. Puede ser detonado a distancia mediante una señal de chakra, programado con retardo funcionando como una mecha con tiempo, o activado por una fuente externa como parte de un sistema de trampa, siempre y cuando el detonador utilizado sirva específicamente para activar trampas. Esto lo hace ideal para emboscadas, control de zonas o estrategias de distracción.
 
-**Efectos:** [CCKx1] de Daño · [MCCKx1] de Lesión · [MCCKx1] de Radio
+**Efectos:** [CCK/2] de Daño · [MCCKx1] de Lesión · [MCCKx1] de Radio
 
 ### Tetsubishi
 Chico · Precio: 245 ryos · Munición: 3

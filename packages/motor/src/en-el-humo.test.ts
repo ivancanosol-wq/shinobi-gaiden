@@ -91,7 +91,7 @@ describe("meterse en el humo", () => {
     expect(ocultoPara(haruki, tak)).toBeNull();
   });
   it("al jugador no se le dice dónde está el rival que se le pierde en el humo", () => {
-    const { c, tak, haruki } = campo();
+    const { c, tak, haruki } = campo(10);
     haruki.cuerpoActual.sigilo = 100;
     ponerNube(c, haruki, { tipo: "humo", tecnica: "Humo", origen: "HUMO", turnos: 2, centro: { x: 0, y: 12 }, radio: 2, puesta: { turno: c.turno, segundo: 1 } });
     avanzar(c, { cierre: true });
