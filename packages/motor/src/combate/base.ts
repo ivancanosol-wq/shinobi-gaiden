@@ -848,6 +848,8 @@ export interface Pendiente {
   defensas?: Record<string, "esquiva" | "bloqueo">;
   /** Quién se ha defendido ya de él con una técnica: no lo esquiva después (Ivan, 22-12-2026). */
   conTecnica?: string[];
+  /** Avisó al arrojarla de que con ella desvía el arma que le lancen en ese segundo (armas-turno.ts; Ivan, 26-12-2026). */
+  desvia?: true;
   /** En qué segundo del turno sale y llega (segundos.ts; Ivan, 25-12-2026). */
   segundo?: number;
   /** Dónde estaban quienes se movían en ese segundo: ahí les pilla. */

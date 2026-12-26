@@ -197,6 +197,7 @@ import {
   delBandoPJ,
   declararMovimiento,
   esperarHasta,
+  avisarDesvio,
   avisoDeCopia,
   gestoQueImita,
   ponerEnSuSitio,
@@ -1907,7 +1908,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           },
           sobre: {
             type: 'string',
-            description: 'Solo con Tsubun / Fuyashi (ICHI301E) en combate: quién lanzó el jutsu sin resolver que cambia la palabra (Tsubun, el de un rival, como reacción; Fuyashi, el propio o el de un aliado).',
+            description: 'Solo en combate. Con Tsubun / Fuyashi (ICHI301E): quién lanzó el jutsu sin resolver que cambia la palabra (Tsubun, el de un rival, como reacción; Fuyashi, el propio o el de un aliado). O «desvío», al arrojar un arma, si quien la lanza avisa de que con ella desvía la que le lancen en ese mismo segundo (para el PJ, solo si el jugador lo ha dicho): vale aunque declare antes que el rival y no gasta nada más. Si se la lanzan, chocan en el aire; si no, sigue como un ataque normal.',
           },
         },
       } as typeof h.definicion.input_schema,
@@ -2015,11 +2016,13 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const yo = c ? (c.participantes.find((x) => x.nombre === quien(d)) ?? null) : null;
         const base = r && typeof r === 'object' && !Array.isArray(r) ? (r as Record<string, unknown>) : { resultado: r };
         if (c && yo) {
-          const p = palabraIchigi(c, yo, d.sobre.trim());
-          if ('motivo' in p) r = { ...base, palabra: `No cambia nada: ${p.motivo}` };
+          // Avisa de que con esa arma desvía la que le lancen (Ivan, 26-12-2026).
+          const desvio = /^desv[ií]/i.test(d.sobre.trim());
+          const p = desvio ? avisarDesvio(c, yo) : palabraIchigi(c, yo, d.sobre.trim());
+          if ('motivo' in p) r = { ...base, [desvio ? 'desvio' : 'palabra']: `No cambia nada: ${p.motivo}` };
           else {
             await guardarCombate(ctx, c);
-            r = { ...base, palabra: p.resumen };
+            r = { ...base, [desvio ? 'desvio' : 'palabra']: p.resumen };
           }
         }
       }

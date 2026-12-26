@@ -69,7 +69,7 @@ import { atacaComoGigante } from "./gigante.js";
 import { atacarPlataforma, marcadoPor, marcarConArena, objetivoPlataforma, pararConArena, soltarPrisiones } from "./satetsu.js";
 import { golpeConFuego } from "./aceite-suelo.js";
 import { creadaPara } from "./armas-creadas.js";
-import { DESARMADO, chocanEnElAire, chocarEnElAire, clavarConArmaGrande, lasQueCaen, loQueSigue, noSeDesarma } from "./armas-turno.js";
+import { DESARMADO, armaAvisada, chocanEnElAire, chocarEnElAire, clavarConArmaGrande, lasQueCaen, loQueSigue, noSeDesarma } from "./armas-turno.js";
 import { golpeConLava } from "./lava.js";
 import { MENOS_ESQUIVA, SALUD_ABSORBIDA, efectoDelTexto, menosEsquiva, golpeAereo, motivoDelTexto, robarChakra, turnosDeMasLatente } from "./efectos-texto.js";
 import { esDeHielo, hieloYAgua } from "./suelo-hielo.js";
@@ -752,7 +752,10 @@ export function resolverAtaque(
   const foto = fotoDeFila(c, x);
   const gastado = motivoChocado(x);
   if (gastado) return { motivo: gastado };
-  const cruce = a && o && x && defensa === "choque" ? conLoQueYaLanzo(c, x, quienLoProtege(c, a, o) ?? o) : null;
+  // Avisó al arrojar la suya de que desviaría esta (Ivan, 26-12-2026).
+  const avisada = a && o && a !== o && x && defensa !== "fuera_de_alcance" ? armaAvisada(c, x, o) : undefined;
+  if (avisada) defensa = "choque";
+  const cruce = a && o && x && defensa === "choque" ? conLoQueYaLanzo(c, x, (avisada ? undefined : quienLoProtege(c, a, o)) ?? o, avisada) : null;
   if (cruce && "motivo" in cruce) return cruce;
   const aSuSitio = ponerDondeLePilla(x, o);
   const salen = [a?.pos, o?.pos].map((q) => q && { ...q });
@@ -785,10 +788,10 @@ function alSuelo(c: Combate, a: Participante, o: Participante, t: TecnicaLanzada
  * Choca con algo que había lanzado como ataque, no como reacción: tiene que ir en el mismo segundo, y
  * al chocar se gasta (lo que sigue de él ya lo cuenta el choque). null si no es el caso.
  */
-function conLoQueYaLanzo(c: Combate, x: Pendiente, choca: Participante): { motivo: string } | { acabar: (hecho: boolean, atq: Participante) => void } | null {
+function conLoQueYaLanzo(c: Combate, x: Pendiente, choca: Participante, avisada?: Pendiente): { motivo: string } | { acabar: (hecho: boolean, atq: Participante) => void } | null {
   if (choca.reaccion || x.forcejeo) return null;
   const suyos = (c.pendientes ?? []).filter((y) => y !== x && y.atacante === choca.nombre && !y.pasado && !y.resueltoContra.length && !y.forcejeo && !y.sola);
-  const ultimo = suyos.find((y) => y.tecnica === choca.ultima || (y.tecnica.id === choca.ultima?.id && y === suyos.at(-1)));
+  const ultimo = avisada ?? suyos.find((y) => y.tecnica === choca.ultima || (y.tecnica.id === choca.ultima?.id && y === suyos.at(-1)));
   if (!ultimo) return null;
   const y = ultimo.segundo === x.segundo ? ultimo : suyos.find((z) => z.segundo === x.segundo);
   if (!y) return { motivo: `${ultimo.tecnica.nombre} de ${choca.nombre} sale en el segundo ${ultimo.segundo} y ${x.tecnica.nombre} llega en el ${x.segundo}: no se cruzan (normas 13.1).` };
@@ -840,7 +843,7 @@ function resolverSinCortar(
   const nada = (defensa === "fuera_de_alcance" ? null : motivoSoloResistir(t, o)) ?? motivoContraQuienControla(a, o);
   if (nada) return { motivo: nada };
   // Declaró antes que el ataque: solo tiene la Postura Defensiva (segundos.ts y postura.ts).
-  const tarde = !!p && yaHabiaDeclarado(c, p, protege ?? o) && !(o.choque && defensa === "choque");
+  const tarde = !!p && yaHabiaDeclarado(c, p, protege ?? o) && !(defensa === "choque" && (o.choque || armaAvisada(c, p, o)));
   const guardia = !!p && enGuardia(c, o) && !esIlusion(p.tecnica) && (defensa === "ninguna" || (esDefensaActiva(defensa) && (tarde || (!o.kawarimi && !(defensa === "esquiva" ? o.esquiva : o.bloqueo)))));
   if (tarde && !guardia && defensa !== "ninguna" && defensa !== "fuera_de_alcance") {
     return { motivo: `${(protege ?? o).nombre} declaró antes que ${a.nombre}: no puede reaccionar a ${p!.tecnica.nombre} (normas 13.1). Solo se defiende si está en Postura Defensiva, y entonces lo hace sola; resuélvelo con «ninguna».` };
