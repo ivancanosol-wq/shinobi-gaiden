@@ -420,6 +420,34 @@ describe('Tsūga y Gatsūga', () => {
     expect([yo.pos!.y > 26, Math.hypot(perro.pos!.x - yo.pos!.x, perro.pos!.y - yo.pos!.y) <= 2.1, c.pendientes]).toEqual([true, true, []]);
   });
 
+  it('el Nivel de Sangrado cuenta mejoras, colmillos y formas', async () => {
+    const base = async (x: Awaited<ReturnType<typeof linea>>, variante: string, mejoras: number[] = []) => {
+      await x.usa('INUZ003R', { variante, mejoras, centro: '0, 20' });
+      return x.yo.ultima!.dañoBase!;
+    };
+    const humano = await base(await linea(), 'Tsūga');
+    // Velocidad 10 más los 8 de la técnica: en postura humana no hay Sangrado.
+    expect(humano).toBe(18);
+    // Con Kirisaku, sus garras (3); a cuatro patas, además, los 3 de Velocidad del Shikyaku.
+    expect(await base(await linea(['Kirisaku No Inuzuka']), 'Tsūga')).toBe(humano + 3);
+    const x = await linea();
+    await x.usa(SHIKYAKU);
+    expect(await base(x, 'Tsūga')).toBe(humano + 3 + 3);
+    // El Ninken: su Velocidad y sus colmillos.
+    const y = await linea();
+    expect(await base(y, 'Gatsūga')).toBe(humano + y.perro.cuerpoActual.velocidad + 3);
+    // En Sōtōrō, también los 6 de la forma.
+    const z = await linea(['Jinjū Konbi Henge: Sōtōrō']);
+    z.perro.pos = { x: 1, y: 0 };
+    await z.usa('INUZ102E');
+    await z.usa('INUZ103E', { variante: 'Sotoro' });
+    const velocidad = z.yo.cuerpoActual.velocidad + z.perro.cuerpoActual.velocidad;
+    const daño = await base(z, 'Gatsūga');
+    // Gigante, su Fuerza sube y con ella la Velocidad que da la técnica.
+    const gana = z.yo.ultima!.efectos.find((e) => e.tipo === 'de Velocidad')!.valor!;
+    expect([gana, daño]).toEqual([10, velocidad + gana + 6 + 3]);
+  });
+
   it('mantenido, cada turno embiste otra vez hacia donde elija: 1 acción y solo lo que cuesta mantenerlo', async () => {
     const { c, yo, yami, usa, h, turno, formas } = await linea();
     await usa('INUZ003R', { variante: 'Tsūga', centro: '0, 20' });

@@ -326,10 +326,21 @@ export function motivoNoEntabla(p: Participante): string | null {
   return va && `${p.nombre} ${va}: no entabla Taijutsu, ataca a mordiscos y zarpazos (normas 14.14). Su golpe se resuelve con resolver_ataque.`;
 }
 
+/** El Sangrado de sus colmillos y garras; null si no los tiene (un Inuzuka en postura humana sin Kirisaku). */
+function colmillos(c: Combate | undefined, p: Participante): number | null {
+  const garras = p.especialidades?.includes(KIRISAKU);
+  const dueño = esNinken(p) ? duenoDe(c, p) : aCuatroPatas(p) || garras ? p : undefined;
+  if (!dueño) return null;
+  const activo = dueño === p && garras && p.mantenidas.some((m) => m.id === SHIKYAKU && !esPosturaAnimal(m.id, m.forma));
+  return modDe(dueño.atributos, "DES") + (activo ? modDe(p.atributos, "FUE") : 0) + (tieneAlfa(p, "sangrado") ? modDe(dueño.atributos, "DES") : 0);
+}
+/** «Nivel de Sangrado» en el Tsūga, además de sus mejoras (Ivan, 26-12-2026): colmillos y garras, y el de las formas que mantiene. */
+const nivelDeSangrado = (c: Combate | undefined, p: Participante): number =>
+  (colmillos(c, p) ?? 0) + [...p.mantenidas, ...mantenidasDeSuDueno(c, p)].reduce((s, m) => s + valorDe(m.efectos ?? [], /^de sangrado en ataques cuerpo a cuerpo$/), 0);
+
 /** objetos.md: «aplicando sangrado en cada acometida», [MDESx1] de su dueño; con el Shikyaku, también su dueño (Ivan, 26-12-2026). */
 export function morder(c: Combate | undefined, p: Participante, t: TecnicaLanzada): string[] {
   if (!/^TAIJ/.test(t.id) || dañoDe(t) <= 0) return [];
-  const garras = p.especialidades?.includes(KIRISAKU);
   // Unidos (Yoshi No Ko), «las mejoras ofensivas del Ninken»: su Sangrado, que se suma al propio (Ivan, 26-12-2026).
   const unido = c && !esNinken(p) && p.mantenidas.some((m) => m.id === YOSHI) ? ninkenDe(c, p).find((x) => x.invocacion!.ninken!.unido && !estaInconsciente(x)) : undefined;
   const suyo = unido ? modDe(p.atributos, "DES") * (tieneAlfa(unido, "sangrado") ? 2 : 1) : 0;
@@ -340,10 +351,9 @@ export function morder(c: Combate | undefined, p: Participante, t: TecnicaLanzad
     t.efectos.push({ valor: muerde, tipo: "de Daño" });
     deUnidos.push(`Mandíbula de ${unido.nombre} (Ōkami No Alfa): +${muerde} de Daño`);
   }
-  const dueño = esNinken(p) ? duenoDe(c, p) : aCuatroPatas(p) || garras ? p : undefined;
-  if (!dueño) return deUnidos;
-  const activo = dueño === p && garras && p.mantenidas.some((m) => m.id === SHIKYAKU && !esPosturaAnimal(m.id, m.forma));
-  const valor = modDe(dueño.atributos, "DES") + (activo ? modDe(p.atributos, "FUE") : 0) + (tieneAlfa(p, "sangrado") ? modDe(dueño.atributos, "DES") : 0);
+  const valor = colmillos(c, p);
+  if (valor === null) return deUnidos;
+  const dueño = (esNinken(p) && duenoDe(c, p)) || p;
   t.efectos.push({ valor, tipo: "de Sangrado" });
   const muerde = tieneAlfa(p, "mandibula") ? 2 * modDe(dueño.atributos, "DES") : 0;
   if (muerde) {
@@ -396,8 +406,8 @@ export function prepararTsuga(c: Combate | undefined, p: Participante, t: Tecnic
   const dos = compañero && (esGatsuga(t.variante) || fundidos) ? compañero : undefined;
   const mas = p.mantenidas.some((m) => m.id === TSUGA) ? 0 : valorDe(t.efectos, /^de velocidad$/);
   const sangrado = valorDe(t.efectos, /^de sangrado$/);
-  const suya = p.cuerpoActual.velocidad + mas + sangrado;
-  const delOtro = dos ? dos.cuerpoActual.velocidad + sangrado : 0;
+  const suya = p.cuerpoActual.velocidad + mas + sangrado + nivelDeSangrado(c, p);
+  const delOtro = dos ? dos.cuerpoActual.velocidad + sangrado + nivelDeSangrado(c, dos) : 0;
   t.efectos = [...t.efectos.filter((e) => e.valor !== null), { valor: suya + delOtro, tipo: "de Daño" }];
   t.dañoBase = suya + delOtro;
   if (dos) t.conNinken = dos.nombre;
