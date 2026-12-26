@@ -148,10 +148,10 @@ export function textoFicha(ficha: FichaParaTexto, fecha: FechaMundo): string {
     `- Historia: ${texto(perfil.historia)}`,
     `EXTRAS: ${texto(datos.extras)}`,
     // Ninken de un Inuzuka: su ficha sale de la del PJ (motor: ninken.ts).
-    ...(ninkenParaApp(ficha, [])?.lista ?? []).slice(0, 1).flatMap(({ atributos: a, cuerpo: c, vidaMax, chakraMax }) => [
+    ...(ninkenParaApp(ficha, [])?.lista ?? []).slice(0, 1).flatMap(({ atributos: a, cuerpo: c, vidaMax, chakraMax, tamano }) => [
       '',
       `NINKEN: ${ninkenDeFicha(ficha, Infinity).map((n) => `${n.nombre}${n.aspecto ? ` (${n.aspecto})` : ''}`).join('; ')}`,
-      `FUE ${a.FUE}, DES ${a.DES}, CCK ${a.CCK}, INT ${a.INT}; Salud ${c.salud}, Velocidad ${c.velocidad}, Tenketsu ${c.tenketsu}, Sigilo ${c.sigilo}; ${vidaMax} PV y ${chakraMax} de Chakra. En combate entra solo, con su acción.`,
+      `Tamaño ${tamano}; FUE ${a.FUE}, DES ${a.DES}, CCK ${a.CCK}, INT ${a.INT}; Salud ${c.salud}, Velocidad ${c.velocidad}, Tenketsu ${c.tenketsu}, Sigilo ${c.sigilo}; ${vidaMax} PV y ${chakraMax} de Chakra. En combate entra solo, con su acción.`,
     ]),
   ].join('\n');
 }

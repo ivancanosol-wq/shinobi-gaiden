@@ -5,6 +5,9 @@
  *
  * - No se separa más de [MDESx5] m de su dueño; con Enshō Tsūga (INUZ301E), [MDESx10]. Si el dueño cae, va donde quiera.
  * - Solo técnicas del clan, Taijutsu y defensa; con Ninken Jūjin Bunshin (INUZ102E), también Bukijutsu.
+ * - Su tamaño sale del modificador de Destreza de su dueño (objetos.md): pequeño (hasta 2), Golpe Rápido y Esquiva; mediano (3),
+ *   además Golpe Fuerte y Choque; grande (4 o más), además Agarre y Bloqueo (se suman: Ivan, 26-12-2026). De Taijutsu y
+ *   Defensivo, solo los jutsus básicos, sin especialidades, y no entabla Taijutsu.
  * - Tras un golpe con daño queda desestabilizado: no hace Taijutsu hasta que pase un turno entero; del clan y defensas, sí.
  * - El Inuzuka y él son una unidad: su bando no cae hasta que caen los dos.
  * - INUZ102E lo transforma en una copia de su dueño, tocándolo; INUZ103E los funde en un lobo Gigante (Santōrō, con
@@ -19,7 +22,7 @@
 import type { Atributos, Cuerpo } from "../atributos.js";
 import { accionesLibres, gastarAccion } from "./acciones.js";
 import { estaInconsciente } from "./ataque.js";
-import type { Combate, EfectoActivo, Participante, TecnicaLanzada } from "./base.js";
+import { ID_BLOQUEO, type Combate, type EfectoActivo, type Participante, type TecnicaLanzada } from "./base.js";
 import { clonesDe } from "./clones.js";
 import { distinguir, mezclarse, olvidarClones } from "./despiste.js";
 import { distanciaEntre } from "./posiciones.js";
@@ -42,10 +45,24 @@ const TOCAR = 2;
 
 const menos = <T extends object>(o: T, n: number): T => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === "number" ? Math.max(1, v - n) : v])) as T;
 
+export type TamanoDeNinken = "pequeño" | "mediano" | "grande";
+const TAMANOS: TamanoDeNinken[] = ["pequeño", "mediano", "grande"];
+/** objetos.md: pequeño (1–2), mediano (3), grande (4–5), según el modificador de Destreza de su dueño. */
+export const tamanoDeNinken = (mdes: number): TamanoDeNinken => (mdes >= 4 ? "grande" : mdes === 3 ? "mediano" : "pequeño");
+/** Desde qué tamaño puede con cada uno; lo de los pequeños, siempre. */
+const DESDE_TAMANO: Record<string, TamanoDeNinken> = { TAIJ002R: "mediano", DEFE003R: "mediano", TAIJ003R: "grande", [ID_BLOQUEO]: "grande" };
+/** Le falta tamaño para eso, o null. Los combates de antes no lo llevan apuntado: puede con todo. */
+export function motivoTamanoDeNinken(x: Participante, id: string): string | null {
+  const [tiene, pide] = [x.invocacion?.ninken?.tamano, DESDE_TAMANO[id]];
+  return tiene && pide && TAMANOS.indexOf(tiene) < TAMANOS.indexOf(pide) ? `${x.nombre} es un Ninken ${tiene}: para eso tiene que ser ${pide} (modificador de Destreza ${pide === "grande" ? 4 : 3} de ${x.invocador}).` : null;
+}
+/** Una especialidad de Taijutsu o de Defensivo: él solo hace los jutsus básicos. */
+const DE_ACADEMIA = /^(TAIJ|DEFE)\d+E$/;
+
 /** Los números de su ficha, que salen de los de su dueño: suben con él. */
-export function numerosDeNinken(d: { atributos: Atributos; cuerpo: Cuerpo; vidaMax: number; chakraMax: number }): { atributos: Atributos; cuerpo: Cuerpo; vidaMax: number; chakraMax: number } {
+export function numerosDeNinken(d: { atributos: Atributos; cuerpo: Cuerpo; vidaMax: number; chakraMax: number }): { atributos: Atributos; cuerpo: Cuerpo; vidaMax: number; chakraMax: number; tamano: TamanoDeNinken } {
   const parte = (n: number) => Math.max(1, Math.floor(n * PARTE + 1e-9));
-  return { atributos: menos(d.atributos, MENOS_ATRIBUTOS), cuerpo: { ...menos(d.cuerpo, MENOS_CUERPO), velocidad: d.cuerpo.velocidad + modDe(d.atributos, "DES") }, vidaMax: parte(d.vidaMax), chakraMax: parte(d.chakraMax) };
+  return { atributos: menos(d.atributos, MENOS_ATRIBUTOS), cuerpo: { ...menos(d.cuerpo, MENOS_CUERPO), velocidad: d.cuerpo.velocidad + modDe(d.atributos, "DES") }, vidaMax: parte(d.vidaMax), chakraMax: parte(d.chakraMax), tamano: tamanoDeNinken(modDe(d.atributos, "DES")) };
 }
 
 /** Cuántos puede llevar: uno o, con Ninken Ikusei (INUZ202E), tantos como su modificador de Destreza. */
@@ -66,12 +83,12 @@ export function sacarNinken(c: Combate, p: Participante, nombres: string[]): Par
   return nombres.map((pedido, i) => {
     let nombre = pedido;
     for (let k = 2; buscarParticipante(c, nombre); k++) nombre = `${pedido} ${k}`;
-    const x = nuevoParticipante({ nombre, atributos: n.atributos, cuerpo: n.cuerpo, ...(p.especialidades ? { especialidades: p.especialidades } : {}) });
+    const x = nuevoParticipante({ nombre, atributos: n.atributos, cuerpo: n.cuerpo, ...(p.especialidades ? { especialidades: p.especialidades.filter((e) => !DE_ACADEMIA.test(e)) } : {}) });
     x.vida = x.vidaMax = n.vidaMax;
     x.chakra = x.chakraMax = n.chakraMax;
     for (const k of ["aldea", "resistencias"] as const) if (p[k] !== undefined) Object.assign(x, { [k]: structuredClone(p[k]) });
     x.invocador = p.nombre;
-    x.invocacion = { familia: "Ninken", tamano: null, arboles: [], acciones: 1, ninken: {}, hasta: modDe(p.atributos, "DES") * (p.especialidades?.includes(ENSHO) ? 10 : 5) };
+    x.invocacion = { familia: "Ninken", tamano: null, arboles: [], acciones: 1, ninken: { tamano: n.tamano }, hasta: modDe(p.atributos, "DES") * (p.especialidades?.includes(ENSHO) ? 10 : 5) };
     const pos = sitioJunto(c, p, i);
     if (pos) x.pos = pos;
     c.participantes.push(x);
@@ -97,6 +114,10 @@ export function motivoTecnicaDeNinken(x: Participante, id: string): string | nul
   if ([SHIKYAKU, COPIA, SOTORO, NINKEN, "INUZ002R"].includes(id)) return `Esa técnica la hace ${x.invocador}, no ${x.nombre}.`;
   if (id === TSUGA && !x.especialidades?.includes(ENSHO)) return `${x.nombre} solo inicia el Tsūga con Enshō Tsūga (INUZ301E).`;
   if (/^TAIJ/.test(id) && x.efectos.some((e) => e.nombre === DESESTABILIZADO)) return `${x.nombre} está desestabilizado por el golpe que ha recibido: no puede hacer Taijutsu durante un turno completo, aunque sí defenderse o usar jutsus del clan.`;
+  if (DE_ACADEMIA.test(id)) return `${x.nombre} solo hace los jutsus básicos de Taijutsu y Defensivo, sin especialidades.`;
+  if (id === "TAIJ101B") return `${x.nombre} no entabla Taijutsu: ataca a mordiscos y zarpazos.`;
+  const pequeño = motivoTamanoDeNinken(x, id);
+  if (pequeño) return pequeño;
   if (/^(INUZ|TAIJ|DEFE)/.test(id) || (/^BUKI/.test(id) && x.especialidades?.includes(COPIA))) return null;
   return `${x.nombre} solo usa técnicas del clan Inuzuka, Taijutsu y defensa${/^BUKI/.test(id) ? "; para el Bukijutsu hace falta Ninken Jūjin Bunshin (INUZ102E)" : ""}.`;
 }

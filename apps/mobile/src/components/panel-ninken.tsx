@@ -64,12 +64,20 @@ export function PanelNinken({ ninken }: { ninken: NonNullable<FichaPJ['ninken']>
   );
 }
 
+/** Lo que hace según su tamaño (objetos.md): al crecer se suman (Ivan, 26-12-2026). */
+const ACCIONES = {
+  pequeño: 'Golpe Rápido y Esquiva',
+  mediano: 'Golpe Rápido, Golpe Fuerte, Esquiva y Choque',
+  grande: 'Golpe Rápido, Golpe Fuerte, Agarre, Esquiva, Choque y Bloqueo',
+};
+
 function UnNinken({ ninken: n }: { ninken: NinkenPJ }) {
   const { texto } = useTema();
   return (
     <View style={styles.bloque}>
       <Text style={texto.subtitulo}>{n.nombre}</Text>
       {n.aspecto ? <Text style={texto.cuerpo}>{n.aspecto}</Text> : null}
+      {n.tamano ? <Text style={texto.suave}>{`Tamaño ${n.tamano}: ${ACCIONES[n.tamano]}.`}</Text> : null}
       <View style={styles.atributos}>
         <TarjetaAtributo sigla="FUE" nombre="Fuerza" valor={n.atributos.FUE} />
         <TarjetaAtributo sigla="DES" nombre="Destreza" valor={n.atributos.DES} />

@@ -341,6 +341,7 @@ export function estadoCombate(c: Combate, verRivales = true): string {
       const partes = [`${p.nombre}${p.esPJ ? " (PJ)" : ""}: ${p.vida}/${p.vidaMax} PV`];
       if (p.invocacion?.ser) partes.push(`ser de ${p.invocador}${p.invocacion.ordenes ? `, órdenes: ${p.invocacion.ordenes.join(", ")}` : ""}${p.invocacion.turnos ? `, le quedan ${p.invocacion.turnos} turnos` : ""}`);
       else if (p.invocacion?.clon) partes.push(`clon de ${p.invocador} (${p.invocacion.familia})`, ...(p.invocacion.clon.medita ? [`medita, ${p.invocacion.clon.medita.puntos} de chakra natural reunidos`] : []), `${p.chakra}/${p.chakraMax} de Chakra`, `${accionesLibres(p)} de 1 acción`);
+      else if (p.invocacion?.ninken) partes.push(`Ninken${p.invocacion.ninken.tamano ? ` ${p.invocacion.ninken.tamano}` : ""} de ${p.invocador}`);
       else if (p.invocador) partes.push(`invocación de ${p.invocador}${p.escudo ? `, Resistencia ${p.escudo}` : ""}`);
       else if (p.esPJ || verRivales) partes.push(`${p.chakra}/${p.chakraMax} de Chakra`);
       if (p.esquiva) partes.push(`Esquiva nivel ${p.esquiva.nivel} (${p.esquiva.potencial} de potencial)`);

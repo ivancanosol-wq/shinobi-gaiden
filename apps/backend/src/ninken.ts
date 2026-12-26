@@ -42,7 +42,7 @@ export function leerNinken(pedido: unknown, f: { nombre: string; clan: string },
 export interface NinkenParaApp {
   /** Cuántos puede llevar. */
   maximo: number;
-  lista: (Ninken & { atributos: ReturnType<typeof leerAtributos>; cuerpo: ReturnType<typeof leerCuerpo>; vidaMax: number; chakraMax: number })[];
+  lista: (Ninken & { atributos: ReturnType<typeof leerAtributos>; cuerpo: ReturnType<typeof leerCuerpo>; vidaMax: number; chakraMax: number; tamano: string })[];
 }
 
 /** Su ficha: nombre, aspecto y los números de ahora. */
