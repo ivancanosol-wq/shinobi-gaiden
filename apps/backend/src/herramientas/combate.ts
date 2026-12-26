@@ -966,8 +966,9 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       // Sordo, dormido o sin voz: lo que eso le quita (alterados.ts del motor).
       const cambios = [...trasAlterar(c, o), ...cortarFila(c, fila)];
       aSuSitio(r.gana === 'atacante' && tipo !== 'ilusion');
+      // Antes de avanzar: en el segundo siguiente ya se mira si la sombra le llega.
+      if (tipo === 'control_fisico') unirSombra(c, a, o, r.gana === 'atacante', liberandose ? a.ultima : lanzada);
       if (!liberandose) avanzar(c);
-      if (tipo === 'control_fisico') unirSombra(a, o, r.gana === 'atacante');
       // El Kagemane que se queda sin nadie se acaba (sombras.ts del motor; Ivan, 26-12-2026).
       const alterado = [...cambios, ...loHecho(c), ...recogerSombras(c)].join(' ');
       // Si el jugador eligió en el mapa a dónde iría al liberarse, el motor lo mueve ahora.

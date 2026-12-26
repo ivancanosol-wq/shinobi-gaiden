@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { avisoDeCopia, buscarParticipante, declararMovimiento, empezarCombate, esperarHasta, gastarAccion, gestoQueImita, motivoNoActua, ponerControl, prepararEscenario, registrarTecnica, resolverAtaque, desactivarMantenida, mover, avanzar, fotoDeFila, cortarFila, type ElementoMapa, type TecnicaLanzada } from "./combate.js";
+import { avisoDeCopia, buscarParticipante, declararMovimiento, empezarCombate, esperarHasta, gastarAccion, gestoQueImita, motivoNoActua, ponerControl, prepararEscenario, registrarTecnica, resolverAtaque, desactivarMantenida, finDeTurno, mover, unirSombra, avanzar, fotoDeFila, cortarFila, type ElementoMapa, type TecnicaLanzada } from "./combate.js";
 import { anotarDeclaracion } from "./turnos.js";
 import "./pruebas-sin-critico.js";
 
@@ -122,5 +122,66 @@ describe("atrapado en el Kagemane", () => {
     copia();
     expect(resolverAtaque(c, "Ren", "Kaito", "esquiva")).toMatchObject({ resumen: expect.stringMatching(/Ren copia el giro/) });
     expect(resolverAtaque(c, "Kaito", "Ren", "ninguna")).toMatchObject({ daño: 0, resumen: expect.stringMatching(/no le da/) });
+  });
+});
+
+describe("la sombra suelta a quien queda fuera de su Rango (Ivan, 26-12-2026)", () => {
+  const con = (rango: number, elementos: ElementoMapa[] = []) => {
+    const s = atrapado(elementos);
+    const t: TecnicaLanzada = { ...KAGE, efectos: [{ valor: rango, tipo: "de Rango" }, ...KAGE.efectos] };
+    registrarTecnica(s.k, t, { combate: s.c, porTurno: 15 });
+    ponerControl(s.k, s.r, t, "control_fisico");
+    unirSombra(s.c, s.k, s.r, true, t);
+    return s;
+  };
+  const sigue = ({ k, r }: ReturnType<typeof con>) => [!motivoNoActua(r), k.mantenidas.some((m) => m.id === "NARA101B")];
+
+  it("al acabar el segundo en que se aleja, y con el último se acaba el Kagemane", () => {
+    const s = con(12);
+    // Ren copia el paso hacia atrás: 10 + 2 × 2 = 14 m.
+    declararMovimiento(s.c, "Kaito", { punto: { x: 0, y: -2 }, segundos: 1, desde: 1 });
+    declararMovimiento(s.c, "Kaito", { punto: { x: 0, y: -4 }, segundos: 1, desde: 2 });
+    avanzar(s.c, { cierre: true });
+    expect(s.c.hecho!.join(" ")).toMatch(/suelta a Ren: necesita 14 m de Rango y tiene 12\. .*Kagemane No Jutsu se acaba/);
+    expect(sigue(s)).toEqual([true, false]);
+    // Suelto desde el segundo 2: ya no le copia el paso.
+    expect([s.k.pos!.y, s.r.pos!.y]).toEqual([-4, 12]);
+    expect(s.r.enSombraDe).toBeUndefined();
+  });
+  it("si no se pasa, sigue atrapado; al cerrar el turno también se mira", () => {
+    const s = con(14);
+    mover(s.c, "Kaito", { punto: { x: 0, y: -2 }, segundos: 1 });
+    finDeTurno(s.c);
+    expect(sigue(s)).toEqual([false, true]);
+    mover(s.c, "Kaito", { punto: { x: 0, y: -3 }, segundos: 1 });
+    expect(finDeTurno(s.c).join(" ")).toMatch(/necesita 16 m de Rango y tiene 14/);
+    expect(sigue(s)).toEqual([true, false]);
+  });
+  it("por las sombras del mapa no gasta; si la sombra se va, lo suelta", () => {
+    const s = con(6, [{ nombre: "Toldo", tipo: "sombra", x: 0, y: 5, ancho: 4, largo: 6 }]);
+    finDeTurno(s.c);
+    expect(sigue(s)).toEqual([false, true]);
+    s.c.mapa!.elementos = [];
+    finDeTurno(s.c);
+    expect(sigue(s)).toEqual([true, false]);
+  });
+  it("el Kōrin con el que lo atrapó sigue contando mientras toque una sombra", () => {
+    const toldo: ElementoMapa = { nombre: "Toldo", tipo: "sombra", x: 0, y: 3, ancho: 2, largo: 2 };
+    const s = con(5, [toldo]);
+    s.r.rangoDeSombra!.korin = 4;
+    finDeTurno(s.c);
+    finDeTurno(s.c);
+    expect(sigue(s)).toEqual([false, true]);
+    s.c.mapa!.elementos = [];
+    finDeTurno(s.c);
+    expect(sigue(s)).toEqual([true, false]);
+  });
+  it("en un combate de antes, con el Rango del Kagemane que mantiene", () => {
+    const s = con(12);
+    delete s.r.enSombraDe;
+    delete s.r.rangoDeSombra;
+    s.r.pos = { x: 0, y: 13 };
+    finDeTurno(s.c);
+    expect(sigue(s)).toEqual([true, false]);
   });
 });

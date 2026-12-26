@@ -947,6 +947,7 @@ Decisiones de Ivan del 25 de diciembre. Lo lleva el motor (`packages/motor/src/c
   - **Pasos:** el mismo gesto visto de frente. Si el Nara avanza, el atrapado avanza hacia él; si da un paso a su derecha, el otro lo da a la suya, que en el mapa es el lado contrario. Si una pared, un árbol u otra cosa le corta el paso, se queda ahí y el Nara sigue. No gasta movimiento.
   - **Esquivas:** también se copian. El atrapado se libra de lo que le llega en ese segundo si el paso lo saca de ahí; si el terreno no le deja darlo, le da. Por eso lo que lanza el Nara se resuelve lo último de su segundo.
   - **Armas y golpes:** si el Nara arroja un arma o golpea y el atrapado puede hacer lo mismo (lleva un arma en la mano), lánzaselo con la misma técnica: sale en el mismo segundo, hacia el lado contrario y sin gastar acción. El Nara puede esquivarlo aunque declarase antes (`hacia`, a donde diga el jugador). Los jutsus no se copian.
+  - **Rango** (Ivan, 26-12-2026): la sombra tiene que seguir llegando. Si el Nara o el atrapado se alejan, o cambian las sombras del mapa, y el camino pide más Rango del que tiene, lo suelta. El motor lo mira al acabar cada segundo y al cerrar el turno, con el mismo camino que al lanzarlo (13.11): por las sombras del mapa no gasta. Cuentan las mejoras con las que lo atrapó y el Kōrin, mientras la sombra toque alguna del mapa.
   - **Se acaba solo** (Ivan, 26-12-2026): cuando se suelta el último atrapado, el motor quita el Kagemane y ya no cobra su mantenimiento; también las manos de sombra (Kage Kubishibari, Kuroi Teashi). No se acaba si el Nara tiene activo el Kage Nui, que usa la misma sombra; con Kageshibari aguanta un turno más. Si aún no ha atrapado a nadie, sigue extendido mientras lo mantenga.
 
 ### 13.9 Combates contra grupos
@@ -1396,6 +1397,8 @@ Decisión del 26 de diciembre (meterse en el humo, 13.6, de Ivan): meterse en el
 Decisión del 26 de diciembre (Chakra de los clones, 14, de Ivan): los clones sólidos llevan el 80 % del Chakra de su dueño; la Vida sigue en el 20 %. De Claude: es el 80 % del Chakra máximo; si la técnica dice otra cosa, manda la técnica, y la copia de Mizukagami y el Ninken no cambian.
 
 Decisión del 26 de diciembre (sellos explosivos, `objetos.md`, de Ivan): cada sello hace [CCKx0,75] de Daño en vez de [CCKx1]; la Lesión y el Radio no cambian. Vale atado, clavado, colocado, en trampas y con la Kunai Granada, y para el sello que lleva cada ave de Tori Bakuha. Kyuuzou (Ichigi) sigue con el [CCK/2] de su Efecto.
+
+Decisión del 26 de diciembre (Rango del Kagemane, 13.8, de Ivan): si la sombra necesita más Rango del que tiene, suelta al atrapado. De Claude: se mira al acabar cada segundo y al cerrar el turno, también si lo que cambia son las sombras; el Kōrin sigue contando mientras la sombra toque alguna del mapa; vale para el Kuro Kagemane y los clones.
 
 Decisión del 26 de diciembre (sellos en cadena, 13.11, de Ivan): si estalla un sello y hay más a su alcance, también estallan. De Claude: en cadena y sean de quien sean; los del mismo sitio suman en un solo golpe sin crecer en Radio, cada sello hace el daño de quien lo puso y valen también los de trampas, armas clavadas y los puestos ese turno.
 

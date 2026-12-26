@@ -474,6 +474,7 @@ export function liberar(p: Participante): boolean {
   salirDelAgua(p);
   const antes = p.efectos.length;
   delete p.enSombraDe;
+  delete p.rangoDeSombra;
   p.efectos = p.efectos.filter((e) => e.nombre !== "Inmovilización" && e.nombre !== "Abrazo" && e.origen !== SHURYO);
   p.efectos = p.efectos.filter((e) => e.nombre !== CONTROL_FISICO && e.nombre !== BAJO_CONTROL);
   p.atrapado = 0;
