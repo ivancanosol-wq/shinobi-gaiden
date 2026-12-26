@@ -68,6 +68,7 @@ import { encimaDe } from "./ruta.js";
 import { resolverCaidas, subidaDe } from "./huecos.js";
 import { enVuelo } from "./vuelo.js";
 import { atacaComoGigante } from "./gigante.js";
+import { bulto, gorduraTrasChoque } from "./gordura.js";
 import { atacarPlataforma, marcadoPor, marcarConArena, objetivoPlataforma, pararConArena, soltarPrisiones } from "./satetsu.js";
 import { golpeConFuego } from "./aceite-suelo.js";
 import { creadaPara } from "./armas-creadas.js";
@@ -1267,7 +1268,7 @@ export function fueraDelArea(c: Combate, a: Participante, o: Participante, t: Te
     const grados = (Math.acos(Math.max(-1, Math.min(1, (f.x * v.x + f.y * v.y) / (Math.hypot(f.x, f.y) * Math.hypot(v.x, v.y))))) * 180) / Math.PI;
     if (grados < t.salvoCono! / 2) return `${o.nombre} está delante de ${a.nombre} y ${t.nombre} no sale hacia delante (cono de ${t.salvoCono}°). Con «centro» se dice hacia dónde mira ${a.nombre}.`;
   }
-  if (d <= radio + 0.05) return null;
+  if (d - bulto(o) <= radio + 0.05) return null;
   if (t.centros) return `${o.nombre} está fuera de las áreas de ${t.nombre}: a ${Math.round(d * 10) / 10} m de la más cercana, y su Radio es ${radio} m.`;
   const desde = t.centroUsuario ? a.nombre : t.centro ? `(${centro.x}, ${centro.y})` : resueltos[0]!;
   return `${o.nombre} está fuera del área de ${t.nombre}: a ${Math.round(d * 10) / 10} m de su centro (${desde}), y su Radio es ${radio} m.`;
@@ -1477,6 +1478,7 @@ function resolverElGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: str
   quitarMantaRota(atq);
   quitarMantaRota(obj);
   const muertos = enjambresMuertos(atq, t, obj, defensa, r);
+  const gordura = defensa !== "choque" || !/ gana el choque a /.test(r.resumen) ? null : r.receptor === obj.nombre ? gorduraTrasChoque(obj, conQue) : gorduraTrasChoque(atq, t);
   // Chi No Meiyaku y Kuroyuketsu (SPMU302E): lo que hace la sangre tras el golpe.
   guardarOlor(atq, obj, r.daño);
   const sangre = golpeDeSangre(c, atq, obj, r, sangraba);
@@ -1522,7 +1524,7 @@ function resolverElGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: str
   const desconcentra = desconcentrarAlGolpear(c, atq, obj, t, r, perdida);
   const clon = [...relevarCuerpo(c), deshacerClon(c, obj, { a: atq, t }), deshacerClon(c, atq)].filter(Boolean).join(" ");
   const alterado = [...trasAlterar(c, obj), ...(atq === obj ? [] : trasAlterar(c, atq))].join(" ");
-  const extra = [fuerte, maniobra, muertos, sangre, veneno, aceite, pactos, virus, aturde, interrumpido, desconcentra, confunde, sapo, presa, ajeno, tenrou, marcado, roba, nekomata, clon, chupa, gatos, goma, alterado].filter(Boolean).join(" ");
+  const extra = [fuerte, maniobra, muertos, gordura, sangre, veneno, aceite, pactos, virus, aturde, interrumpido, desconcentra, confunde, sapo, presa, ajeno, tenrou, marcado, roba, nekomata, clon, chupa, gatos, goma, alterado].filter(Boolean).join(" ");
   const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
   return contra ? { ...res, contraataque: contra } : res;
 }

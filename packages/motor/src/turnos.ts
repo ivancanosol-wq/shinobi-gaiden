@@ -14,6 +14,7 @@ import { declararDragones, dragonesDe, dragonesDelTurno } from "./combate/dragon
 import { olasAlFinal, olasDelTurno, zonaDeOla } from "./combate/ola.js";
 import { burbujasDe, esferaEn } from "./combate/agua.js";
 import { arrasa } from "./combate/gigante.js";
+import { tamanoEnElMapa } from "./combate/gordura.js";
 import { interrumpe } from "./combate/interrumpir.js";
 import { esDaño } from "./combate/preparar.js";
 import { llevarPegados } from "./combate/herramientas.js";
@@ -317,7 +318,7 @@ export interface MapaPanel {
   sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number; /** Rectangular: sus esquinas. */ puntos?: { x: number; y: number }[] }[];
   /** Dónde está cada uno (menos los rivales que se han movido con un Hide sin que se les vea). */
   /** z: metros sobre el suelo, subido a algo; apoyo: a qué. */
-  posiciones: { nombre: string; bando: "pj" | "aliado" | "rival"; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean; /** Un clon o Ninken del PJ con movimiento: cuánto anda (ventanas de cada segundo). */ anda?: { porSegundo: number; segundos: number; salto: number; vuela?: true }; /** Clon del PJ: su avatar con los ojos en X. */ clon?: true; /** Clon de un rival que el PJ ha distinguido. */ falso?: true; /** Con alas en el mapa (Ivan, 24-12-2026). */ vuela?: true; /** Lo que se le ve encima, para dibujarlo en su ficha: `chapas`, todos en orden; `estados`, los que conocen las apps sin actualizar. */ estados?: EstadoVisible[]; chapas?: Estado[] }[];
+  posiciones: { nombre: string; bando: "pj" | "aliado" | "rival"; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean; /** Un clon o Ninken del PJ con movimiento: cuánto anda (ventanas de cada segundo). */ anda?: { porSegundo: number; segundos: number; salto: number; vuela?: true }; /** Clon del PJ: su avatar con los ojos en X. */ clon?: true; /** Clon de un rival que el PJ ha distinguido. */ falso?: true; /** Con alas en el mapa (Ivan, 24-12-2026). */ vuela?: true; /** Metros más ancha que es su ficha, y hasta dónde llega el brazo del Bubun Baika (gordura.ts; Ivan, 26-12-2026). */ crece?: number; brazo?: { x: number; y: number }; /** Lo que se le ve encima, para dibujarlo en su ficha: `chapas`, todos en orden; `estados`, los que conocen las apps sin actualizar. */ estados?: EstadoVisible[]; chapas?: Estado[] }[];
   /** Trampas de tu bando y las de los rivales que ya se han visto. */
   /** hilo: tendido, salta al cruzarlo. */
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean; /** Lo que lleva, para dibujarlo. */ objeto?: string; hilo?: { desde: { x: number; y: number }; hasta: { x: number; y: number } } }[];
@@ -618,6 +619,7 @@ function mapaPanel(c: Combate): MapaPanel {
         ...(estaInconsciente(p) ? { fuera: true } : {}),
         ...(p.sumergido || esferaEn(c, p.pos) ? { sumergido: true } : {}),
         ...(enVuelo(p) && !estaInconsciente(p) ? { vuela: true as const } : {}),
+        ...tamanoEnElMapa(c, p),
         ...(estadosVisibles(p).length ? { estados: estadosVisibles(p) } : {}),
         ...(estadosDe(p).length ? { chapas: estadosDe(p) } : {}),
       })),

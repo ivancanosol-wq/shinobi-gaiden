@@ -20,7 +20,7 @@ const LECTURAS: Record<string, [RegExp, string] | [RegExp, string][]> = {
   AKIM001R: [
     [/^de dano o resistencia$/, BONO_BUBUN],
     [/^de dano$/, "de Daño a golpes blancos y taijutsus"],
-    [/^de rango anadido\b/, "de metros de alcance cuerpo a cuerpo"],
+    [/^de rango$/, "de metros de alcance cuerpo a cuerpo"],
   ],
   // Sekiryoku: el empuje de su texto (FORMAS_DEL_TEXTO); el «choque» es contra un muro, no contra otro jutsu.
   INAV002R: [

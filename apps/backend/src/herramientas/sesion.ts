@@ -24,6 +24,7 @@ import {
   recompensaMision,
   buscarParticipante,
   gastarRecurso,
+  invertirGordura,
   motivoCooldown,
   motivoReaccion,
   motivoRefuerzo,
@@ -361,14 +362,14 @@ const loAtado = (x: { explosion?: LoAtado['explosion']; hilo?: boolean; humo?: b
 /** Lo que sabe el motor de las armas con las que va. */
 type DeArmas = Partial<Pick<TecnicaLanzada, 'armas' | 'armasDe' | 'alcanceArma' | 'tamanos' | 'dañoSello' | 'contraNinjutsu' | 'centroUsuario' | 'canalizada' | 'sigilosa' | 'sigiloDeMas'>>;
 
-export function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; mejoraDaño?: number; golpes?: number; enjambres?: number; unidades?: number; arma?: ModoArma; deArmas?: DeArmas; arrojadas?: string[]; clava?: boolean; explosivo?: boolean; forjadas?: number; proyectiles?: number; mejoras?: { nombre: string }[] } & LoAtado, atr?: Atr): TecnicaLanzada {
+export function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; mejoraDaño?: number; gordura?: number; golpes?: number; enjambres?: number; unidades?: number; arma?: ModoArma; deArmas?: DeArmas; arrojadas?: string[]; clava?: boolean; explosivo?: boolean; forjadas?: number; proyectiles?: number; mejoras?: { nombre: string }[] } & LoAtado, atr?: Atr): TecnicaLanzada {
   const golpes = uso.golpes ?? golpesFijos(t.tecnica.id, t.variante);
   const proyectiles = uso.proyectiles ?? proyectilesFijos(t.tecnica.id, uso.efectos);
   const base = atr ? dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: efectosDe(t.efecto, atr, uso.nivel) }) : 0;
   // Ōgata No Kiryū (BUKI103E): sale por el arma, sin su Rango, su Radio ni su forma.
   const porElArma = !!uso.deArmas?.canalizada;
   if (porElArma) uso = { ...uso, efectos: uso.efectos.filter((e) => !/^de (rango|radio)$/i.test(e.tipo.trim())) };
-  return { ...(porElArma ? {} : { ...(CENTRO_USUARIO.test(t.tecnica.texto) && t.tecnica.id !== KAIHO ? { centroUsuario: true } : {}), ...formaDe(t.tecnica.id, t.variante) }), id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(t.variante ? { variante: t.variante } : {}), ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(golpes ? { golpes } : {}), ...(uso.mejoraDaño ? { mejoraDaño: uso.mejoraDaño } : {}), ...(t.proyectil && !porElArma ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...uso.deArmas, ...(uso.arrojadas?.length ? { arrojadas: uso.arrojadas } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...loAtado(uso), ...(uso.forjadas ? { forjadas: uso.forjadas } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}), ...(uso.unidades ? { unidades: uso.unidades } : {}), ...(uso.mejoras?.some((m) => m.nombre === 'Pasajero') ? { pasajero: true } : {}), ...(proyectiles > 1 && !porElArma ? { proyectiles } : {}) };
+  return { ...(porElArma ? {} : { ...(CENTRO_USUARIO.test(t.tecnica.texto) && t.tecnica.id !== KAIHO ? { centroUsuario: true } : {}), ...formaDe(t.tecnica.id, t.variante) }), id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(t.variante ? { variante: t.variante } : {}), ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(golpes ? { golpes } : {}), ...(uso.mejoraDaño ? { mejoraDaño: uso.mejoraDaño } : {}), ...(uso.gordura ? { gordura: uso.gordura } : {}), ...(t.proyectil && !porElArma ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...uso.deArmas, ...(uso.arrojadas?.length ? { arrojadas: uso.arrojadas } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...loAtado(uso), ...(uso.forjadas ? { forjadas: uso.forjadas } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}), ...(uso.unidades ? { unidades: uso.unidades } : {}), ...(uso.mejoras?.some((m) => m.nombre === 'Pasajero') ? { pasajero: true } : {}), ...(proyectiles > 1 && !porElArma ? { proyectiles } : {}) };
 }
 
 const DESCRIPCION_ALIADOS =
@@ -1152,9 +1153,10 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const tope = valorEfecto(uso.efectos, /^de gordura maxima/);
         if (n < 1) throw new ErrorHerramienta('«cantidad» (Gordura invertida) tiene que ser 1 o más.');
         if (tope && n > tope) throw new ErrorHerramienta(`Esa técnica admite como mucho ${tope} de Gordura.`);
-        const mal = gastarRecurso(yo!, 'Gordura', n);
+        const mal = invertirGordura(yo!, t.tecnica.id, n);
         if (mal) throw new ErrorHerramienta(mal);
         uso.efectos = [...uso.efectos, { valor: n, tipo: tipoDeGordura(uso.efectos) }];
+        (uso as { gordura?: number }).gordura = n;
         notaCantidad = `${n} de Gordura invertida: +${n} ${tipoDeGordura(uso.efectos)} (le quedan ${gordura.valor})`;
       } else if (modo === 'activar') {
         // Kamizuru: solo manda los enjambres que le quedan vivos (Ivan, 17-12-2026).
@@ -1428,9 +1430,10 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const topeG = valorEfecto(uso.efectos, /^de gordura maxima/);
         if (n < 1) throw new ErrorHerramienta('«cantidad» (Gordura invertida) tiene que ser 1 o más.');
         if (topeG && n > topeG) throw new ErrorHerramienta(`Esa técnica admite como mucho ${topeG} de Gordura.`);
-        const malG = gastarRecurso(p!, 'Gordura', n);
+        const malG = invertirGordura(p!, t.tecnica.id, n);
         if (malG) throw new ErrorHerramienta(malG);
         uso.efectos = [...uso.efectos, { valor: n, tipo: tipoDeGordura(uso.efectos) }];
+        (uso as { gordura?: number }).gordura = n;
         notaCantidadN = `${n} de Gordura invertida: +${n} ${tipoDeGordura(uso.efectos)} (le quedan ${gordN.valor})`;
       } else {
         const hidN = combate && unidadesN === 'punto de hidratacion' ? p?.recursos?.Hidratación : undefined;

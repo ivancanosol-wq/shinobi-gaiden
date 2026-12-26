@@ -66,6 +66,7 @@ import { descubrirHilo } from "./herramientas.js";
 import { alLanzarPresencia } from "./aturdido.js";
 import { ID_CHOQUE, llevarChoque, prepararChoque, reforzarChoque, refuerzaCon } from "./choque.js";
 import { MANIOBRAS } from "./entablar.js";
+import { devolverGordura } from "./gordura.js";
 import { ajustarEscena, aplicarEscena, darBonos, hinoiri, resistenciaDe, usarRecursos } from "./medidores.js";
 import { DURACION_BONO, aplicarModos, atributosEnCombate, aumentoDeMantenida, buscarParticipante, claseBono, delBandoPJ, esDaño, moverAumento, normal, partesDeMejora, potencialEsquiva, resistenciaBloqueo, sumarBonos, valorDe } from "./preparar.js";
 import { segundoDe } from "./segundos.js";
@@ -464,6 +465,7 @@ export function registrarTecnica(
   if (t.id === SHIKYAKU && t.variante === POSTURA_HUMANA) desactivarMantenida(p, SHIKYAKU);
   else if (mantiene || t.id === ID_POSTURA) {
     moverAumento(p, p.mantenidas.find((m) => m.id === t.id)?.aumento, -1);
+    devolverGordura(p, t.id);
     // La Fuerza de las mejoras del Agarre es la del propio agarre (comparativaPropia).
     const aumento = t.id === AGARRE ? {} : aumentoDeMantenida(t.efectos);
     // Un material pesado no deja la Velocidad a 0 (materiales.ts).
@@ -477,6 +479,7 @@ export function registrarTecnica(
         porTurno: turnoDelTerreno(p, t, porTurno ?? 0),
         efectos: t.efectos,
         nivel: t.nivel,
+        ...(t.gordura ? { gordura: t.gordura } : {}),
         ...(t.variante ? { forma: t.variante } : {}),
         ...(giro ? { lanzada: giro } : {}),
         ...(opciones.combate && t.conNinken?.length && !vaFundido(opciones.combate, p) ? { medias: t.conNinken } : {}),
@@ -639,6 +642,7 @@ export function desactivarMantenida(p: Participante, id: string): boolean {
   const m = p.mantenidas.find((x) => x.id === id);
   if (!m) return false;
   moverAumento(p, m.aumento, -1);
+  devolverGordura(p, id);
   if (valorDe(m.efectos ?? [], UMBRAL) > 0) quitarTorpeza(p);
   p.mantenidas = p.mantenidas.filter((x) => x.id !== id);
   p.cooldowns[id] = 2;

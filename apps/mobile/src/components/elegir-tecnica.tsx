@@ -80,7 +80,7 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
   const [variante, setVariante] = useState<string | null>(lanza.variante ?? null);
   const [mejoras, setMejoras] = useState<NonNullable<LanzaPlan['mejoras']>>(lanza.mejoras ?? []);
   const [objetos, setObjetos] = useState<string[]>(lanza.objetos ?? []);
-  const [cuantasPide, setCantidad] = useState(lanza.cantidad ?? 1);
+  const [cuantasPide, setCantidad] = useState(lanza.cantidad ?? base.unidad?.minimo ?? base.variantes?.[0]?.unidad?.minimo ?? 1);
   const [clon, setClon] = useState<string | undefined>(lanza.clon ?? (soloClones(base) ? base.clones?.[0] : undefined));
   const [sello, setSello] = useState<NonNullable<LanzaPlan['sello']>>(lanza.sello ?? 'al_llegar');
   const [repite, setRepite] = useState(!!lanza.sombra);
@@ -153,7 +153,7 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
       {base.variantes ? (
         <View style={styles.fila}>
           {base.variantes.map((v) => (
-            <Opcion key={v.nombre} titulo={v.nombre} elegida={variante === v.nombre} onPress={() => { setVariante(v.nombre); setCantidad(1); }} />
+            <Opcion key={v.nombre} titulo={v.nombre} elegida={variante === v.nombre} onPress={() => { setVariante(v.nombre); setCantidad(v.unidad?.minimo ?? 1); }} />
           ))}
         </View>
       ) : null}
@@ -244,7 +244,7 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
           </View>
         </>
       ) : null}
-      {forma.unidad && forma.unidad.maximo > 1 ? <Contador titulo={forma.unidad.chakra ? `Cuántas (${forma.unidad.nombre}, ${forma.unidad.chakra} de Chakra cada una)` : `Cuántas (${forma.unidad.nombre})`} valor={manda} minimo={forma.unidad.minimo} maximo={forma.unidad.maximo} onCambio={setCantidad} /> : null}
+      {forma.unidad && forma.unidad.maximo > (forma.unidad.minimo === 0 ? 0 : 1) ? <Contador titulo={forma.unidad.minimo === 0 ? 'Gordura que inviertes (vuelve al acabar el jutsu, si no te superan)' : forma.unidad.chakra ? `Cuántas (${forma.unidad.nombre}, ${forma.unidad.chakra} de Chakra cada una)` : `Cuántas (${forma.unidad.nombre})`} valor={manda} minimo={forma.unidad.minimo} maximo={forma.unidad.maximo} onCambio={setCantidad} /> : null}
       {base.clones ? (
         <>
           <Text style={texto.cuerpo}>{/^OLFATEAR:/.test(base.id) ? '¿Qué Ninken lo hace?' : '¿Quién la lanza?'}</Text>
@@ -276,7 +276,7 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
             ...(sombra ? { sombra: true as const } : {}),
             ...(ventaja ? { ventaja } : {}),
             ...(clon ? { clon } : {}),
-            ...(forma.unidad && manda > 1 ? { cantidad: manda } : {}),
+            ...(forma.unidad && manda > (forma.unidad.minimo === 0 ? 0 : 1) ? { cantidad: manda } : {}),
             // Lo que ya había apuntado; si con esto no llega, se vuelve a tocar.
             ...(forma.apunta && lanza.hacia ? { hacia: lanza.hacia } : {}),
             ...(forma.ninkens && lanza.haciaNinken ? { haciaNinken: lanza.haciaNinken } : {}),

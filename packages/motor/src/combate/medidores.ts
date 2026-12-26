@@ -1,6 +1,7 @@
 /** Combate: medidores (parte de combate.ts, dividido por mecánica el 19-12-2026). */
 import { tieneGakki } from "./aturdido.js";
 import { medidorQuieto } from "./gigante.js";
+import { gorduraApartada, perderGordura } from "./gordura.js";
 import { aOscuras, iluminado } from "./luz.js";
 import { bajoElAguaDe, distanciaEntre, enCueva, momentoDe } from "./posiciones.js";
 import type { ModoArma } from "../armas.js";
@@ -61,7 +62,9 @@ export function recuperarRecurso(p: Participante, nombre: NombreRecurso, n: numb
   const r = p.recursos?.[nombre];
   if (!r || medidorQuieto(p, nombre)) return 0;
   const antes = r.valor;
-  r.valor = n === "todo" ? Math.max(r.valor, r.max) : Math.min(r.max, r.valor + n);
+  // La Gordura metida en un jutsu no está perdida: vuelve sola (gordura.ts).
+  const max = nombre === "Gordura" ? r.max - gorduraApartada(p) : r.max;
+  r.valor = Math.max(r.valor, n === "todo" ? max : Math.min(max, r.valor + n));
   return r.valor - antes;
 }
 
@@ -407,6 +410,7 @@ export function finDePildora(p: Participante, e: EfectoActivo): string[] {
   quitarPildora(p, e);
   const avisos = [`Se acaba la ${e.tecnica} de ${p.nombre}: pierde toda la Gordura${e.especialidad ? ` y la especialidad ${e.especialidad}` : ""}.`];
   if (p.recursos?.Gordura) p.recursos.Gordura.valor = 0;
+  for (const m of p.mantenidas) perderGordura(p, m.id);
   if (e.tecnica === "Píldora roja") {
     p.efectos.push({ nombre: "Inconsciencia", valor: 1, nivel: null, turnos: null, origen: "AKIM301E", tecnica: "Píldora roja" });
     avisos.push(`${p.nombre} pierde el conocimiento tras la tercera píldora.`);

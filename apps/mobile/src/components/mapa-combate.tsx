@@ -13,7 +13,7 @@ import { Herramienta, HILO } from '@/components/dibujos-objetos';
 import { Cascadas, conVida, CorrienteDeOla, DragonEnMapa, EspiralDeCupula, Letrero, LuzDe, movimientoDe, Noche, OlaGrandeEnMapa, Suelo, TandaDe, Terreno, type Movimiento } from '@/components/mapa-dibujos';
 import { useLadoDelMapa } from '@/components/junto-al-mapa';
 import { AlasDeFicha, Efecto, EfectosDeCupula, EstadosDeFicha, Remolino } from '@/components/mapa-efectos';
-import { DIBUJO, estiloTerreno, leyendaDeJutsus, nombreDelVelo, skinMapa } from '@/components/mapa-skin';
+import { COLOR_PUNO, DIBUJO, estiloTerreno, leyendaDeJutsus, nombreDelVelo, skinMapa } from '@/components/mapa-skin';
 import { BotonDelMapa, limitar, MapaQuieto, VentanaMapa, zonaDibujada, type Vista } from '@/components/mapa-zoom';
 import { useTema } from '@/components/tema';
 import { espacio, fuentes, radio } from '@/theme';
@@ -282,6 +282,9 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
   /** Lo que ocupa la ficha de cada uno, en píxeles y en metros (la de todos, como la tuya): las herramientas van a proporción (Ivan, 23-12-2026). */
   const tamanoFicha = Math.max(26, Math.min(40, (tamano / vista.lado) * 2.6));
   const persona = (tamanoFicha / (tamano || 360)) * vista.lado;
+  /** Lo que ocupa la de cada uno: un Akimichi con la Gordura metida en su cuerpo o un Gigante, más (Ivan, 26-12-2026). */
+  const anchoDe = (p: MapaPanel['posiciones'][number]) => persona + (p.crece ?? 0);
+  const enPx = (p: MapaPanel['posiciones'][number]) => tamanoFicha + ((p.crece ?? 0) / vista.lado) * tamano;
   const rejilla: number[] = [];
   for (let v = Math.ceil(minX / PASO_REJILLA) * PASO_REJILLA; v <= maxX; v += PASO_REJILLA) rejilla.push(v);
   const rejillaY: number[] = [];
@@ -530,7 +533,9 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
             </Letrero>
           ),
         )}
-        {mapa.posiciones.map((p, i) => (
+        {/* El brazo agrandado del Bubun Baika, hasta donde llega (Ivan, 26-12-2026). */}
+        {mapa.posiciones.map((p, i) => (p.brazo ? <BrazoGigante key={`b${i}`} desde={{ x: p.x, y: Y(p.y) }} hasta={{ x: p.brazo.x, y: Y(p.brazo.y) }} ancho={persona * 0.42} manga={skin.ficha[p.bando]} borde={skin.bordeFicha} /> : null))}
+        {mapa.posiciones.map((p, i) => { const persona = anchoDe(p); return (
           <G key={`${p.nombre}${i}`} opacity={p.fuera ? 0.45 : p.sumergido ? 0.7 : 1}>
             {p.bando === 'pj' || p.clon ? null : (
               <G>
@@ -545,18 +550,18 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
               {`${p.bando === 'pj' ? 'Tú' : p.clon || p.falso ? p.nombre.replace(/ de .*/, '') : p.nombre.split(' ')[0]}${p.z ? ` (${p.z} m)` : ''}`}
             </Letrero>
           </G>
-        ))}
+        ); })}
       </Svg>
       {tamano
         ? mapa.posiciones.map((p, i) =>
-            p.vuela ? <AlasDeFicha key={`${p.nombre}${i}`} nombre={p.bando === 'pj' ? 'Tú' : p.nombre} x={pxX(p.x)} y={pxY(p.y)} radio={tamanoFicha / 2} fuera={p.fuera} /> : null,
+            p.vuela ? <AlasDeFicha key={`${p.nombre}${i}`} nombre={p.bando === 'pj' ? 'Tú' : p.nombre} x={pxX(p.x)} y={pxY(p.y)} radio={enPx(p) / 2} fuera={p.fuera} /> : null,
           )
         : null}
       {tamano
         ? mapa.posiciones
             .filter((p) => p.bando === 'pj' || p.clon || p.falso)
             .map((p) => {
-              const t = tamanoFicha;
+              const t = enPx(p);
               return (
                 <View
                   key={p.nombre}
@@ -574,7 +579,7 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
             .filter((p) => (p.chapas ?? p.estados)?.length)
             .map((p, i) => {
               const pj = p.bando === 'pj';
-              return <EstadosDeFicha key={`${p.nombre}${i}`} nombre={pj ? 'Tú' : p.nombre} estados={(p.chapas ?? p.estados)!} x={pxX(p.x)} y={pxY(p.y)} radio={tamanoFicha / 2} />;
+              return <EstadosDeFicha key={`${p.nombre}${i}`} nombre={pj ? 'Tú' : p.nombre} estados={(p.chapas ?? p.estados)!} x={pxX(p.x)} y={pxY(p.y)} radio={enPx(p) / 2} />;
             })
         : null}
       </View>
@@ -613,6 +618,17 @@ const styles = StyleSheet.create({
 /** Los clones del jugador llevan su avatar con los ojos en X; los de un rival, solo si los distingue (Ivan, 24-12-2026). */
 /** El muñeco de la lección y del examen de la academia (Ivan, 26-12-2026). */
 const esDePaja = (nombre: string) => /mu[ñn]eco de paja/i.test(nombre);
+/** Una extremidad agrandada: la manga y el puño, del cuerpo hasta donde alcanza. */
+function BrazoGigante({ desde, hasta, ancho, manga, borde }: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number; manga: string; borde: string }) {
+  const linea = { x1: desde.x, y1: desde.y, x2: hasta.x, y2: hasta.y, strokeLinecap: 'round' as const };
+  return (
+    <G>
+      <Line {...linea} stroke={borde} strokeWidth={ancho * 1.2} />
+      <Line {...linea} stroke={manga} strokeWidth={ancho} />
+      <Circle cx={hasta.x} cy={hasta.y} r={ancho * 0.75} fill={COLOR_PUNO} stroke={borde} strokeWidth={ancho * 0.12} />
+    </G>
+  );
+}
 /** Saco de paja atado con cuerda: ojos en cruz y boca cosida. */
 function CaraDePaja({ x, y, r }: { x: number; y: number; r: number }) {
   const { claro, borde } = DIBUJO.paja;

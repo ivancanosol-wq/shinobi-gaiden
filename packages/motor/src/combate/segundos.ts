@@ -41,6 +41,7 @@ import { esquivaEnElSitio, ID_KAWAMAWARI, movimientosLibres, type DefensaActiva 
 import { distanciaEntre, metrosPorSegundo, motivoNoSeMueve, mover, obstaculoLlamado, rutaDe } from "./posiciones.js";
 import { buscarParticipante, delBandoPJ, motivoNoActua } from "./preparar.js";
 import { finalDeRuta, recortarRuta, type Punto } from "./ruta.js";
+import { bulto } from "./gordura.js";
 import { apuntar, cubre, enTrayectoria, faltanEnCamino, tapado } from "./trayectoria.js";
 import { encadenarElSegundo } from "./cadena.js";
 import { soltarPorRango } from "./sombras.js";
@@ -167,7 +168,7 @@ export function sigueAlcanzado(c: Combate, x: Pendiente, p: Participante): boole
   const a = buscarParticipante(c, x.atacante);
   const radio = radioDeArea(x.tecnica);
   const centro = a && p.pos && radio > 0 ? centroDelArea(c, a, x.tecnica, []) : null;
-  return !!centro && (x.tecnica.centros ?? [centro]).some((q) => distanciaEntre(q, p.pos!) <= radio + 0.05);
+  return !!centro && (x.tecnica.centros ?? [centro]).some((q) => distanciaEntre(q, p.pos!) - bulto(p) <= radio + 0.05);
 }
 
 /** Ya se ha defendido así de otro que llegaba en ese segundo: esta no gasta nada. */

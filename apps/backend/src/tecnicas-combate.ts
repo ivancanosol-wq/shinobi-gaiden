@@ -53,6 +53,8 @@ import {
   maximoJuntos,
   vaFundido,
   motivoTsuga,
+  esPalma,
+  gorduraPara,
   idDeOlfatear,
   porMarcar,
   radioDeMarca,
@@ -382,6 +384,9 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
         };
       }
       const f = comoVa(l, uso.chakra, herramientas, yo, mejoras.some((m) => /\bde daño/i.test(m.efecto)));
+      // La Gordura que invierte en un jutsu Akimichi, de 0 a lo que admite (gordura.ts del motor).
+      const admite = yo?.recursos?.Gordura ? Math.min(l.efectos.find((e) => /^de gordura m[aá]xima/i.test(e.tipo))?.valor ?? 0, gorduraPara(yo, x.tecnica.id)) : 0;
+      if (admite > 0 && !esPalma(yo!, x.tecnica)) return { ...f, unidad: { nombre: 'puntos de Gordura', chakra: 0, minimo: 0, maximo: admite, cono: false } };
       const cada = costePorUnidad(x.datos.coste.texto);
       const nombre = nombreDeUnidad(x.datos.coste.texto);
       const varias = VARIAS_A_LA_VEZ[x.tecnica.id];
@@ -602,6 +607,9 @@ function motivoDeMas(o: OpcionesDeTurno, t: TecnicaCombate, objetos: string[], v
   return v.ventaja && !loDeMas(o, t, objetos, v).ventaja ? 'Ninguna de esas armas es una Chakura Tō con esa ventaja.' : null;
 }
 
+/** Cuántas manda, si hay que decirlo: una es lo normal, salvo la Gordura, que puede ser ninguna. */
+export const cantidadPara = (unidad: { minimo?: number } | undefined, n: number | undefined): { cantidad?: number } => (unidad && n && (n > 1 || unidad.minimo === 0) ? { cantidad: n } : {});
+
 /** Lo que pide la app, comprobado con lo que tiene el PJ; el alcance y el nombre los pone el servidor. */
 export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: string; hacia?: LanzaPlan['hacia']; haciaNinken?: LanzaPlan['haciaNinken']; objetos?: string[]; cantidad?: number; mejoras?: number[]; prestadas?: number[]; sello?: string; clon?: string; sombra?: boolean; ventaja?: string; segundo?: number }): LanzaPlan | { motivo: string } {
   const t = o.tecnicas.find((x) => x.id === v.id);
@@ -659,7 +667,7 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
     ...(v.segundo && Number.isInteger(v.segundo) && v.segundo > 0 && v.segundo <= SEGUNDOS ? { segundo: v.segundo } : {}),
     ...(f.apunta && v.hacia ? { hacia: v.hacia } : {}),
     ...(f.ninkens && v.hacia && v.haciaNinken ? { haciaNinken: v.haciaNinken } : {}),
-    ...(f.unidad && (v.cantidad ?? 1) > 1 ? { cantidad: v.cantidad } : {}),
+    ...cantidadPara(f.unidad, v.cantidad),
     ...((t.herramientas || canal) && v.objetos?.length ? { objetos: v.objetos, ...loQueAta(o, t, v.objetos, v.sello), ...loDeMas(o, t, v.objetos, v) } : {}),
   };
 }

@@ -1285,7 +1285,7 @@ Las demás, como «al Humo» o «al Sellar», valen solo en lo que explica su t�
 
 Son reservas de algunos clanes. La app las lleva en combate.
 
-- **Gordura,** de los Akimichi: empiezas con 20 + [MCCKx1]. La que inviertes en un jutsu del clan se gasta y suma 1 de Daño por punto. La recuperas comiendo, con el Shokuji No Jutsu.
+- **Gordura,** de los Akimichi: empiezas con 20 + [MCCKx1]. La que inviertes en un jutsu del clan suma 1 de Daño o Resistencia por punto y te hace crecer 1 metro por punto: el brazo del Bubun Baika llega más lejos y el cuerpo del Baika ocupa más. Vuelve al acabar el jutsu; si te superan, la pierdes y la recuperas comiendo, con el Shokuji No Jutsu.
 - **Píldoras Akimichi:** van en orden, verde, amarilla y roja. Llenan la Gordura y dan su bono y una especialidad durante unos turnos. Al acabar te quedas sin Gordura y, tras la roja, inconsciente.
 - **Hidratación,** de los Hōzuki: empiezas con tu Tenketsu. La que inviertes se gasta, y te hidratas al regenerar Chakra. El Suika No Jutsu la gasta para amortiguar un golpe físico.
 - **Furor,** de los Shijin: cada Senritsu te da una carga. Un turno sin Senritsu las pierdes todas, y Bis las consume.
