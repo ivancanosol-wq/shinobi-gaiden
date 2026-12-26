@@ -265,6 +265,15 @@ function pasarAlSegundo(c: Combate, s: number, rng?: Aleatorio): void {
   }
   apuntarCopias(c);
   for (const m of van.filter((y) => !ataca(y))) mueve(m);
+  // A quien se le viene encima en el mismo segundo sí le alcanza: solo se le espera en su sitio a quien se aleja.
+  for (const x of ahora) {
+    const a = buscarParticipante(c, x.atacante)?.pos;
+    if (!a || !x.estaban || x.tecnica.tiro || x.tecnica.forma || radioDeArea(x.tecnica) > 0) continue;
+    for (const [nombre, antes] of Object.entries(x.estaban)) {
+      const luego = buscarParticipante(c, nombre)?.pos;
+      if (luego && distanciaEntre(a, luego) < distanciaEntre(a, antes)) delete x.estaban[nombre];
+    }
+  }
   if (frases.length) c.hecho = [...(c.hecho ?? []), `Segundo ${s}: ${frases.join(" ")}`];
 }
 
