@@ -82,6 +82,8 @@ import {
   reduccionVision,
   ventajaAlDescubrir,
   desactivarTecnica,
+  esPosturaAnimal,
+  POSTURA_HUMANA,
   cambiarRespiracion,
   gastarAccion,
   gastarHide,
@@ -1112,6 +1114,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const c = enCombate(ctx);
       const d = (e ?? {}) as Record<string, unknown>;
       const p = participante(c, d.usuario, 'usuario');
+      if (texto(d.id, 'id').toUpperCase() === 'INUZ001R' && p.mantenidas.some((m) => esPosturaAnimal(m.id, m.forma))) throw new ErrorHerramienta(`${p.nombre} está a cuatro patas por Kirisaku No Inuzuka: vuelve a la humana con su Shikyaku No Jutsu (INUZ001R), variante «${POSTURA_HUMANA}», que gasta 1 acción.`);
       if (!desactivarTecnica(p, texto(d.id, 'id').toUpperCase())) throw new ErrorHerramienta(`${p.nombre} no tiene activa esa técnica.`);
       const avisos = trasDesactivar(c);
       await guardarCombate(ctx, c);

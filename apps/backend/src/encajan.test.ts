@@ -70,7 +70,7 @@ function preparar(elementos: ElementoMapa[] = [], yRen = 5) {
   const lanza = async (p: Participante, id: string, opciones: { variante?: string; aliados?: Participante[] } = {}): Promise<TecnicaLanzada> => {
     const t0 = await tecnicaParaUso(rutaDocs, id, true);
     if ('motivo' in t0) throw new Error(t0.motivo);
-    const t = conVariante(t0, opciones.variante);
+    const t = conVariante(t0, opciones.variante, p.especialidades);
     const uso = usoDeTecnica(t, [], 'activar', atributosEnCombate(p));
     if ('motivo' in uso) throw new Error(`${id}: ${uso.motivo}`);
     const l = lanzada(t, uso, atributosEnCombate(p));

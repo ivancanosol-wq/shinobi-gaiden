@@ -153,6 +153,8 @@ import {
   CHORRO,
   KAIHO,
   formasDeExtremidad,
+  formasDeShikyaku,
+  POSTURA_HUMANA,
   formasDeHueco,
   formasDeOla,
   motivoOla,
@@ -521,6 +523,15 @@ export function conVariante(t0: TecnicaParaUso, v: unknown, especialidades: stri
     const cual = huecos.find((x) => normalizar(x) === normalizar(v));
     if (!cual) throw new ErrorHerramienta(`«${t0.tecnica.nombre}» puede ir como: ${huecos.join(', ')}.`);
     return cual === huecos[0] ? t0 : { ...t0, tecnica: { ...t0.tecnica, nombre: `${t0.tecnica.nombre} (${cual.toLowerCase()})` }, variante: cual };
+  }
+  // El Shikyaku con Kirisaku No Inuzuka: activo como siempre, o solo cambiar de postura, sin Chakra (ninken.ts del motor).
+  const posturas = formasDeShikyaku(t0.tecnica.id, especialidades);
+  if (posturas.length && typeof v === 'string' && v.trim()) {
+    const cual = posturas.find((x) => normalizar(x) === normalizar(v));
+    if (!cual) throw new ErrorHerramienta(`«${t0.tecnica.nombre}» puede ir como: ${posturas.join(', ')}.`);
+    if (cual === posturas[0]) return t0;
+    const humana = cual === POSTURA_HUMANA;
+    return { ...t0, tecnica: { ...t0.tecnica, nombre: cual }, datos: { ...t0.datos, coste: { ...t0.datos.coste, activacion: 0, porTurno: humana ? null : 0 } }, ...(humana ? { mejorasRama: [] } : {}), variante: cual };
   }
   // Kansetsu Dageki y Kouseitani Soeki: a qué extremidad (manos.ts del motor).
   const partes = formasDeExtremidad(t0.tecnica.id);

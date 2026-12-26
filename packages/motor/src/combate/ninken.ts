@@ -14,6 +14,8 @@
  * - INUZ102E lo transforma en una copia de su dueño, tocándolo; INUZ103E los funde en un lobo Gigante (Santōrō, con
  *   tres copias: él y dos más). Shikyaku No Jutsu (INUZ001R): su dueño lucha como él
  *   (Velocidad, Sangrado y solo lo que puede usar un Ninken, más Bukijutsu), y sus mejoras valen para los dos.
+ * - Kirisaku No Inuzuka (INUZ101E; Ivan, 26-12-2026): el Shikyaku es pasivo. Cambiar de postura gasta 1 acción, una vez por
+ *   turno, y nada de Chakra salvo las mejoras; en la humana conserva el Sangrado. Activándolo de la forma normal, [MFUEx1] más.
  * - Tsūga / Gatsūga (INUZ003R): el daño es su Velocidad más su Nivel de Sangrado; en el Gatsūga se suman los del
  *   Ninken y cuesta el doble. Con Enshō Tsūga puede hacer el Tsūga él solo.
  *
@@ -33,7 +35,8 @@ import { buscarParticipante, delBandoPJ, modDe, normal, nuevoParticipante, valor
 import { sitioJunto } from "./seres.js";
 
 export const NINKEN = "INUZ101B";
-const SHIKYAKU = "INUZ001R";
+export const SHIKYAKU = "INUZ001R";
+const KIRISAKU = "INUZ101E";
 const COPIA = "INUZ102E";
 const SOTORO = "INUZ103E";
 export const TSUGA = "INUZ003R";
@@ -146,7 +149,7 @@ const conAccion = (c: Combate, p: Participante) => ninkenDe(c, p).find((x) => (e
 export function motivoNinken(c: Combate, p: Participante, id: string, variante?: unknown): string | null {
   const v = typeof variante === "string" ? variante : "";
   if (id === TSUGA && esGatsuga(v)) return conAccion(c, p) ? null : `${p.nombre} no tiene a ningún Ninken en pie y con su acción libre: el Gatsūga es de los dos. Sin él, Tsūga.`;
-  if (id === SHIKYAKU && p.entablado) return `${p.nombre} tiene entablado el Taijutsu con ${p.entablado}: a cuatro patas no puede seguir; antes tiene que romperlo.`;
+  if (id === SHIKYAKU) return motivoPostura(c, p, v);
   if (id !== COPIA && id !== SOTORO) return null;
   const x = ninkenDe(c, p).filter(enPie);
   if (!x.length) return `${p.nombre} no tiene a ningún Ninken en pie en el combate.`;
@@ -201,6 +204,33 @@ export function ajustarNinken(c: Combate): string[] {
 
 // ---- Mordiscos, Shikyaku y Tsūga ----
 
+/** Kirisaku No Inuzuka: el Shikyaku de siempre, o solo cambiar de postura. */
+export const SHIKYAKU_ACTIVO = "Shikyaku activo";
+export const POSTURA_ANIMAL = "Postura a cuatro patas";
+export const POSTURA_HUMANA = "Postura humana";
+export const formasDeShikyaku = (id: string, especialidades: readonly string[] = []): string[] => (id === SHIKYAKU && especialidades.includes(KIRISAKU) ? [SHIKYAKU_ACTIVO, POSTURA_ANIMAL, POSTURA_HUMANA] : []);
+/** La postura a cuatro patas de Kirisaku: se mantiene sin pagar. */
+export const esPosturaAnimal = (id: string, forma: string | null | undefined): boolean => id === SHIKYAKU && forma === POSTURA_ANIMAL;
+/** El cooldown del Shikyaku activado de la forma normal, que no impide cambiar de postura. */
+const ENFRIANDO = `${SHIKYAKU}:activo`;
+
+function motivoPostura(c: Combate, p: Participante, v: string): string | null {
+  const baja = v !== POSTURA_HUMANA;
+  if (baja && p.entablado) return `${p.nombre} tiene entablado el Taijutsu con ${p.entablado}: a cuatro patas no puede seguir; antes tiene que romperlo.`;
+  if (!p.especialidades?.includes(KIRISAKU)) return null;
+  const abajo = aCuatroPatas(p);
+  if (v === POSTURA_HUMANA && !abajo) return `${p.nombre} ya está en postura humana.`;
+  if (v === POSTURA_ANIMAL && abajo) return `${p.nombre} ya está a cuatro patas.`;
+  if (abajo !== baja && p.cambioDePostura === c.turno) return `${p.nombre} ya ha cambiado de postura este turno: solo puede una vez por turno (Kirisaku No Inuzuka).`;
+  return v !== POSTURA_ANIMAL && baja && p.cooldowns[ENFRIANDO] ? `${p.nombre} tiene el Shikyaku No Jutsu en cooldown: puede ponerse a cuatro patas con «${POSTURA_ANIMAL}».` : null;
+}
+/** Con Kirisaku, el cooldown de haberlo mantenido es solo del activo. */
+export function enfriarShikyaku(p: Participante, m: { id: string; forma?: string }): void {
+  if (m.id !== SHIKYAKU || !p.especialidades?.includes(KIRISAKU)) return;
+  delete p.cooldowns[SHIKYAKU];
+  if (!esPosturaAnimal(m.id, m.forma)) p.cooldowns[ENFRIANDO] = 2;
+}
+
 /** Va a cuatro patas, con garras y colmillos: con las ventajas y las limitaciones de su Ninken. */
 export const aCuatroPatas = (p: Participante): boolean => !esNinken(p) && p.mantenidas.some((m) => m.id === SHIKYAKU);
 /** «Solo puede usar técnicas del clan, Taijutsu y defensa, aunque conserva las especialidades y el Bukijutsu». */
@@ -214,16 +244,23 @@ export const motivoNoEntabla = (p: Participante): string | null =>
 /** objetos.md: «aplicando sangrado en cada acometida», [MDESx1] de su dueño; con el Shikyaku, también su dueño (Ivan, 26-12-2026). */
 export function morder(c: Combate | undefined, p: Participante, t: TecnicaLanzada): string[] {
   if (!/^TAIJ/.test(t.id) || dañoDe(t) <= 0) return [];
-  const dueño = esNinken(p) ? duenoDe(c, p) : aCuatroPatas(p) ? p : undefined;
+  const garras = p.especialidades?.includes(KIRISAKU);
+  const dueño = esNinken(p) ? duenoDe(c, p) : aCuatroPatas(p) || garras ? p : undefined;
   if (!dueño) return [];
-  const valor = modDe(dueño.atributos, "DES");
+  const activo = dueño === p && garras && p.mantenidas.some((m) => m.id === SHIKYAKU && !esPosturaAnimal(m.id, m.forma));
+  const valor = modDe(dueño.atributos, "DES") + (activo ? modDe(p.atributos, "FUE") : 0);
   t.efectos.push({ valor, tipo: "de Sangrado" });
   return [`Colmillos y garras de ${p.nombre}: +${valor} de Sangrado`];
 }
 
 /** El Shikyaku No Jutsu da la Velocidad de un Ninken ([MDESx1]; Ivan, 26-12-2026), y sus mejoras van a sus golpes: no es un ataque. */
-export function prepararShikyaku(p: Participante, t: TecnicaLanzada): string[] {
+export function prepararShikyaku(p: Participante, t: TecnicaLanzada, turno?: number): string[] {
   if (t.id !== SHIKYAKU) return [];
+  if (aCuatroPatas(p) !== (t.variante !== POSTURA_HUMANA)) p.cambioDePostura = turno;
+  if (t.variante === POSTURA_HUMANA) {
+    t.efectos = [];
+    return [`${p.nombre} se pone en postura humana: conserva el Sangrado de sus garras y colmillos`];
+  }
   t.efectos = t.efectos.map((e) => ({ ...e, tipo: e.tipo.replace(/^de Daño$/i, "de Daño a Taijutsu").replace(/^de Sangrado$/i, "de Sangrado en ataques cuerpo a cuerpo") }));
   delete t.mejoraDaño;
   t.efectos.push({ valor: modDe(p.atributos, "DES"), tipo: "de Velocidad" });

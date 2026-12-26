@@ -1,0 +1,104 @@
+import { fileURLToPath } from 'node:url';
+import { cerrarTurno, ninkenDe, type Combate } from '@shinobi/motor';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { ContextoSesion, DatosSesion } from './datos-sesion.js';
+import type { PartidaCargada } from './datos.js';
+import { herramientasSesion, type ContextoHerramientas } from './herramientas/sesion.js';
+import { opcionesDeTurno } from './tecnicas-combate.js';
+
+/** Las ramas del clan Inuzuka como las usa el narrador, entrando por empezar_combate (Ivan, 26-12-2026). */
+const rutaDocs = fileURLToPath(new URL('../../../docs', import.meta.url));
+const TODAS = [0, 1, 2, 3, 4, 5].map((indice) => ({ indice }));
+/** Fuerza 75, modificador 4; Destreza 50, modificador 3. */
+const ATR = { FUE: 75, DES: 50, CCK: 75, INT: 75 };
+const CUERPO = { salud: 30, velocidad: 10, tenketsu: 60, sigilo: 20 };
+
+async function sala(especialidades: string[] = []) {
+  let n = 0;
+  const sesion = new Proxy({}, { get: (_o, k) => async (...a: unknown[]) => (k === 'empezarMision' ? { id: `m${++n}`, tipo: a[1], rangoInicial: a[2], rangoFinal: a[2], estado: {} } : k === 'hechosDe' ? [] : { id: `x${++n}` }) }) as DatosSesion;
+  const ramas = [1, 2, 3].map((rama) => ({ rama, nivel: 3, mejoras: TODAS }));
+  const arboles = [
+    { arbol: 'Inuzuka', documento: 'clan-konoha-inuzuka', ramas, especialidades },
+    ...['Taijutsu', 'Defensivo', 'Bukijutsu', 'Resistencia'].map((arbol) => ({ arbol, documento: 'tecnicas-academia', ramas, especialidades: [] })),
+  ];
+  const ficha = { nombre: 'Kiba Inuzuka', aldea: 'KONOHA', clan: 'Inuzuka', rango: 'ACADEMIA', exp: 20000, ryos: 0, bingo: 0, vidaActual: 500, chakraActual: 500, atributos: ATR, cuerpo: CUERPO, datos: { arboles, inventario: [], ninken: [{ nombre: 'Akamaru', aspecto: '' }] } };
+  const partida = { id: 'p1', contadorAprendizaje: 0, diaMundo: 1, estacionMundo: 'PRIMAVERA', anioMundo: 100, misionActiva: null, borradorCreacion: null, ficha } as unknown as PartidaCargada;
+  const estado: ContextoSesion = { mision: null, npcs: [], diario: [], historia: [], marcaBingo: 0, antecedentes: null };
+  const ctx: ContextoHerramientas = { sesion, partida, estado, rutaDocs };
+  const hs = herramientasSesion(ctx);
+  const h = (nombre: string, e: object) => hs.find((x) => x.definicion.name === nombre)!.ejecutar(e) as Promise<Record<string, unknown>>;
+  await h('empezar_mision', { tipo: 'ACADEMIA', rango: 'E' });
+  await h('empezar_combate', { rivales: [{ nombre: 'Yami', miembros: 1, ...ATR, ...CUERPO }] });
+  const c = estado.mision!.estado.combate as Combate;
+  delete c.iniciativas;
+  await h('escenario', { posiciones: [{ nombre: 'Kiba Inuzuka', x: 0, y: 0 }, { nombre: 'Yami', x: 0, y: 1 }], elementos: [] });
+  const [yo, yami] = [c.participantes.find((p) => p.esPJ)!, c.participantes.find((p) => p.nombre === 'Yami')!];
+  for (const p of [yo, yami]) Object.assign(p, { vida: 5000, vidaMax: 5000, chakra: 9000, chakraMax: 9000 });
+  delete yo.accionExtra;
+  delete yami.accionExtra;
+  return {
+    c,
+    yo,
+    yami,
+    perro: ninkenDe(c, yo)[0]!,
+    h,
+    usa: (id: string, mas: object = {}) => h('usar_tecnica', { id, modo: 'activar', mejoras: [], extra: 0, motivo: 'x', ...mas }),
+    turno: () => {
+      c.pendientes = [];
+      return cerrarTurno(c);
+    },
+    formas: async (id: string) => (await opcionesDeTurno(ficha as unknown as Parameters<typeof opcionesDeTurno>[0], c, rutaDocs)).tecnicas.find((t) => t.id === id)!,
+  };
+}
+beforeEach(() => void vi.spyOn(Math, 'random').mockReturnValue(0.45));
+
+const SHIKYAKU = 'INUZ001R';
+const sangra = (r: Record<string, unknown>) => (r.efectos as string[]).filter((e) => /Sangrado$/.test(e));
+
+describe('Kirisaku No Inuzuka', () => {
+  it('cambiar de postura gasta 1 acción y solo el Chakra de las mejoras, una vez por turno, sin mantenimiento', async () => {
+    const { yo, usa, turno, formas, h } = await sala(['Kirisaku No Inuzuka']);
+    const chakra = yo.chakra;
+    expect((await formas(SHIKYAKU)).variantes!.map((v) => [v.nombre, v.chakra])).toEqual([['Shikyaku activo', 20], ['Postura a cuatro patas', 0]]);
+    await usa(SHIKYAKU, { variante: 'Postura a cuatro patas', mejoras: [3] });
+    expect([chakra - yo.chakra, yo.acciones, yo.cuerpoActual.velocidad]).toEqual([15, 1, 13]);
+    await expect(usa(SHIKYAKU, { variante: 'Postura humana' })).rejects.toThrow(/una vez por turno/);
+    await expect(h('desactivar_tecnica', { usuario: yo.nombre, id: SHIKYAKU })).rejects.toThrow(/Postura humana/);
+    const antes = yo.chakra;
+    turno();
+    expect(yo.chakra).toBe(antes);
+    expect((await formas(SHIKYAKU)).variantes!.map((v) => v.nombre)).toEqual(['Shikyaku activo', 'Postura humana']);
+    await usa(SHIKYAKU, { variante: 'Postura humana' });
+    expect([yo.acciones, yo.mantenidas, yo.cuerpoActual.velocidad, yo.cooldowns[SHIKYAKU], yo.chakra]).toEqual([1, [], 10, undefined, antes]);
+    expect((await formas(SHIKYAKU)).motivo).toMatch(/una vez por turno/);
+    turno();
+    await usa(SHIKYAKU, { variante: 'Postura a cuatro patas' });
+  });
+
+  it('sangra también en postura humana, sin mejoras; activo, [MFUEx1] más', async () => {
+    const { yo, usa, turno } = await sala(['Kirisaku No Inuzuka']);
+    const golpe = async () => {
+      await usa('TAIJ001R', { mejoras: [0] });
+      return yo.ultima!.efectos.filter((e) => e.tipo === 'de Sangrado').reduce((s, e) => s + (e.valor ?? 0), 0);
+    };
+    expect(await golpe()).toBe(3);
+    turno();
+    turno();
+    await usa(SHIKYAKU, { variante: 'Postura a cuatro patas', mejoras: [3] });
+    expect(await golpe()).toBe(6);
+    turno();
+    turno();
+    const chakra = yo.chakra;
+    await usa(SHIKYAKU);
+    expect(chakra - yo.chakra).toBe(20);
+    expect(await golpe()).toBe(7);
+  });
+
+  it('sin la especialidad no hay posturas ni Sangrado en la humana', async () => {
+    const { usa, yo, formas } = await sala();
+    expect((await formas(SHIKYAKU)).variantes).toBeUndefined();
+    expect(sangra(await usa('TAIJ001R', { mejoras: [0] }))).toEqual([]);
+    expect(yo.ultima!.efectos.some((e) => e.tipo === 'de Sangrado')).toBe(false);
+  });
+});

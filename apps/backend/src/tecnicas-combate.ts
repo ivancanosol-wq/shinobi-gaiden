@@ -99,6 +99,8 @@ import {
   esOla,
   ELEVACION,
   formasDeExtremidad,
+  formasDeShikyaku,
+  motivoNinken,
   formasDeHueco,
   formasDeOla,
   medidasDeHueco,
@@ -330,8 +332,12 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     const formas = formasDeCeniza(doc.id, especialidades).filter((nombre) => nombre !== HONO || (yo && !motivoHono(c, yo)));
     formas.push(...formasDeOla(doc.id).filter((nombre) => !motivoOla(c, yo ?? c.participantes[0]!, doc.id, nombre)));
     formas.push(...formasDeHueco(doc.id, especialidades), ...formasDeExtremidad(doc.id));
+    // Kirisaku No Inuzuka: solo las que puede ahora.
+    const posturas = formasDeShikyaku(doc.id, especialidades);
+    const posibles = posturas.filter((nombre) => !yo || !motivoNinken(c, yo, doc.id, nombre));
+    formas.push(...(posibles.length ? posibles : posturas));
     if (yo) formas.push(...repartosDeDragones(c, yo, doc.id));
-    const variantes = (formas.length > 1 ? formas : variantesDe(t.efecto)).flatMap((nombre) => {
+    const variantes = (formas.length > 1 || posturas.length ? formas : variantesDe(t.efecto)).flatMap((nombre) => {
       const x = forma(conVariante(t, nombre, especialidades));
       return x ? [{ nombre, ...x }] : [];
     });
@@ -359,6 +365,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       ...(variantes.length ? { variantes } : {}),
       ...(mejoras.length ? { mejoras } : {}),
       ...cooldown(doc.id, t.datos.naturaleza),
+      ...(posturas.length && !posibles.length ? { motivo: motivoNinken(c, yo!, doc.id, posturas[1])! } : {}),
     });
   }
   const ata = { atadas: yo?.atadas ?? [], especialidades: especialidades.filter((x) => x === ID_KOGU || x === ID_SHUNKAN || x === TOMEI_SOBI), ...(yo?.efectos.some((e) => e.nombre === DESARMADO) ? { desarmado: true as const } : {}) };

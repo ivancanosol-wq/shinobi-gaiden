@@ -446,6 +446,8 @@ export interface Participante {
   gigante?: { por: string; puntos?: number; antes?: number | null };
   /** Escudo del Gigante [FUE+CCK]: para el daño antes que la Vida y se rellena cada turno. */
   escudo?: number;
+  /** Kirisaku No Inuzuka: el turno en que cambió de postura (ninken.ts). */
+  cambioDePostura?: number;
   /** Normas 13.5: con quién tiene entablado el Taijutsu. */
   entablado?: string | null;
   /** Ganó con Agarre: ventaja en la siguiente maniobra (+[MFUEx1]). */
