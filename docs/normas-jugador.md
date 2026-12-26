@@ -1019,7 +1019,7 @@ Cuatro efectos van por Intensidad:
 
 | Efecto | Básico | Medio | Crítico |
 |---|---|---|---|
-| Sangrado | −1 de Salud | −1 por turno | −1, −2, −3… |
+| Sangrado | −1 de Salud, y 1 más por cada Sangrado abierto | Además, −1 por turno | Además, −1, −2, −3… por turno |
 | Lesión | −1 Velocidad | −3 Velocidad | −5 Velocidad |
 | Confusión | −5 Sigilo | −7 Sigilo | −10 Sigilo |
 | Restricción | Hasta nivel 4 | Hasta nivel 3 | Hasta nivel 1 |
@@ -1038,7 +1038,7 @@ Si un estado ya dice lo mismo que otro, solo sale el que manda. Los que llevan i
 
 - <!-- estado: quemadura --> **Daño por Turno:** llamas que siguen ardiendo, ácido y otros daños que duran. Pierdes esa Vida al acabar cada turno, durante 3 turnos o los que diga la técnica. La Resistencia no lo para, y si te alcanza con 0 PV, mueres (sección 13.2). La misma técnica otra vez vuelve a empezar la cuenta, sin sumarse; técnicas distintas sí se suman.
 - <!-- estado: veneno --> **Veneno:** es Daño por Turno, con las mismas reglas. La Resistencia al Veneno le resta su número.
-- <!-- estado: sangrado --> **Sangrado:** pierdes Salud. El básico te quita 1 al recibirlo. El medio, además, 1 al acabar cada turno. El crítico, cada turno 1 más que el anterior. No se va solo, ni siquiera al acabar el combate.
+- <!-- estado: sangrado --> **Sangrado:** pierdes Salud. Se acumula: el primero te quita 1 al recibirlo, el segundo 2, el tercero 3, y así. Cuentan los que sigas teniendo, de cualquier nivel; si te los curan, vuelve a empezar. Con 10 de Salud, el cuarto te deja inconsciente. El medio, además, te quita 1 al acabar cada turno. El crítico, cada turno 1 más que el anterior. No se va solo, ni siquiera al acabar el combate.
 - <!-- estado: infeccion --> **Infección:** al acabar cada turno pierdes tantos PV como puntos tengas de ella, y después sube 1. Varias se juntan en una. La quita cualquier técnica sanadora, y cada punto de Salud que pierdes por Sangrado se lleva uno de Infección.
 - <!-- estado: asfixia --> **Asfixia:** estás encerrado en una cárcel de agua o te has quedado sin aire en un agarre que ahoga. La cárcel te da Infección cada turno, y cuando iguala tu Salud caes inconsciente. Intenta liberarte cuanto antes (sección 13.8).
 
