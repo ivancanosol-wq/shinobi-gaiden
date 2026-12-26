@@ -1020,6 +1020,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const busca = sigiloDe('buscador');
       // Normas 13.6: en combate, un Hide por personaje y turno.
       const buscar = !!c && d.buscar === true;
+      const sinTecnica = d.moverse === true || buscar;
       if (c && buscar) {
         const m = motivoBuscar(c, participante(c, d.buscador, 'buscador'), participante(c, d.personaje, 'personaje'));
         if (m) throw new ErrorHerramienta(m);
@@ -1047,9 +1048,10 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       // Reducción de Visión del buscador: resta a su tirada para descubrir; al ocultarse él, no cuenta (Ivan, 16-12-2026).
       const vision = c ? reduccionVision(participante(c, d.buscador, 'buscador')) : 0;
       // Gakki y Kumoryū Uragiri: lo que suma a descubrir (Ivan, 24-12-2026).
-      const ventaja = c ? ventajaAlDescubrir(participante(c, d.buscador, 'buscador'), d.moverse !== true) : { valor: 0, notas: [] };
+      const ventaja = c ? ventajaAlDescubrir(participante(c, d.buscador, 'buscador'), !sinTecnica) : { valor: 0, notas: [] };
       // De frente o por la espalda, con la técnica que hace oculto (Ivan, 20-12-2026).
-      const porPosicion = c ? sigiloPorPosicion(c, participante(c, d.personaje, 'personaje'), participante(c, d.buscador, 'buscador')) : { valor: 0, notas: [] };
+      // Moverse o seguir oculto no usa la última técnica: ni su resta de frente ni sus mejoras (26-12-2026).
+      const porPosicion = c && !sinTecnica ? sigiloPorPosicion(c, participante(c, d.personaje, 'personaje'), participante(c, d.buscador, 'buscador')) : { valor: 0, notas: [] };
       // Dentro del humo de una bomba, más Sigilo al ocultarse (objetos.md; Ivan, 22-12-2026).
       const ceniza = c ? tapadoPorCeniza(c, participante(c, d.buscador, 'buscador'), participante(c, d.personaje, 'personaje')) : null;
       if (ceniza?.sigilo) {
