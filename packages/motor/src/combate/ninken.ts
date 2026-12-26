@@ -17,7 +17,7 @@
  * - Kirisaku No Inuzuka (INUZ101E; Ivan, 26-12-2026): el Shikyaku es pasivo. Cambiar de postura gasta 1 acción, una vez por
  *   turno, y nada de Chakra salvo las mejoras; en la humana conserva el Sangrado. Activándolo de la forma normal, [MFUEx1] más.
  * - Yoshi No Ko (INUZ002R): unidos, el Ninken va con su dueño, que gana [MDESx1] de Velocidad con uno mediano, [MDESx2]
- *   con uno grande y nada con uno pequeño, y a sus golpes el Sangrado del Ninken (Ivan, 26-12-2026).
+ *   con uno grande y nada con uno pequeño, y a sus Taijutsu el Daño y el Sangrado del Ninken (Ivan, 26-12-2026).
  * - Tsūga / Gatsūga (INUZ003R): el daño es su Velocidad más su Nivel de Sangrado; en el Gatsūga se suman los del
  *   Ninken y cuesta el doble. Con Enshō Tsūga puede hacer el Tsūga él solo.
  *
@@ -204,7 +204,7 @@ const paraUnirse = (c: Combate, p: Participante) => ninkenDe(c, p).find((x) => e
 /**
  * Yoshi No Ko: «el pequeño va posado sobre el usuario y usa la Velocidad base de este; el mediano, con la Velocidad del
  * usuario más el bono normal; el grande puede montarse, con su bono mejorado»: [MDESx0], [MDESx1] y [MDESx2] sobre la
- * del dueño (Ivan, 26-12-2026). No es un ataque: su Daño va a los golpes cuerpo a cuerpo.
+ * del dueño (Ivan, 26-12-2026). No es un ataque: su Daño va a los Taijutsu, no a las armas.
  */
 export function prepararYoshi(c: Combate | undefined, p: Participante, t: TecnicaLanzada): string[] {
   const x = c && t.id === YOSHI ? paraUnirse(c, p) : undefined;
