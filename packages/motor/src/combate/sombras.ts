@@ -6,9 +6,11 @@
  */
 import { estaInconsciente, objetivoDe } from "./ataque.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
+import { imitaA } from "./imitar.js";
 import { alcanceDeSombra, caminoDeSombra } from "./camino-sombra.js";
 import { distanciaEntre, type Punto } from "./posiciones.js";
 import { buscarParticipante } from "./preparar.js";
+import { desactivarMantenida } from "./tecnicas.js";
 
 /** Metros de ancho de la sombra extendida: el de un cuerpo (decisión de Claude; las normas no lo dicen). */
 export const ANCHO_SOMBRA = 1;
@@ -96,4 +98,34 @@ export function sombraExtendiendose(c: Combate, nara: Participante): { obj: Part
   if (c.participantes.some((p) => p.enSombraDe === nara.nombre)) return null;
   const obj = objetivoDe(c, nara, []);
   return obj ? { obj, t } : null;
+}
+
+/** Las manos de sombra, que solo aprietan a quien está atrapado: Kage Kubishibari y Kuroi Teashi. */
+const MANOS = ["NARA002R", "NARA203E"];
+/**
+ * El Kagemane se acaba solo cuando se suelta el último atrapado (Ivan, 26-12-2026): deja de cobrar su mantenimiento.
+ * Se mira tras cada control y al acabar el turno, antes de cobrar.
+ *
+ * Decisiones de Claude: el que no ha llegado a atrapar a nadie sigue extendido; no se acaba mientras otra de sus
+ * sombras esté por resolver ni con el Kage Nui activo, que usa la misma sombra; con Kageshibari (NARA202E) aguanta
+ * el turno más que dice su texto; y con él se van las manos de sombra.
+ */
+export function recogerSombras(c: Combate): string[] {
+  return c.participantes.flatMap((nara) => {
+    const m = nara.mantenidas.find((x) => x.id === KAGEMANE);
+    if (!m) return [];
+    if (c.participantes.some((p) => !p.escapado && (imitaA(p) === nara.nombre || p.enSombraDe === nara.nombre))) {
+      m.atrapo = true;
+      delete m.suelta;
+      return [];
+    }
+    if (!m.atrapo || nara.mantenidas.some((x) => x.id === "NARA003R")) return [];
+    if ((c.pendientes ?? []).some((x) => x.atacante === nara.nombre && !x.pasado && !x.resueltoContra.length && extiendeSombra(x.tecnica))) return [];
+    if (nara.especialidades?.includes("NARA202E")) {
+      m.suelta ??= c.turno;
+      if (m.suelta >= c.turno) return [];
+    }
+    for (const id of [KAGEMANE, ...MANOS]) desactivarMantenida(nara, id);
+    return [`${nara.nombre} ya no tiene a nadie en su sombra: ${m.nombre} se acaba.`];
+  });
 }
