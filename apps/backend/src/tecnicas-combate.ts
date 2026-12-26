@@ -40,6 +40,9 @@ import {
   aLaVista,
   ID_MARCAR,
   avanceDeTsuga,
+  conSuTrayectoria,
+  formaDeGiro,
+  sigueGirando,
   motivoTsuga,
   idDeOlfatear,
   porMarcar,
@@ -150,6 +153,8 @@ export interface FormaDeLanzar {
   recta?: true;
   /** Cuántos manda siempre, si son varios: salen en cono hacia el punto (Ivan, 22-12-2026). */
   proyectiles?: number;
+  /** Gatsūga con Sōretsu: el Ninken que lleva su propia trayectoria, los metros que avanza y lo más que pueden separarse. */
+  ninken?: { nombre: string; alcance: number; separa?: number };
   /** Ataca (motor: esOfensiva). */
   ofensiva?: true;
   /** Un ninjutsu: para defenderse con él hay que lanzar antes Choque (normas 13.7). */
@@ -324,7 +329,18 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
         return { chakra: uso.chakra, ofensiva: true, apunta: l.variante === OLA_FRONTAL || vortice > 0, ...(l.variante !== OLA_FRONTAL && vortice ? { alcance: vortice } : {}) };
       }
       // El Tsūga va en línea recta hacia donde diga, tan lejos como corra lo que queda de turno (tsuga.ts del motor).
-      if (yo?.pos && x.tecnica.id === 'INUZ003R') return { chakra: uso.chakra, ofensiva: true, apunta: true, recta: true, alcance: avanceDeTsuga(c, yo, l.efectos.find((e) => /^de velocidad$/i.test(e.tipo))?.valor ?? 0) };
+      if (yo?.pos && x.tecnica.id === 'INUZ003R') {
+        const gira = sigueGirando(yo, x.tecnica.id);
+        const suyo = /gats/i.test(x.variante ?? '') ? conSuTrayectoria(c, yo) : undefined;
+        return {
+          chakra: gira ? 0 : uso.chakra,
+          ofensiva: true,
+          apunta: true,
+          recta: true,
+          alcance: avanceDeTsuga(c, yo, gira ? 0 : (l.efectos.find((e) => /^de velocidad$/i.test(e.tipo))?.valor ?? 0)),
+          ...(suyo ? { ninken: { nombre: suyo.nombre, alcance: avanceDeTsuga(c, suyo, 0, (yo.acciones ?? 0) + 1), ...(suyo.invocacion?.hasta ? { separa: suyo.invocacion.hasta } : {}) } } : {}),
+        };
+      }
       const f = comoVa(l, uso.chakra, herramientas, yo, mejoras.some((m) => /\bde daño/i.test(m.efecto)));
       const cada = costePorUnidad(x.datos.coste.texto);
       const nombre = nombreDeUnidad(x.datos.coste.texto);
@@ -349,7 +365,10 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     // Sin Ninken a mano (o sin transformar, para Sōtōrō) no puede: que lo diga la ventana.
     const motivoDeForma = yo && !posibles.length ? motivoNinken(c, yo, doc.id, posturas[1]) : null;
     if (yo) formas.push(...repartosDeDragones(c, yo, doc.id));
-    const variantes = (formas.length > 1 || posturas.length ? formas : variantesDe(t.efecto)).flatMap((nombre) => {
+    // Girando en pleno Tsūga embiste con la forma y las mejoras con que lo lanzó.
+    const gira = sigueGirando(yo, doc.id) ? formaDeGiro(yo) : undefined;
+    if (gira) formas.splice(0, formas.length, gira);
+    const variantes = (gira || formas.length > 1 || posturas.length ? formas : variantesDe(t.efecto)).flatMap((nombre) => {
       const x = forma(conVariante(t, nombre, especialidades));
       return x ? [{ nombre, ...x }] : [];
     });
@@ -375,7 +394,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       ...(herramientas ? { herramientas: true as const } : {}),
       ...(grandes.length && base.ofensiva && !herramientas && seCanaliza(t) ? { canaliza: grandes } : {}),
       ...(variantes.length ? { variantes } : {}),
-      ...(mejoras.length ? { mejoras } : {}),
+      ...(mejoras.length && !sigueGirando(yo, doc.id) ? { mejoras } : {}),
       ...cooldown(doc.id, t.datos.naturaleza),
       ...(motivoDeForma ? { motivo: motivoDeForma } : {}),
     });
@@ -535,7 +554,7 @@ function motivoDeMas(o: OpcionesDeTurno, t: TecnicaCombate, objetos: string[], v
 }
 
 /** Lo que pide la app, comprobado con lo que tiene el PJ; el alcance y el nombre los pone el servidor. */
-export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: string; hacia?: LanzaPlan['hacia']; objetos?: string[]; cantidad?: number; mejoras?: number[]; prestadas?: number[]; sello?: string; clon?: string; sombra?: boolean; ventaja?: string; segundo?: number }): LanzaPlan | { motivo: string } {
+export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: string; hacia?: LanzaPlan['hacia']; haciaNinken?: LanzaPlan['hacia']; objetos?: string[]; cantidad?: number; mejoras?: number[]; prestadas?: number[]; sello?: string; clon?: string; sombra?: boolean; ventaja?: string; segundo?: number }): LanzaPlan | { motivo: string } {
   const t = o.tecnicas.find((x) => x.id === v.id);
   if (!t) return { motivo: 'No tienes esa técnica.' };
   // Lo que a él no le deja (un cooldown), a su clon sí.
@@ -586,6 +605,7 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
     // «Espero al segundo 3»: las acciones que deja pasar las cuenta el motor (plan.ts).
     ...(v.segundo && Number.isInteger(v.segundo) && v.segundo > 0 && v.segundo <= SEGUNDOS ? { segundo: v.segundo } : {}),
     ...(f.apunta && v.hacia ? { hacia: v.hacia } : {}),
+    ...(f.ninken && v.hacia && v.haciaNinken ? { haciaNinken: v.haciaNinken } : {}),
     ...(f.unidad && (v.cantidad ?? 1) > 1 ? { cantidad: v.cantidad } : {}),
     ...((t.herramientas || canal) && v.objetos?.length ? { objetos: v.objetos, ...loQueAta(o, t, v.objetos, v.sello), ...loDeMas(o, t, v.objetos, v) } : {}),
   };

@@ -1,5 +1,5 @@
 /** Combate: ataque (parte de combate.ts, dividido por mecánica el 19-12-2026). */
-import { menosNivelDeTsuga } from "./tsuga.js";
+import { apuntarLineas, menosNivelDeTsuga, yaImpactado } from "./tsuga.js";
 import { dañoDeShuryo, guardarOlor } from "./rastro.js";
 import { aCiegas, descubrir, dondeLoCree } from "./oculto.js";
 import { imitaA } from "./imitar.js";
@@ -1077,6 +1077,8 @@ function resolverConReaccion(
   if (p?.tecnica.ola) return resolverOla(c, a, o, p, defensa, opciones, () => resolverUltima(c, nombreAtacante, nombreObjetivo, defensa));
   if (p?.tecnica.tiro?.cono && defensa !== "fuera_de_alcance") return resolverCono(c, a, o, p, defensa, opciones);
   const r = conPendiente(c, a, o, opciones, () => resolverUltima(c, nombreAtacante, nombreObjetivo, defensa));
+  // Las dos líneas de un Gatsūga (tsuga.ts): un solo impacto a cada uno.
+  if (p?.aLaVez !== undefined && !("motivo" in r) && (r.receptor === o.nombre || ["bloqueo", "choque", "reflejo"].includes(defensa))) yaImpactado(c, p, o);
   // Se para en quien le da o lo para; si lo esquivan, sigue su trayectoria.
   if (p?.tecnica.tiro && !p.tecnica.taladro && !variosProyectiles(p.tecnica) && !("motivo" in r) && (r.receptor === o.nombre || ["bloqueo", "choque", "reflejo"].includes(defensa))) p.tecnica.parado = o.nombre;
   return r;
@@ -1265,7 +1267,9 @@ export function puntoPedido(c: Combate, texto: string): { punto?: Punto; persona
  * El narrador dice dónde cae una técnica de área (`centro`: un personaje o «x, y»). Tiene que
  * estar a su alcance si la técnica tiene Rango o Alcance; las que salen del usuario no lo necesitan.
  */
-export function fijarCentro(c: Combate, p: Participante, centro: string): { resumen: string } | { motivo: string } {
+export const fijarCentro = (c: Combate, p: Participante, centro: string): { resumen: string } | { motivo: string } =>
+  apuntarLineas(c, p, centro, (de, punto) => fijarUno(c, de, punto)) ?? fijarUno(c, p, centro);
+function fijarUno(c: Combate, p: Participante, centro: string): { resumen: string } | { motivo: string } {
   const t = p.ultima;
   if (!t) return { motivo: `${p.nombre} no ha lanzado ninguna técnica.` };
   if (esDeGases(c, p, t)) {
@@ -1287,7 +1291,7 @@ export function fijarCentro(c: Combate, p: Participante, centro: string): { resu
     const centros: Punto[] = [];
     const textos: string[] = [];
     for (const x of partes) {
-      const f = fijarCentro(c, p, x);
+      const f = fijarUno(c, p, x);
       if ("motivo" in f) return f;
       centros.push({ ...t.centro! });
       textos.push(f.resumen);

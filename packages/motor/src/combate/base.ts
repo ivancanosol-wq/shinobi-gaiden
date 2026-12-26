@@ -90,10 +90,10 @@ export interface Dragon {
 }
 
 export interface TecnicaLanzada {
-  /** Gatsūga: su Ninken ataca con él (ninken.ts). */
-  conNinken?: true;
+  /** Gatsūga: el Ninken que ataca con él (ninken.ts). */
+  conNinken?: string;
   /** Tsūga: los segundos que avanza, y si ya está al final de su línea (tsuga.ts). */
-  taladro?: { segundos: number; llegado?: true };
+  taladro?: { segundos: number; /** Metros que corre si nada lo corta. */ largo: number; llegado?: true };
   /** Ya ha reaparecido con ella (desplazar.ts). */
   saltado?: true;
   /** Manzen Shotto: lo que resta a la Esquiva contra esta flecha (efectos-texto.ts). */
@@ -398,7 +398,7 @@ export interface Participante {
   /** ID de técnica → turnos de cooldown que quedan (normas 13.1: 1 turno). */
   cooldowns: Record<string, number>;
   /** Técnicas mantenidas: se pagan al final de cada turno. */
-  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number; nivel?: number; /** Variante con la que la mantiene (materiales.ts). */ forma?: string; /** Es un genjutsu (Sousai No Ne lo anula). */ genjutsu?: true; /** Lanzada como ilusión (ilusiones.ts). */ como?: string; /** Turnos que aún no paga (Yūdokuna Tatchi, «Duradero»). */ gratis?: number; /** Sabaku No Yoroi: lo que cuesta cada forma (satetsu.ts). */ porForma?: number; /** Kagemane: ya ha atrapado a alguien, y el turno en que se soltó el último con Kageshibari (sombras.ts). */ atrapo?: true; suelta?: number; /** Suiki Sōsei: las armas que ya ha moldeado (armas-creadas.ts). */ moldeadas?: { nombre: string; tamano: number }[] }[];
+  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number; nivel?: number; /** Variante con la que la mantiene (materiales.ts). */ forma?: string; /** Tsūga: cómo se lanzó, para las embestidas de los turnos siguientes (tsuga.ts). */ lanzada?: Pick<TecnicaLanzada, "efectos" | "nivel" | "mejoraDaño">; /** Es un genjutsu (Sousai No Ne lo anula). */ genjutsu?: true; /** Lanzada como ilusión (ilusiones.ts). */ como?: string; /** Turnos que aún no paga (Yūdokuna Tatchi, «Duradero»). */ gratis?: number; /** Sabaku No Yoroi: lo que cuesta cada forma (satetsu.ts). */ porForma?: number; /** Kagemane: ya ha atrapado a alguien, y el turno en que se soltó el último con Kageshibari (sombras.ts). */ atrapo?: true; suelta?: number; /** Suiki Sōsei: las armas que ya ha moldeado (armas-creadas.ts). */ moldeadas?: { nombre: string; tamano: number }[] }[];
   /** Técnica que lo deja quieto lo que queda de turno (posiciones.ts, `QUIETO_AL_USARLA`); se borra al cerrar el turno. */
   quieto?: string;
   /** Mordeduras de murciélagos con el virus estimulado (virus.ts). */
@@ -898,6 +898,8 @@ export interface Pendiente {
   pasado?: true;
   /** Sale aunque quien lo lanzó haya caído: iba en el mismo segundo que el golpe que lo tumbó. */
   sale?: true;
+  /** Sōretsu Gatsūga: número del ataque de su dueño; las líneas que lo comparten son un solo Gatsūga (tsuga.ts). */
+  aLaVez?: number;
   /** Copia ese ataque (su número) del Nara que lo tiene en su sombra (imitar.ts). */
   imita?: number;
   /** A quiénes ya no les da: han copiado una esquiva en el sitio (imitar.ts). */

@@ -112,6 +112,8 @@ export interface LanzaPlan {
   /** Hay que decir en el mapa hacia dónde va. */
   apunta?: boolean;
   hacia?: { x: number; y: number; z?: number };
+  /** Gatsūga con Sōretsu: hacia dónde va tu Ninken. */
+  haciaNinken?: { x: number; y: number; z?: number };
   /** Las que le pones, por su posición en la rama; `de`: la técnica que te la presta. */
   mejoras?: { indice: number; nombre: string; de?: string }[];
   /** Un ninjutsu: para defenderte con él hay que lanzar antes Choque. */
@@ -142,6 +144,8 @@ export interface FormaDeLanzar {
   recta?: true;
   /** Manda siempre varios proyectiles: salen en cono hacia el punto. */
   proyectiles?: number;
+  /** Gatsūga con Sōretsu: el Ninken que lleva su propia trayectoria. */
+  ninken?: { nombre: string; alcance: number; separa?: number };
   /** Un ninjutsu: para defenderte con él hay que lanzar antes Choque. */
   choca?: true;
   /** Cobra cada uno: eliges cuántos. */

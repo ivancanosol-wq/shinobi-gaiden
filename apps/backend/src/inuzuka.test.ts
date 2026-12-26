@@ -420,6 +420,63 @@ describe('Tsūga y Gatsūga', () => {
     expect([yo.pos!.y > 26, Math.hypot(perro.pos!.x - yo.pos!.x, perro.pos!.y - yo.pos!.y) <= 2.1, c.pendientes]).toEqual([true, true, []]);
   });
 
+  it('mantenido, cada turno embiste otra vez hacia donde elija: 1 acción y solo lo que cuesta mantenerlo', async () => {
+    const { c, yo, yami, usa, h, turno, formas } = await linea();
+    await usa('INUZ003R', { variante: 'Tsūga', centro: '0, 20' });
+    const daño = yo.ultima!.dañoBase;
+    for (const objetivo of ['Yami', 'Ren']) await h('resolver_ataque', { atacante: YO, objetivo, defensa: 'ninguna' });
+    turno();
+    const [chakra, vida, y] = [yo.chakra, yami.vida, yo.pos!.y];
+    expect(await formas('INUZ003R')).toMatchObject({ variantes: [{ nombre: 'Tsūga', chakra: 0, alcance: 27 }] });
+    await expect(usa('INUZ003R', { variante: 'Gatsūga' })).rejects.toThrow(/ya gira en Tsūga/);
+    await usa('INUZ003R', { variante: 'Tsūga', centro: '0, 0' });
+    expect([yo.chakra, yo.acciones, yo.segundosMovidos, yo.ultima!.dañoBase]).toEqual([chakra, 1, 3, daño]);
+    for (const objetivo of ['Ren', 'Yami']) await h('resolver_ataque', { atacante: YO, objetivo, defensa: 'ninguna' });
+    expect(yami.vida).toBeLessThan(vida);
+    turno();
+    expect([yo.pos!.y < y - 25, yo.chakra, c.pendientes]).toEqual([true, chakra - 15, []]);
+  });
+
+  it('con Sōretsu, el Gatsūga lleva dos trayectorias y cada objetivo recibe un solo impacto', async () => {
+    const { c, yo, perro, yami, otro, usa, h, turno, formas } = await linea(['Sōretsu Gatsūga']);
+    perro.pos = { x: 4, y: 0 };
+    otro.pos = { x: 4, y: 6 };
+    expect(await formas('INUZ003R')).toMatchObject({ variantes: [{ nombre: 'Tsūga' }, { nombre: 'Gatsūga', ninken: { nombre: perro.nombre } }] });
+    // Cruzadas: él hacia Ren y el Ninken hacia Yami.
+    await usa('INUZ003R', { variante: 'Gatsūga', centro: '4, 6; 0, 6' });
+    expect(c.pendientes!.map((x) => [x.atacante, x.tecnica.dañoBase === yo.ultima!.dañoBase])).toEqual([[YO, true], [perro.nombre, true]]);
+    await h('resolver_ataque', { atacante: YO, objetivo: 'Ren', defensa: 'ninguna' });
+    await h('resolver_ataque', { atacante: perro.nombre, objetivo: 'Yami', defensa: 'ninguna' });
+    expect([yami.vida < 5000, otro.vida < 5000]).toEqual([true, true]);
+    turno();
+    // Se han cruzado y se paran antes de separarse más de lo que puede alejarse el Ninken.
+    expect([yo.pos!.x > 4, perro.pos!.x < 0, Math.hypot(yo.pos!.x - perro.pos!.x, yo.pos!.y - perro.pos!.y) <= perro.invocacion!.hasta!]).toEqual([true, true, true]);
+  });
+
+  it('las dos líneas contra el mismo: si la primera le da, la otra ya no; si la esquiva, sí', async () => {
+    for (const esquiva of [false, true]) {
+      const { c, perro, yami, usa, h } = await linea(['Sōretsu Gatsūga']);
+      perro.pos = { x: 4, y: 0 };
+      if (esquiva) yami.esquiva = { potencial: 500, nivel: 5 } as never;
+      await usa('INUZ003R', { variante: 'Gatsūga', centro: '0, 6' });
+      // Se aparta a la línea del Ninken.
+      await h('resolver_ataque', { atacante: YO, objetivo: 'Yami', ...(esquiva ? { defensa: 'esquiva', hacia: '1, 4.5' } : { defensa: 'ninguna' }) });
+      expect([yami.vida === 5000, c.pendientes![1]!.resueltoContra]).toEqual([esquiva, esquiva ? [] : ['Yami']]);
+      const otra = h('resolver_ataque', { atacante: perro.nombre, objetivo: 'Yami', defensa: 'ninguna' });
+      if (esquiva) {
+        await otra;
+        expect(yami.vida).toBeLessThan(5000);
+      } else await expect(otra).rejects.toThrow(/una sola vez/);
+    }
+  });
+
+  it('sin Sōretsu no se separan', async () => {
+    const { c, usa } = await linea();
+    const r = await usa('INUZ003R', { variante: 'Gatsūga', centro: '0, 6; 5, 5' });
+    expect([JSON.stringify(r)]).toEqual([expect.stringMatching(/hace falta el Gatsūga con Sōretsu/)]);
+    expect(c.pendientes).toHaveLength(1);
+  });
+
   it('sin rastro baja de nivel para la Esquiva, hasta el 1; con rastro o con Sōretsu, no', async () => {
     const nivel = async (especialidades: string[], marca: boolean) => {
       const x = await linea(especialidades);

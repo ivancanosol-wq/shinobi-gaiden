@@ -155,7 +155,7 @@ export function desestabilizar(p: Participante, daño: number): void {
 const aMano = (p: Participante, x: Participante) => !p.pos || !x.pos || distanciaEntre(p.pos, x.pos) <= TOCAR + 0.05;
 const esSantoro = (v: string | null | undefined) => /santoro/.test(normal(v ?? ""));
 const esGatsuga = (v: string | null | undefined) => /gatsuga/.test(normal(v ?? ""));
-const conAccion = (c: Combate, p: Participante) => ninkenDe(c, p).find((x) => (enPie(x) && accionesLibres(x) > 0) || (x.invocacion!.ninken!.fundido && !estaInconsciente(x)));
+export const conAccion = (c: Combate, p: Participante) => ninkenDe(c, p).find((x) => (enPie(x) && accionesLibres(x) > 0) || (x.invocacion!.ninken!.fundido && !estaInconsciente(x)));
 
 /** Lo que piden sus técnicas de su Ninken antes de lanzarlas, o null. */
 export function motivoNinken(c: Combate, p: Participante, id: string, variante?: unknown): string | null {
@@ -400,7 +400,7 @@ export function prepararTsuga(c: Combate | undefined, p: Participante, t: Tecnic
   const delOtro = dos ? dos.cuerpoActual.velocidad + sangrado : 0;
   t.efectos = [...t.efectos.filter((e) => e.valor !== null), { valor: suya + delOtro, tipo: "de Daño" }];
   t.dañoBase = suya + delOtro;
-  if (dos) t.conNinken = true;
+  if (dos) t.conNinken = dos.nombre;
   if (dos && !fundidos) gastarAccion(dos);
   return [`${dos ? "Gatsūga" : "Tsūga"}: ${suya + delOtro} de Daño (Velocidad y Nivel de Sangrado${dos ? ` de ${p.nombre}, ${suya}, y de ${dos.nombre}, ${delOtro}` : ""})`];
 }

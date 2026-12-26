@@ -1,5 +1,5 @@
 /** Combate: tecnicas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
-import { motivoGirando } from "./tsuga.js";
+import { motivoGirando, retomarTsuga } from "./tsuga.js";
 import { abrirCampo, declararIlusion, esGenjutsu, esIlusion, kaiAOtros, sumarALaIlusion } from "./ilusiones.js";
 import { apuntarCreada, reforzarArmas } from "./armas-creadas.js";
 import { enfriarShikyaku, esPosturaAnimal, morder, POSTURA_HUMANA, SHIKYAKU, motivoCuatroPatas, prepararShikyaku, prepararSotoro, prepararTsuga, prepararYoshi, usarNinken } from "./ninken.js";
@@ -310,6 +310,7 @@ export function registrarTecnica(
   if (t.id === ID_CHOQUE) return prepararChoque(p, t);
   if (opciones.combate && refuerzaCon(p, t.id)) return reforzarChoque(opciones.combate, p, t);
   const con = opciones.con ?? [];
+  const giro = retomarTsuga(p, t);
   // La postura de Kirisaku se mantiene sin pagar.
   const mantiene = !!opciones.porTurno || esPosturaAnimal(t.id, t.variante);
   const aliados = aliadosDeTecnica(opciones.combate, p, t, opciones.aliados);
@@ -477,6 +478,7 @@ export function registrarTecnica(
         efectos: t.efectos,
         nivel: t.nivel,
         ...(t.variante ? { forma: t.variante } : {}),
+        ...(giro ? { lanzada: giro } : {}),
         ...(turnosSinPagar(t) ? { gratis: turnosSinPagar(t) } : {}),
         ...(esGenjutsu(t) ? { genjutsu: true as const } : {}),
         ...(t.como ? { como: t.como } : {}),

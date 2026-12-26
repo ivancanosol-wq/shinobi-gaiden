@@ -919,6 +919,7 @@ async function leerPlan(cuerpo: unknown, opciones: OpcionesDeTurno | null, conMe
     const t = (v ?? {}) as { id?: unknown; variante?: unknown; hacia?: unknown; objetos?: unknown; cantidad?: unknown; sello?: unknown; clon?: unknown; sombra?: unknown; ventaja?: unknown; segundo?: unknown };
     if (typeof t.id !== 'string' || !opciones) throw new ErrorConMotivo(400, 'Esa técnica no vale.');
     const hacia = punto(t.hacia);
+    const haciaNinken = punto((t as { haciaNinken?: unknown }).haciaNinken);
     const con = leerMejoras(v)!;
     let suyas = opciones;
     if (con.mejoras.length || con.prestadas.length) {
@@ -930,6 +931,7 @@ async function leerPlan(cuerpo: unknown, opciones: OpcionesDeTurno | null, conMe
       ...con,
       ...(typeof t.variante === 'string' ? { variante: t.variante } : {}),
       ...(hacia ? { hacia } : {}),
+      ...(haciaNinken ? { haciaNinken } : {}),
       ...(typeof t.sello === 'string' ? { sello: t.sello } : {}),
       ...(t.sombra === true ? { sombra: true as const } : {}),
       ...(typeof t.ventaja === 'string' && t.ventaja ? { ventaja: t.ventaja } : {}),

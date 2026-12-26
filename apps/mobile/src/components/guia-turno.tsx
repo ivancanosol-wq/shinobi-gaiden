@@ -692,7 +692,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
       case 'apuntar': {
         const { de } = ahora;
         const ataque = typeof de === 'number' ? null : de;
-        return <ApuntarTecnica clave={clave} mapa={mapaPara(ataque, false, typeof de === 'number' ? enSegundos[de]!.segundo : 1)} atacante={ataque?.de} lanza={lanzaDe(de)} onApuntar={(hacia) => ponerTecnica(de, { ...lanzaDe(de), hacia })} />;
+        return <ApuntarTecnica clave={clave} mapa={mapaPara(ataque, false, typeof de === 'number' ? enSegundos[de]!.segundo : 1)} atacante={ataque?.de} lanza={lanzaDe(de)} onApuntar={(hacia, haciaNinken) => ponerTecnica(de, { ...lanzaDe(de), hacia, haciaNinken })} />;
       }
     }
   };
