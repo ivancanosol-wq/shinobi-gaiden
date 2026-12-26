@@ -1,13 +1,16 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useAdmin, useCambioAdmin } from '@/api/consultas';
-import type { JugadorAdmin } from '@/api/tipos';
+import type { JugadorAdmin, PanelAdmin } from '@/api/tipos';
 import { Boton } from '@/components/boton';
 import { Panel } from '@/components/panel';
 import { formatoEuros } from '@/components/saldo-jugador';
 import { useTema } from '@/components/tema';
 import { espacio, radio } from '@/theme';
+
+/** Página de facturación de la consola de Anthropic: enseña el saldo y deja recargar. */
+const CONSOLA = 'https://platform.claude.com/spending/billing';
 
 /**
  * Administración (Ivan, 23-12-2026), solo para los ids de ADMINISTRADORES: la clave de
@@ -43,6 +46,8 @@ export default function Admin() {
 
   return (
     <ScrollView contentContainerStyle={styles.contenedor} keyboardShouldPersistTaps="handled">
+      <Monedero monedero={panel.monedero} />
+
       <Panel titulo="Resumen">
         <Text style={texto.cuerpo}>Usuarios: {panel.totales.jugadores}</Text>
         <Text style={texto.cuerpo}>Gastado entre todos: {formatoEuros(panel.totales.gastoEuros)}</Text>
@@ -62,6 +67,46 @@ export default function Admin() {
         {cambio.isError ? <Text style={{ color: paleta.error }}>{cambio.error.message}</Text> : null}
       </Panel>
     </ScrollView>
+  );
+}
+
+const formatoDolares = (n: number) => `${n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
+
+/**
+ * Lo que queda en la cuenta de la API y el botón de la consola (Ivan, 26-12-2026). Anthropic no
+ * da ese saldo por la API: se apunta el de la consola y el servidor le resta lo que gasta el juego.
+ */
+function Monedero({ monedero }: { monedero: PanelAdmin['monedero'] }) {
+  const cambio = useCambioAdmin();
+  const { paleta, texto } = useTema();
+  const [valor, setValor] = useState('');
+  const n = Number(valor.trim().replace(',', '.'));
+  return (
+    <Panel titulo="Monedero de la API">
+      {monedero ? (
+        <>
+          <Text style={[texto.titulo, monedero.dolares <= 0 ? { color: paleta.error } : null]}>
+            {formatoEuros(monedero.euros)} ({formatoDolares(monedero.dolares)})
+          </Text>
+          <Text style={texto.suave}>
+            Aproximado: apuntaste {formatoDolares(monedero.apuntadoDolares)} el {new Date(monedero.fecha).toLocaleDateString('es-ES')} y el juego ha
+            gastado {formatoDolares(monedero.gastadoDolares)} desde entonces. Si recargas o no cuadra, apunta el saldo nuevo.
+          </Text>
+        </>
+      ) : (
+        <Text style={texto.cuerpo}>Abre la consola, mira el saldo que te queda y apúntalo aquí. A partir de ahí la app le va restando lo que gasta el juego.</Text>
+      )}
+      <Boton titulo="Abrir la consola de Anthropic" onPress={() => void Linking.openURL(CONSOLA)} />
+      <Campo valor={valor} cambiar={setValor} pista="Saldo de la consola en dólares, por ejemplo 25,40" numero />
+      {cambio.isError ? <Text style={{ color: paleta.error }}>{cambio.error.message}</Text> : null}
+      <Boton
+        titulo="Apuntar el saldo"
+        variante="secundario"
+        bloqueado={!valor.trim() || !Number.isFinite(n) || n < 0}
+        cargando={cambio.isPending}
+        onPress={() => cambio.mutate({ tipo: 'monedero', dolares: n }, { onSuccess: () => setValor('') })}
+      />
+    </Panel>
   );
 }
 

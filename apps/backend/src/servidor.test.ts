@@ -464,6 +464,17 @@ describe('servidor', () => {
     await ir('/chat/NORMAS/mensajes', amigo, 'POST', { contenido: 'Otra' });
     const despues = jugadores.get('amigo-9f3a2b1c')!;
     expect(antes.saldoMicro - despues.saldoMicro).toBe(Math.round((despues.gastoMicro - antes.gastoMicro) * 0.9));
+    // Monedero de la API (Ivan, 26-12-2026): lo apuntado menos lo que gasta el juego desde entonces.
+    expect((await ir('/admin', admin)).json().monedero).toBeNull();
+    expect((await ir('/admin/monedero', amigo, 'POST', { dolares: 20 })).statusCode).toBe(403);
+    expect((await ir('/admin/monedero', admin, 'POST', { dolares: -1 })).statusCode).toBe(400);
+    expect((await ir('/admin/monedero', admin, 'POST', { dolares: 20 })).json().monedero).toMatchObject({ dolares: 20, euros: 20 * 0.9, gastadoDolares: 0 });
+    const gastoAntes = jugadores.get('amigo-9f3a2b1c')!.gastoMicro;
+    await ir('/chat/NORMAS/mensajes', amigo, 'POST', { contenido: 'Y otra' });
+    const gastado = (jugadores.get('amigo-9f3a2b1c')!.gastoMicro - gastoAntes) / 1e6;
+    expect(gastado).toBeGreaterThan(0);
+    expect((await ir('/admin', admin)).json().monedero.dolares).toBeCloseTo(20 - gastado, 6);
+    ajustes.delete('monedero_api');
     ajustes.delete('euros_por_dolar');
     // El administrador también tiene tope (Ivan, 23-12-2026): sin saldo no juega.
     expect((await ir('/jugador/clave', admin)).json()).toMatchObject({ tieneClave: false, saldoEuros: 0 });
