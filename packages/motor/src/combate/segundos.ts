@@ -178,6 +178,14 @@ function casillaTras(c: Combate, p: Participante, lista: MovimientoDeclarado[]):
 /** Dónde estará al empezar a resolverse ese segundo, si nada lo impide: desde ahí sale lo que lance en él. */
 export const sitioPrevisto = (c: Combate, p: Participante, segundo: number): Punto | undefined =>
   p.pos && casillaTras(c, p, (c.movimientos ?? []).filter((m) => m.quien === p.nombre && m.segundo <= segundo));
+/**
+ * Dónde apunta quien va contra alguien sin elegir un punto: donde está o, si ha declarado después que él
+ * y le ha visto declarar su carrera, donde estará en el segundo en que le llega.
+ */
+export function dondeLoEspera(c: Combate, p: Participante, o: Participante, segundo = segundoDe(c, p)): Punto | undefined {
+  const oculto = o.inadvertido?.posicion || o.ocultoDe?.[p.nombre] === c.turno;
+  return !oculto && declaraDespues(c, p, o) ? sitioPrevisto(c, o, segundo) : o.pos;
+}
 /** Lo pone ahí mientras declara, para lo que mira distancias. Devuelve cómo dejarlo otra vez donde está. */
 export function ponerEnSuSitio(c: Combate, p: Participante, segundo: number): () => void {
   const antes = p.pos;

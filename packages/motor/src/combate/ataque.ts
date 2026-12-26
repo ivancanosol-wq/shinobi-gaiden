@@ -82,7 +82,7 @@ import { salirDelAgua, soltarCarceles } from "./agua.js";
 import { descargaDe, describirAgua, electrifica, porElAgua } from "./electricidad.js";
 import { quienGasta, reservaPropia } from "./invocaciones.js";
 import { apuntar, describirTrayectoria, enCono, enSuCamino, finDeTiro, cuantosProyectiles, dejarCaer, dondeSeCruzan, lineasQueLlegan, MARGEN_PROYECTIL, motivoTrayectoria, parteDelCono, puntoDeExplosion, variosProyectiles } from "./trayectoria.js";
-import { avanzar, cortarFila, fotoDeFila, loHecho, ponerDondeLePilla, yaDefendido, yaHabiaDeclarado } from "./segundos.js";
+import { avanzar, cortarFila, dondeLoEspera, fotoDeFila, loHecho, ponerDondeLePilla, yaDefendido, yaHabiaDeclarado } from "./segundos.js";
 import { defenderEnPostura, enGuardia } from "./postura.js";
 import { esDefensaActiva, gastarDefensa, movimientosLibres, motivoEsquivaHacia, motivoSinDefensa, seguirPlan } from "./plan.js";
 import { amputada } from "./manos.js";
@@ -1277,7 +1277,9 @@ export function fijarCentro(c: Combate, p: Participante, centro: string): { resu
   const terreno = ponTerreno(c, p, t);
   if (radio <= 0 && !t.forma && !recta && !puertas && !terreno && !t.ola && !esChoetsu(t) && !metrosDeSalto(t) && !esDePolvo(t)) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
   if (t.centroUsuario && !t.salvoCono && !t.ola) return { resumen: `${t.nombre} sale de ${p.nombre}: su área (${radio} m) va a su alrededor.` };
-  const { punto, persona: q } = puntoPedido(c, centro);
+  const pedido = puntoPedido(c, centro);
+  const q = pedido.persona;
+  let punto = pedido.punto;
   if (!punto) return { motivo: `No sé dónde está «${centro}»: di un personaje del combate o un punto «x, y».` };
   if (t.ola) return moverOla(c, p, t, punto);
   if (esChoetsu(t)) return reaparecer(c, p, punto);
@@ -1289,6 +1291,10 @@ export function fijarCentro(c: Combate, p: Participante, centro: string): { resu
   if (polvo && !recta) return polvo;
   const ceniza = moverCeniza(c, p, t, punto);
   if (ceniza) return ceniza;
+  // Contra alguien que corre, donde ve que va a estar cuando le llegue (segundos.ts).
+  const segundo = (c.pendientes ?? []).find((x) => x.tecnica === t)?.segundo;
+  const donde = (x: Participante) => (segundo ? dondeLoEspera(c, p, x, segundo) : x.pos);
+  if (q) punto = donde(q) ?? punto;
   if (recta) {
     apuntar(p, t, punto, !!q);
     const x = (c.pendientes ?? []).find((q) => q.tecnica === t);
@@ -1312,7 +1318,7 @@ export function fijarCentro(c: Combate, p: Participante, centro: string): { resu
   if (suelo) moverSuelo(c, p, t, punto);
   moverBaba(c, p, t, punto);
   moverCascabeles(c, p, t, punto);
-  const dentro = c.participantes.filter((x) => x !== p && x.pos && !x.escapado && distanciaEntre(punto, x.pos) <= radio + 0.05).map((x) => x.nombre);
+  const dentro = c.participantes.filter((x) => x !== p && x.pos && !x.escapado && distanciaEntre(punto, donde(x)!) <= radio + 0.05).map((x) => x.nombre);
   return { resumen: `${t.nombre} cae en (${punto.x}, ${punto.y}), ${radio} m de Radio: dentro ${dentro.length ? dentro.join(", ") : "nadie"}.` };
 }
 export const LADOS_HAKKEI = 3;
