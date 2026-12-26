@@ -94,7 +94,7 @@ import { esDefensaActiva, esquivaEnElSitio, gastarDefensa, movimientosLibres, mo
 import { amputada } from "./manos.js";
 import type { Punto } from "./posiciones.js";
 import { esCuerpoACuerpo, caparazon, distanciaEntre, distanciaPlana, efectosPorPosicion, enAgua, enHielo, obstaculoEntre, empujar, miraA, mirarA, noLlega, posicionEntre, rangoDe, ventajaPorPosicion } from "./posiciones.js";
-import { esRodar } from "./nikudan.js";
+import { esRodar, resisteElEmpuje } from "./nikudan.js";
 // ---------------------------------------------------------------------------
 // Enfrentar un ataque con la defensa del objetivo
 // ---------------------------------------------------------------------------
@@ -1750,6 +1750,10 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     if (esRodar(atq, t)) {
       const mitad = Math.floor(daño / 2);
       Object.assign(golpe, { resumen: `${golpe.resumen} Aun así recibe el segundo impacto del giro: ${mitad} de daño.`, daño: golpe.daño + mitad, ...recibir(obj, mitad, roto > 0 ? [] : efectos, t, espalda) });
+      if (roto <= 0) {
+        if (resisteElEmpuje(atq, obj)) golpe.resumen += ` Resiste el empuje con su Velocidad (${obj.cuerpoActual.velocidad} contra ${atq.cuerpoActual.velocidad}).`;
+        else Object.assign(golpe, conEmpuje(c, atq, obj, t, golpe, menosEmpuje(obj)));
+      }
     }
     const contactoB = [roto > 0 ? alContacto(atq, obj, t) : null, trasBloquear(c, obj, atq, t, desviado, roto <= 0)].filter(Boolean).join(" ");
     return contactoB ? { ...golpe, resumen: `${golpe.resumen} ${contactoB}` } : golpe;

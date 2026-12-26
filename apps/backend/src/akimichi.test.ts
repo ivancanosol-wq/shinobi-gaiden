@@ -379,7 +379,8 @@ describe('Nikudan Sensha: rueda en línea recta y golpea a todos los de esa lín
     const chakra = yo.chakra;
     await usa(NIKUDAN, { variante: RUEDA, centro: '0, 0' });
     expect([yo.chakra, gordura(), yo.acciones, yo.cuerpoActual.velocidad]).toEqual([chakra, 20, 1, 14]);
-    expect(['Ren', 'Aoi', 'Yami'].map((q) => contra(q).daño)).toEqual([79, 79, 79]);
+    // El empujón sacó a Aoi de la línea.
+    expect(['Ren', 'Yami'].map((q) => contra(q).daño)).toEqual([79, 79]);
   });
 
   it('desde el Baika, o con Shintai Kanri, 1 acción; y no se paga dos veces', async () => {
@@ -409,6 +410,20 @@ describe('Nikudan Sensha: rueda en línea recta y golpea a todos los de esa lín
     await usa(NIKUDAN, { variante: RUEDA, cantidad: 4, centro: '0, 20' });
     expect(contra('Yami', 'bloqueo').daño).toBe(59 + 39);
     expect([contra('Aoi').daño, contra('Ren').daño, parte()]).toEqual([59, 59, RUEDA]);
+  });
+
+  it('empuja 1 m por punto de Gordura, y 1 como poco; solo lo resiste quien lo bloquea entero y es igual de rápido', async () => {
+    const con = async (cantidad: number, resistencia?: number, velocidad = 10) => {
+      const { yami, usa, contra, bloquea } = await linea();
+      yami.cuerpoActual.velocidad = velocidad;
+      if (resistencia) bloquea(resistencia);
+      await usa(NIKUDAN, { variante: RUEDA, ...(cantidad ? { cantidad } : {}), centro: '0, 20' });
+      contra('Yami', resistencia ? 'bloqueo' : 'ninguna');
+      return yami.pos!.y;
+    };
+    expect([await con(4), await con(0)]).toEqual([10, 7]);
+    // Rodando va a 14 de Velocidad.
+    expect([await con(4, 500, 13), await con(4, 500, 14), await con(4, 20, 14)]).toEqual([10, 6, 10]);
   });
 
   it('al volver al Baika tiene la Resistencia que le quedaba', async () => {
