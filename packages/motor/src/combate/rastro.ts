@@ -5,10 +5,10 @@
  * - En combate, olerla gasta la acción del Ninken y queda lista 2 segundos después; 1 con Shuryō Mark (INUZ203E) (Ivan,
  *   26-12-2026: «Una acción, listo 2 segundos después»).
  * - «Dejar un rastro implica que si el usuario hace clones, el rastro marca cuál es el verdadero. El portador del rastro
- *   es visible en humo denso, niebla o niebla clara; cualquier modificador de sigilo no se aplica» (Ivan, 26-12-2026).
+ *   es visible en humo denso, niebla o niebla clara; cualquier modificador de sigilo no se aplica»; «la noche tampoco sirve» (Ivan, 26-12-2026).
  *
  * Decisiones de Claude: vale para el Ninken, para su dueño y para los clones y demás Ninken de este; sin
- * modificadores queda su Sigilo de siempre, y si lo tiene reducido, el reducido; una roca o la noche lo tapan igual;
+ * modificadores queda su Sigilo de siempre, y si lo tiene reducido, el reducido; una roca o una tormenta de arena lo tapan igual;
  * con el Ninken inconsciente no hay rastro.
  */
 import { gastarAccion } from "./acciones.js";
@@ -63,10 +63,10 @@ export function olfatear(c: Combate, x: Participante, o: Participante): { motivo
 export const sigiloAnte = (c: Combate, a: Participante, o: Participante, mas = 0): number =>
   quienLoRastrea(c, a, o) ? Math.min(o.cuerpo.sigilo, o.cuerpoActual.sigilo) : o.cuerpoActual.sigilo + mas;
 
-/** Reducción de Visión de `a` al buscar a `o`: con su rastro no cuentan ni el humo ni la niebla. */
+/** Reducción de Visión de `a` al buscar a `o`: con su rastro no cuentan ni el humo, ni la niebla, ni la noche. */
 export function visionAnte(c: Combate, a: Participante, o: Participante): number {
   if (!a.visionEscena?.length || !quienLoRastrea(c, a, o)) return reduccionVision(a);
-  return reduccionVision(a) - visionDeEscena(a) + visionDeEscena({ ...a, visionEscena: a.visionEscena.filter((v) => !/^niebla|^humo$/.test(v)) });
+  return reduccionVision(a) - visionDeEscena(a) + visionDeEscena({ ...a, visionEscena: a.visionEscena.filter((v) => !/^niebla|^(humo|noche)$/.test(v)) });
 }
 
 /** Lo había perdido de vista en el humo o la niebla y ya tiene su rastro: lo ve. */

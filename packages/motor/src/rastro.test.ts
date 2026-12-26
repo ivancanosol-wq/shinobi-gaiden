@@ -70,5 +70,8 @@ describe("el rastro del Ninken", () => {
     olfatear(c, perro, ren);
     c.segundo = 3;
     expect([sigiloAnte(c, kiba, ren, 5), visionAnte(c, kiba, ren)]).toEqual([10, 0]);
+    // «La noche tampoco sirve» (Ivan, 26-12-2026).
+    kiba.visionEscena = ["noche", "niebla"];
+    expect(visionAnte(c, kiba, ren)).toBe(0);
   });
 });
