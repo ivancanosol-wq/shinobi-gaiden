@@ -107,7 +107,7 @@ Los cuatro árboles con los que empiezan todos los personajes: Taijutsu, Defensi
 ### Jutsu base del árbol
 
 - **Postura Defensiva** (Taijutsu · Nivel 1 · 35 de Chakra · DEFE101B)
-  - Postura de concentración total para detectar cualquier ataque, incluso por la espalda. Gasta 2 acciones, protege desde el segundo 1 y dura solo el turno en que se activa. Contra cada ataque usa sola la Esquiva básica, sin mejoras; si no queda potencial o no se puede esquivar, activa el Bloqueo. No gasta más acciones ni movimiento; la Esquiva y el Bloqueo pagan su Chakra. Al activarla reinicia el cooldown de Esquiva, Bloqueo y Choque, y reduce el sigilo de los ataques dirigidos directamente al usuario. Puede ocultarse con un Hide.
+  - Postura de concentración total para detectar cualquier ataque, incluso por la espalda. Gasta 1 acción, protege desde el segundo 1 y dura solo el turno en que se activa. Contra cada ataque usa sola la Esquiva básica, sin mejoras; si no queda potencial o no se puede esquivar, activa el Bloqueo. No gasta más acciones ni movimiento; la Esquiva y el Bloqueo pagan su Chakra. Al activarla reinicia el cooldown de Esquiva, Bloqueo y Choque, y reduce el sigilo de los ataques dirigidos directamente al usuario. Puede ocultarse con un Hide.
   - **Efecto:** [MDESx1] de Disminución de Sigilo Oponente
 
 ### Rama 1

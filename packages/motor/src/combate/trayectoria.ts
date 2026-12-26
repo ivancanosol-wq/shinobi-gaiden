@@ -27,7 +27,7 @@ import { blancoAlDeclarar, textoBlanco } from "./despiste.js";
 import { describirAgua, porElAgua } from "./electricidad.js";
 import { rompible } from "./terreno.js";
 import { obstaculoPara, vuelaSola } from "./vuelo.js";
-import { porSegundos } from "./segundos.js";
+import { dondeLoEspera, porSegundos } from "./segundos.js";
 
 /** Menos de 1 metro, con margen para los redondeos del mapa. */
 export const MARGEN_PROYECTIL = 0.95;
@@ -110,7 +110,7 @@ export function apuntar(p: Participante, t: TecnicaLanzada, hacia: Punto, aPerso
   const cono = enCono(t) ? lineasDeCono(p.pos, hacia, cuantosProyectiles(t), aPersona).map((q): LineaDeCono => ({ hacia: q, hechos: [] })) : null;
   t.tiro = { desde: { ...p.pos }, hacia: { ...hacia }, ...(aPersona ? { aPersona: true as const } : {}), ...(cono ? { cono } : {}) };
 }
-/** Al declararse sin decir a qué punto: donde está ahora su único rival posible. */
+/** Al declararse sin decir a qué punto: donde está su único rival posible, o donde ve que va a estar (dondeLoEspera). */
 export function apuntarAlDeclarar(c: Combate, p: Participante, t: TecnicaLanzada): void {
   // Un rival con clones (despiste.ts): a cuál de ellos.
   const blanco = blancoAlDeclarar(c, p, t);
@@ -121,16 +121,18 @@ export function apuntarAlDeclarar(c: Combate, p: Participante, t: TecnicaLanzada
     // Con un sello que estalla al llegar: sale recta y explota en lo primero que encuentra.
     t.vuelo = { ...p.pos };
     const r = rival();
-    if (r?.pos && !t.centro) t.centro = { ...r.pos };
+    if (r?.pos && !t.centro) t.centro = { ...dondeLoEspera(c, p, r)! };
   }
   if (!o?.pos) return;
-  if (t.forma) t.centro = { ...o.pos };
-  else apuntar(p, t, o.pos, true);
+  const sitio = dondeLoEspera(c, p, o)!;
+  if (t.forma) t.centro = { ...sitio };
+  else apuntar(p, t, sitio, true);
 }
 
 /** Algo que no se puede romper lo tapa: contra un muro de jutsu el proyectil sí choca (terreno.ts). */
-const tapado = (c: Combate, t: TecnicaLanzada, a: Punto, b: Punto) => !!obstaculoPara(c, t, a, b, rompible);
-const largoDe = (t: TecnicaLanzada) => rangoDe(t) || Infinity;
+export const tapado = (c: Combate, t: TecnicaLanzada, a: Punto, b: Punto) => !!obstaculoPara(c, t, a, b, rompible);
+/** La que va contra un hilo o un sello acaba ahí, y no da a quien está junto a él (cortar.ts). */
+const largoDe = (t: TecnicaLanzada) => Math.min(rangoDe(t) || Infinity, t.corta && t.tiro ? distanciaEntre(t.tiro.desde, t.tiro.hacia) - 1 : Infinity);
 
 type EnElAire = Pick<Pendiente, "tecnica" | "cruzan" | "estaban" | "pasado">;
 /** Si en ese segundo se estaba yendo de ahí, le pilla donde estaba (segundos.ts). */
@@ -228,7 +230,7 @@ export function finDeTiro(c: Combate, t: TecnicaLanzada, hacia: Punto = t.tiro!.
   const { desde } = t.tiro!;
   const l = distanciaEntre(desde, hacia);
   const lejos = Math.max(l, ...c.participantes.map((p) => (p.pos ? respectoALinea(desde, hacia, p.pos).delante : 0)));
-  const largo = rangoDe(t) || lejos;
+  const largo = t.corta ? Math.min(rangoDe(t) || l, l) : rangoDe(t) || lejos;
   const en = (d: number): Punto => ({ x: desde.x + ((hacia.x - desde.x) * d) / l, y: desde.y + ((hacia.y - desde.y) * d) / l, z: Math.max(0, (desde.z ?? 0) + (((hacia.z ?? 0) - (desde.z ?? 0)) * d) / l) });
   const d = topeDe(c, t, desde, hacia, largo)?.d ?? largo;
   const r = (n: number) => Math.round(n * 10) / 10 + 0;
@@ -308,7 +310,7 @@ function clavar(c: Combate, x: Pick<Pendiente, "atacante" | "tecnica">, nombre: 
 }
 const arrojaVarias = (t: TecnicaLanzada) => (t.arrojadas?.length ?? 0) > 1;
 /** Sin el hilo que el PJ no ha visto: estas frases también le llegan a él. */
-export const describirClavada = (k: ArmaClavada): string => `${k.hiloVisto === false ? sinHilo(k.nombre) : k.nombre} de ${k.de}, ${k.aLosPies ? `a los pies de ${k.en}` : k.desviada ? "en el suelo" : `clavado en ${k.en ?? "el suelo"}`}, en (${k.x}, ${k.y})${k.suelto && k.hiloVisto !== false ? `, con el hilo suelto y clavado en (${k.suelto.x}, ${k.suelto.y})` : ""}`;
+export const describirClavada = (k: ArmaClavada): string => `${k.hiloVisto === false ? sinHilo(k.nombre) : k.nombre} de ${k.de}, ${k.aLosPies ? `a los pies de ${k.en}` : k.colocado ? "colocado" : k.desviada ? "en el suelo" : `clavado en ${k.en ?? "el suelo"}`}, en (${k.x}, ${k.y})${k.suelto && k.hiloVisto !== false ? `, con el hilo suelto y clavado en (${k.suelto.x}, ${k.suelto.y})` : ""}`;
 
 /** Un punto está en la franja de un área en línea recta. */
 function enFranja(a: Participante, t: TecnicaLanzada, p: Punto): boolean {

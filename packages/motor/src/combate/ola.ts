@@ -215,8 +215,7 @@ export function olasDelTurno(c: Combate, siguen: Pendiente[], respuesta?: string
       efectos: x.tecnica.efectos.flatMap((e) => (/^de dano$/.test(normal(e.tipo).trim()) && e.valor !== null ? (puesto ? [] : ((puesto = true), [{ ...e, valor: daño }])) : [{ ...e }])),
     };
     delete tecnica.mejoraDaño;
-    declararSinAccion(c, a, tecnica, respuesta);
-    c.pendientes!.at(-1)!.alcanza = [];
+    declararSinAccion(c, a, tecnica, respuesta).alcanza = [];
     return [`${tecnica.nombre} (${tecnica.id}) de ${a.nombre} sigue avanzando, sin gastar acción ni Chakra, con ${daño} de Daño: ${describirOla(c, a.nombre, tecnica.ola!)}.${turno === TURNOS_OLA ? " Es su último turno." : ""}`];
   });
 }

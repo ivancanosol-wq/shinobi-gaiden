@@ -58,6 +58,9 @@ export const KAGE_SHURIKEN = "BUKI202E";
 const KOSHOKU_NO_SOJUTSU = "BUKI203E";
 export const OGATA_NO_KIRYU = "BUKI103E";
 
+/** Las técnicas que arrojan armas. */
+const ARROJAN: readonly string[] = [ID_ATAQUE_ARROJADIZO, SHURIKEN_KAGE_BUNSHIN, KAGE_SHURIKEN];
+
 const EXTRA = /^de herramienta o arma extra$/;
 /** Las mejoras de Uso De Herramientas: cuántas cosas más caben en cada uso. */
 export const cosasDeMas = (efectos: readonly EfectoCalculado[]): number => efectos.reduce((s, e) => s + (EXTRA.test(n(e.tipo).trim()) ? (e.valor ?? 0) : 0), 0);
@@ -67,6 +70,21 @@ export const extraDe = (mejoras: readonly { nombre: string }[]): number => mejor
 export function motivoCosas(objetos: readonly { arma: boolean }[], extra: number): string | null {
   const caben = (objetos.some((o) => o.arma) ? 2 : 1) + extra;
   return objetos.length > caben ? `Uso De Herramientas usa una herramienta cada vez, sola o unida a un arma, y una cosa más por cada mejora «Herramienta o arma extra»: aquí caben ${caben} (${ID_USO_HERRAMIENTAS}).` : null;
+}
+
+/** Uso De Herramientas con sellos explosivos y sin arma: se colocan, no se lanzan (combate/herramientas.ts, colocarSellos). */
+export const soloColoca = (tecnica: string, objetos: readonly { nombre: string; arma: boolean }[]): boolean =>
+  tecnica === ID_USO_HERRAMIENTAS && objetos.some((o) => esSello(o.nombre)) && !objetos.some((o) => o.arma);
+
+/**
+ * Por qué no puede ir así un sello explosivo suelto, o null: solo se lanza unido a un arma; suelto, se coloca
+ * (Ivan, 25-12-2026). Con las técnicas de arrojar, lo mismo para las demás herramientas menos la bomba de humo.
+ */
+export function motivoSinArma(tecnica: string, objetos: readonly { nombre: string; arma: boolean }[]): string | null {
+  if (tecnica === ID_USO_HERRAMIENTAS || objetos.some((o) => o.arma)) return null;
+  if (objetos.some((o) => esSello(o.nombre))) return `Un sello explosivo no se lanza suelto: únelo a un arma arrojadiza o colócalo con Uso De Herramientas (${ID_USO_HERRAMIENTAS}).`;
+  const suelta = ARROJAN.includes(tecnica) ? objetos.find((o) => !esBombaDeHumo(o.nombre)) : undefined;
+  return suelta ? `${suelta.nombre} no se arroja suelto: solo las armas arrojadizas, con lo que lleven unido.` : null;
 }
 
 export interface UsoDeArmas {
@@ -80,6 +98,8 @@ export interface UsoDeArmas {
   explosivo?: boolean;
   /** De esos efectos, los del sello que estalla al llegar: a quien solo pilla la explosión no le da el arma. */
   explosion?: EfectoCalculado[];
+  /** Sellos explosivos que coloca sueltos, sin estallar (Uso De Herramientas; Ivan, 25-12-2026). */
+  sellos?: number;
   /** El daño que ponen los sellos explosivos. */
   dañoSello?: number;
   /** Lleva hilo metálico: +1 nivel para esquivarla (objetos.md). */
@@ -175,7 +195,11 @@ export function usoDeArmas(
   // Ōgata No Kiryū: un arma grande, y nada más que ella.
   const canaliza = !!opciones.canalizable && especialidades.includes(OGATA_NO_KIRYU) && armas.length === 1 && armas[0]!.tamano === 3 && usosDe(armas[0]!).empunar;
   const empunando = tecnica === ID_ATAQUE_EMPUNADO || tecnica === TOMEI_SOBI || tecnica === RYUHA_NO_CHUKEI;
-  const arrojando = tecnica === ID_ATAQUE_ARROJADIZO || tecnica === SHURIKEN_KAGE_BUNSHIN || tecnica === KAGE_SHURIKEN;
+  const arrojando = ARROJAN.includes(tecnica);
+  const quePide = objetos.map((o) => ({ nombre: o.nombre, arma: o.categoria !== "herramientas" }));
+  const suelto = motivoSinArma(tecnica, quePide);
+  if (suelto) return { motivo: suelto };
+  const coloca = soloColoca(tecnica, quePide);
   // Objetos.md: las flechas cuentan como chicas.
   const tamanoDe = (o: ObjetoEnUso): 1 | 2 | 3 => (esArco(o) ? 1 : o.tamano);
   const vt = armas.reduce((s, o) => s + tamanoDe(o), 0);
@@ -257,6 +281,11 @@ export function usoDeArmas(
     // Atada a un arma, la bomba no cambia el golpe: su humo sale donde cae.
     if (esBombaDeHumo(h.nombre) && armas.length) continue;
     const suyos = efectosDelObjeto(h, false, atr, nivel, notas);
+    // Colocado no hace nada hasta que lo detonen.
+    if (sello && coloca) {
+      notas.push(`${h.nombre}: queda colocado, sin estallar; al detonarlo, ${suyos.map((e) => `${e.valor} ${e.tipo}`).join(", ")}.`);
+      continue;
+    }
     efectos.push(...suyos);
     if (sello && arrojando) explosion.push(...suyos);
     // Al chocar no cuenta: un sello no para nada (Ivan, 25-12-2026).
@@ -272,5 +301,5 @@ export function usoDeArmas(
   const gasto = new Map<string, number>();
   for (const o of objetos) if (o.categoria === "herramientas" || modo === "arrojadiza") gasto.set(o.nombre, (gasto.get(o.nombre) ?? 0) + 1);
   const tamanos = modo === "arrojadiza" ? armas.flatMap((o) => Array<number>(tecnica === SHURIKEN_KAGE_BUNSHIN ? 2 : 1).fill(alVolar(o))) : [];
-  return { ...(canaliza ? { canalizada: true as const } : {}), ...(alcance ? { alcance } : {}), ...(tamanos.length ? { tamanos } : {}), efectos, nivelExtra, gasto: [...gasto].map(([nombre, cantidad]) => ({ nombre, cantidad })), notas, ...(modo ? { modo } : {}), ...(armas.some((o) => SE_CLAVAN.test(o.nombre)) ? { clava: true } : {}), ...(herramientas.some((o) => esSello(o.nombre)) && !(selloClavado && arrojando) ? { explosivo: true } : {}), ...(explosion.length ? { explosion } : {}), ...(dañoSello ? { dañoSello } : {}), ...(armas.length && herramientas.some((o) => esHilo(o.nombre)) ? { hilo: true } : {}), ...(herramientas.some((o) => esBombaDeHumo(o.nombre)) ? { humo: true } : {}) };
+  return { ...(canaliza ? { canalizada: true as const } : {}), ...(alcance ? { alcance } : {}), ...(tamanos.length ? { tamanos } : {}), efectos, nivelExtra, gasto: [...gasto].map(([nombre, cantidad]) => ({ nombre, cantidad })), notas, ...(modo ? { modo } : {}), ...(armas.some((o) => SE_CLAVAN.test(o.nombre)) ? { clava: true } : {}), ...(herramientas.some((o) => esSello(o.nombre)) && !coloca && !(selloClavado && arrojando) ? { explosivo: true } : {}), ...(coloca ? { sellos: herramientas.filter((o) => esSello(o.nombre)).length } : {}), ...(explosion.length ? { explosion } : {}), ...(dañoSello ? { dañoSello } : {}), ...(armas.length && herramientas.some((o) => esHilo(o.nombre)) ? { hilo: true } : {}), ...(herramientas.some((o) => esBombaDeHumo(o.nombre)) ? { humo: true } : {}) };
 }

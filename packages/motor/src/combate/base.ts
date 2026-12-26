@@ -1,4 +1,5 @@
 /** Combate: base (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { descubrir, type Oculto } from "./oculto.js";
 import type { Bola } from "./cielo.js";
 import type { Armadura } from "./armaduras.js";
 import type { Blanco, Delatados } from "./despiste.js";
@@ -38,6 +39,8 @@ export interface ArmaClavada {
   golpe?: TecnicaLanzada;
   /** A los pies de quien recibió el golpe. */
   aLosPies?: true;
+  /** Un sello explosivo suelto, colocado y no arrojado (Ivan, 25-12-2026). */
+  colocado?: true;
   /** Se desvió al chocar en el aire con otra: está suelta en el suelo. */
   desviada?: true;
   /** De un rival: si el PJ ha visto su hilo. Sin verlo, ni él ni su sombra salen en el mapa. */
@@ -123,6 +126,8 @@ export interface TecnicaLanzada {
   centros?: Punto[];
   /** En línea recta: de dónde salió y a qué punto va (trayectoria.ts; Ivan, 22-12-2026). */
   tiro?: { desde: Punto; hacia: Punto; /** Se apuntó a una persona. */ aPersona?: true; /** Un arma clavada que vuelve tirando de su hilo: no sale de quien la usa. */ clavada?: true; cono?: LineaDeCono[] };
+  /** Va contra un hilo o un sello explosivo, no contra alguien (cortar.ts; Ivan, 26-12-2026). `id`: el de la trampa o el arma clavada. */
+  corta?: { que: "hilo" | "sello"; id: number; trampa?: true; hecho?: true };
   /** Fushichō No Hikō con la mejora «Pasajero» (vuelo.ts): puede llevar a otro. */
   pasajero?: true;
   /** Cuántos proyectiles manda a la vez, si su Efecto no lo dice (armas arrojadas, esferas, senbon…). */
@@ -200,6 +205,8 @@ export interface TecnicaLanzada {
   hilo?: true;
   /** Lleva una bomba de humo que aún no ha estallado. */
   humo?: true;
+  /** Sellos explosivos sueltos que coloca y aún no ha dejado en su sitio (Uso De Herramientas); 0, ya puestos. */
+  sellos?: number;
   /** Con un sello que estalla al llegar: de dónde salió. Va recta y explota en lo primero que encuentra hasta su centro. */
   vuelo?: Punto;
   /** Lo que suma el sello: a quien solo pilla la explosión no le da el arma. */
@@ -405,6 +412,8 @@ export interface Participante {
   kai?: number;
   /** Nara cuya sombra lo tiene atrapado (sombras.ts): el mapa la enseña mientras mantenga el Kagemane. */
   enSombraDe?: string;
+  /** Está copiando ese ataque del Nara (imitar.ts), solo mientras se declara. */
+  imitando?: number;
   /** Ya ha regenerado Chakra por Tenketsu este turno (normas 14: una vez por turno). */
   regenerado?: boolean;
   /** Virtudes y defectos que cambian números en combate (normas 7). */
@@ -504,8 +513,10 @@ export interface Participante {
   trasGolpeFuerte?: { contra: string; hasta: number };
   /** Concentrado (concentrado.ts): segundos por cobrar; `espera`: el PJ, hasta recibir los ataques del turno siguiente. */
   concentrado?: { segundos: number; espera?: true };
-  /** De quién se ha ocultado (Hide o búsqueda) y en qué turno: no lo tiene a la vista (despiste.ts). */
-  ocultoDe?: Record<string, number>;
+  /** De quién se ha ocultado y dónde lo vio cada uno por última vez (oculto.ts). */
+  ocultoDe?: Record<string, Oculto>;
+  /** Ha atacado estando oculto: lo ven al resolverse o al cerrar el turno (oculto.ts). */
+  seRevela?: true;
   /** Los clones de cada uno que ya ha descubierto (despiste.ts). */
   despiste?: Record<string, Delatados>;
   /** Clones ilusorios del Bunshin No Jutsu: solo cuántos quedan. Los sólidos son participantes (clones.ts). */
@@ -843,6 +854,10 @@ export interface Pendiente {
   defensas?: Record<string, "esquiva" | "bloqueo">;
   /** Quién se ha defendido ya de él con una técnica: no lo esquiva después (Ivan, 22-12-2026). */
   conTecnica?: string[];
+  /** Una detonación: el arma clavada o el sello que estalla, por si lo anulan antes (cortar.ts). */
+  detona?: ArmaClavada;
+  /** Avisó al arrojarla de que con ella desvía el arma que le lancen en ese segundo (armas-turno.ts; Ivan, 26-12-2026). */
+  desvia?: true;
   /** En qué segundo del turno sale y llega (segundos.ts; Ivan, 25-12-2026). */
   segundo?: number;
   /** Dónde estaban quienes se movían en ese segundo: ahí les pilla. */
@@ -851,6 +866,10 @@ export interface Pendiente {
   pasado?: true;
   /** Sale aunque quien lo lanzó haya caído: iba en el mismo segundo que el golpe que lo tumbó. */
   sale?: true;
+  /** Copia ese ataque (su número) del Nara que lo tiene en su sombra (imitar.ts). */
+  imita?: number;
+  /** A quiénes ya no les da: han copiado una esquiva en el sitio (imitar.ts). */
+  libra?: string[];
   /** Lo declara el motor, sin acción (serpientes, llamaradas…): ya estaba en marcha. */
   sola?: true;
   atacante: string;
@@ -911,7 +930,7 @@ export function conPendiente<T extends object>(
   opciones: { tecnica?: string; respuesta?: string; liberandose?: boolean },
   resolver: () => T | { motivo: string },
 ): T | { motivo: string } {
-  const p = pendienteDe(c, atq, opciones.tecnica);
+  let p = pendienteDe(c, atq, opciones.tecnica);
   if (opciones.tecnica && !p && atq.ultima?.id !== opciones.tecnica.trim().toUpperCase()) {
     return { motivo: `${atq.nombre} no tiene ningún ataque pendiente con ${opciones.tecnica}.` };
   }
@@ -925,6 +944,8 @@ export function conPendiente<T extends object>(
         : `${p.tecnica.nombre} de ${atq.nombre} se acaba de declarar y va de camino: se resuelve en tu próxima respuesta, cuando el jugador haya dicho lo que hace (puede sumarse, esperar o adelantarse). Cuenta que lo lanza, no cómo acaba.`,
     };
   }
+  // Liberarse no gasta ni espera a lo que tenga lanzado quien lo retiene.
+  if (opciones.liberandose) p = undefined;
   // Las cosas pasan en el orden en que se narran (Ivan, 19-12-2026): quien reacciona lo hace
   // a cada ataque en ese orden, así que no se resuelve uno mientras quede otro anterior.
   if (p && !p.resueltoContra.length) {
@@ -945,6 +966,8 @@ export function conPendiente<T extends object>(
   if (p) atq.ultima = p.tecnica;
   try {
     const r = resolver();
+    // Atacar delata a quien estaba oculto (oculto.ts).
+    if (p && atq.seRevela && !("motivo" in r)) descubrir(atq);
     if (p && !("motivo" in r) && !p.resueltoContra.includes(obj.nombre)) p.resueltoContra.push(obj.nombre);
     return r;
   } finally {
@@ -960,7 +983,8 @@ export const motivoChocado = (p: Pendiente | undefined): string | null =>
 export function esperaAlJugador(c: Combate, x: Pendiente, respuesta: string | undefined): boolean {
   const a = buscarParticipante(c, x.atacante);
   const pj = c.participantes.find((p) => p.esPJ);
-  if (!respuesta || x.respuesta !== respuesta || !a || controlaJugador(c, a)) return false;
+  // Lo que copia de un Nara va a la vez que lo de este (imitar.ts).
+  if (x.imita !== undefined || !respuesta || x.respuesta !== respuesta || !a || controlaJugador(c, a)) return false;
   return !!x.sola || !pj || !declaraDespues(c, a, pj);
 }
 

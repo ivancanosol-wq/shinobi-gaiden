@@ -199,7 +199,7 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 25 de diciembre (armas, de Ivan):** empuñar y arrojar a 0 de Chakra, solo se arrojan arrojadizas y flechas, el Desarme dura hasta gastar 1 acción en volver a empuñar, y armas creadas por técnicas, Chakura Tō, choques en el aire, Botiquín y analgésicos por el motor (normas 14, 15.1, 15.4 y 20; `tecnicas-academia.md` y `objetos.md`).
 
-**Decisión del 25 de diciembre (combate segundo a segundo, de Ivan):** un turno son 3 segundos con 1 acción y 1 de movimiento cada uno; se declara de menos a más iniciativa y se resuelve segundo a segundo; la Postura Defensiva gasta 2 acciones, dura ese turno y esquiva o bloquea sola; inmovilizado se pierde el movimiento, no las acciones (normas 13.1, 13.4, 14 y 20).
+**Decisión del 25 de diciembre (combate segundo a segundo, de Ivan):** un turno son 3 segundos con 1 acción y 1 de movimiento cada uno; se declara de menos a más iniciativa y se resuelve segundo a segundo; la Postura Defensiva gasta 1 acción, dura ese turno y esquiva o bloquea sola; inmovilizado se pierde el movimiento, no las acciones (normas 13.1, 13.4, 14 y 20).
 
 **Decisión del 25 de diciembre (clones, de Ivan):** si el original y sus clones se pierden de vista en el humo o tras algo que los tape, los delatados vuelven a despistar (normas 14 y 20).
 

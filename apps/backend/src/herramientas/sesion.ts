@@ -65,6 +65,7 @@ import {
   puntoDelPlan,
   selloDelPlan,
   ventajaDelPlan,
+  colocarSellos,
   humoAlLanzar,
   costeDeAtar,
   motivoAtar,
@@ -193,15 +194,19 @@ import {
   castigoRestriccion,
   motivoCargando,
   SEGUNDOS,
-  accionesLibres,
   delBandoPJ,
   declararMovimiento,
   esperarHasta,
+  apuntarACortar,
+  avisarDesvio,
+  sitioDelCorte,
+  leerCorte,
+  avisoDeCopia,
+  gestoQueImita,
   ponerEnSuSitio,
   porSegundos,
   segundoDelPlan,
   yaHabiaDeclarado,
-  ID_POSTURA,
   motivoNoActua,
   ID_ESQUIVA,
   ID_BLOQUEO,
@@ -334,8 +339,8 @@ function dañoDeMejoras(t: TecnicaParaUso, uso: { nivel: number; efectos: Tecnic
 }
 
 /** Lo que lleva atado lo que lanza: la explosión de su sello, hilo metálico o bomba de humo (Ivan, 22-12-2026). */
-type LoAtado = Pick<TecnicaLanzada, 'explosion' | 'hilo' | 'humo'>;
-const loAtado = (x: { explosion?: LoAtado['explosion']; hilo?: boolean; humo?: boolean } | null): LoAtado => ({ ...(x?.explosion ? { explosion: x.explosion } : {}), ...(x?.hilo ? { hilo: true } : {}), ...(x?.humo ? { humo: true } : {}) });
+type LoAtado = Pick<TecnicaLanzada, 'explosion' | 'hilo' | 'humo' | 'sellos'>;
+const loAtado = (x: { explosion?: LoAtado['explosion']; hilo?: boolean; humo?: boolean; sellos?: number } | null): LoAtado => ({ ...(x?.explosion ? { explosion: x.explosion } : {}), ...(x?.hilo ? { hilo: true } : {}), ...(x?.humo ? { humo: true } : {}), ...(x?.sellos ? { sellos: x.sellos } : {}) });
 
 /** Lo que sabe el motor de las armas con las que va. */
 type DeArmas = Partial<Pick<TecnicaLanzada, 'armas' | 'armasDe' | 'alcanceArma' | 'tamanos' | 'dañoSello' | 'contraNinjutsu' | 'centroUsuario' | 'canalizada' | 'sigilosa' | 'sigiloDeMas'>>;
@@ -676,6 +681,7 @@ const modoQueSeSuelta = (p: Participante, a: ArmasDeUso) => (seSueltan(a.objetos
 function comprobarArmas(c: Combate | null, p: Participante | null | undefined, gasta: Participante | null | undefined, tecnica: string, reaccion: boolean, a: ArmasDeUso): void {
   if (!c || !p) return;
   const mal =
+    (a.sellos && !p.pos ? 'Para colocar un sello explosivo hace falta el escenario: ponlo antes con «escenario».' : null) ??
     motivoKageShuriken(c, p, tecnica, a.objetos.map((o) => o.nombre)) ??
     motivoDesarmado(p, modoQueSeSuelta(p, a), gasta ?? p) ??
     motivoArmas(p, { tecnica, modo: a.modo, objetos: a.objetos, reaccion, ...(a.lleva ? { lleva: a.lleva } : {}) });
@@ -712,7 +718,7 @@ function declaradas(v: unknown): string[] {
 }
 
 const DESCRIPCION_OBJETOS =
-  'Armas y herramientas de objetos.md que usa en esta ofensiva, una vez por unidad («Kunai», «Kunai», «Sello explosivo»): con Ataque Empuñado (BUKI001R), Ataque Arrojadizo (BUKI002R) o Uso De Herramientas (BUKI003R). El motor comprueba si el arma se empuña o se arroja (su «Uso» en objetos.md: un kunai, las dos; un shuriken, solo arrojado) y el Valor de Tamaño, suma el daño por tamaño y los efectos del objeto y gasta la munición (las empuñadas no se gastan; del Arco y Flechas, una flecha por cada vez que lo nombres). Hilo metálico, sello explosivo o bomba de humo van atados a las armas, uno por arma en el orden en que los dices: atar cada uno cuesta 1 acción más, salvo si ya lo dejó preparado (herramienta «atar») o tiene Kōgu No Ketsugō. El hilo da +1 nivel para esquivarla. Lo que se clava sin dar a nadie se usa luego con la herramienta «herramienta». Uso De Herramientas: una herramienta por uso, y una cosa más por cada mejora «Herramienta o arma extra». Ōgata No Kiryū (BUKI103E): un ninjutsu con un arma grande en «objetos» sale como un golpe con ella. Cada arma empuñada ataca una vez por turno; solo se arrojan las arrojadizas y las flechas. Las que saca de una técnica activa, por su nombre y el del arma: «Suiki Sōsei: Katana». Una Chakura Tō: «Chakura Tō: Katana» (un NPC, solo si su ficha dice que la lleva).';
+  'Armas y herramientas de objetos.md que usa en esta ofensiva, una vez por unidad («Kunai», «Kunai», «Sello explosivo»): con Ataque Empuñado (BUKI001R), Ataque Arrojadizo (BUKI002R) o Uso De Herramientas (BUKI003R). El motor comprueba si el arma se empuña o se arroja (su «Uso» en objetos.md: un kunai, las dos; un shuriken, solo arrojado) y el Valor de Tamaño, suma el daño por tamaño y los efectos del objeto y gasta la munición (las empuñadas no se gastan; del Arco y Flechas, una flecha por cada vez que lo nombres). Hilo metálico, sello explosivo o bomba de humo van atados a las armas, uno por arma en el orden en que los dices: atar cada uno cuesta 1 acción más, salvo si ya lo dejó preparado (herramienta «atar») o tiene Kōgu No Ketsugō. El hilo da +1 nivel para esquivarla. Un sello explosivo solo se lanza unido a un arma; suelto se coloca: BUKI003R con «Sello explosivo» y, en «centro», dónde, a 2 m o menos (sin él, a sus pies); se detona desde el turno siguiente con «herramienta». Lo que se clava sin dar a nadie se usa luego con la herramienta «herramienta». Uso De Herramientas: una herramienta por uso, y una cosa más por cada mejora «Herramienta o arma extra». Ōgata No Kiryū (BUKI103E): un ninjutsu con un arma grande en «objetos» sale como un golpe con ella. Cada arma empuñada ataca una vez por turno; solo se arrojan las arrojadizas y las flechas. Las que saca de una técnica activa, por su nombre y el del arma: «Suiki Sōsei: Katana». Una Chakura Tō: «Chakura Tō: Katana» (un NPC, solo si su ficha dice que la lleva).';
 
 const DESCRIPCION_CON =
   'Especialidades que declara en este uso y que tiene: con Golpe Rápido, Rensoku Dageki (TAIJ103E, justo después de otro Golpe Rápido, fuera del entablado: no gasta acción), Kensei No Mōi (TAIJ102E, es una finta: sin daño, y su acción siguiente es sigilosa) y Uke Nagashi (TAIJ101E, en el entablado, con el Bloqueo o la Esquiva ya activados: para la ofensiva y contraataca); con Golpe Fuerte, Zutsū Uchi (TAIJ201E, a la cabeza: Mareo) e Ichi-Ni (TAIJ202E, en el entablado, tras un Golpe Rápido que ha dado: sigiloso, sin gastar acción y se resuelve con resolver_ataque); con Agarre, Sekkō Inyō (TAIJ301E, un sello en vez de la ventaja), Kaiten (HYUG201E, una vez por combate), Raikyū con el número de esferas («RAIT102E:3»), Suijin No Mizuumi (SUIT101E, el Suikōsen hace un lago), Enkei Keisei (DOTO101E, el Doryūheki sale como cúpula alrededor del usuario), Tsuchi No Oka (DOTO202E, el Ganchūrō levanta una colina sin daño debajo del usuario; en_montana dice dónde queda él y los suyos), Aramijutsu (FUUT301E, el Empuje por Ráfaga lanza al rival hacia arriba: cae y recibe 1 de Daño por metro), Kaen Suishin (KATO203E, el Enshōka mientras cae: sus metros de alcance de más se restan de la caída), Sekai No Ishi (YIN101E, el Sōtaishiki sale como ilusión a distancia), Meisō No Toriko (YIN103E, el Sōtaishiki con Control Mental), Sasayaki No Mure (YIN201E, el Genmongan como ilusión), Yūkei No Jutsu (YIN302E, con cualquier genjutsu: su siguiente ataque a quien caiga es sigiloso), Yūgen No Kiri (KODO101E, el Dokugiri Kotaro alucinógeno), Mimesis (TERU302E, con un ninjutsu Suiton por la boca y 3 fuentes de agua dentro del cuerpo, que gasta todas al terminar: si con el empuje llega a 30 de Lesión, amputa para siempre; «TERU302E:pierna» para una pierna; si no, un brazo), Naizai Rensei (TERU301E, con cualquier ninjutsu elemental y cuántas de sus fuentes de dentro gasta, «TERU301E:3»: más Daño por cada una y cubren el agua que pida el jutsu), Hoshi Kai (RESI303E, con Resistencia Ilusoria: +10 a su próxima tirada; con aliados, los saca a ellos si los toca). Con una Chakura Tō en «objetos», la ventaja que elige por 20 de Chakra: «Chakura Tō:Sangrado» (o el efecto que sume), «Chakura Tō:anular» o «Chakura Tō:ninjutsu» (para chocar contra ninjutsu). Ryūha No Chūkei, qué efecto del arma aplica: «Ryūha:Lesión». Solo en combate.';
@@ -1887,7 +1893,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           },
           centro: {
             type: 'string',
-            description: 'Solo en combate, proyectiles, técnicas de área (con Radio) que no salen del usuario, conos y líneas: dónde cae o hacia dónde apunta, un personaje (cuenta el punto donde está ahora) o un punto «x, y». Un proyectil sigue recto hasta su Rango y va contra todo el que esté en su línea; se queda en el primero que alcanza y, si lo esquiva, sigue. Varios a la vez salen en un cono de 20° hacia ahí, repartidos en líneas rectas: el motor dice a quién llega cada uno. Si el jugador lo eligió en las ventanas, lo pone el motor. El motor comprueba su Rango y luego solo deja resolverla contra quien esté dentro del Radio. Contra alguien con clones, di siempre aquí a quién cree atacar, sea cual sea la técnica: el motor tira para ver si lo distingue y dice contra quién va de verdad (`va_contra`). Varias áreas a la vez (Tsuba Haki): un punto o personaje para cada una, separados por «;»; sin separar, todas al mismo sitio. También dónde se levanta un muro (Doryūheki, Kōri No Tate…) o hacia qué lado. Las que dicen «a su alrededor» van centradas en el usuario solas.',
+            description: 'Solo en combate, proyectiles, técnicas de área (con Radio) que no salen del usuario, conos y líneas: dónde cae o hacia dónde apunta, un personaje (cuenta el punto donde está ahora o, si quien lanza declara después y le ve correr, donde estará en ese segundo) o un punto «x, y». Un proyectil sigue recto hasta su Rango y va contra todo el que esté en su línea; se queda en el primero que alcanza y, si lo esquiva, sigue. Varios a la vez salen en un cono de 20° hacia ahí, repartidos en líneas rectas: el motor dice a quién llega cada uno. Si el jugador lo eligió en las ventanas, lo pone el motor. El motor comprueba su Rango y luego solo deja resolverla contra quien esté dentro del Radio. Contra alguien con clones, di siempre aquí a quién cree atacar, sea cual sea la técnica: el motor tira para ver si lo distingue y dice contra quién va de verdad (`va_contra`). Varias áreas a la vez (Tsuba Haki): un punto o personaje para cada una, separados por «;»; sin separar, todas al mismo sitio. Un arma arrojada contra un hilo o un sello explosivo que haya descubierto, para que no salten ni exploten: «hilo 3» o «sello 3» (el n.º del arma clavada o del sello colocado), «hilo de trampa 2» o «sello de trampa 2». También dónde se levanta un muro (Doryūheki, Kōri No Tate…) o hacia qué lado. Las que dicen «a su alrededor» van centradas en el usuario solas.',
           },
           sello: {
             type: 'string',
@@ -1904,7 +1910,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           },
           sobre: {
             type: 'string',
-            description: 'Solo con Tsubun / Fuyashi (ICHI301E) en combate: quién lanzó el jutsu sin resolver que cambia la palabra (Tsubun, el de un rival, como reacción; Fuyashi, el propio o el de un aliado).',
+            description: 'Solo en combate. Con Tsubun / Fuyashi (ICHI301E): quién lanzó el jutsu sin resolver que cambia la palabra (Tsubun, el de un rival, como reacción; Fuyashi, el propio o el de un aliado). O «desvío», al arrojar un arma, si quien la lanza avisa de que con ella desvía la que le lancen en ese mismo segundo (para el PJ, solo si el jugador lo ha dicho): vale aunque declare antes que el rival y no gasta nada más. Si se la lanzan, chocan en el aire; si no, sigue como un ataque normal.',
           },
         },
       } as typeof h.definicion.input_schema,
@@ -1920,29 +1926,56 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const reaccion = reaccionDe(d);
       const tarde = reaccion ? motivoTarde(c, yo, id) : null;
       if (tarde) throw new ErrorHerramienta(tarde);
-      const cierre = await antesDeDeclarar(ctx, c, yo, reaccion || d.variante === HONO || sigueEnLoSuyo(id, separarVentajas(declaradas(d.con)).con), id);
+      // Atrapado en el Kagemane, copia lo que arroja o golpea el Nara, en su segundo y sin gastar acción (imitar.ts del motor).
+      const copia = reaccion ? null : gestoQueImita(c, yo, id, typeof d.segundo === 'number' ? d.segundo : undefined);
+      const cierre = await antesDeDeclarar(ctx, c, yo, reaccion || !!copia || d.variante === HONO || sigueEnLoSuyo(id, separarVentajas(declaradas(d.con)).con), id);
       const pedido = (yo.esPJ || luchaConLoDeSuDueno(yo) ? segundoDelPlan(c, id, yo.esPJ ? undefined : yo.nombre) : undefined) ?? (typeof d.segundo === 'number' ? d.segundo : 0);
-      const espera = reaccion ? { deshacer: () => {} } : esperarHasta(c, yo, pedido);
+      const espera = reaccion || copia ? { deshacer: () => {} } : esperarHasta(c, yo, pedido);
       if ('motivo' in espera) throw new ErrorHerramienta(espera.motivo);
-      const volver = ponerEnSuSitio(c, yo, reaccion ? (c.segundo ?? 1) : Math.max(pedido, c.segundo ?? 1, Math.min(SEGUNDOS, (quienGasta(c, yo).acciones ?? 0) + 1)));
+      const volver = ponerEnSuSitio(c, yo, copia ? (copia.segundo ?? 1) : reaccion ? (c.segundo ?? 1) : Math.max(pedido, c.segundo ?? 1, Math.min(SEGUNDOS, (quienGasta(c, yo).acciones ?? 0) + 1)));
+      if (copia) {
+        yo.imitando = copia.id;
+        yo.enElSegundo = copia.segundo ?? 1;
+      }
       try {
         const r = await conTodo(d, () => h.ejecutar(e, ...resto));
-        return cierre && r && typeof r === 'object' && !Array.isArray(r) ? { turnoCerrado: cierre, ...r } : r;
+        const imitan = avisoDeCopia(c, yo);
+        return (cierre || imitan) && r && typeof r === 'object' && !Array.isArray(r) ? { ...(cierre ? { turnoCerrado: cierre } : {}), ...r, ...(imitan ? { imitan } : {}) } : r;
       } catch (error) {
         espera.deshacer();
         if (cierre && error instanceof ErrorHerramienta) throw new ErrorHerramienta(`${error.message} (El motor ya ha cerrado el turno anterior: empieza el ${c.turno}.${c.ultimoCierre?.avisos.length ? ` Al cerrarlo: ${c.ultimoCierre.avisos.join(' ')}` : ''})`);
         throw error;
       } finally {
         volver();
+        if (copia) {
+          delete yo.imitando;
+          delete yo.enElSegundo;
+        }
         if (combateDe(ctx) === c) await guardarCombate(ctx, c);
       }
     },
   });
   /** Lanza la técnica y, detrás, lo que va con ella: a dónde apunta, la montaña, el humo y el movimiento. */
   const conMas = (quien: (d: Record<string, unknown>) => string | null) => async (d: Record<string, unknown>, lanzar: () => Promise<unknown>): Promise<unknown> => {
+      // Contra un hilo o un sello explosivo (cortar.ts del motor; Ivan, 26-12-2026): se comprueba antes de gastar nada.
+      const corta = typeof d.centro === 'string' ? leerCorte(d.centro) : null;
+      if (corta) {
+        const c = combateDe(ctx);
+        const yo = c?.participantes.find((x) => x.nombre === quien(d));
+        if (!c || !yo) throw new ErrorHerramienta('A un hilo o a un sello solo se apunta en combate.');
+        if (d.id !== 'BUKI002R' || (Array.isArray(d.objetos) && d.objetos.length > 1) || (typeof d.cantidad === 'number' && d.cantidad > 1)) throw new ErrorHerramienta('A un hilo o a un sello se le arroja una sola arma, con Ataque Arrojadizo (BUKI002R).');
+        const sitio = sitioDelCorte(c, yo, corta, Math.max(c.segundo ?? 1, (quienGasta(c, yo).acciones ?? 0) + 1));
+        if ('motivo' in sitio) throw new ErrorHerramienta(sitio.motivo);
+      }
       let r = await lanzar();
+      if (corta) {
+        const c = combateDe(ctx)!;
+        const s = apuntarACortar(c, c.participantes.find((x) => x.nombre === quien(d))!, corta);
+        await guardarCombate(ctx, c);
+        r = { ...(r && typeof r === 'object' && !Array.isArray(r) ? (r as Record<string, unknown>) : { resultado: r }), corta: 'motivo' in s ? s.motivo : s.resumen };
+      }
       // Técnicas de área: dónde cae (Ivan, 20-12-2026), antes de moverse.
-      {
+      if (!corta) {
         const c = combateDe(ctx);
         const yo = c ? (c.participantes.find((x) => x.nombre === quien(d)) ?? null) : null;
         // El punto que tocó el jugador en las ventanas del turno manda (Ivan, 22-12-2026).
@@ -1957,7 +1990,12 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           r = { ...(r && typeof r === 'object' && !Array.isArray(r) ? (r as Record<string, unknown>) : { resultado: r }), va_contra: sorteado };
         }
         const base = r && typeof r === 'object' && !Array.isArray(r) ? (r as Record<string, unknown>) : { resultado: r };
-        if (c && yo && centro) {
+        // Un sello explosivo suelto no se lanza: se coloca (Ivan, 25-12-2026).
+        const puesto = c && yo ? colocarSellos(c, yo, centro) : null;
+        if (c && puesto) {
+          await guardarCombate(ctx, c);
+          r = { ...base, sello: puesto };
+        } else if (c && yo && centro) {
           const f = fijarCentro(c, yo, centro);
           if ('motivo' in f) r = { ...base, area: `Sin centro: ${f.motivo}` };
           else {
@@ -1996,11 +2034,13 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const yo = c ? (c.participantes.find((x) => x.nombre === quien(d)) ?? null) : null;
         const base = r && typeof r === 'object' && !Array.isArray(r) ? (r as Record<string, unknown>) : { resultado: r };
         if (c && yo) {
-          const p = palabraIchigi(c, yo, d.sobre.trim());
-          if ('motivo' in p) r = { ...base, palabra: `No cambia nada: ${p.motivo}` };
+          // Avisa de que con esa arma desvía la que le lancen (Ivan, 26-12-2026).
+          const desvio = /^desv[ií]/i.test(d.sobre.trim());
+          const p = desvio ? avisarDesvio(c, yo) : palabraIchigi(c, yo, d.sobre.trim());
+          if ('motivo' in p) r = { ...base, [desvio ? 'desvio' : 'palabra']: `No cambia nada: ${p.motivo}` };
           else {
             await guardarCombate(ctx, c);
-            r = { ...base, palabra: p.resumen };
+            r = { ...base, [desvio ? 'desvio' : 'palabra']: p.resumen };
           }
         }
       }
@@ -2159,14 +2199,14 @@ function accionEnCombate(p: Participante, id: string, reaccion: boolean, nivel: 
     delete quienActua.trampaDisparada;
     return castigoRestriccion(p, nivel);
   }
+  // Ni lo que copia del Nara que lo tiene en su sombra (imitar.ts).
+  if (p.imitando !== undefined) return castigoRestriccion(p, nivel);
   if (!mantener && id !== ID_ESQUIVA && id !== ID_BLOQUEO) {
     // Las cadenas de golpes, el jutsu de Sekkō Inyō… (maniobras.ts del motor).
     const gratis = sinAccion(p, { id, naturaleza }, con);
     if (gratis) return [gratis, castigoRestriccion(p, nivel)].filter(Boolean).join(' ');
     // Una invocación actúa con las acciones de su invocador (tecnicas-invocaciones.md).
-    // La Postura Defensiva gasta 2 (Ivan, 25-12-2026).
-    if (id === ID_POSTURA && accionesLibres(quienActua) < 2) throw new ErrorHerramienta(`La Postura Defensiva gasta 2 acciones y a ${quienActua.nombre} ${accionesLibres(quienActua) === 1 ? 'le queda 1' : 'no le queda ninguna'}.`);
-    const m = gastarAccion(quienActua) ?? (id === ID_POSTURA ? gastarAccion(quienActua) : null);
+    const m = gastarAccion(quienActua);
     if (m) throw new ErrorHerramienta(m);
   }
   return castigoRestriccion(p, nivel);

@@ -40,6 +40,8 @@
  *   ventaja de Velocidad (RYOT101B).
  * - El Empuje aleja al golpeado esos metros; si lo echa a un agujero o de una altura, cae (huecos.ts).
  */
+import { dondeLoCree, moverseOculto } from "./oculto.js";
+import { imitarPasos } from "./imitar.js";
 import { EN_ILUSION, clavado, motivoClavado, motivoNoSaleDeLaNiebla } from "./ilusiones.js";
 import { RYUHA_NO_CHUKEI } from "../armas.js";
 import { colocarNinken } from "./ninken.js";
@@ -602,7 +604,9 @@ export function mover(
   if (seg < 1 || seg > libres) return { motivo: `A ${p.nombre} le quedan ${libres} de ${p.aturdido ? "su única acción de movimiento del turno, porque está aturdido" : "las 3 acciones de movimiento del turno"} (moverse un segundo, esquivar y bloquear gastan 1 cada una${p.segundosPerdidos ? `; sigue inmovilizado ${p.segundosPerdidos} s` : ""}).` };
   const max = redondo(seg * metrosPorSegundo(p, c));
   const otro = datos.hacia ?? datos.alejarse_de;
-  const ref = otro ? buscarParticipante(c, otro) : null;
+  // Hacia quien no ha descubierto, va adonde lo vio (oculto.ts).
+  const quien = otro ? buscarParticipante(c, otro) : null;
+  const ref = quien && { nombre: quien.nombre, pos: dondeLoCree(p, quien) };
   const cosa = datos.hacia && !ref ? obstaculoLlamado(c, datos.hacia, p.pos) : null;
   if (otro && !ref?.pos && !cosa) return { motivo: `«${otro}» no está colocado en el combate.` };
   const elementos = terrenoDe(c, p);
@@ -644,6 +648,7 @@ export function mover(
   if (ref?.pos && datos.hacia) mirarA(p, ref.pos);
   if (datos.sumergirse) p.sumergido = true;
   else if (datos.sumergirse === false || !enAgua(c, p.pos)) delete p.sumergido;
+  const seLeVe = loMuevenOtros(p) ? null : moverseOculto(c, p);
   const pj = c.participantes.find((x) => x.esPJ);
   const aPJ = pj?.pos && pj !== p ? ` (a ${redondo(distanciaEntre(p.pos, pj.pos))} m de ${pj.nombre})` : "";
   // Tentai Kage va con quien la lanza: al moverse alguien, cambia quién queda dentro.
@@ -676,10 +681,11 @@ export function mover(
     rompe = ` Se rompe el entablado con ${pareja.nombre}: 1 turno sin poder entablar.`;
   }
   const llega = { ...p.pos };
+  const imitan = imitarPasos(c, p, desde, rng);
   // Entre el humo o tras un obstáculo, los clones delatados vuelven a engañar (despiste.ts).
   const pierden = perderDeVista(c);
   return {
-    resumen: `${p.nombre} se mueve hasta (${llega.x}, ${llega.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s${comoVa(ruta)}.${fraseApoyo(c, llega) ? ` Queda ${fraseApoyo(c, llega)}.` : ""} Le quedan ${movimientosLibres(p)} s de movimiento este turno.${pierde.length ? ` Al moverse deshace ${pierde.map((m) => m.nombre).join(", ")} (solo vale quieto).` : ""}${derriba ? ` ${derriba}` : ""}${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}${cruza.length ? ` ${cruza.join(" ")}` : ""}${quema ? ` ${quema}` : ""}${seHunde ? ` ${seHunde}` : ""}${porHielo ? ` ${porHielo}` : ""}${rompe}${pierden.length ? ` ${pierden.join(" ")}` : ""}`,
+    resumen: `${p.nombre} se mueve hasta (${llega.x}, ${llega.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s${comoVa(ruta)}.${fraseApoyo(c, llega) ? ` Queda ${fraseApoyo(c, llega)}.` : ""} Le quedan ${movimientosLibres(p)} s de movimiento este turno.${pierde.length ? ` Al moverse deshace ${pierde.map((m) => m.nombre).join(", ")} (solo vale quieto).` : ""}${derriba ? ` ${derriba}` : ""}${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}${cruza.length ? ` ${cruza.join(" ")}` : ""}${quema ? ` ${quema}` : ""}${seHunde ? ` ${seHunde}` : ""}${porHielo ? ` ${porHielo}` : ""}${rompe}${seLeVe ? ` ${seLeVe}` : ""}${pierden.length ? ` ${pierden.join(" ")}` : ""}${imitan.length ? ` ${imitan.join(" ")}` : ""}`,
   };
 }
 
@@ -693,7 +699,7 @@ function hastaElHilo(puntos: Punto[], en: Punto): Punto[] {
 }
 
 /** El obstáculo con ese nombre; si varios empiezan así («Árbol»), el más cercano. */
-function obstaculoLlamado(c: Combate, nombre: string, desde: Punto): ElementoMapa | null {
+export function obstaculoLlamado(c: Combate, nombre: string, desde: Punto): ElementoMapa | null {
   const n = normal(nombre).trim();
   const todos = (c.mapa?.elementos ?? []).filter((e) => e.tipo === "obstaculo");
   return (
