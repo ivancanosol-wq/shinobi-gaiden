@@ -70,7 +70,7 @@ export const EFECTO_NPC: Record<string, string> = {
   // cada ave de Tori Bakuha lleva un sello explosivo (objetos.md) con [MCCKx1] de Daño más.
   EMAK001R: `[MCCKx1] de Velocidad - ${VISION_CIEGO} de Reducción de Visión (1 turno)`,
   EMAK101B: "[CCK/2] de Daño - [MCCKx1] de Sangrado (Hiru) - 200 de Metros de rastreo (Nezumi) - 2000 de Metros de comunicación (Sakana)",
-  EMAK102E: "[CCK/2] de Daño - [MCCKx1] de Daño - [MCCKx1] de Lesión - [MCCKx1] de Radio",
+  EMAK102E: "[CCKx0,75] de Daño - [MCCKx1] de Daño - [MCCKx1] de Lesión - [MCCKx1] de Radio",
   // Mandan en el cuerpo o la mente de otro (combate/cuerpo-ajeno.ts; Ivan, 22-12-2026).
   NAGA301E: "1 de Petrificación ilusoria",
   NAGA302E: "1 de Petrificación",

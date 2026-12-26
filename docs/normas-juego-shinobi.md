@@ -1392,7 +1392,7 @@ Decisión del 26 de diciembre (meterse en el humo, 13.6, de Ivan): meterse en el
 
 Decisión del 26 de diciembre (Chakra de los clones, 14, de Ivan): los clones sólidos llevan el 80 % del Chakra de su dueño; la Vida sigue en el 20 %. De Claude: es el 80 % del Chakra máximo; si la técnica dice otra cosa, manda la técnica, y la copia de Mizukagami y el Ninken no cambian.
 
-Decisión del 26 de diciembre (sellos explosivos, `objetos.md`, de Ivan): cada sello hace [CCK/2] de Daño en vez de [CCKx1]; la Lesión y el Radio no cambian. Vale atado, clavado, colocado, en trampas y con la Kunai Granada, y para el sello que lleva cada ave de Tori Bakuha. Kyuuzou (Ichigi) ya hacía [CCK/2].
+Decisión del 26 de diciembre (sellos explosivos, `objetos.md`, de Ivan): cada sello hace [CCKx0,75] de Daño en vez de [CCKx1]; la Lesión y el Radio no cambian. Vale atado, clavado, colocado, en trampas y con la Kunai Granada, y para el sello que lleva cada ave de Tori Bakuha. Kyuuzou (Ichigi) sigue con el [CCK/2] de su Efecto.
 
 Decisión del 26 de diciembre (cubrirse, 13.1, de Ivan): a quien se pone detrás de algo en el mismo segundo en que le disparan, el disparo le alcanza antes de cubrirse.
 

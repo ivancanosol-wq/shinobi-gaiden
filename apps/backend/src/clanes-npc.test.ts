@@ -212,7 +212,7 @@ describe('clanes de NPC con los patrones del motor (22-12-2026)', () => {
     expect(s.efectos.map((e) => [e.nombre, e.valor])).toEqual([['Reducción de Visión', 10]]);
     await lanza(r, 'EMAK102E');
     da(r, s);
-    expect(s.vida).toBe(1000 - 44);
+    expect(s.vida).toBe(1000 - 64);
   });
 
   it('Kakusei Seikaku: se despierta con un material y cada orden cuesta 15, sin cooldown', async () => {

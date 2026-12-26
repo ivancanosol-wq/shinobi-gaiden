@@ -7,7 +7,7 @@ const atr = { FUE: 50, DES: 25, CCK: 10, INT: 10 };
 const kunai: ObjetoEnUso = { nombre: "Kunai", uso: "Empuñar y arrojar", categoria: "arrojadizas", tamano: 1, efectos: ["[MDESx2] de Sangrado", "[MFUEx1] de Lesión", "[MFUEx1] de Lesión (Solo Ataque Empuñado)"] };
 const katana: ObjetoEnUso = { nombre: "Katana", categoria: "empunadas", tamano: 2, efectos: ["[MFUEx1] de Sangrado", "[MDESx2] de Sangrado", "[MDESx2] de Lesión"] };
 const senbon: ObjetoEnUso = { nombre: "Senbon", categoria: "arrojadizas", tamano: 1, efectos: ["[MDESx1] de Sigilo", "[MDESx1] de Lesión", "Solo Arrojadizas"] };
-const sello: ObjetoEnUso = { nombre: "Sello explosivo", categoria: "herramientas", tamano: 1, efectos: ["[CCK/2] de Daño", "[MCCKx1] de Lesión", "[MCCKx1] de Radio"] };
+const sello: ObjetoEnUso = { nombre: "Sello explosivo", categoria: "herramientas", tamano: 1, efectos: ["[CCKx0,75] de Daño", "[MCCKx1] de Lesión", "[MCCKx1] de Radio"] };
 
 describe("armas y herramientas en una ofensiva (Bukijutsu)", () => {
   it("empuñar: daño por tamaño, efectos del arma y sin gastar munición", () => {
