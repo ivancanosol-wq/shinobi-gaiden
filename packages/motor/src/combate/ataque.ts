@@ -1209,6 +1209,15 @@ export function vaEnRecta(t: TecnicaLanzada): boolean {
  */
 export function dibujoDe(c: Combate, a: Participante, t: TecnicaLanzada, resueltos: string[]): { puntos: { x: number; y: number }[] } | { hasta: { x: number; y: number }; x?: number; y?: number } | null {
   if (t.salvoCono) return sinFrente(c, a, t);
+  if (t.tiro && t.taladro?.radio) {
+    // Garōga Kaidō: una franja con su ancho.
+    const { desde } = t.tiro;
+    const fin = finDeTiro(c, t);
+    const l = distanciaPlana(desde, fin) || 1;
+    const [ux, uy, m] = [(fin.x - desde.x) / l, (fin.y - desde.y) / l, t.taladro.radio];
+    const r = (n: number) => Math.round(n * 10) / 10 + 0;
+    return { puntos: [[desde, m], [fin, m], [fin, -m], [desde, -m]].map(([q, k]) => ({ x: r((q as Punto).x - uy * (k as number)), y: r((q as Punto).y + ux * (k as number)) })) };
+  }
   if (t.tiro) return { x: t.tiro.desde.x, y: t.tiro.desde.y, hasta: finDeTiro(c, t) };
   const hacia = a.pos ? destinoDe(c, a, t, resueltos) : null;
   if (!a.pos || !hacia || distanciaPlana(a.pos, hacia) < 0.1) return null;

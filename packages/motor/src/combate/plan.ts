@@ -36,7 +36,7 @@ import { ID_CHOQUE, choqueContra, refuerzaCon } from "./choque.js";
 import { SEGUNDOS, juntosCon, porSegundos, sigueAlcanzado, sitioPrevisto, yaDefendido, yaHabiaDeclarado } from "./segundos.js";
 import { formulaDe, motivoCooldown } from "./tecnicas.js";
 import { SHUNPO } from "./yuki.js";
-import { enLinea, enTrayectoria } from "./trayectoria.js";
+import { enLinea, enTrayectoria, ladoDe } from "./trayectoria.js";
 import { porElAgua } from "./electricidad.js";
 import { quedanEnExplosion } from "./herramientas.js";
 import { asentar, encimaDe, type Punto } from "./ruta.js";
@@ -226,7 +226,7 @@ export function noSale(c: Combate, x: Pendiente, desde: Punto, hacia: Punto): st
   const centro = a && radio > 0 ? centroDelArea(c, a, x.tecnica, []) : null;
   if (centro && (x.tecnica.centros ?? [centro]).some((q) => distanciaEntre(q, hacia) <= radio + 0.05)) return `Ahí sigues dentro del área de ${x.tecnica.nombre} (${radio} m).`;
   const tiro = x.tecnica.tiro;
-  if (tiro && (tiro.cono?.filter((l) => !l.parado) ?? [tiro]).some((l) => enLinea(tiro.desde, l.hacia, hacia))) return `Ahí sigues en la trayectoria de ${x.tecnica.nombre}: apártate al menos 1 m de su línea.`;
+  if (tiro && (tiro.cono?.filter((l) => !l.parado) ?? [tiro]).some((l) => enLinea(tiro.desde, l.hacia, hacia, Infinity, ladoDe(x.tecnica)))) return `Ahí sigues en la trayectoria de ${x.tecnica.nombre}: apártate al menos ${Math.ceil(ladoDe(x.tecnica) - 0.1)} m de su línea.`;
   return distanciaEntre(desde, hacia) < 0.95 ? `Para esquivar ${x.tecnica.nombre} tienes que moverte al menos 1 m.` : null;
 }
 

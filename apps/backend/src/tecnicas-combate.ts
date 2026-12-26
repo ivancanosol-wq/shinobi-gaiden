@@ -44,6 +44,10 @@ import {
   formaDeGiro,
   sigueGirando,
   pagaAMedias,
+  parteDelGatsuga,
+  losQueEmbisten,
+  radioDeGaroga,
+  GATSUGA_DE_TRES,
   vaFundido,
   motivoTsuga,
   idDeOlfatear,
@@ -153,6 +157,8 @@ export interface FormaDeLanzar {
   radio?: number;
   /** Proyectil: va en línea recta y sigue más allá del punto. */
   recta?: true;
+  /** Garōga Kaidō: metros a cada lado de su línea a los que da. */
+  ancho?: number;
   /** Cuántos manda siempre, si son varios: salen en cono hacia el punto (Ivan, 22-12-2026). */
   proyectiles?: number;
   /** Gatsūga con Sōretsu: el Ninken que lleva su propia trayectoria, los metros que avanza y lo más que pueden separarse. */
@@ -339,7 +345,11 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
         const suyo = dos ? conSuTrayectoria(c, yo) : undefined;
         // Con Enshō Tsūga lo puede iniciar un Ninken, con sus números.
         // En el Gatsūga cada uno paga la mitad.
-        const suParte = (n: Combate['participantes'][number]) => (pagaAMedias(c, n, x.tecnica.id, x.variante) ? Math.ceil(uso.chakra / 2) : uso.chakra);
+        const suParte = (n: Combate['participantes'][number]) => {
+          const otros = pagaAMedias(c, n, x.tecnica.id, x.variante).length;
+          return uso.chakra - otros * parteDelGatsuga(uso.chakra, otros);
+        };
+        const radio = (n: Combate['participantes'][number], solos: boolean) => radioDeGaroga(c, n, solos ? 0 : losQueEmbisten(c, n, x.variante).length);
         const inician = ninkenLibres(c, yo).filter((n) => !motivoTecnicaDeClon(n, x.tecnica.id) && !motivoNinken(c, n, x.tecnica.id, x.variante) && !motivoTsuga(c, n, x.tecnica.id, x.variante));
         const porClon = Object.fromEntries(
           inician.map((n) => {
@@ -353,6 +363,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
           ofensiva: true,
           apunta: true,
           recta: true,
+          ...(radio(yo, !!suyo) ? { ancho: radio(yo, !!suyo) } : {}),
           alcance: avanceDeTsuga(c, yo, gira ? 0 : (l.efectos.find((e) => /^de velocidad$/i.test(e.tipo))?.valor ?? 0)),
           ...(inician.length ? { porClon } : {}),
           ...(suyo ? { ninken: { nombre: suyo.nombre, alcance: avanceDeTsuga(c, suyo, 0, (yo.acciones ?? 0) + 1), ...(suyo.invocacion?.hasta ? { separa: suyo.invocacion.hasta } : {}) } } : {}),
@@ -387,6 +398,8 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     if (gira) formas.splice(0, formas.length, gira);
     // Fundidos en Sōtōrō, solo Gatsūga.
     else if (doc.id === 'INUZ003R' && vaFundido(c, yo)) formas.push('Gatsūga');
+    // Garōga Kaidō: con otros dos Ninken libres, él o uno de los suyos.
+    else if (doc.id === 'INUZ003R' && yo && [yo, ...ninkenLibres(c, yo)].some((n) => !motivoTecnicaDeClon(n, doc.id) && !motivoNinken(c, n, doc.id, GATSUGA_DE_TRES))) formas.push(...variantesDe(t.efecto), GATSUGA_DE_TRES);
     const variantes = (gira || formas.length > 1 || (doc.id === 'INUZ003R' && formas.length) || posturas.length ? formas : variantesDe(t.efecto)).flatMap((nombre) => {
       const x = forma(conVariante(t, nombre, especialidades, vaFundido(c, yo)));
       return x ? [{ nombre, ...x }] : [];

@@ -12,6 +12,8 @@
  *   (INUZ303E), no.
  * - Sōretsu Gatsūga: en el Gatsūga se elige la trayectoria del Inuzuka y la de su Ninken, y pueden cruzarse. Cada línea hace el
  *   daño del Gatsūga entero, pero entre las dos cada objetivo recibe un solo impacto por turno.
+ * - Garōga Kaidō (INUZ302E): golpea un área a los lados de su línea, 2 m más 2 por cada participante de más (fundidos, 3 por
+ *   integrante), y admite a un tercero («Gatsūga de tres»), que paga lo suyo.
  * - Enshō Tsūga (INUZ301E): lo inicia un Ninken, con sus atributos; otro Ninken puede unirse y hacen Gatsūga, y el dueño queda
  *   libre. Nunca dos Tsūga a la vez entre los suyos.
  *
@@ -27,7 +29,7 @@ import { esIlusion } from "./ilusiones.js";
 import { dañoDe } from "./medidores.js";
 import type { Punto } from "./ruta.js";
 import { embestirMuros } from "./terreno.js";
-import { conAccion, esNinken, llevarAlLado, motivoUnido, ninkenDe, TSUGA } from "./ninken.js";
+import { conAccion, esNinken, llevarAlLado, motivoUnido, ninkenDe, radioDeGaroga, TSUGA } from "./ninken.js";
 import { movimientosLibres } from "./plan.js";
 import { distanciaEntre, metrosPorSegundo, motivoNoSeMueve, mover } from "./posiciones.js";
 import { buscarParticipante, delBandoPJ, modDe, normal } from "./preparar.js";
@@ -82,7 +84,8 @@ export function arrancarTsuga(c: Combate, p: Participante, t: TecnicaLanzada, s 
   if (t.id !== TSUGA || !p.pos) return;
   const segundos = segundosDeAvance(c, p, s);
   const largo = redondo(segundos * metrosPorSegundo(p, c));
-  t.taladro = { segundos, largo };
+  const radio = radioDeGaroga(c, p, t.conNinken?.length ?? 0);
+  t.taladro = { segundos, largo, ...(radio ? { radio } : {}) };
   t.efectos.push({ valor: largo, tipo: "de Rango" });
   p.segundosMovidos = (p.segundosMovidos ?? 0) + segundos;
   c.movimientos = (c.movimientos ?? []).filter((m) => m.quien !== p.nombre || m.segundo < s);
@@ -97,11 +100,13 @@ export function conSuTrayectoria(c: Combate, p: Participante, s = (p.acciones ??
 /** Recién declarado el Gatsūga (`x`) con Sōretsu: la línea del Ninken, al mismo sitio mientras no se diga otro. */
 export function separarGatsuga(c: Combate, p: Participante, x: Pendiente, s: number): void {
   const t = x.tecnica;
-  const suyo = t.id === TSUGA && t.conNinken ? conSuTrayectoria(c, p, s, buscarParticipante(c, t.conNinken)) : undefined;
+  const suyo = t.id === TSUGA && t.conNinken ? conSuTrayectoria(c, p, s, buscarParticipante(c, t.conNinken[0]!)) : undefined;
   if (!suyo) return;
   const { tiro, taladro: _, ...resto } = t;
   const tecnica: TecnicaLanzada = { ...resto, efectos: t.efectos.filter((e) => e.tipo !== "de Rango").map((e) => ({ ...e })) };
   arrancarTsuga(c, suyo, tecnica, s);
+  // Cada uno por su lado: el área de uno solo.
+  for (const y of [t, tecnica]) if (y.taladro?.radio) y.taladro.radio = radioDeGaroga(c, p, 0)!;
   if (tiro) apuntar(suyo, tecnica, tiro.hacia, tiro.aPersona);
   suyo.ultima = tecnica;
   acortar(c, p, suyo, t, tecnica);

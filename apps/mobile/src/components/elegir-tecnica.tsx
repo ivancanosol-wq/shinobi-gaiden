@@ -312,7 +312,7 @@ export function ApuntarTecnica({ clave, mapa, atacante, lanza, onApuntar }: { cl
   const falta = !hacia ? (coloca ? 'Toca en el mapa dónde lo colocas.' : 'Toca en el mapa hacia dónde la lanzas.') : lejos ? `No llega: su alcance es ${Math.round(forma.alcance! * 10) / 10} m.` : null;
   const lineas = hacia && forma.recta ? lineasDeCono(tu, conAltura(hacia), proyectiles) : [];
   /** Los que pasan por alguien; quién se lleva cada uno lo decide su reacción. */
-  const pasan = (q: Punto) => lineas.filter((l) => enLinea(tu, l, q, forma.alcance)).length;
+  const pasan = (q: Punto) => lineas.filter((l) => enLinea(tu, l, q, forma.alcance, forma.ancho ? forma.ancho + 0.05 : undefined)).length;
   const pillaA =
     hacia && (forma.recta || forma.radio)
       ? mapa.posiciones
@@ -327,7 +327,7 @@ export function ApuntarTecnica({ clave, mapa, atacante, lanza, onApuntar }: { cl
       <Mapa>
         <MapaCombate
           mapa={deClon ? { ...mapa, tu } : mapa}
-          tiro={{ alcance: forma.alcance, radio: forma.radio, recta: forma.recta, proyectiles, objetos: lanza.objetos?.filter((n) => herramientas.find((h) => h.nombre === n)?.arroja) }}
+          tiro={{ alcance: forma.alcance, radio: forma.radio, recta: forma.recta, ancho: forma.ancho, proyectiles, objetos: lanza.objetos?.filter((n) => herramientas.find((h) => h.nombre === n)?.arroja) }}
           destino={hacia ?? undefined}
           atacantes={atacante ? [atacante] : undefined}
           // Siempre un punto, no una persona: aún se puede mover (Ivan, 22-12-2026).

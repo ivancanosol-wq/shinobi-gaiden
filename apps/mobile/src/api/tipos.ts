@@ -142,6 +142,8 @@ export interface FormaDeLanzar {
   radio?: number;
   /** Proyectil: sigue recto más allá del punto y va contra todo el que pille. */
   recta?: true;
+  /** Garōga Kaidō: metros a cada lado de su línea a los que da. */
+  ancho?: number;
   /** Manda siempre varios proyectiles: salen en cono hacia el punto. */
   proyectiles?: number;
   /** Gatsūga con Sōretsu: el Ninken que lleva su propia trayectoria. */

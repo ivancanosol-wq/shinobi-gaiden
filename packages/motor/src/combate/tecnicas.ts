@@ -479,7 +479,7 @@ export function registrarTecnica(
         nivel: t.nivel,
         ...(t.variante ? { forma: t.variante } : {}),
         ...(giro ? { lanzada: giro } : {}),
-        ...(opciones.combate && t.conNinken && !vaFundido(opciones.combate, p) ? { medias: t.conNinken } : {}),
+        ...(opciones.combate && t.conNinken?.length && !vaFundido(opciones.combate, p) ? { medias: t.conNinken } : {}),
         ...(turnosSinPagar(t) ? { gratis: turnosSinPagar(t) } : {}),
         ...(esGenjutsu(t) ? { genjutsu: true as const } : {}),
         ...(t.como ? { como: t.como } : {}),
