@@ -675,7 +675,7 @@ Cada turno, de unos **3 segundos**, tienes **3 acciones** y, aparte, **3 de movi
 - Si no te queda lo que cuesta defenderte, recibes el ataque.
 - Si te defiendes de un ataque con una técnica, ese mismo ataque ya no lo puedes esquivar: recibes lo que la técnica no pare.
 - **Inmovilizado** tienes 0 de movimiento: ni te mueves, ni esquivas, ni bloqueas. Tus acciones las conservas, salvo que la técnica que te retiene diga otra cosa (14). Si estás quieto por una técnica tuya, puedes bloquear, pero no moverte ni esquivar.
-- **Kawamawari** esquiva sin moverte y no gasta movimiento. Contra un ataque de área no sirve: necesitas la Esquiva normal, que tiene que sacarte de toda el área.
+- **Kawamawari** esquiva sin moverte y no gasta movimiento. Contra un ataque de área no sirve: necesitas la Esquiva normal, que tiene que sacarte de toda el área. Si evades así un ataque y en ese mismo segundo atacas a quien te lo lanzó, tu ataque es sigiloso: si no lo ve venir, no puede defenderse.
 
 #### Las ventanas del turno
 

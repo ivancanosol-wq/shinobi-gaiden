@@ -887,6 +887,7 @@ Golpe Rápido, Golpe Fuerte, Agarre, Esquiva, Bloqueo, Postura Defensiva, Choque
 - **Técnicas que interrumpen** (Ivan, 25-12-2026): Senkou, Nanoshibari, Maki No Uzu y el Mecanismo Elemental con Suiton hacen lo mismo que el Golpe Rápido, a la distancia que alcance cada una: lanzadas como respuesta («choque», sin la técnica Choque), si dan, cancelan el jutsu recién lanzado. Además rompen la concentración.
 - **Jutsus de 2 segundos o más de preparación** (Ivan, 25-12-2026): los de ataque cuyo texto la pide cuestan 1 acción, como todos, pero se pierden si a quien los prepara le rompen la concentración antes de que se resuelvan (un golpe del 20 % de su Vida máxima, quedar aturdido, inmovilizado o inconsciente, o una técnica que interrumpe). Se puede responder con un golpe o un arma («choque»): si no basta para romperla, el jutsu sale.
 - **Golpe Fuerte** (Ivan, 24-12-2026): si da sin que lo paren, el siguiente ataque contra ese rival es sigiloso, sin Hide: el motor tira el Sigilo solo. Se pierde si antes se ataca a otro o si acaba el turno siguiente.
+- **Contraataque con Kawamawari** (DEFE103E): si evade sin moverse un ataque, también en Postura Defensiva, lo que lanza en ese mismo segundo contra quien le atacaba es sigiloso, sin Hide: el motor tira el Sigilo solo al resolverlo.
 
 ### 13.5 Entablar Taijutsu
 
@@ -1391,6 +1392,8 @@ Decisión del 26 de diciembre (Postura Defensiva, 13.4, de Ivan): deja de gastar
 Decisión del 26 de diciembre (cortar hilos y anular sellos, 13.11, de Ivan): un kunai apuntado a un hilo lo inutiliza y a un sello explosivo hace que no explote; en vuelo, solo se desvía y el sello queda listo. De Claude: vale cualquier arma arrojadiza, de una en una; hay que haber descubierto el hilo o la trampa; ocurre al acabar su segundo; el sello de una trampa también se anula. Además, una detonación sale en el segundo de la acción que gasta, no siempre en el 1.
 
 Decisión del 26 de diciembre (desviar un arma con otra, de Ivan): quien declara antes puede avisar, al arrojar un arma, de que con ella desvía la que le lancen en ese segundo. De Claude: solo desvía una que le llegaría a él y que ve venir, y en Postura Defensiva se desvía antes de esquivar o bloquear. Un arma con sello explosivo desviada cae con su sello sin estallar, y su dueño lo detona desde el turno siguiente (Ivan).
+
+Decisión del 26 de diciembre (Kawamawari, 13.4): el contraataque sigiloso que dice su texto lo aplica el motor. De Claude: el mismo instante es el mismo segundo, solo cuenta contra quien le atacaba y también vale si esquiva la Postura Defensiva.
 
 Decisión del 26 de diciembre (Sangrado, 14, de Ivan): cada Sangrado quita al recibirlo 1 de Salud más que el anterior. De Claude: cuentan los que siguen abiertos, también los de antes del combate, los medios y los críticos; el medio y el crítico quitan lo mismo que antes por turno; cada punto de Salud perdido se sigue llevando uno de Infección.
 

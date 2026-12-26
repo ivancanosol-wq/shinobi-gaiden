@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { avanzar, blancoAlDeclarar, buscarParticipante, clonesDe, declararMovimiento, describirPlan, empezarCombate, planearPJ, prepararEscenario, registrarTecnica, resolverAtaque, type LanzaPlan } from "./combate.js";
+import { avanzar, blancoAlDeclarar, buscarParticipante, clonesDe, declararMovimiento, describirPlan, empezarCombate, planearPJ, ponerEnSuSegundo, prepararEscenario, registrarTecnica, resolverAtaque, type LanzaPlan } from "./combate.js";
 import { anotarDeclaracion, panelCombate } from "./turnos.js";
 import "./pruebas-sin-critico.js";
 
@@ -101,5 +101,44 @@ describe("Postura Defensiva", () => {
     const chakra = tak.chakra;
     expect(resolverAtaque(c, "Haruki", "Tak", "ninguna")).toMatchObject({ falla: true });
     expect([tak.chakra, tak.esquiva, tak.cooldowns.DEFE001R]).toEqual([chakra, null, undefined]);
+  });
+});
+
+describe("Kawamawari: el contraataque del mismo segundo en que evade es sigiloso", () => {
+  const kunai = { id: "BUKI002R", nombre: "Ataque Arrojadizo", naturaleza: "Bukijutsu", nivel: 0, arma: "arrojadiza" as const, tamanos: [1], efectos: [{ valor: 5, tipo: "de Daño" }, { valor: 10, tipo: "de Rango" }] };
+  /** Tak declara primero: Postura en el 1 y su kunai en `suyo`. Haruki le lanza el suyo en el 2. */
+  const cruce = (suyo: number, especialidades = ["DEFE103E"]) => {
+    const { c, tak, haruki } = duelo();
+    c.iniciativas = { Tak: 10, Haruki: 20 };
+    haruki.pos = { x: 0, y: 5 };
+    tak.especialidades = especialidades;
+    // Haruki no descubre nada de lo sigiloso.
+    tak.cuerpoActual.sigilo = 100;
+    registrarTecnica(tak, { id: "DEFE101B", nombre: "Postura Defensiva", naturaleza: "Taijutsu", nivel: 1, efectos: [] }, { combate: c, porTurno: 25 });
+    const lanza = (p: typeof tak, a: typeof tak, segundo: number) => {
+      p.acciones = segundo;
+      registrarTecnica(p, { ...kunai, tiro: { desde: p.pos!, hacia: a.pos!, aPersona: true } }, { combate: c });
+      anotarDeclaracion(c, p, {});
+      ponerEnSuSegundo(c, segundo);
+    };
+    lanza(tak, haruki, suyo);
+    lanza(haruki, tak, 2);
+    return { c, tak, haruki };
+  };
+  it("se resuelve después de la evasión y Haruki no puede defenderse", () => {
+    const { c, tak, haruki } = cruce(2);
+    expect(resolverAtaque(c, "Haruki", "Tak", "ninguna")).toMatchObject({ receptor: null });
+    expect(tak.pos).toMatchObject({ x: 0, y: 0 });
+    expect(resolverAtaque(c, "Tak", "Haruki", "bloqueo")).toEqual({ motivo: expect.stringContaining("Kawamawari") });
+    const r = resolverAtaque(c, "Tak", "Haruki", "ninguna");
+    expect(r).toMatchObject({ receptor: "Haruki" });
+    expect(haruki.vida).toBeLessThan(haruki.vidaMax);
+  });
+  it("en otro segundo, o sin la especialidad, se ve venir", () => {
+    for (const { c } of [cruce(3), cruce(2, [])]) {
+      resolverAtaque(c, "Haruki", "Tak", "ninguna");
+      const r = resolverAtaque(c, "Tak", "Haruki", "ninguna");
+      expect(JSON.stringify(r)).not.toContain("Kawamawari");
+    }
   });
 });
