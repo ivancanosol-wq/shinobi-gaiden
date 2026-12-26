@@ -283,7 +283,8 @@ export function explotar(c: Combate, dueño: Participante, punto: Punto, sellos 
       nivel: 0,
       explosivo: true,
       efectos: [
-        { valor: f("[CCKx1]") * sellos, tipo: "de Daño" },
+        // El 75 % desde el 26-12-2026 (Ivan): lo mismo que dice objetos.md.
+        { valor: f("[CCKx0,75]") * sellos, tipo: "de Daño" },
         { valor: f("[MCCKx1]") * sellos + (granada ? f("[MFUEx3]") : 0), tipo: "de Lesión" },
         ...(granada ? [{ valor: f("[MFUEx3]"), tipo: "de Sangrado" }] : []),
         { valor: f("[MCCKx1]") + (granada ? f("[MFUEx1]") : 0), tipo: "de Radio" },

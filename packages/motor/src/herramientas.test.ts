@@ -45,7 +45,7 @@ const MDES = modificador(40);
 const kunai: ObjetoEnUso = { nombre: "Kunai", categoria: "arrojadizas", tamano: 1, efectos: ["[MDESx1] de Sangrado"], uso: "Empuñar, arrojar" };
 const granada: ObjetoEnUso = { nombre: "Kunai Granada", categoria: "arrojadizas", tamano: 3, efectos: ["[MFUEx3] de Sangrado o Lesión", "Empuñada solo con Enlace", "[MFUEx1] de Radio"], uso: "Arrojar (empuñar solo con un enlace)" };
 const herramienta = (nombre: string, ...efectos: string[]): ObjetoEnUso => ({ nombre, categoria: "herramientas", tamano: 1, efectos });
-const sello = herramienta("Sello explosivo", "[CCKx1] de Daño", "[MCCKx1] de Lesión", "[MCCKx1] de Radio");
+const sello = herramienta("Sello explosivo", "[CCKx0,75] de Daño", "[MCCKx1] de Lesión", "[MCCKx1] de Radio");
 const hilo = herramienta("Hilo metálico", "[MDESx5] de Rango", "[MINTx1] de Sigilo", "Aumenta en +1 el nivel para ser evadido");
 const humo = herramienta("Bomba de humo", "[MINTx1] de Sigilo", "[MDESx2] de Radio", "Impide moverse o reaccionar con normalidad durante 2 segundos");
 
@@ -161,8 +161,8 @@ describe("sello explosivo", () => {
     arroja(c, "Kenta", [kunai, sello], "0, 12");
     expect(resolverAtaque(c, "Kenta", "Ren", "ninguna")).toMatchObject({ receptor: "Ren" });
     const deRen = en(c, "Ren").vidaMax - en(c, "Ren").vida;
-    expect(resolverAtaque(c, "Kenta", "Aiko", "ninguna")).toMatchObject({ receptor: "Aiko", daño: 40 });
-    expect(deRen).toBeGreaterThan(40);
+    expect(resolverAtaque(c, "Kenta", "Aiko", "ninguna")).toMatchObject({ receptor: "Aiko", daño: 30 });
+    expect(deRen).toBeGreaterThan(30);
     expect(en(c, "Aiko").efectos.some((e) => e.nombre === "Sangrado")).toBe(false);
     // El arma no queda clavada: ha estallado.
     cerrarTurno(c);
@@ -171,19 +171,19 @@ describe("sello explosivo", () => {
   it("al llegar, también le estalla a quien la lanza y queda pendiente contra los demás de su Radio", () => {
     const c = campo({ Ren: [0, 1], Aiko: [0, 2], Sora: [1, 1] });
     arroja(c, "Kenta", [kunai, sello], "0, 1");
-    expect(resolverAtaque(c, "Kenta", "Ren", "ninguna")).toMatchObject({ receptor: "Ren", resumen: expect.stringMatching(/Le pilla a Kenta.*40 de Daño.*pilla también a Aiko y a Sora/) });
-    expect(en(c, "Kenta").vida).toBe(en(c, "Kenta").vidaMax - 40);
+    expect(resolverAtaque(c, "Kenta", "Ren", "ninguna")).toMatchObject({ receptor: "Ren", resumen: expect.stringMatching(/Le pilla a Kenta.*30 de Daño.*pilla también a Aiko y a Sora/) });
+    expect(en(c, "Kenta").vida).toBe(en(c, "Kenta").vidaMax - 30);
     expect(faltaPorResolver(c)).toContain("contra Aiko");
-    expect(resolverAtaque(c, "Kenta", "Aiko", "ninguna")).toMatchObject({ daño: 40 });
-    expect(resolverAtaque(c, "Kenta", "Sora", "ninguna")).toMatchObject({ daño: 40 });
+    expect(resolverAtaque(c, "Kenta", "Aiko", "ninguna")).toMatchObject({ daño: 30 });
+    expect(resolverAtaque(c, "Kenta", "Sora", "ninguna")).toMatchObject({ daño: 30 });
     expect(faltaPorResolver(c)).toBeNull();
-    expect(en(c, "Kenta").vida).toBe(en(c, "Kenta").vidaMax - 40);
+    expect(en(c, "Kenta").vida).toBe(en(c, "Kenta").vidaMax - 30);
     // Aunque el objetivo la esquive, estalla igual; lejos, a quien la lanza no le llega.
     const d = campo({ Ren: [0, 1] });
     arroja(d, "Kenta", [kunai, sello], "0, 1");
     esquiva(d, "Ren", 3);
     resolverAtaque(d, "Kenta", "Ren", "esquiva");
-    expect(en(d, "Kenta").vida).toBe(en(d, "Kenta").vidaMax - 40);
+    expect(en(d, "Kenta").vida).toBe(en(d, "Kenta").vidaMax - 30);
     const e = campo({ Ren: [0, 8] });
     arroja(e, "Kenta", [kunai, sello], "0, 8");
     resolverAtaque(e, "Kenta", "Ren", "ninguna");
@@ -198,7 +198,7 @@ describe("sello explosivo", () => {
     en(f, "Sora").pos = { x: 60, y: 1 };
     expect(resolverAtaque(f, "Kenta", "Ren", "fuera_de_alcance")).toMatchObject({ daño: 0 });
     expect(faltaPorResolver(f)).toBeNull();
-    expect(en(f, "Kenta").vida).toBe(en(f, "Kenta").vidaMax - 40);
+    expect(en(f, "Kenta").vida).toBe(en(f, "Kenta").vidaMax - 30);
     expect(en(f, "Ren").vida).toBe(en(f, "Ren").vidaMax);
   });
   it("si el de delante se aparta antes, llega hasta el punto; una roca la para", () => {
@@ -224,11 +224,11 @@ describe("sello explosivo", () => {
     const r = detonarClavada(c, en(c, "Kenta"), 1);
     expect(r).toEqual({ resumen: expect.stringMatching(/Le pilla a Kenta.*Pilla a Ren y a Sora/) });
     expect(accionesLibres(en(c, "Kenta"))).toBe(2);
-    expect(en(c, "Kenta").vida).toBe(en(c, "Kenta").vidaMax - 40);
+    expect(en(c, "Kenta").vida).toBe(en(c, "Kenta").vidaMax - 30);
     expect(c.clavadas).toEqual([]);
-    expect(resolverAtaque(c, "Kenta", "Ren", "ninguna")).toMatchObject({ daño: 40 });
+    expect(resolverAtaque(c, "Kenta", "Ren", "ninguna")).toMatchObject({ daño: 30 });
     expect(faltaPorResolver(c)).toContain("contra Sora");
-    expect(resolverAtaque(c, "Kenta", "Sora", "ninguna")).toMatchObject({ daño: 40 });
+    expect(resolverAtaque(c, "Kenta", "Sora", "ninguna")).toMatchObject({ daño: 30 });
     expect(faltaPorResolver(c)).toBeNull();
   });
   it("recién clavado no se detona, y sin nadie cerca no queda nada pendiente", () => {
@@ -356,7 +356,7 @@ describe("trampas con hilo tendido", () => {
     expect(en(c, "Ren").sorpresa?.valor).toBeGreaterThan(0);
     expect(c.trampas).toEqual([]);
     expect(en(c, "Kenta").trampaDisparada).toBeUndefined();
-    expect(resolverAtaque(c, "Kenta", "Ren", "ninguna")).toMatchObject({ daño: 40 });
+    expect(resolverAtaque(c, "Kenta", "Ren", "ninguna")).toMatchObject({ daño: 30 });
   });
   it("si lo ve, lo atraviesa sin que salte y ya no vuelve a tirar", () => {
     const c = campo({ Ren: [0, 13] });
