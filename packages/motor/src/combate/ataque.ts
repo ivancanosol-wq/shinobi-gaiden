@@ -82,11 +82,11 @@ import { esOla, moverOla, resolverOla } from "./ola.js";
 import { salirDelAgua, soltarCarceles } from "./agua.js";
 import { descargaDe, describirAgua, electrifica, porElAgua } from "./electricidad.js";
 import { quienGasta, reservaPropia } from "./invocaciones.js";
-import { alcanzarAlResto } from "./herramientas.js";
+import { alcanzarAlResto, llevarPegados, pegarSellos } from "./herramientas.js";
 import { apuntar, describirTrayectoria, enCono, enSuCamino, finDeTiro, cuantosProyectiles, dejarCaer, dondeSeCruzan, lineasQueLlegan, MARGEN_PROYECTIL, motivoTrayectoria, parteDelCono, puntoDeExplosion, variosProyectiles } from "./trayectoria.js";
 import { avanzar, cortarFila, dondeLoEspera, fotoDeFila, loHecho, ponerDondeLePilla, yaDefendido, yaHabiaDeclarado } from "./segundos.js";
 import { defenderEnPostura, enGuardia } from "./postura.js";
-import { esDefensaActiva, esquivaEnElSitio, gastarDefensa, movimientosLibres, motivoEsquivaHacia, motivoSinDefensa, seguirPlan } from "./plan.js";
+import { esDefensaActiva, esquivaEnElSitio, gastarDefensa, movimientosLibres, motivoEsquivaHacia, motivoPegado, motivoSinDefensa, seguirPlan } from "./plan.js";
 import { amputada } from "./manos.js";
 import type { Punto } from "./posiciones.js";
 import { esCuerpoACuerpo, caparazon, distanciaEntre, distanciaPlana, efectosPorPosicion, enAgua, enHielo, obstaculoEntre, empujar, miraA, mirarA, noLlega, posicionEntre, rangoDe, ventajaPorPosicion } from "./posiciones.js";
@@ -757,6 +757,7 @@ export function resolverAtaque(
   if (avisada) defensa = "choque";
   const cruce = a && o && x && defensa === "choque" ? conLoQueYaLanzo(c, x, (avisada ? undefined : quienLoProtege(c, a, o)) ?? o, avisada) : null;
   if (cruce && "motivo" in cruce) return cruce;
+  llevarPegados(c);
   const aSuSitio = ponerDondeLePilla(x, o);
   const salen = [a?.pos, o?.pos].map((q) => q && { ...q });
   const dado = resolverSinCortar(c, nombreAtacante, nombreObjetivo, defensa, opciones);
@@ -764,6 +765,7 @@ export function resolverAtaque(
   cruce?.acabar(!("motivo" in r), a!);
   aSuSitio("receptor" in r && r.receptor === o?.nombre);
   if ("motivo" in r) return r;
+  if (a && o && x?.tecnica.pega) r.resumen += ` ${pegarSellos(c, a, o, x.tecnica, r.receptor === o.nombre)}`;
   // Lo ha alcanzado o ha tenido que defenderse: ya saben dónde está (oculto.ts).
   if (a && o && a !== o && !r.falla && (r.receptor === o.nombre || ["esquiva", "bloqueo", "choque"].includes(defensa)) && descubrir(o)) r.resumen += ` Ya se ve dónde está ${o.nombre}.`;
   const cortado = cortarFila(c, foto);
@@ -1652,6 +1654,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     if (!obj.esquiva) return { motivo: `${obj.nombre} no tiene la Esquiva activa: primero tiene que usarla (DEFE001R).` };
     const inm = motivoInmovilizado(obj);
     if (inm) return { motivo: inm };
+    if (t.pegadoA === obj.nombre) return { motivo: motivoPegado(obj) };
     if (obj.tamano === "gigante" && !atacaComoGigante(c, atq)) return { motivo: `${obj.nombre} es Gigante: no puede esquivar ofensivas de quien no lo es (normas 14).` };
     // Yokushi Gainen (UCHI302E): sus jutsus ofensivos cuentan más nivel contra la Esquiva, sin pasar de 5.
     const masNivel = dañoDe(t) > 0 ? reglasDe(atq).reduce((s, r) => s + (r.regla.nivelContraEsquiva ?? 0), 0) : 0;

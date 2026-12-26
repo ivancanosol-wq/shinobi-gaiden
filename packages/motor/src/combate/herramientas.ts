@@ -15,6 +15,7 @@
  *   queda ahí, ya sin hojas; con sello suma sus efectos y su Radio a la explosión y se destruye.
  * - Un sello explosivo solo se lanza unido a un arma. Suelto se coloca (Uso De Herramientas, 1 acción) a
  *   2 m o menos, y desde ahí es como un arma clavada con sello: se detona o se recoge (Ivan, 25-12-2026).
+ *   También se le pega a una persona y va con ella; cada uno se detona con 1 acción (Ivan, 26-12-2026).
  * - Bomba de humo: 2 turnos de humo en [MDESx2]. Dentro es humo denso como el de la escena (Ivan,
  *   22-12-2026: «sería como la niebla»): Reducción de Visión 10 a quien no vea a través. Quien está dentro suma su [MINTx1] a su Sigilo al
  *   ocultarse; quien tenga menos Destreza que el que la lanza pierde 2 segundos.
@@ -326,6 +327,7 @@ export const largoDelHilo = (p: Participante) => formulaDe(p, "[MDESx5]");
 /** Qué puede hacer ese participante ahora con un arma clavada. */
 export function usosDeClavada(c: Combate, p: Participante, k: ArmaClavada): ("detonar" | "tirar_hilo" | "recoger")[] {
   if (!p.pos) return [];
+  llevarPegados(c);
   const { arma, lleva } = partesDeArma(k.nombre);
   const suya = k.de === p.nombre;
   const cerca = distanciaEntre(p.pos, k);
@@ -346,6 +348,7 @@ function enSuAccion(c: Combate, p: Participante, x: Pendiente): void {
 
 /** Detona un arma clavada con sello, o suelta las hojas de una Kunai Granada con hilo: 1 acción. */
 export function detonarClavada(c: Combate, p: Participante, numero: number, respuesta?: string): { motivo: string } | { resumen: string } {
+  llevarPegados(c);
   const k = clavadaNumero(c, numero);
   if (!k || k.de !== p.nombre) return { motivo: `${p.nombre} no tiene clavada el arma n.º ${numero}.` };
   const { arma, lleva } = partesDeArma(k.nombre);
@@ -364,36 +367,88 @@ export function detonarClavada(c: Combate, p: Participante, numero: number, resp
     const x = suya();
     if (x) {
       x.detona = k;
+      if (k.pegado) x.tecnica.pegadoA = k.pegado;
       enSuAccion(c, p, x);
     }
-    return { resumen: `${p.nombre} detona ${k.nombre}. ${estalla}` };
+    return { resumen: `${p.nombre} detona ${k.nombre}${k.pegado ? `, pegado a ${k.pegado}` : ""}. ${estalla}` };
   }
   k.sinHojas = true;
   return { resumen: `${p.nombre} tira del hilo y ${arma} suelta las hojas. ${soltarHojas(c, p, k, respuesta)}` };
+}
+
+const redondeo = (n: number) => Math.round(n * 10) / 10;
+/** Deja `cuantos` sellos sueltos en un sitio o, con `pegado`, en el cuerpo de alguien. Devuelve sus números. */
+function ponerSellos(c: Combate, p: Participante, cuantos: number, sitio: Punto, pegado?: string): string {
+  const puestos: ArmaClavada[] = Array.from({ length: cuantos }, () => {
+    c.ultimaClavada = (c.ultimaClavada ?? 0) + 1;
+    return { id: c.ultimaClavada, desde: c.turno + 1, nombre: SELLO, de: p.nombre, colocado: true, ...(pegado ? { pegado } : {}), ...sitio };
+  });
+  c.clavadas = [...(c.clavadas ?? []), ...puestos];
+  return `${cuantos > 1 ? `${cuantos} sellos explosivos` : "un sello explosivo"} (${puestos.map((k) => `n.º ${k.id}`).join(", ")})`;
+}
+const DETONAR = "desde el turno siguiente, con 1 acción cada uno (herramienta, «detonar»)";
+/** Hacia ese punto, sin pasar de ALCANCE_RECOGER. */
+function alAlcance(p: Participante, punto: Punto): { sitio: Punto; corto: boolean } {
+  const { x, y, z } = p.pos!;
+  const metros = Math.hypot(punto.x - x, punto.y - y);
+  const parte = metros > ALCANCE_RECOGER ? ALCANCE_RECOGER / metros : 1;
+  return { sitio: { x: redondeo(x + (punto.x - x) * parte), y: redondeo(y + (punto.y - y) * parte), ...(z ? { z } : {}) }, corto: parte < 1 };
 }
 
 /**
  * Coloca los sellos sueltos de lo último que ha usado, en el suelo o pegados a lo que haya: donde diga
  * («x, y» o un personaje) si está a ALCANCE_RECOGER o menos; si no, lo más cerca que llega; sin decirlo, a
  * sus pies (Ivan, 25-12-2026: sueltos, «solo colocar»). No estallan hasta que los detone, desde el turno siguiente.
+ *
+ * A una persona se le pegan y van con ella (Ivan, 26-12-2026). Hay que tocarla a 2 m o menos: contra un rival queda
+ * como un ataque sin daño, que puede esquivar (`pegarSellos`, al resolverse); a uno de los suyos o a quien está
+ * inconsciente, sin más. Un punto a medio metro o menos de alguien es esa persona: las ventanas solo dan puntos.
  */
-export function colocarSellos(c: Combate, p: Participante, donde = ""): string | null {
+export function colocarSellos(c: Combate, p: Participante, donde = "", respuesta?: string): string | null {
   const t = p.ultima;
   const cuantos = t?.sellos ?? 0;
   if (!t || !cuantos || !p.pos) return null;
   t.sellos = 0;
-  const { x, y, z } = p.pos;
-  const punto = (donde && puntoPedido(c, donde).punto) || p.pos;
-  const metros = Math.hypot(punto.x - x, punto.y - y);
-  const parte = metros > ALCANCE_RECOGER ? ALCANCE_RECOGER / metros : 1;
-  const r = (n: number) => Math.round(n * 10) / 10;
-  const sitio = { x: r(x + (punto.x - x) * parte), y: r(y + (punto.y - y) * parte), ...(z ? { z } : {}) };
-  const puestos: ArmaClavada[] = Array.from({ length: cuantos }, () => {
-    c.ultimaClavada = (c.ultimaClavada ?? 0) + 1;
-    return { id: c.ultimaClavada, desde: c.turno + 1, nombre: SELLO, de: p.nombre, colocado: true, ...sitio };
-  });
-  c.clavadas = [...(c.clavadas ?? []), ...puestos];
-  return `${p.nombre} coloca ${cuantos > 1 ? `${cuantos} sellos explosivos` : "un sello explosivo"} (${puestos.map((k) => `n.º ${k.id}`).join(", ")}) en (${sitio.x}, ${sitio.y})${parte < 1 ? `, a ${ALCANCE_RECOGER} m, lo más lejos que llega` : ""}. No estalla hasta que lo detone, desde el turno siguiente, con 1 acción (herramienta, «detonar»).`;
+  const pedido = donde ? puntoPedido(c, donde) : {};
+  const o = pedido.persona ?? (pedido.punto && c.participantes.find((q) => q !== p && q.pos && !q.escapado && distanciaEntre(q.pos, pedido.punto!) <= 0.5));
+  if (o === p && o.pos) return `${p.nombre} se pega ${ponerSellos(c, p, cuantos, o.pos, o.nombre)}. No estalla hasta que lo detone, ${DETONAR}.`;
+  if (o?.pos) {
+    if ((delBandoPJ(c, o) === delBandoPJ(c, p) || estaInconsciente(o)) && distanciaEntre(p.pos, o.pos) <= ALCANCE_RECOGER + 0.05) return `${p.nombre} le pega a ${o.nombre} ${ponerSellos(c, p, cuantos, o.pos, o.nombre)}. No estalla hasta que lo detone, ${DETONAR}.`;
+    if (delBandoPJ(c, o) !== delBandoPJ(c, p) && !estaInconsciente(o)) {
+      const toque: TecnicaLanzada = { id: ID_HERRAMIENTAS, nombre: cuantos > 1 ? "Pegar sellos explosivos" : "Pegar un sello explosivo", naturaleza: "Bukijutsu", nivel: 0, arma: "empuñada", efectos: [], sellos: 0, pega: cuantos };
+      enSuAccion(c, p, declararSinAccion(c, p, toque, respuesta));
+      return `${p.nombre} va a pegarle a ${o.nombre} ${cuantos > 1 ? `${cuantos} sellos explosivos` : "un sello explosivo"}: tiene que estar a ${ALCANCE_RECOGER} m o menos y ${o.nombre} puede esquivarlo. Resuélvelo (resolver_ataque, tecnica ${ID_HERRAMIENTAS}): si le toca, el motor se lo pega.`;
+    }
+  }
+  const { sitio, corto } = alAlcance(p, pedido.punto ?? p.pos);
+  return `${p.nombre} coloca ${ponerSellos(c, p, cuantos, sitio)} en (${sitio.x}, ${sitio.y})${corto ? `, a ${ALCANCE_RECOGER} m, lo más lejos que llega` : ""}. No estalla hasta que lo detone, ${DETONAR}.`;
+}
+
+/** Ya se sabe si le toca: se le pegan, o caen al suelo entre los dos. Bloquear no lo evita: se pegan a lo que pone delante. */
+export function pegarSellos(c: Combate, p: Participante, o: Participante, t: TecnicaLanzada, leToca: boolean): string {
+  const cuantos = t.pega ?? 0;
+  delete t.pega;
+  if (!cuantos || !p.pos || !o.pos) return "";
+  if (leToca) return `${o.nombre} lleva pegado ${ponerSellos(c, p, cuantos, o.pos, o.nombre)}: va con ${o.nombre}. ${p.nombre} lo detona ${DETONAR}; ${o.nombre} se lo quita con 1 acción cada uno («recoger»).`;
+  const { sitio } = alAlcance(p, o.pos);
+  return `No se le pega: ${ponerSellos(c, p, cuantos, sitio)} queda en el suelo, en (${sitio.x}, ${sitio.y}).`;
+}
+
+/** Los sellos pegados van donde va quien los lleva, y la explosión que aún no ha llegado sale de donde esté. */
+export function llevarPegados(c: Combate): void {
+  for (const k of c.clavadas ?? []) {
+    const o = k.pegado ? buscarParticipante(c, k.pegado) : undefined;
+    if (o?.pos && !o.escapado) Object.assign(k, { x: redondeo(o.pos.x), y: redondeo(o.pos.y) });
+    // Un clon que se deshace lo deja caer.
+    else if (k.pegado && !o) delete k.pegado;
+  }
+  for (const x of c.pendientes ?? []) {
+    const o = x.tecnica.pegadoA && !x.pasado && !x.resueltoContra.length ? buscarParticipante(c, x.tecnica.pegadoA) : undefined;
+    if (!o?.pos || !x.tecnica.centro || distanciaEntre(o.pos, x.tecnica.centro) < 0.05) continue;
+    x.tecnica.centro = { ...o.pos };
+    const radio = x.tecnica.efectos.find((e) => e.tipo === "de Radio")?.valor ?? 0;
+    x.alcanza = c.participantes.filter((q) => q.nombre !== x.atacante && q.pos && !q.escapado && !estaInconsciente(q) && distanciaEntre(q.pos, o.pos!) <= radio + 0.05).map((q) => q.nombre);
+  }
 }
 
 /** Lo que vuelve a la mano de alguien, por sus nombres; `resumen` para el narrador. */

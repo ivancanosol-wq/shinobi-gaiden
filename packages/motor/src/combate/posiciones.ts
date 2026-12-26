@@ -87,6 +87,7 @@ import { MURO_KANJI, amainar, enArena, frenoDeArena } from "./arena.js";
 import { caerAlHueco, empezarACaer, fraseHueco, librarseDeLaCaida, recolocarse, resolverCaidas } from "./huecos.js";
 import type { Aleatorio } from "../dados.js";
 import { alturaDe, bordeEntre, enCupula, apoyoDe, asentar, desnivel, encimaDe, finalDeRuta, huecoEn, recortarRuta, rutaEntre, type Punto, type Ruta, paredCercana } from "./ruta.js";
+import { llevarPegados } from "./herramientas.js";
 
 export type { Punto } from "./ruta.js";
 /** «suelo»: lo que un jutsu deja en el suelo (terreno.ts); ni tapa ni frena. «cupula»: cierra por todos lados a quien está dentro. */
@@ -481,6 +482,7 @@ export const dondeEsta = (contorno: Punto[]): string => {
  */
 export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {}): string[] {
   if (!c.mapa) return [];
+  llevarPegados(c);
   const pj = c.participantes.find((p) => p.esPJ);
   const lineas = c.participantes.map((p) => {
     if (!p.pos) return `${p.nombre}: sin colocar.`;

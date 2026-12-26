@@ -928,6 +928,51 @@ describe('herramientas del narrador', () => {
     expect(yo.atadas ?? []).toEqual([]);
   });
 
+  it('un sello explosivo se pega a una persona a 2 m, va con ella y cada uno se detona con 1 acción (Ivan, 26-12-2026)', async () => {
+    const o = (nombre: string, municion: number) => ({ nombre, categoria: 'herramientas', tamano: 1, municion });
+    const { h, estado, partida, fin } = preparar({ arboles: [{ arbol: 'Bukijutsu', documento: 'tecnicas-academia', ramas: [] }], inventario: [o('Sello explosivo', 6)] });
+    Object.assign(partida.ficha!, { atributos: { FUE: 10, DES: 40, CCK: 40, INT: 30 }, exp: 5000 });
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    await h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Ren', miembros: 1, FUE: 10, DES: 10, CCK: 10, INT: 10, salud: 20, velocidad: 9, tenketsu: 9, sigilo: 9 }] });
+    const c = estado.mision!.estado.combate as Combate;
+    const [yo, ren] = [c.participantes.find((p) => p.esPJ)!, c.participantes.find((p) => p.nombre === 'Ren')!];
+    yo.pos = { x: 0, y: 0 };
+    ren.pos = { x: 0, y: 1.5 };
+    ren.vida = ren.vidaMax = 1000;
+    const pega = (centro = 'Ren') => h('usar_tecnica').ejecutar({ id: 'BUKI003R', modo: 'activar', mejoras: [], extra: 0, motivo: 'x', objetos: ['Sello explosivo'], centro });
+    const toca = (defensa = 'ninguna', tecnica = 'BUKI003R') => h('resolver_ataque').ejecutar({ atacante: 'Hinoka', objetivo: 'Ren', defensa, tecnica, ...(defensa === 'esquiva' ? { hacia: `${ren.pos!.x + 2}, ${ren.pos!.y}` } : {}) });
+    // Por su nombre o tocándolo en el mapa: queda pendiente hasta que reacciona.
+    for (const centro of ['Ren', '0, 1.5']) {
+      expect(await pega(centro)).toMatchObject({ sello: expect.stringContaining('puede esquivarlo') });
+      expect(await toca()).toMatchObject({ daño: 0, resumen: expect.stringContaining('Ren lleva pegado') });
+    }
+    expect(yo.acciones).toBe(2);
+    expect(c.clavadas).toMatchObject([{ id: 1, pegado: 'Ren' }, { id: 2, pegado: 'Ren' }]);
+    // Si lo esquiva o está lejos, queda en el suelo.
+    yo.acciones = 0;
+    ren.esquiva = { potencial: 20, nivel: 3 } as never;
+    await pega();
+    expect(await toca('esquiva')).toMatchObject({ resumen: expect.stringContaining('No se le pega') });
+    ren.esquiva = null;
+    ren.pos = { x: 0, y: 10 };
+    await pega();
+    expect(await toca()).toMatchObject({ resumen: expect.stringMatching(/hay que acercarse.*No se le pega/) });
+    expect(c.clavadas!.slice(2).map((k) => k.pegado)).toEqual([undefined, undefined]);
+    fin();
+    // Van con él, cada uno con su acción, y no puede esquivar lo que lleva pegado.
+    ren.pos = { x: 5, y: 30 };
+    ren.esquiva = { potencial: 20, nivel: 3 } as never;
+    yo.pos = { x: 0, y: -30 };
+    for (const numero of [1, 2]) {
+      const vida = ren.vida;
+      expect(await h('herramienta').ejecutar({ accion: 'detonar', personaje: 'PJ', numero })).toMatchObject({ resumen: expect.stringMatching(/pegado a Ren.*en \(5, 30\).*Pilla a Ren/) });
+      await expect(toca('esquiva')).rejects.toThrow(/lleva el sello pegado/);
+      await toca();
+      expect(ren.vida).toBe(vida - 30);
+    }
+    expect(yo.acciones).toBe(2);
+  });
+
   it('trampa con hilo tendido: gasta el hilo y el sello, y salta al cruzarlo (Ivan, 22-12-2026)', async () => {
     const o = (nombre: string, tamano: number, municion: number) => ({ nombre, categoria: 'herramientas', tamano, municion });
     const { h, estado, partida } = preparar({ inventario: [o('Kit de Trampas', 3, 5), o('Sello explosivo', 1, 1), o('Hilo metálico', 1, 2)] });
