@@ -1,7 +1,7 @@
 /**
  * Combate: el Ninken de los Inuzuka (INUZ101B; Ivan, 24-12-2026). Está en el combate desde el principio, junto a
  * su dueño y en su bando, con ficha propia en el mapa, su acción y su movimiento: 20 % de la Vida y el Chakra
- * del Inuzuka, atributos −5 y cuerpo −3. Si cae, queda fuera de combate, pero ni desaparece ni muere.
+ * del Inuzuka, atributos −5 y cuerpo −3, menos la Velocidad: la de su dueño más [MDESx1] (objetos.md; Ivan, 26-12-2026). Si cae, queda fuera de combate, pero ni desaparece ni muere.
  *
  * - No se separa más de [MDESx5] m de su dueño; con Enshō Tsūga (INUZ301E), [MDESx10]. Si el dueño cae, va donde quiera.
  * - Solo técnicas del clan, Taijutsu y defensa; con Ninken Jūjin Bunshin (INUZ102E), también Bukijutsu.
@@ -45,7 +45,7 @@ const menos = <T extends object>(o: T, n: number): T => Object.fromEntries(Objec
 /** Los números de su ficha, que salen de los de su dueño: suben con él. */
 export function numerosDeNinken(d: { atributos: Atributos; cuerpo: Cuerpo; vidaMax: number; chakraMax: number }): { atributos: Atributos; cuerpo: Cuerpo; vidaMax: number; chakraMax: number } {
   const parte = (n: number) => Math.max(1, Math.floor(n * PARTE + 1e-9));
-  return { atributos: menos(d.atributos, MENOS_ATRIBUTOS), cuerpo: menos(d.cuerpo, MENOS_CUERPO), vidaMax: parte(d.vidaMax), chakraMax: parte(d.chakraMax) };
+  return { atributos: menos(d.atributos, MENOS_ATRIBUTOS), cuerpo: { ...menos(d.cuerpo, MENOS_CUERPO), velocidad: d.cuerpo.velocidad + modDe(d.atributos, "DES") }, vidaMax: parte(d.vidaMax), chakraMax: parte(d.chakraMax) };
 }
 
 /** Cuántos puede llevar: uno o, con Ninken Ikusei (INUZ202E), tantos como su modificador de Destreza. */

@@ -950,9 +950,9 @@ describe('Ninken', () => {
     return { ...x, kuro, otro };
   };
 
-  it('Entra junto a su dueño con su ficha: 20 % de la Vida y el Chakra, −5 y −3', () => {
+  it('Entra junto a su dueño con su ficha: 20 % de la Vida y el Chakra, −5 y −3, y más Velocidad que él', () => {
     const { kuro, s } = con();
-    expect([kuro.vida, kuro.chakra, kuro.atributos.FUE, kuro.cuerpoActual.velocidad, kuro.invocador]).toEqual([200, 200, 25, 17, 'Sala']);
+    expect([kuro.vida, kuro.chakra, kuro.atributos.FUE, kuro.cuerpoActual.velocidad, kuro.invocador]).toEqual([200, 200, 25, 22, 'Sala']);
     expect(Math.hypot(kuro.pos!.x - s.pos!.x, kuro.pos!.y - s.pos!.y)).toBeLessThanOrEqual(2);
     expect([maximoDeNinken(atributos), maximoDeNinken(atributos, ['INUZ202E'])]).toEqual([1, 2]);
   });
@@ -990,7 +990,7 @@ describe('Ninken', () => {
     expect([t.coste, t.dañoBase]).toEqual([25, 24]);
     const y = con();
     const g = await y.lanza(y.s, 'INUZ003R', { variante: 'Gatsūga' });
-    expect([g.coste, g.dañoBase]).toEqual([50, 37]);
+    expect([g.coste, g.dañoBase]).toEqual([50, 42]);
     expect(motivoNinken(y.c, y.s, 'INUZ003R', 'Gatsūga')).toMatch(/Tsūga/);
     y.turno();
     expect(motivoNinken(y.c, y.s, 'INUZ003R', 'Gatsūga')).toBeNull();
