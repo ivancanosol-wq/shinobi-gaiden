@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { cerrarTurno, dañoDe, entablarTaijutsu, metrosPorSegundo, motivoCooldown, mover, ninkenDe, type Combate } from '@shinobi/motor';
+import { accionesLibres, cerrarTurno, dañoDe, entablarTaijutsu, metrosPorSegundo, motivoCooldown, mover, ninkenDe, type Combate } from '@shinobi/motor';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ContextoSesion, DatosSesion } from './datos-sesion.js';
@@ -187,6 +187,7 @@ describe('Yoshi No Ko', () => {
 
   it('van juntos: el Ninken se mueve con su dueño y no por su cuenta, y si cae se acaba', async () => {
     const { c, yo, perro, turno, formas } = await unidos('grande');
+    expect(accionesLibres(perro)).toBe(1); // conserva su acción
     expect(mover(c, perro.nombre, { punto: { x: 3, y: 0 }, segundos: 1 })).toMatchObject({ motivo: expect.stringMatching(/va unido/) });
     expect(mover(c, yo.nombre, { punto: { x: -7, y: 0 }, segundos: 1 })).toHaveProperty('resumen');
     expect(Math.hypot(perro.pos!.x - yo.pos!.x, perro.pos!.y - yo.pos!.y)).toBeLessThanOrEqual(2);
