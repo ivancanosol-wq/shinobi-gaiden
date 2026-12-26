@@ -33,6 +33,7 @@ import { dañoDe } from "./medidores.js";
 import { distanciaEntre } from "./posiciones.js";
 import { buscarParticipante, CAMBIO_TAMANO, delBandoPJ, modDe, normal, nuevoParticipante, valorDe } from "./preparar.js";
 import { sitioJunto } from "./seres.js";
+import { desactivarMantenida } from "./tecnicas.js";
 
 export const NINKEN = "INUZ101B";
 export const SHIKYAKU = "INUZ001R";
@@ -155,7 +156,11 @@ export function motivoNinken(c: Combate, p: Participante, id: string, variante?:
   const x = ninkenDe(c, p).filter(enPie);
   if (!x.length) return `${p.nombre} no tiene a ningún Ninken en pie en el combate.`;
   if (!x.some((y) => aMano(p, y))) return `${p.nombre} tiene que tocar a ${x.map((y) => y.nombre).join(" o a ")}: acércalos a ${TOCAR} m (mover).`;
-  if (id === SOTORO && esSantoro(v) && x.length + clonesDe(c, p).length < 2) return "Santōrō exige tres copias en el campo: el usuario, su Ninken y otra más (otro Ninken o un clon).";
+  if (id === COPIA) return x.some((y) => aMano(p, y) && !y.invocacion!.ninken!.copia) ? null : `${x.map((y) => y.nombre).join(" y ")} ya está transformado en una copia de ${p.nombre}.`;
+  // «Debe transformarse antes»: un paso aparte, con su acción y su Chakra (Ivan, 26-12-2026).
+  const copias = x.filter((y) => y.invocacion!.ninken!.copia);
+  if (!copias.some((y) => aMano(p, y))) return `Antes de fundirse, ${p.nombre} tiene que transformar a su Ninken en una copia suya, tocándolo (Ninken Jūjin Bunshin, ${COPIA}: 1 acción y 20 de Chakra; esta especialidad se lo permite aunque no tenga esa).`;
+  if (esSantoro(v) && copias.length + clonesDe(c, p).length < 2) return "Santōrō exige tres copias en el campo: el usuario, su Ninken y otra más (otro Ninken o un clon).";
   return null;
 }
 
@@ -163,15 +168,20 @@ export function motivoNinken(c: Combate, p: Participante, id: string, variante?:
 export function usarNinken(c: Combate | undefined, p: Participante, t: TecnicaLanzada, aliados?: Participante[]): string[] {
   if (!c || (t.id !== COPIA && t.id !== SOTORO)) return [];
   const cerca = ninkenDe(c, p).filter((x) => enPie(x) && aMano(p, x));
-  const van = t.id === SOTORO ? (esSantoro(t.variante) ? ninkenDe(c, p).filter(enPie).slice(0, 2) : cerca.slice(0, 1)) : [cerca.find((x) => aliados?.includes(x)) ?? cerca[0]].filter((x): x is Participante => !!x);
+  const copias = (l: Participante[]) => l.filter((x) => x.invocacion!.ninken!.copia);
+  const sinCopiar = cerca.filter((x) => !x.invocacion!.ninken!.copia);
+  const van = t.id === SOTORO ? (esSantoro(t.variante) ? copias(ninkenDe(c, p).filter(enPie)).slice(0, 2) : copias(cerca).slice(0, 1)) : [sinCopiar.find((x) => aliados?.includes(x)) ?? sinCopiar[0]].filter((x): x is Participante => !!x);
   if (!van.length) return [];
   for (const x of van) {
     if (t.id === COPIA) x.invocacion!.ninken!.copia = true;
     else {
       x.invocacion!.ninken!.fundido = true;
+      delete x.invocacion!.ninken!.copia;
       delete x.pos;
     }
   }
+  // Fundidos ya no son una copia: esa transformación deja de mantenerse y de cobrarse.
+  if (t.id === SOTORO && !copias(ninkenDe(c, p)).length) desactivarMantenida(p, COPIA);
   // Como un clon: hay que distinguirlo de su dueño (despiste.ts).
   if (t.id === COPIA) {
     const pj = c.participantes.find((q) => q.esPJ);

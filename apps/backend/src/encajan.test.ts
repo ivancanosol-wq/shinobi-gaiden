@@ -1051,6 +1051,8 @@ describe('Ninken', () => {
     await x.lanza(x.s, 'INUZ102E');
     expect(x.kuro.invocacion!.ninken!.copia).toBe(true);
     const y = con(['INUZ103E']);
+    expect(motivoNinken(y.c, y.s, 'INUZ103E', 'Santoro')).toMatch(/transformar/);
+    await y.lanza(y.s, 'INUZ102E');
     expect(motivoNinken(y.c, y.s, 'INUZ103E', 'Santoro')).toMatch(/tres/);
     await y.lanza(y.s, 'INUZ103E', { variante: 'Sotoro' });
     expect([y.kuro.invocacion!.ninken!.fundido, y.kuro.pos]).toEqual([true, undefined]);

@@ -106,6 +106,7 @@ describe('Kirisaku No Inuzuka', () => {
 describe('Jinjū Konbi Henge: Sōtōrō', () => {
   it('no es un ataque; suma a los Taijutsu su Velocidad base más la que gana, y Sangrado; las reducciones no la frenan', async () => {
     const { c, yo, usa } = await sala(['Jinjū Konbi Henge: Sōtōrō']);
+    await usa('INUZ102E');
     await usa('INUZ103E', { variante: 'Sotoro' });
     expect(c.pendientes ?? []).toEqual([]);
     // 10 de base, 6 de la forma ([MDESx2]) y 5 por ser Gigante.
@@ -118,14 +119,30 @@ describe('Jinjū Konbi Henge: Sōtōrō', () => {
 
   it('solo técnicas del clan, Taijutsu y defensa, y no entabla', async () => {
     const { c, yo, usa } = await sala(['Jinjū Konbi Henge: Sōtōrō']);
+    await usa('INUZ102E');
     await usa('INUZ103E', { variante: 'Sotoro' });
     for (const id of ['BUKI001R', 'KATO001R', 'TAIJ101B']) expect(motivoCooldown(yo, id), id).toMatch(/fundido en un lobo/);
     for (const id of ['INUZ003R', 'TAIJ001R', 'DEFE001R']) expect(motivoCooldown(yo, id), id).toBeNull();
     expect(entablarTaijutsu(c, yo.nombre, 'Yami')).toEqual({ motivo: expect.stringMatching(/no entabla/) });
   });
 
+  it('antes hay que transformar al Ninken: 1 acción y 20 de Chakra más, aunque no tenga Ninken Jūjin Bunshin', async () => {
+    const { yo, usa, perro, turno } = await sala(['Jinjū Konbi Henge: Sōtōrō']);
+    await expect(usa('INUZ103E', { variante: 'Sotoro' })).rejects.toThrow(/transformar a su Ninken/);
+    const chakra = yo.chakra;
+    await usa('INUZ102E');
+    await expect(usa('INUZ102E')).rejects.toThrow(/ya está transformado/);
+    await usa('INUZ103E', { variante: 'Sotoro' });
+    expect([yo.acciones, chakra - yo.chakra, perro.invocacion!.ninken!.copia]).toEqual([2, 50, undefined]);
+    // Fundidos solo paga el lobo: 20 por turno.
+    turno();
+    expect(chakra - yo.chakra).toBe(70);
+    await expect((await sala()).usa('INUZ102E')).rejects.toThrow(/no ha aprendido/);
+  });
+
   it('el Gatsūga no suma otra vez la Velocidad', async () => {
     const { yo, usa, perro } = await sala(['Jinjū Konbi Henge: Sōtōrō']);
+    await usa('INUZ102E');
     await usa('INUZ103E', { variante: 'Sotoro' });
     await usa('INUZ003R', { variante: 'Gatsūga' });
     const daño = yo.ultima!.efectos.filter((e) => e.tipo === 'de Daño').reduce((s, e) => s + (e.valor ?? 0), 0);
