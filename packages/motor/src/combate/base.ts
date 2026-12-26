@@ -1,4 +1,5 @@
 /** Combate: base (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { descubrir, type Oculto } from "./oculto.js";
 import type { Bola } from "./cielo.js";
 import type { Armadura } from "./armaduras.js";
 import type { Blanco, Delatados } from "./despiste.js";
@@ -506,8 +507,10 @@ export interface Participante {
   trasGolpeFuerte?: { contra: string; hasta: number };
   /** Concentrado (concentrado.ts): segundos por cobrar; `espera`: el PJ, hasta recibir los ataques del turno siguiente. */
   concentrado?: { segundos: number; espera?: true };
-  /** De quién se ha ocultado (Hide o búsqueda) y en qué turno: no lo tiene a la vista (despiste.ts). */
-  ocultoDe?: Record<string, number>;
+  /** De quién se ha ocultado y dónde lo vio cada uno por última vez (oculto.ts). */
+  ocultoDe?: Record<string, Oculto>;
+  /** Ha atacado estando oculto: lo ven al resolverse o al cerrar el turno (oculto.ts). */
+  seRevela?: true;
   /** Los clones de cada uno que ya ha descubierto (despiste.ts). */
   despiste?: Record<string, Delatados>;
   /** Clones ilusorios del Bunshin No Jutsu: solo cuántos quedan. Los sólidos son participantes (clones.ts). */
@@ -953,6 +956,8 @@ export function conPendiente<T extends object>(
   if (p) atq.ultima = p.tecnica;
   try {
     const r = resolver();
+    // Atacar delata a quien estaba oculto (oculto.ts).
+    if (p && atq.seRevela && !("motivo" in r)) descubrir(atq);
     if (p && !("motivo" in r) && !p.resueltoContra.includes(obj.nombre)) p.resueltoContra.push(obj.nombre);
     return r;
   } finally {

@@ -1,4 +1,5 @@
 /** Combate: comparativas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { ocultarse } from "./oculto.js";
 import { BAJO_CONTROL, CONTROL_FISICO, caerEnLaIlusion, conDados, type Dados } from "./ilusiones.js";
 import { FUTATSU } from "./liberarse.js";
 import { AGARRE } from "./maniobras.js";
@@ -164,7 +165,7 @@ export function pasaInadvertido(c: Combate, oculto: string, buscador: string, mo
   const o = buscarParticipante(c, oculto);
   const b = buscarParticipante(c, buscador);
   if (!o || !b) return false;
-  if (moverse || !o.ultima) o.ocultoDe = { ...o.ocultoDe, [b.nombre]: c.turno };
+  if (moverse || !o.ultima) ocultarse(c, o, b);
   if (delBandoPJ(c, o) || !delBandoPJ(c, b)) return false;
   const t = o.ultima;
   if (moverse || !t) o.inadvertido = { ...o.inadvertido, posicion: true };
