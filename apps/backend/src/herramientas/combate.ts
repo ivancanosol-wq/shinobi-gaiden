@@ -676,7 +676,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       }
       // El Ninken de cada Inuzuka, desde el principio y junto a él (Ivan, 24-12-2026; ninken.ts del motor).
       const ninken = c.participantes.slice().flatMap((p) => {
-        if (p.esPJ) return sacarNinken(c, p, ninkenDeFicha(f, maximoDeNinken(p.atributos, p.especialidades)).map((n) => n.nombre));
+        if (p.esPJ) return sacarNinken(c, p, ninkenDeFicha(f, maximoDeNinken(p.atributos, p.especialidades)).map((n) => ({ nombre: n.nombre, ...(n.alfa ? { alfa: n.alfa.mejora } : {}) })));
         return esInuzukaNPC(p.nombre, ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === p.nombre.toLowerCase())?.ficha) ? sacarNinken(c, p, [`Ninken de ${p.nombre}`]) : [];
       });
       for (const p of ninken) aplicarHeridasNPC(p, heridos[p.nombre.toLowerCase()]);

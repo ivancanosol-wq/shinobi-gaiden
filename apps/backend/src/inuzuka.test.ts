@@ -1,10 +1,11 @@
 import { fileURLToPath } from 'node:url';
-import { accionesLibres, cerrarTurno, dañoDe, entablarTaijutsu, metrosPorSegundo, motivoCooldown, mover, ninkenDe, type Combate } from '@shinobi/motor';
+import { accionesLibres, cerrarTurno, dañoDe, entablarTaijutsu, metrosPorSegundo, motivoCooldown, mover, ninkenDe, type Combate, type MejoraAlfa } from '@shinobi/motor';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ContextoSesion, DatosSesion } from './datos-sesion.js';
 import type { PartidaCargada } from './datos.js';
 import { herramientasSesion, type ContextoHerramientas } from './herramientas/sesion.js';
+import { leerNinken, ninkenParaApp } from './ninken.js';
 import { opcionesDeTurno } from './tecnicas-combate.js';
 
 /** Las ramas del clan Inuzuka como las usa el narrador, entrando por empezar_combate (Ivan, 26-12-2026). */
@@ -14,7 +15,7 @@ const TODAS = [0, 1, 2, 3, 4, 5].map((indice) => ({ indice }));
 const ATR = { FUE: 75, DES: 50, CCK: 75, INT: 75 };
 const CUERPO = { salud: 30, velocidad: 10, tenketsu: 60, sigilo: 20 };
 
-async function sala(especialidades: string[] = []) {
+async function sala(especialidades: string[] = [], alfa?: MejoraAlfa) {
   let n = 0;
   const sesion = new Proxy({}, { get: (_o, k) => async (...a: unknown[]) => (k === 'empezarMision' ? { id: `m${++n}`, tipo: a[1], rangoInicial: a[2], rangoFinal: a[2], estado: {} } : k === 'hechosDe' ? [] : { id: `x${++n}` }) }) as DatosSesion;
   const ramas = [1, 2, 3].map((rama) => ({ rama, nivel: 3, mejoras: TODAS }));
@@ -22,7 +23,7 @@ async function sala(especialidades: string[] = []) {
     { arbol: 'Inuzuka', documento: 'clan-konoha-inuzuka', ramas, especialidades },
     ...['Taijutsu', 'Defensivo', 'Bukijutsu', 'Resistencia'].map((arbol) => ({ arbol, documento: 'tecnicas-academia', ramas, especialidades: [] })),
   ];
-  const ficha = { nombre: 'Kiba Inuzuka', aldea: 'KONOHA', clan: 'Inuzuka', rango: 'ACADEMIA', exp: 20000, ryos: 0, bingo: 0, vidaActual: 500, chakraActual: 500, atributos: ATR, cuerpo: CUERPO, datos: { arboles, inventario: [], ninken: [{ nombre: 'Akamaru', aspecto: '' }] } };
+  const ficha = { nombre: 'Kiba Inuzuka', aldea: 'KONOHA', clan: 'Inuzuka', rango: 'ACADEMIA', exp: 20000, ryos: 0, bingo: 0, vidaActual: 500, chakraActual: 500, atributos: ATR, cuerpo: CUERPO, datos: { arboles, inventario: [], ninken: [{ nombre: 'Akamaru', aspecto: '', ...(alfa ? { alfa: { mejora: alfa, nombre: 'Lobo gris', descripcion: '' } } : {}) }] } };
   const partida = { id: 'p1', contadorAprendizaje: 0, diaMundo: 1, estacionMundo: 'PRIMAVERA', anioMundo: 100, misionActiva: null, borradorCreacion: null, ficha } as unknown as PartidaCargada;
   const estado: ContextoSesion = { mision: null, npcs: [], diario: [], historia: [], marcaBingo: 0, antecedentes: null };
   const ctx: ContextoHerramientas = { sesion, partida, estado, rutaDocs };
@@ -242,5 +243,59 @@ describe('El rastro de Yoshi No Ko', () => {
     await x.h('terminar_combate', { motivo: 'tregua' });
     expect((await x.h('herramienta', { ...oler, objetivo: 'Ren', herramienta: 'su bufanda' })).resumen).toMatch(/memoriza el olor de Ren/);
     expect(await otra()).toEqual({ de: 'Ren', listo: 0 });
+  });
+});
+
+describe('Ōkami No Alfa', () => {
+  const ALFA = ['Ōkami No Alfa'];
+  const muerde = async (x: Awaited<ReturnType<typeof sala>>) => {
+    x.perro.pos = { x: 1, y: 1 };
+    await x.h('tecnica_npc', { npc: 'Akamaru', id: 'TAIJ001R', modo: 'activar', mejoras: [], nivel: 1 });
+    const t = x.perro.ultima!;
+    const sangrado = t.efectos.filter((e) => /^de Sangrado$/.test(e.tipo)).reduce((s, e) => s + e.valor!, 0);
+    return { daño: dañoDe(t), sangrado };
+  };
+
+  it('cada mejora de la lista hace lo suyo, y nada sin la especialidad', async () => {
+    const base = await sala(ALFA);
+    const golpe = await muerde(base);
+    expect((await sala(ALFA, 'velocidad')).perro.cuerpoActual.velocidad - base.perro.cuerpoActual.velocidad).toBe(3);
+    expect((await sala([], 'velocidad')).perro.cuerpoActual.velocidad).toBe(base.perro.cuerpoActual.velocidad);
+    expect(await muerde(await sala(ALFA, 'sangrado'))).toEqual({ ...golpe, sangrado: golpe.sangrado + 3 });
+    expect(await muerde(await sala(ALFA, 'mandibula'))).toEqual({ ...golpe, daño: golpe.daño + 6 });
+  });
+
+  it('Rastreo huele a 10 m, y con Aguante un golpe no lo desestabiliza', async () => {
+    const lejos = async (alfa?: MejoraAlfa) => {
+      const x = await sala(ALFA, alfa);
+      x.perro.pos = { x: 0, y: -8 };
+      return x.h('herramienta', { accion: 'olfatear', personaje: 'Akamaru', objetivo: 'Yami' });
+    };
+    await expect(lejos()).rejects.toThrow(/a 2 m/);
+    expect(await lejos('rastreo')).toHaveProperty('resumen');
+    const golpeado = async (alfa?: MejoraAlfa) => {
+      const x = await sala(ALFA, alfa);
+      x.perro.pos = { x: 1, y: 1 };
+      await x.h('tecnica_npc', { npc: 'Yami', id: 'TAIJ001R', modo: 'activar', mejoras: [], nivel: 1 });
+      await x.h('resolver_ataque', { atacante: 'Yami', objetivo: 'Akamaru', defensa: 'ninguna' });
+      return x.perro.efectos.some((e) => e.nombre === 'Desestabilizado');
+    };
+    expect([await golpeado(), await golpeado('aguante')]).toEqual([true, false]);
+  });
+
+  it('se elige una vez, solo para uno, y luego solo cambian su nombre y su descripción', () => {
+    const f = { nombre: 'Kiba Inuzuka', clan: 'Inuzuka' };
+    const con = (mejora?: string, nombre = 'Lobo gris') => ({ nombre: 'Akamaru', aspecto: '', ...(mejora ? { alfa: { mejora, nombre, descripcion: '' } } : {}) });
+    const pide = (l: object[], esp: string[], antes: object[] = []) => leerNinken(l, f, 3, esp, antes as Parameters<typeof leerNinken>[4]);
+    expect(pide([con('sangrado')], [])).toMatchObject({ motivo: expect.stringMatching(/Ōkami No Alfa/) });
+    expect(pide([con('sangrado')], ['INUZ201E'])).toMatchObject({ ninken: [{ alfa: { mejora: 'sangrado', nombre: 'Lobo gris' } }] });
+    expect(pide([con('sangrado'), { ...con('aguante'), nombre: 'Kuro' }], ['INUZ201E'])).toMatchObject({ motivo: expect.stringMatching(/un Ninken Alfa/) });
+    expect(pide([con('velocidad')], ['INUZ201E'], [con('sangrado')])).toMatchObject({ motivo: expect.stringMatching(/ya está elegida/) });
+    expect(pide([con('sangrado', 'Otro')], ['INUZ201E'], [con('sangrado')])).toMatchObject({ ninken: [{ alfa: { nombre: 'Otro' } }] });
+    // Una app sin actualizar no la borra.
+    expect(pide([con()], ['INUZ201E'], [con('sangrado')])).toMatchObject({ ninken: [{ alfa: { mejora: 'sangrado' } }] });
+    const ficha = { ...f, rango: 'GENIN', exp: 0, ryos: 0, bingo: 0, vidaActual: 1, chakraActual: 1, atributos: ATR, cuerpo: CUERPO, datos: { ninken: [con('velocidad')] } } as unknown as Parameters<typeof ninkenParaApp>[0];
+    expect(ninkenParaApp(ficha, ['INUZ201E'])).toMatchObject({ alfas: [{ efecto: '+3 de Velocidad' }, {}, {}, {}, {}], lista: [{ cuerpo: { velocidad: 16 } }] });
+    expect(ninkenParaApp(ficha, [])!.alfas).toBeUndefined();
   });
 });

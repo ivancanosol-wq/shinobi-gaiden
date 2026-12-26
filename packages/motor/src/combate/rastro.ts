@@ -14,6 +14,7 @@
  * con el Ninken inconsciente no hay rastro.
  */
 import { gastarAccion } from "./acciones.js";
+import { OLER_ALFA, tieneAlfa } from "./alfa.js";
 import { estaInconsciente } from "./ataque.js";
 import type { Combate, Participante } from "./base.js";
 import { esNinken, ninkenDe } from "./ninken.js";
@@ -58,8 +59,9 @@ export function guardarOlor(a: Participante, o: Participante, daño: number): vo
 /** Por qué no tiene de dónde sacar el olor de `o`, o null. */
 function motivoSinMuestra(c: Combate, x: Participante, o: Participante): string | null {
   if (!x.pos || !o.pos || x.invocacion!.ninken!.mordidos?.includes(o.nombre)) return null;
-  if (distanciaEntre(x.pos, o.pos) <= OLER + 0.05 || (c.clavadas ?? []).some((k) => k.de === o.nombre && distanciaEntre(x.pos!, k) <= OLER + 0.05)) return null;
-  return `${x.nombre} no tiene una muestra de olor de ${o.nombre}: acércalo a ${OLER} m de él o de un arma que haya lanzado (mover).`;
+  const hasta = tieneAlfa(x, "rastreo") ? OLER_ALFA : OLER;
+  if (distanciaEntre(x.pos, o.pos) <= hasta + 0.05 || (c.clavadas ?? []).some((k) => k.de === o.nombre && distanciaEntre(x.pos!, k) <= hasta + 0.05)) return null;
+  return `${x.nombre} no tiene una muestra de olor de ${o.nombre}: acércalo a ${hasta} m de él o de un arma que haya lanzado (mover).`;
 }
 
 /** Rivales a la vista cuyo olor puede memorizar ahora ese Ninken. */

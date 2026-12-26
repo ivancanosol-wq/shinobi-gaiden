@@ -498,9 +498,12 @@ export interface ObjetoPJ {
   municion?: number;
 }
 
+/** Ōkami No Alfa: el efecto sale de una lista; el nombre y la descripción los pone el jugador (Ivan, 26-12-2026). */
+export type MejoraAlfa = 'velocidad' | 'sangrado' | 'rastreo' | 'mandibula' | 'aguante';
 export interface NinkenPedido {
   nombre: string;
   aspecto: string;
+  alfa?: { mejora: MejoraAlfa; nombre: string; descripcion: string };
 }
 /** El Ninken de un Inuzuka: sus números salen de los del PJ y suben con él (Ivan, 24-12-2026). */
 export interface NinkenPJ extends NinkenPedido {
@@ -544,7 +547,7 @@ export interface FichaPJ {
   /** Lo que queda por repartir en el chat de la Ficha (app.md 4). */
   pendientes: { atributos: number; cuerpo: number; nivelesRama: number };
   /** Solo los Inuzuka; `maximo`, cuántos puede llevar. */
-  ninken?: { maximo: number; lista: NinkenPJ[] };
+  ninken?: { maximo: number; lista: NinkenPJ[]; /** Con Ōkami No Alfa: las mejoras que puede tener su Alfa. */ alfas?: { mejora: MejoraAlfa; nombre: string; efecto: string }[] };
   origenes: OrigenPJ[];
   virtudes: RasgoPJ[];
   defectos: RasgoPJ[];

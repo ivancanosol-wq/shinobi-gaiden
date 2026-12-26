@@ -1,3 +1,4 @@
+import { MEJORAS_ALFA } from '@shinobi/motor';
 import { textoAmputaciones, etiquetaDeFama, expParaSiguienteNivel, modificador, nivelPorExp, expAcumuladaParaNivel } from '@shinobi/motor';
 
 import { ninkenDeFicha, ninkenParaApp } from './ninken.js';
@@ -150,7 +151,7 @@ export function textoFicha(ficha: FichaParaTexto, fecha: FechaMundo): string {
     // Ninken de un Inuzuka: su ficha sale de la del PJ (motor: ninken.ts).
     ...(ninkenParaApp(ficha, [])?.lista ?? []).slice(0, 1).flatMap(({ atributos: a, cuerpo: c, vidaMax, chakraMax, tamano }) => [
       '',
-      `NINKEN: ${ninkenDeFicha(ficha, Infinity).map((n) => `${n.nombre}${n.aspecto ? ` (${n.aspecto})` : ''}`).join('; ')}`,
+      `NINKEN: ${ninkenDeFicha(ficha, Infinity).map((n) => `${n.nombre}${n.aspecto ? ` (${n.aspecto})` : ''}${n.alfa ? `, Alfa: «${n.alfa.nombre}» (${MEJORAS_ALFA[n.alfa.mejora].nombre})${n.alfa.descripcion ? `, ${n.alfa.descripcion}` : ''}` : ''}`).join('; ')}`,
       `Tamaño ${tamano}; FUE ${a.FUE}, DES ${a.DES}, CCK ${a.CCK}, INT ${a.INT}; Salud ${c.salud}, Velocidad ${c.velocidad}, Tenketsu ${c.tenketsu}, Sigilo ${c.sigilo}; ${vidaMax} PV y ${chakraMax} de Chakra. En combate entra solo, con su acción.`,
     ]),
   ].join('\n');

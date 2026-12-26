@@ -26,6 +26,7 @@
  * despista como un clon (Ivan, 25-12-2026; despiste.ts), y si cae recupera su forma; el PJ ve en el mapa a su copia como a sus clones.
  */
 import { modificador, type Atributos, type Cuerpo } from "../atributos.js";
+import { ID_ALFA, tieneAlfa, type MejoraAlfa } from "./alfa.js";
 import { accionesLibres, gastarAccion } from "./acciones.js";
 import { estaInconsciente } from "./ataque.js";
 import { ID_BLOQUEO, type Combate, type EfectoActivo, type Participante, type TecnicaLanzada } from "./base.js";
@@ -92,18 +93,23 @@ export const ninkenLibres = (c: Combate, p: Participante): Participante[] => nin
 /** Clones y Ninken luchan con lo que sabe y lleva su dueño. */
 export const luchaConLoDeSuDueno = (p: Participante | undefined): boolean => !!p?.invocacion?.clon || esNinken(p);
 
+/** Su cuerpo con la mejora de Alfa: solo cambia con la de Velocidad. */
+export const conAlfa = (cuerpo: Cuerpo, alfa: MejoraAlfa | undefined, mod: number): Cuerpo => (alfa === "velocidad" ? { ...cuerpo, velocidad: cuerpo.velocidad + mod } : cuerpo);
+
 /** Al empezar el combate: entran con él. */
-export function sacarNinken(c: Combate, p: Participante, nombres: string[]): Participante[] {
+export function sacarNinken(c: Combate, p: Participante, nombres: (string | { nombre: string; alfa?: MejoraAlfa })[]): Participante[] {
   const n = numerosDeNinken(p);
-  return nombres.map((pedido, i) => {
+  return nombres.map((quien, i) => {
+    const { nombre: pedido, alfa: suya } = typeof quien === "string" ? { nombre: quien, alfa: undefined } : quien;
+    const alfa = p.especialidades?.includes(ID_ALFA) ? suya : undefined;
     let nombre = pedido;
     for (let k = 2; buscarParticipante(c, nombre); k++) nombre = `${pedido} ${k}`;
-    const x = nuevoParticipante({ nombre, atributos: n.atributos, cuerpo: n.cuerpo, ...(p.especialidades ? { especialidades: p.especialidades.filter((e) => !DE_ACADEMIA.test(e)) } : {}) });
+    const x = nuevoParticipante({ nombre, atributos: n.atributos, cuerpo: conAlfa(n.cuerpo, alfa, modDe(p.atributos, "DES")), ...(p.especialidades ? { especialidades: p.especialidades.filter((e) => !DE_ACADEMIA.test(e)) } : {}) });
     x.vida = x.vidaMax = n.vidaMax;
     x.chakra = x.chakraMax = n.chakraMax;
     for (const k of ["aldea", "resistencias"] as const) if (p[k] !== undefined) Object.assign(x, { [k]: structuredClone(p[k]) });
     x.invocador = p.nombre;
-    x.invocacion = { familia: "Ninken", tamano: null, arboles: [], acciones: 1, ninken: { tamano: n.tamano }, hasta: modDe(p.atributos, "DES") * (p.especialidades?.includes(ENSHO) ? 10 : 5) };
+    x.invocacion = { familia: "Ninken", tamano: null, arboles: [], acciones: 1, ninken: { tamano: n.tamano, ...(alfa ? { alfa } : {}) }, hasta: modDe(p.atributos, "DES") * (p.especialidades?.includes(ENSHO) ? 10 : 5) };
     const pos = sitioJunto(c, p, i);
     if (pos) x.pos = pos;
     c.participantes.push(x);
@@ -139,7 +145,7 @@ export function motivoTecnicaDeNinken(x: Participante, id: string): string | nul
 
 /** Un golpe que le quita Vida lo desestabiliza lo que queda de turno y el siguiente. */
 export function desestabilizar(p: Participante, daño: number): void {
-  if (!esNinken(p) || daño <= 0) return;
+  if (!esNinken(p) || daño <= 0 || tieneAlfa(p, "aguante")) return;
   const e: EfectoActivo = { nombre: DESESTABILIZADO, valor: 1, nivel: null, turnos: 2, origen: NINKEN, tecnica: "Inu No Nakama" };
   p.efectos = [...p.efectos.filter((x) => x.nombre !== DESESTABILIZADO), e];
 }
@@ -321,8 +327,13 @@ export function morder(c: Combate | undefined, p: Participante, t: TecnicaLanzad
   const dueño = esNinken(p) ? duenoDe(c, p) : aCuatroPatas(p) || garras ? p : undefined;
   if (!dueño) return deUnidos;
   const activo = dueño === p && garras && p.mantenidas.some((m) => m.id === SHIKYAKU && !esPosturaAnimal(m.id, m.forma));
-  const valor = modDe(dueño.atributos, "DES") + (activo ? modDe(p.atributos, "FUE") : 0);
+  const valor = modDe(dueño.atributos, "DES") + (activo ? modDe(p.atributos, "FUE") : 0) + (tieneAlfa(p, "sangrado") ? modDe(dueño.atributos, "DES") : 0);
   t.efectos.push({ valor, tipo: "de Sangrado" });
+  const muerde = tieneAlfa(p, "mandibula") ? 2 * modDe(dueño.atributos, "DES") : 0;
+  if (muerde) {
+    t.efectos.push({ valor: muerde, tipo: "de Daño" });
+    deUnidos.push(`Mandíbula de ${p.nombre} (Ōkami No Alfa): +${muerde} de Daño`);
+  }
   return [...deUnidos, `Colmillos y garras de ${p.nombre}: +${valor} de Sangrado`];
 }
 
