@@ -150,6 +150,7 @@ export function motivoNinken(c: Combate, p: Participante, id: string, variante?:
   const v = typeof variante === "string" ? variante : "";
   if (id === TSUGA && esGatsuga(v)) return conAccion(c, p) ? null : `${p.nombre} no tiene a ningún Ninken en pie y con su acción libre: el Gatsūga es de los dos. Sin él, Tsūga.`;
   if (id === SHIKYAKU) return motivoPostura(c, p, v);
+  if (id === SOTORO && p.entablado) return `${p.nombre} tiene entablado el Taijutsu con ${p.entablado}: antes tiene que romperlo.`;
   if (id !== COPIA && id !== SOTORO) return null;
   const x = ninkenDe(c, p).filter(enPie);
   if (!x.length) return `${p.nombre} no tiene a ningún Ninken en pie en el combate.`;
@@ -233,13 +234,24 @@ export function enfriarShikyaku(p: Participante, m: { id: string; forma?: string
 
 /** Va a cuatro patas, con garras y colmillos: con las ventajas y las limitaciones de su Ninken. */
 export const aCuatroPatas = (p: Participante): boolean => !esNinken(p) && p.mantenidas.some((m) => m.id === SHIKYAKU);
-/** «Solo puede usar técnicas del clan, Taijutsu y defensa, aunque conserva las especialidades y el Bukijutsu». */
-export const motivoCuatroPatas = (p: Participante, id: string): string | null =>
-  !aCuatroPatas(p) ? null : id === "TAIJ101B" ? motivoNoEntabla(p) : !/^(INUZ|TAIJ|DEFE|BUKI)/.test(id) ? `${p.nombre} va a cuatro patas (Shikyaku No Jutsu): solo puede usar técnicas del clan Inuzuka, Taijutsu, defensa y Bukijutsu. Para otra, antes tiene que desactivarlo.` : null;
-
-/** Ni un Ninken ni quien va a cuatro patas entablan Taijutsu (objetos.md; Ivan, 26-12-2026), o null. */
-export const motivoNoEntabla = (p: Participante): string | null =>
-  esNinken(p) || aCuatroPatas(p) ? `${p.nombre} ${esNinken(p) ? "es un Ninken" : "va a cuatro patas (Shikyaku No Jutsu)"}: no entabla Taijutsu, ataca a mordiscos y zarpazos (normas 14.14). Su golpe se resuelve con resolver_ataque.` : null;
+/** Cómo va: a cuatro patas o fundido en un lobo. Null si va como siempre. */
+const formaAnimal = (p: Participante): string | null => (lobo(p) ? `está fundido en un lobo (${lobo(p)!.nombre})` : aCuatroPatas(p) ? "va a cuatro patas (Shikyaku No Jutsu)" : null);
+/**
+ * A cuatro patas «solo puede usar técnicas del clan, Taijutsu y defensa, aunque conserva las especialidades y el Bukijutsu».
+ * Sōtōrō mantiene «las restricciones propias del Ninken»: tampoco Bukijutsu (Ivan, 26-12-2026).
+ */
+export function motivoCuatroPatas(p: Participante, id: string): string | null {
+  const va = esNinken(p) ? null : formaAnimal(p);
+  if (!va) return null;
+  if (id === "TAIJ101B") return motivoNoEntabla(p);
+  if (/^(INUZ|TAIJ|DEFE)/.test(id) || (/^BUKI/.test(id) && !lobo(p))) return null;
+  return `${p.nombre} ${va}: solo puede usar técnicas del clan Inuzuka, Taijutsu${lobo(p) ? " y defensa" : ", defensa y Bukijutsu"}. Para otra, antes tiene que dejar esa forma.`;
+}
+/** Ni un Ninken ni quien va a cuatro patas o en Sōtōrō entablan Taijutsu (objetos.md; Ivan, 26-12-2026), o null. */
+export function motivoNoEntabla(p: Participante): string | null {
+  const va = esNinken(p) ? "es un Ninken" : formaAnimal(p);
+  return va && `${p.nombre} ${va}: no entabla Taijutsu, ataca a mordiscos y zarpazos (normas 14.14). Su golpe se resuelve con resolver_ataque.`;
+}
 
 /** objetos.md: «aplicando sangrado en cada acometida», [MDESx1] de su dueño; con el Shikyaku, también su dueño (Ivan, 26-12-2026). */
 export function morder(c: Combate | undefined, p: Participante, t: TecnicaLanzada): string[] {

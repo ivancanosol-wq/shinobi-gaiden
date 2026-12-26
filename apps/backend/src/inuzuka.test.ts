@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { cerrarTurno, metrosPorSegundo, ninkenDe, type Combate } from '@shinobi/motor';
+import { cerrarTurno, entablarTaijutsu, metrosPorSegundo, motivoCooldown, ninkenDe, type Combate } from '@shinobi/motor';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ContextoSesion, DatosSesion } from './datos-sesion.js';
@@ -114,6 +114,14 @@ describe('Jinjū Konbi Henge: Sōtōrō', () => {
     expect(metrosPorSegundo(yo)).toBe(10.5);
     await usa('TAIJ001R');
     expect(yo.ultima!.efectos).toEqual(expect.arrayContaining([{ valor: 16, tipo: 'de Daño' }, { valor: 6, tipo: 'de Sangrado' }]));
+  });
+
+  it('solo técnicas del clan, Taijutsu y defensa, y no entabla', async () => {
+    const { c, yo, usa } = await sala(['Jinjū Konbi Henge: Sōtōrō']);
+    await usa('INUZ103E', { variante: 'Sotoro' });
+    for (const id of ['BUKI001R', 'KATO001R', 'TAIJ101B']) expect(motivoCooldown(yo, id), id).toMatch(/fundido en un lobo/);
+    for (const id of ['INUZ003R', 'TAIJ001R', 'DEFE001R']) expect(motivoCooldown(yo, id), id).toBeNull();
+    expect(entablarTaijutsu(c, yo.nombre, 'Yami')).toEqual({ motivo: expect.stringMatching(/no entabla/) });
   });
 
   it('el Gatsūga no suma otra vez la Velocidad', async () => {
