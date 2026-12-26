@@ -370,7 +370,9 @@ export function aplicarEfecto(p: Participante, e: EfectoActivo, otroGolpe = fals
   const c = p.cuerpoActual;
   switch (e.nombre) {
     case "Sangrado":
-      sangrar(p, 1); // básico: −1; medio y crítico, además, por turno (finDeTurno)
+      // Normas 14.1 (Ivan, 26-12-2026): al recibirlo, 1 de Salud y 1 más por cada Sangrado que siga abierto.
+      // El medio y el crítico, además, por turno (finDeTurno).
+      sangrar(p, 1 + p.efectos.filter((x) => x.nombre === "Sangrado").length);
       break;
     case "Infección": {
       // Normas 14: los puntos de Infección se suman en uno solo.
