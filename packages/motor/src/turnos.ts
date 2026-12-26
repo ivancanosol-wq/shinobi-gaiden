@@ -313,7 +313,7 @@ export interface MapaPanel {
   sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number; /** Rectangular: sus esquinas. */ puntos?: { x: number; y: number }[] }[];
   /** Dónde está cada uno (menos los rivales que se han movido con un Hide sin que se les vea). */
   /** z: metros sobre el suelo, subido a algo; apoyo: a qué. */
-  posiciones: { nombre: string; bando: "pj" | "aliado" | "rival"; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean; /** Clon del PJ: su avatar con los ojos en X. */ clon?: true; /** Clon de un rival que el PJ ha distinguido. */ falso?: true; /** Con alas en el mapa (Ivan, 24-12-2026). */ vuela?: true; /** Lo que se le ve encima, para dibujarlo en su ficha: `chapas`, todos en orden; `estados`, los que conocen las apps sin actualizar. */ estados?: EstadoVisible[]; chapas?: Estado[] }[];
+  posiciones: { nombre: string; bando: "pj" | "aliado" | "rival"; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean; /** Un clon o Ninken del PJ con movimiento: cuánto anda (ventanas de cada segundo). */ anda?: { porSegundo: number; segundos: number; salto: number; vuela?: true }; /** Clon del PJ: su avatar con los ojos en X. */ clon?: true; /** Clon de un rival que el PJ ha distinguido. */ falso?: true; /** Con alas en el mapa (Ivan, 24-12-2026). */ vuela?: true; /** Lo que se le ve encima, para dibujarlo en su ficha: `chapas`, todos en orden; `estados`, los que conocen las apps sin actualizar. */ estados?: EstadoVisible[]; chapas?: Estado[] }[];
   /** Trampas de tu bando y las de los rivales que ya se han visto. */
   /** hilo: tendido, salta al cruzarlo. */
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean; /** Lo que lleva, para dibujarlo. */ objeto?: string; hilo?: { desde: { x: number; y: number }; hasta: { x: number; y: number } } }[];
@@ -606,6 +606,7 @@ function mapaPanel(c: Combate): MapaPanel {
         bando: p.esPJ ? "pj" : delBandoPJ(c, p) ? "aliado" : "rival",
         // Los de un rival, solo si el PJ los distingue (Ivan, 24-12-2026; despiste.ts).
         ...(((p.invocacion?.clon && p.invocacion.clon.id !== BUNRETSU) || p.invocacion?.ninken?.copia) && pj && p.invocador === pj.nombre ? { clon: true as const } : clonDescubierto(c, p) ? { falso: true as const } : {}),
+        ...(pj && p.invocador === pj.nombre && (p.invocacion?.clon || p.invocacion?.ninken) && movimientosLibres(p) > 0 && !motivoNoSeMueve(p) && !estaInconsciente(p) ? { anda: { porSegundo: metrosPorSegundo(p, c), segundos: movimientosLibres(p), salto: saltoDe(p, c), ...(enVuelo(p) ? { vuela: true as const } : {}) } } : {}),
         x: p.pos!.x,
         y: p.pos!.y,
         ...(p.pos!.z ? { z: p.pos!.z, apoyo: p.cayendo ? `cayendo${p.cayendo.de ? ` por ${p.cayendo.de}` : ""}` : fraseApoyo(c, p.pos) } : {}),

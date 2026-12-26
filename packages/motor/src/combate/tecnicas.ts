@@ -67,6 +67,7 @@ import { ID_CHOQUE, llevarChoque, prepararChoque, reforzarChoque, refuerzaCon } 
 import { MANIOBRAS } from "./entablar.js";
 import { ajustarEscena, aplicarEscena, darBonos, hinoiri, resistenciaDe, usarRecursos } from "./medidores.js";
 import { DURACION_BONO, aplicarModos, atributosEnCombate, aumentoDeMantenida, buscarParticipante, claseBono, delBandoPJ, esDaño, moverAumento, normal, partesDeMejora, potencialEsquiva, resistenciaBloqueo, sumarBonos, valorDe } from "./preparar.js";
+import { segundoDe } from "./segundos.js";
 // ---------------------------------------------------------------------------
 // Usar técnicas dentro del combate
 // ---------------------------------------------------------------------------
@@ -574,7 +575,7 @@ export const enNube = (n: Nube, p: Participante): boolean =>
   n.contorno ? !!p.pos && (p.pos.z ?? 0) <= (n.alto ?? 0) + 0.05 && dentroDelContorno(p.pos, n.contorno) : !n.centro || (!!p.pos && distanciaEntre(p.pos, n.centro) <= (n.radio ?? 0) + 0.05);
 
 export function ponerNube(c: Combate, p: Participante, nube: Omit<Nube, "de">): string[] {
-  c.nubes = [...(c.nubes ?? []).filter((n) => !(n.origen === nube.origen && n.de === p.nombre && !n.centro)), { ...nube, de: p.nombre }];
+  c.nubes = [...(c.nubes ?? []).filter((n) => !(n.origen === nube.origen && n.de === p.nombre && !n.centro)), { ...nube, de: p.nombre, puesta: nube.puesta ?? { turno: c.turno, segundo: Math.max(segundoDe(c, p), c.segundo ?? 0) } }];
   for (const q of c.participantes) ajustarEscena(c, q);
   const nombre = nube.tipo === "humo" ? "humo" : "niebla";
   return [`${nube.tecnica} ${nube.centro ? `cubre de ${nombre} ${nube.radio} m alrededor de (${nube.centro.x}, ${nube.centro.y})` : `llena el campo de ${nombre}`} ${nube.turnos === null ? (nube.mantenida ? "mientras la mantenga" : "hasta el final del combate") : `durante ${nube.turnos} turnos`}: ${nube.centro ? "dentro, " : ""}Reducción de Visión 10 a quien no vea a través${nube.libraBando ? " (su bando la atraviesa)" : ""}.`];

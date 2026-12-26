@@ -11,6 +11,8 @@
  * armas arrojadas no son un jutsu; atacar antes a otro pierde el sigilo del Golpe Fuerte.
  */
 import { resolverUltima, type Defensa, type ResultadoAtaque } from "./ataque.js";
+import { juntosCon } from "./segundos.js";
+import { esOfensiva } from "../turnos.js";
 import { ventajaAlDescubrir } from "./aturdido.js";
 import { conPendiente, type Combate, type Participante, type Pendiente, type TecnicaLanzada } from "./base.js";
 import { motivoNoLoVe } from "./clima.js";
@@ -109,6 +111,18 @@ export function sigiloDeManiobra(c: Combate, atq: Participante, obj: Participant
   if (!t.sigilosa || defensa === "fuera_de_alcance" || obj.sorpresa?.de === atq.nombre || atq === obj || t.vistaPor?.includes(obj.nombre) || (t.soloContra && t.soloContra !== obj.nombre)) return null;
   t.vistaPor = [...(t.vistaPor ?? []), obj.nombre];
   return tirarSinVerse(c, atq, obj, t.sigilosa, t.sigiloDeMas);
+}
+
+/**
+ * Kawamawari (DEFE103E): «si su contraataque ocurre en el mismo instante en que evade, es sigiloso».
+ * El mismo instante es el mismo segundo, y el contraataque, lo que lanza contra quien le atacaba.
+ */
+export function sigiloDeKawamawari(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, defensa: Defensa): string | null {
+  if (defensa === "fuera_de_alcance" || !esOfensiva(t) || obj.sorpresa?.de === atq.nombre || t.vistaPor?.includes(obj.nombre)) return null;
+  const x = c.pendientes?.find((y) => y.tecnica === t);
+  if (!x || !juntosCon(c, x).some((y) => y.atacante === obj.nombre && y.evadidoEnElSitio?.includes(atq.nombre))) return null;
+  t.vistaPor = [...(t.vistaPor ?? []), obj.nombre];
+  return tirarSinVerse(c, atq, obj, "Kawamawari");
 }
 
 function tirarSinVerse(c: Combate, atq: Participante, obj: Participante, como: string, deMas = 0): string {

@@ -41,6 +41,7 @@ import { motivoNoLoVe } from "./clima.js";
 import { tiradaSigilo } from "./comparativas.js";
 import { esOla } from "./ola.js";
 import { distanciaEntre, obstaculoEntre, rangoDe } from "./posiciones.js";
+import { dondeLoEspera, porSegundos } from "./segundos.js";
 import { DOJUTSU_VEN, enNube } from "./tecnicas.js";
 import { atributosEnCombate, buscarParticipante, delBandoPJ, ganaComparativa, reduccionDeteccion } from "./preparar.js";
 import { reduccionVision } from "./tecnicas.js";
@@ -149,7 +150,7 @@ export function distinguir(c: Combate, a: Participante, o: Participante): { ve: 
   const solidos = todos.solidos.filter((x) => !tapado(c, a, x));
   const ilusiones = !tapado(c, a, o) && !sinTirada(o) ? todos.ilusiones : 0;
   if (!solidos.length && !ilusiones && sinTirada(o)) return { ve: false, nota: `${a.nombre} no distingue al verdadero ${o.nombre} de sus ${o.clones!.id === ZANZO ? "imágenes residuales" : "réplicas de niebla"}.` };
-  if (!solidos.length && !ilusiones) return { ve: false, nota: `${a.nombre} no tiene a la vista ningún clon de ${o.nombre}.` };
+  if (!solidos.length && !ilusiones) return { ve: false, nota: tapado(c, a, o) ? `${a.nombre} no ve ni a ${o.nombre} ni a sus clones: no puede distinguirlos.` : `${a.nombre} no tiene a la vista ningún clon de ${o.nombre}.` };
   const sabe: Delatados = { turno: c.turno, clones: antes?.clones ?? [], ilusiones: antes?.ilusiones ?? 0, nota: "" };
   a.despiste = { ...a.despiste, [o.nombre]: sabe };
   let hecho: string;
@@ -233,7 +234,9 @@ function elegirBlanco(c: Combate, a: Participante, t: TecnicaLanzada, o: Partici
   const seVen = posibles.filter((x) => aLaVista(c, a, x));
   const cuerpos = seVen.length ? seVen : posibles;
   const rango = rangoDe(t);
-  const llega = cuerpos.filter((x) => !rango || !a.pos || !x.pos || distanciaEntre(a.pos, x.pos) <= rango + 0.05);
+  // Donde estarán cuando les llegue, si ha visto declarar su carrera (segundos.ts).
+  const donde = (x: Participante) => (porSegundos(c) ? dondeLoEspera(c, a, x) : x.pos);
+  const llega = cuerpos.filter((x) => !rango || !a.pos || !x.pos || distanciaEntre(a.pos, donde(x)!) <= rango + 0.05);
   const entre = llega.length ? llega : cuerpos;
   const ilusiones = (aUnSolo(t) || t.tiro) && (cuerpos.includes(de) || controlaJugador(c, a)) ? falsas : 0;
   const n = entre.length + ilusiones;

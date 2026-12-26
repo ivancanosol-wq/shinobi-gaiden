@@ -43,7 +43,7 @@ import { devolverGoma, esGoma, reflejoDeGoma } from "./goma.js";
 import { SIN_RESISTENCIA, empujeHastaFuera, evadeComoGato, marcarConTenrou } from "./clanes-npc.js";
 import { avanzarConElRival, trasManiobra } from "./maniobras.js";
 import { alBloquear, alcanceDeEsquiva, desaparecer, esquivaLoOculto, menosEmpuje, potencialMaximo, quienLoProtege, reaccionarAlSigilo, suavizar, trasBloquear } from "./defensas.js";
-import { cancelarConGolpeRapido, sigiloDeKageShuriken, sigiloDeManiobra, sigiloTrasGolpeFuerte, trasGolpeFuerte } from "./golpes.js";
+import { cancelarConGolpeRapido, sigiloDeKageShuriken, sigiloDeKawamawari, sigiloDeManiobra, sigiloTrasGolpeFuerte, trasGolpeFuerte } from "./golpes.js";
 import { APLASTADO, PARO, aguanteContra, VAN_SOLAS, atacarSapo, atacarSerpiente, caerSapo, compartirConYamata, conCabezas, efectosDeParo, enChoque, esEmbestida, objetivoSapo, objetivoSerpiente } from "./sapos-serpientes.js";
 import { desconcentrarAlGolpear } from "./concentrado.js";
 import { trasInterrumpir } from "./interrumpir.js";
@@ -86,7 +86,7 @@ import { alcanzarAlResto } from "./herramientas.js";
 import { apuntar, describirTrayectoria, enCono, enSuCamino, finDeTiro, cuantosProyectiles, dejarCaer, dondeSeCruzan, lineasQueLlegan, MARGEN_PROYECTIL, motivoTrayectoria, parteDelCono, puntoDeExplosion, variosProyectiles } from "./trayectoria.js";
 import { avanzar, cortarFila, dondeLoEspera, fotoDeFila, loHecho, ponerDondeLePilla, yaDefendido, yaHabiaDeclarado } from "./segundos.js";
 import { defenderEnPostura, enGuardia } from "./postura.js";
-import { esDefensaActiva, gastarDefensa, movimientosLibres, motivoEsquivaHacia, motivoSinDefensa, seguirPlan } from "./plan.js";
+import { esDefensaActiva, esquivaEnElSitio, gastarDefensa, movimientosLibres, motivoEsquivaHacia, motivoSinDefensa, seguirPlan } from "./plan.js";
 import { amputada } from "./manos.js";
 import type { Punto } from "./posiciones.js";
 import { esCuerpoACuerpo, caparazon, distanciaEntre, distanciaPlana, efectosPorPosicion, enAgua, enHielo, obstaculoEntre, empujar, miraA, mirarA, noLlega, posicionEntre, rangoDe, ventajaPorPosicion } from "./posiciones.js";
@@ -872,7 +872,7 @@ function resolverSinCortar(
   if (conArma && movimientosLibres(o) < 1) return { motivo: `A ${o.nombre} no le quedan acciones de movimiento: parar un ninjutsu con un arma creada cuenta como bloquear (normas 15.1). Se resuelve con «ninguna».` };
   const estaba = o.pos && { ...o.pos };
   const sola = guardia ? defenderEnPostura(c, o, p!, (d) => resolverConReaccion(c, nombreAtacante, nombreObjetivo, d, opciones)) : null;
-  if (sola) defensa = p!.defensas![o.nombre]!;
+  if (sola && !sola.falla) defensa = p!.defensas![o.nombre]!;
   const sinVerlo = guardia && !sola && noLoVeVenir(o, p!) ? motivoNoLoVeVenir(o, p!) : "";
   const r = sola ?? resolverConReaccion(c, nombreAtacante, nombreObjetivo, defensa, opciones);
   if ("motivo" in r) return r;
@@ -903,6 +903,8 @@ function resolverSinCortar(
       p.defensas = { ...p.defensas, [o.nombre]: activa };
     }
   }
+  // Kawamawari: su contraataque del mismo instante es sigiloso (golpes.ts).
+  if (p && defensa === "esquiva" && !r.falla && r.receptor !== o.nombre && esquivaEnElSitio(o, p.tecnica)) p.evadidoEnElSitio = [...(p.evadidoEnElSitio ?? []), o.nombre];
   if (conArma && !r.falla) {
     o.defendidos = (o.defendidos ?? 0) + 1;
     if (p) p.defendidoPor = [...(p.defendidoPor ?? []), o.nombre];
@@ -1408,7 +1410,7 @@ function resolverElGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: str
   const t = atq?.ultima;
   if (defensa === "reflejo") return reflejar(c, atq, obj, t ?? undefined, dados);
   if (t && obj?.sorpresa?.de === nombreAtacante && noLoSorprende(obj, t)) delete obj.sorpresa;
-  const trasFuerte = t && atq && obj ? (sigiloDeManiobra(c, atq, obj, t, defensa) ?? sigiloTrasGolpeFuerte(c, atq, obj, defensa) ?? sigiloDeKageShuriken(c, atq, obj, t, defensa)) : null;
+  const trasFuerte = t && atq && obj ? (sigiloDeManiobra(c, atq, obj, t, defensa) ?? sigiloDeKawamawari(c, atq, obj, t, defensa) ?? sigiloTrasGolpeFuerte(c, atq, obj, defensa) ?? sigiloDeKageShuriken(c, atq, obj, t, defensa)) : null;
   // Lo que va oculto sin un Hide (Kage Shuriken, tras un Golpe Fuerte…) tira su Sigilo aquí.
   const responde = !!obj && !!atq && (defensa === "bloqueo" || (defensa === "choque" && !obj.reaccion?.enMapa && !quienLoProtege(c, atq, obj)));
   if (trasFuerte && responde && t && obj.sorpresa?.de === atq.nombre) {

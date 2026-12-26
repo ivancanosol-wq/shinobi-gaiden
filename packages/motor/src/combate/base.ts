@@ -519,6 +519,10 @@ export interface Participante {
   ocultoDe?: Record<string, Oculto>;
   /** Ha atacado estando oculto: lo ven al resolverse o al cerrar el turno (oculto.ts). */
   seRevela?: true;
+  /** Está dentro de un humo o una niebla densa con sitio, y ya ha tirado Sigilo al entrar; «otra»: se ha movido dentro en otro turno y tira de nuevo (en-el-humo.ts). */
+  enHumo?: true | "otra";
+  /** Acaba de entrar andando, por este punto: tira Sigilo en el segundo siguiente (en-el-humo.ts). */
+  entraEnHumo?: { x: number; y: number; z?: number };
   /** Los clones de cada uno que ya ha descubierto (despiste.ts). */
   despiste?: Record<string, Delatados>;
   /** Clones ilusorios del Bunshin No Jutsu: solo cuántos quedan. Los sólidos son participantes (clones.ts). */
@@ -813,6 +817,8 @@ export interface Nube {
   /** Turnos que le quedan; null = mientras se mantenga o hasta el final del combate. */
   turnos: number | null;
   mantenida?: boolean;
+  /** En qué segundo de qué turno se ha lanzado: tapa desde el siguiente (en-el-humo.ts). */
+  puesta?: { turno: number; segundo: number };
   /** Su bando la atraviesa (Kirigakure No Jutsu de los Terumi: guía a los suyos). */
   libraBando?: boolean;
   /** Nivel de la técnica que la puso (Tentai Kage disipa las de nivel 2 o menor). */
@@ -854,6 +860,8 @@ export interface Pendiente {
   defendidoPor?: string[];
   /** Con qué ha gastado cada uno: vale también para los que llegan en el mismo segundo (segundos.ts). */
   defensas?: Record<string, "esquiva" | "bloqueo">;
+  /** Quién lo ha evadido sin moverse del sitio: lo que le lance a su atacante en ese mismo segundo es sigiloso (Kawamawari). */
+  evadidoEnElSitio?: string[];
   /** Quién se ha defendido ya de él con una técnica: no lo esquiva después (Ivan, 22-12-2026). */
   conTecnica?: string[];
   /** Una detonación: el arma clavada o el sello que estalla, por si lo anulan antes (cortar.ts). */

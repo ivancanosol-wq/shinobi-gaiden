@@ -25,15 +25,17 @@ import { motivoSinVoz } from "./alterados.js";
 import { centroDelArea, estaInconsciente, radioDeArea } from "./ataque.js";
 import { ATURDIDO } from "./aturdido.js";
 import type { Combate, MovimientoDeclarado, Participante, Pendiente } from "./base.js";
+import { mirarElHumo } from "./en-el-humo.js";
 import { motivoSellos } from "./clones.js";
 import { ajustarEscena } from "./medidores.js";
 import { motivoNoAtaca } from "./cuerpo-ajeno.js";
 import { apuntarCopias, avisoDeCopia, imitaA, pasaACopia, tieneImitadores } from "./imitar.js";
 import { quienGasta, quienPaga } from "./invocaciones.js";
 import { accionesMaximas } from "./acciones.js";
-import { movimientosLibres, type DefensaActiva } from "./plan.js";
+import { enGuardia } from "./postura.js";
+import { esquivaEnElSitio, ID_KAWAMAWARI, movimientosLibres, type DefensaActiva } from "./plan.js";
 import { distanciaEntre, metrosPorSegundo, motivoNoSeMueve, mover, obstaculoLlamado, rutaDe } from "./posiciones.js";
-import { buscarParticipante, motivoNoActua } from "./preparar.js";
+import { buscarParticipante, delBandoPJ, motivoNoActua } from "./preparar.js";
 import { finalDeRuta, recortarRuta, type Punto } from "./ruta.js";
 import { apuntar, cubre, enTrayectoria, faltanEnCamino, tapado } from "./trayectoria.js";
 
@@ -81,9 +83,18 @@ export function ponerEnSuSegundo(c: Combate, segundo: number): void {
   ordenar(c);
   apuntarCopias(c);
 }
-/** Por segundos y, en cada uno, en el orden en que se declaró. Lo de un Nara con alguien en su sombra, lo último: si esquiva, el otro lo copia (imitar.ts). También el arma avisada para desviar otra: primero, la que tenga que desviar. */
+/** Kawamawari: en ese segundo puede esquivar sin moverse algo de un rival. */
+function contraataca(c: Combate, x: Pendiente): boolean {
+  const p = buscarParticipante(c, x.atacante);
+  if (!p?.especialidades?.includes(ID_KAWAMAWARI) || x.sola || !(p.esquiva || enGuardia(c, p))) return false;
+  return juntosCon(c, x).some((y) => {
+    const a = buscarParticipante(c, y.atacante);
+    return !!a && delBandoPJ(c, a) !== delBandoPJ(c, p) && esquivaEnElSitio(p, y.tecnica);
+  });
+}
+/** Por segundos y, en cada uno, en el orden en que se declaró. Lo de un Nara con alguien en su sombra, lo último: si esquiva, el otro lo copia (imitar.ts). También el arma avisada para desviar otra: primero, la que tenga que desviar. Y lo de quien puede evadir en el sitio algo de ese segundo: si lo evade, lo suyo es sigiloso (golpes.ts). */
 export function ordenar(c: Combate): void {
-  const lugar = (x: Pendiente) => (x.desvia || tieneImitadores(c, x.atacante) ? 1 : 0);
+  const lugar = (x: Pendiente) => (x.desvia || tieneImitadores(c, x.atacante) || contraataca(c, x) ? 1 : 0);
   c.pendientes = (c.pendientes ?? []).map((x, i) => ({ x, i })).sort((a, b) => (a.x.segundo ?? 1) - (b.x.segundo ?? 1) || lugar(a.x) - lugar(b.x) || a.i - b.i).map(({ x }) => x);
 }
 /** El segundo de lo último que ha hecho: el de la última acción que ha gastado. */
@@ -283,6 +294,8 @@ function pasarAlSegundo(c: Combate, s: number, rng?: Aleatorio): void {
   }
   apuntarCopias(c);
   for (const m of van.filter((y) => !ataca(y))) mueve(m);
+  // Quien ya estaba en el humo se tapa; a quien entra ahora, lo de este segundo le alcanza (Ivan, 26-12-2026).
+  frases.push(...mirarElHumo(c, s, venian));
   // A quien se cubre en ese segundo le alcanza antes (Ivan, 26-12-2026): el tiro va a donde estaba.
   for (const { atacante, tecnica: t } of ahora) {
     const p = buscarParticipante(c, atacante);
