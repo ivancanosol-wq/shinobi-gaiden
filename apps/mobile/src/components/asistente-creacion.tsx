@@ -739,7 +739,7 @@ function GrupoEspecialidades({
         {cuantas === 2
           ? `Elige 2 especialidades de las ramas que has cogido, en árboles distintos (${llevas} de 2).`
           : `Elige 1 especialidad de una de las ramas que has cogido (${llevas} de 1).`}{' '}
-        Después, cada nivel que subas en una rama te dará 1 de las suyas, hasta 2 por rama.
+        Cada nivel que subas en una rama te dará 1 de sus especialidades. Puedes tener hasta 2 especialidades por rama.
       </Text>
       {arboles.map((a) => {
         const rama = a.ramas.find((r) => r.rama === ramas[a.arbol]);
