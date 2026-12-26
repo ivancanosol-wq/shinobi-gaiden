@@ -80,9 +80,9 @@ export function ponerEnSuSegundo(c: Combate, segundo: number): void {
   ordenar(c);
   apuntarCopias(c);
 }
-/** Por segundos y, en cada uno, en el orden en que se declaró. Lo de un Nara con alguien en su sombra, lo último: si esquiva, el otro lo copia (imitar.ts). */
-function ordenar(c: Combate): void {
-  const lugar = (x: Pendiente) => (tieneImitadores(c, x.atacante) ? 1 : 0);
+/** Por segundos y, en cada uno, en el orden en que se declaró. Lo de un Nara con alguien en su sombra, lo último: si esquiva, el otro lo copia (imitar.ts). También el arma avisada para desviar otra: primero, la que tenga que desviar. */
+export function ordenar(c: Combate): void {
+  const lugar = (x: Pendiente) => (x.desvia || tieneImitadores(c, x.atacante) ? 1 : 0);
   c.pendientes = (c.pendientes ?? []).map((x, i) => ({ x, i })).sort((a, b) => (a.x.segundo ?? 1) - (b.x.segundo ?? 1) || lugar(a.x) - lugar(b.x) || a.i - b.i).map(({ x }) => x);
 }
 /** El segundo de lo último que ha hecho: el de la última acción que ha gastado. */
