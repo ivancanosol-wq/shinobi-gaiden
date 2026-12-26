@@ -14,6 +14,7 @@ import { quitarEfecto } from "./ataque.js";
 import { type Aura, type Combate, type EfectoActivo, type Escena, type MomentoEscena, type Participante, type TecnicaLanzada, type Visibilidad } from "./base.js";
 import { BONOS, DURACION_BONO, atributosEnCombate, buscarParticipante, claseBono, delBandoPJ, esDaño, moverAumento, normal, tipoNoDaño, valorDe } from "./preparar.js";
 import { ajustarLava } from "./lava.js";
+import { fuentesAlFinal } from "./manos.js";
 import { DE_ARENA, ajustarArena, esDe, hayTormenta } from "./arena.js";
 import { ajustarNieve, llueveONieva } from "./hielo.js";
 import { elementoLanzada, modoArmaDe } from "./resistencias.js";
@@ -24,7 +25,7 @@ import { finDeTurno } from "./turno.js";
 // Medidores de clan: Gordura, Hidratación y Furor (decisión de Ivan, 16-12-2026)
 // ---------------------------------------------------------------------------
 
-export type NombreRecurso = "Gordura" | "Hidratación" | "Furor" | "Enjambres";
+export type NombreRecurso = "Gordura" | "Hidratación" | "Furor" | "Enjambres" | "Fuentes de agua";
 
 /**
  * Medidores al empezar el combate, por los clanes del luchador (prefijo de los IDs de su
@@ -42,7 +43,7 @@ export function prepararRecursos(p: Participante, clanes: string[], enjambres?: 
   if (clanes.includes("SHIJ")) r.Furor = { valor: 0, max: 999 };
   // Kamizuru (Ivan, 17-12-2026): enjambres vivos; mueren si pierden un choque o los atacan.
   if (clanes.includes("KAMI") && enjambres) r.Enjambres = { valor: enjambres, max: enjambres };
-  if (Object.keys(r).length) p.recursos = r;
+  if (Object.keys(r).length) p.recursos = { ...p.recursos, ...r };
 }
 
 /** Gasta puntos de un medidor; el motivo si no llega. */
@@ -418,6 +419,7 @@ export function recursosAlFinal(p: Participante): string[] {
   const avisos: string[] = [];
   const r = p.recursos;
   if (!r) return avisos;
+  avisos.push(...fuentesAlFinal(p, (id) => desactivarMantenida(p, id)));
   if (r.Furor && !p.senritsu && r.Furor.valor > 0) {
     avisos.push(`${p.nombre} no ha tocado ningún Senritsu: pierde ${r.Furor.valor} cargas de Furor.`);
     r.Furor.valor = 0;

@@ -13,6 +13,7 @@ import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocac
 import { recibir } from "./ataque.js";
 import { ID_ESQUIVA, ID_POSTURA, type Combate, type EfectoActivo, type Participante, type TamanoCombate, type TecnicaLanzada } from "./base.js";
 import { UMBRAL } from "./comparativas.js";
+import { fuentesDentro } from "./manos.js";
 import { dañoDe, prepararEscena, resistenciaDe } from "./medidores.js";
 import { velocidadEnVuelo } from "./posiciones.js";
 import { fueraDelCampo } from "./satetsu.js";
@@ -83,7 +84,9 @@ export function empezarCombate(pj: DatosLuchador, rivales: DatosLuchador[]): Com
     nombres.add(n);
   }
   if (rivales.every((r) => r.aliado)) throw new RangeError("Hace falta al menos un rival que no sea compañero del PJ");
-  return { turno: 1, participantes: [nuevoParticipante(pj, true), ...rivales.map((r) => nuevoParticipante(r))] };
+  const participantes = [nuevoParticipante(pj, true), ...rivales.map((r) => nuevoParticipante(r))];
+  participantes.forEach(fuentesDentro);
+  return { turno: 1, participantes };
 }
 
 /** El PJ, sus compañeros NPC (Ivan, 16-12-2026) y las invocaciones de todos ellos van juntos; el resto, enfrente. */

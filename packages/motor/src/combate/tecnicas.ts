@@ -51,7 +51,7 @@ import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo 
 import { tirarDado, type Aleatorio } from "../dados.js";
 import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../pasivas.js";
 import { AGARRE, DAGEKI, prepararManiobra } from "./maniobras.js";
-import { amputar } from "./manos.js";
+import { MIMESIS, amputar, motivoMimesis } from "./manos.js";
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
 import { mojarTerreno } from "./hielo.js";
@@ -167,6 +167,8 @@ export function motivoDeclaradas(p: Participante, t: { id: string; naturaleza: s
     if (regla.enIlusion && !esIlusion(t) && !con.some((x) => ["YIN101E", "YIN201E"].includes(leerDeclarada(x).id))) return `${id} solo se usa con un genjutsu.`;
     if (regla.frenaCaida && !p.cayendo) return `${id} solo la aplica el motor mientras ${p.nombre} está cayendo.`;
     if (regla.unaVezPorCombate && p.gastadas?.includes(id)) return `${p.nombre} ya usó ${id} en este combate (una vez por combate).`;
+    const seco = id === MIMESIS && motivoMimesis(p);
+    if (seco) return seco;
     if (regla.partesHasta) {
       const max = Math.max(1, formulaDe(p, regla.partesHasta));
       if (partes === null || partes < 1 || partes > max) return `Con ${id} di en cuántas partes se reparte: «${id}:N», con N de 1 a ${max}.`;
@@ -332,7 +334,7 @@ export function registrarTecnica(
     ...prepararTsuga(opciones.combate, p, t),
     ...reforzarArmas(opciones.combate, p, t),
     ...sumarBonos(p, t, opciones.combate),
-    ...amputar(p, t, con),
+    ...amputar(p, t, con, !!opciones.porTurno),
     ...aplicarMaterial(p, t, opciones.combate),
     ...evadirComoPapel(p, t),
     ...aplicarClima(opciones.combate, t),

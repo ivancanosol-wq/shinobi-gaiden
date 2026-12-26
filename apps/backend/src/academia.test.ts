@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { cerrarTurno, type Combate, type Participante } from '@shinobi/motor';
+import { cerrarTurno, motivoDeclaradas, type Combate, type Participante } from '@shinobi/motor';
 
 import type { PartidaCargada } from './datos.js';
 import type { ContextoSesion, DatosSesion } from './datos-sesion.js';
@@ -596,6 +596,50 @@ describe('Amputación (Mimesis, TERU302E)', () => {
     await s.h('empezar_combate', { rivales: [{ nombre: 'Yami', miembros: 1, ...ATR, ...CUERPO }] });
     const otro = (s.estado.mision!.estado.combate as Combate).participantes.find((p) => p.esPJ)!;
     expect(de(otro, 'Brazo incapacitado')).toMatchObject([{ amputado: true }]);
+  });
+});
+
+describe('Fuentes de agua de Mimesis (Ivan, 26-12-2026)', () => {
+  const FUENTES = 'Fuentes de agua';
+  /** Yami con 100 de Control de Chakra: 5 fuentes. */
+  const terumi = async () => {
+    const s = await sala([], { yami: { CCK: 100, DES: 100 }, npc: ['TERU302E', 'SUIT202E'] });
+    delete s.yami.recursos;
+    s.yami.vida = s.yo.vida = 5000;
+    return s;
+  };
+  const siguiente = (s: Awaited<ReturnType<typeof terumi>>) => {
+    s.c.pendientes = [];
+    const avisos = s.turno();
+    s.yami.cooldowns = {};
+    return JSON.stringify(avisos);
+  };
+
+  it('las gasta todas y sin 3 no se puede; recupera 1 por turno en vez del Chakra', async () => {
+    const s = await terumi();
+    await s.el('SUIT002R', { mejoras: [0, 2], con: ['TERU302E'] });
+    const max = s.yami.recursos![FUENTES]!.max;
+    expect(max).toBeGreaterThanOrEqual(3);
+    for (let n = 0; n < 3; n++) {
+      siguiente(s);
+      await expect(s.el('SUIT002R', { mejoras: [0, 2], con: ['TERU302E'] })).rejects.toThrow(new RegExp(`necesita 3 fuentes de agua.*le quedan ${n} de ${max}`));
+      const chakra = s.yami.chakra;
+      expect(await s.h('regenerar_chakra', { participante: 'Yami', tecnicas: [], doble: false, fuente: true })).toMatchObject({ ganado: 0, fuentes: `${n + 1} / ${max}` });
+      expect(s.yami.chakra).toBe(chakra);
+      await expect(s.h('regenerar_chakra', { participante: 'Yami', tecnicas: [], doble: false, fuente: false })).rejects.toThrow(/ya ha regenerado/);
+    }
+    siguiente(s);
+    await s.el('SUIT002R', { mejoras: [0, 2], con: ['TERU302E'] });
+    expect(s.yami.recursos![FUENTES]!.valor).toBe(0);
+  });
+
+  it('sin Mimesis no hay medidor ni se cambia el Chakra por fuentes; con ella, entra en el combate con todas', async () => {
+    const s = await sala();
+    await expect(s.h('regenerar_chakra', { participante: 'Hinoka', tecnicas: [], doble: false, fuente: true })).rejects.toThrow(/no tiene Mimesis/);
+    expect(s.yo.recursos?.[FUENTES]).toBeUndefined();
+    const lleno = (await terumi()).yami;
+    expect(motivoDeclaradas(lleno, { id: 'SUIT002R', naturaleza: 'Suiton' }, ['TERU302E'])).toBeNull();
+    expect(lleno.recursos![FUENTES]!.valor).toBe(lleno.recursos![FUENTES]!.max);
   });
 });
 

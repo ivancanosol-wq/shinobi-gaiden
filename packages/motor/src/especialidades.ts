@@ -113,7 +113,7 @@ export const REGLAS_ESPECIALIDAD: Record<string, ReglaEspecialidad> = {
   DEFE303E: { choque: { arrastraEfectos: true } },
 
   // Mimesis: Lesión extrema, por la boca (Dominio, 5 de Chakra; combate/manos.ts).
-  TERU302E: { alDeclarar: { cond: { naturalezas: ["Suiton"] }, coste: 5, unaVezPorCombate: true } },
+  TERU302E: { alDeclarar: { cond: { naturalezas: ["Suiton"] }, coste: 5 } },
 
   // --- Elementos ---
   // Enkei Keisei: la muralla del Doryūheki sale en forma de cúpula (combate/terreno.ts).

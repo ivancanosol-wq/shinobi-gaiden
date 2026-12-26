@@ -10,9 +10,13 @@
  * - Mimesis (TERU302E): con 30 o más de Lesión, contando el empuje, amputa. Se declara con «con», y quien la
  *   lanza dice qué extremidad («TERU302E:pierna»; si no, un brazo). Una amputación es para siempre.
  *
- * Decisiones de Claude: Mimesis, una vez por combate, porque al terminar pierde todas las fuentes de agua que
- * lleva dentro (el motor no las cuenta) y no vuelven solas; Lesión extrema suma la de lanzar por la boca
- * (Dominio De La Forma Del Agua, con su coste).
+ *   Las fuentes de agua que pide las crea el Terumi en su cuerpo (Dominio De La Forma Del Agua): hacen falta 3,
+ *   cada turno de más que mantenga el jutsu gasta 1 y al terminar pierde las que le queden. No vuelven solas:
+ *   recupera 1 cada vez que renuncia a regenerar Chakra (Ivan, 26-12-2026: que no se pueda sin ellas).
+ *
+ * Decisiones de Claude: lleva dentro [MCCKx1] fuentes («limitadas por su Control de Chakra») y empieza el
+ * combate con todas; si no llega a la Lesión extrema no las gasta; si se acaban, el jutsu mantenido se corta;
+ * Lesión extrema suma la de lanzar por la boca (Dominio, con su coste).
  */
 import type { EfectoActivo, Participante, TecnicaLanzada } from "./base.js";
 import { BRAZO, PIERNA, brazosPerdidos } from "./cuerpo-ajeno.js";
@@ -98,21 +102,68 @@ export const extremidadDe = (variante: string | undefined): string => (variante 
 // ---- Mimesis ----
 
 export const MIMESIS = "TERU302E";
+const FUENTES = "Fuentes de agua";
 const LESION_EXTREMA = 30;
 const LESION = /^de lesion$/;
 
+const FUENTES_MINIMAS = 3;
+
+/** Las fuentes de agua que lleva dentro quien tiene Mimesis; las demás técnicas no las usan. */
+export function fuentesDentro(p: Participante): { valor: number; max: number } | null {
+  if (!p.especialidades?.includes(MIMESIS)) return null;
+  if (!p.recursos?.[FUENTES]) {
+    const max = calcularFormula("MCCKx1", atributosEnCombate(p)) ?? 0;
+    p.recursos = { ...p.recursos, [FUENTES]: { valor: max, max } };
+  }
+  return p.recursos![FUENTES]!;
+}
+
+export function motivoMimesis(p: Participante): string | null {
+  const f = fuentesDentro(p);
+  return f && f.valor < FUENTES_MINIMAS
+    ? `Mimesis necesita ${FUENTES_MINIMAS} fuentes de agua dentro del cuerpo y a ${p.nombre} le quedan ${f.valor} de ${f.max}. Recupera 1 cada turno que renuncie a regenerar Chakra (regenerar_chakra con «fuente»).`
+    : null;
+}
+
+/** Renuncia a regenerar Chakra este turno y recupera una fuente. */
+export function recuperarFuente(p: Participante): { motivo: string } | { fuentes: string } {
+  const f = fuentesDentro(p);
+  if (!f) return { motivo: `${p.nombre} no tiene Mimesis: no lleva la cuenta de sus fuentes de agua.` };
+  if (p.mimesis) return { motivo: `${p.nombre} sigue con Mimesis: hasta que termine no recupera fuentes de agua.` };
+  if (f.valor >= f.max) return { motivo: `${p.nombre} ya tiene todas sus fuentes de agua (${f.max}).` };
+  f.valor++;
+  return { fuentes: `${f.valor} / ${f.max}` };
+}
+
+/** Al cerrar el turno: seguir con el jutsu gasta 1 fuente más; si ha terminado, pierde las que queden. */
+export function fuentesAlFinal(p: Participante, cortar: (id: string) => void): string[] {
+  const f = p.mimesis ? fuentesDentro(p) : null;
+  if (!f) return [];
+  const m = p.mantenidas.find((x) => x.id === p.mimesis);
+  if (m && f.valor > 0) {
+    f.valor--;
+    return [`${p.nombre} gasta 1 fuente de agua más en mantener Mimesis (le quedan ${f.valor}).`];
+  }
+  if (m) cortar(m.id);
+  delete p.mimesis;
+  f.valor = 0;
+  return [m ? `${p.nombre} no tiene más fuentes de agua: ${m.nombre} se corta.` : `${p.nombre} termina la Mimesis y se queda sin fuentes de agua.`];
+}
+
 /** Mimesis: el empuje pasa a Lesión y, si llega a 30, solo quedan el daño, la Lesión, el Sangrado crítico y la extremidad que se lleva. */
-export function amputar(p: Participante, t: TecnicaLanzada, con: string[]): string[] {
+export function amputar(p: Participante, t: TecnicaLanzada, con: string[], mantiene = false): string[] {
   const d = con.find((x) => x.startsWith(MIMESIS));
   if (!d) return [];
   const lesion = valorDe(t.efectos, LESION) + empujeDe(t.efectos) + (calcularFormula("MCCKx1", atributosEnCombate(p)) ?? 0);
-  if (lesion < LESION_EXTREMA) {
-    p.gastadas = p.gastadas?.filter((x) => x !== MIMESIS);
-    return [`Mimesis: con el empuje solo suma ${lesion} de Lesión, y la Lesión extrema pide ${LESION_EXTREMA}: sale como un jutsu normal`];
+  if (lesion < LESION_EXTREMA) return [`Mimesis: con el empuje solo suma ${lesion} de Lesión, y la Lesión extrema pide ${LESION_EXTREMA}: sale como un jutsu normal y no gasta fuentes de agua`];
+  const f = fuentesDentro(p);
+  if (f) {
+    f.valor = mantiene ? Math.max(0, f.valor - FUENTES_MINIMAS) : 0;
+    if (mantiene) p.mimesis = t.id;
   }
   const que = /pierna/i.test(d) ? PIERNA : BRAZO;
   t.efectos = [...t.efectos.filter((e) => e.valor !== null && esDaño(e.tipo)), { valor: lesion, tipo: "de Lesión" }, { valor: 23, tipo: "de Sangrado" }, { valor: 1, tipo: `de ${que} amputada` }];
-  return [`Mimesis: ${lesion} de Lesión extrema; si llega al cuerpo, amputa ${que === PIERNA ? "una pierna" : "un brazo"} para siempre y deja Sangrado crítico`];
+  return [`Mimesis: ${lesion} de Lesión extrema; si llega al cuerpo, amputa ${que === PIERNA ? "una pierna" : "un brazo"} para siempre y deja Sangrado crítico${f ? `. Fuentes de agua: le quedan ${f.valor}` : ""}`];
 }
 
 // ---- Amputaciones: siguen tras la misión ----
