@@ -461,6 +461,21 @@ describe('Tsūga y Gatsūga', () => {
     expect(sangrado()).toEqual([6]);
   });
 
+  it('fundidos en Sōtōrō, siempre Gatsūga por 25 y 15; al separarse, 30 por turno', async () => {
+    const x = await linea(['Jinjū Konbi Henge: Sōtōrō']);
+    x.perro.pos = { x: 1, y: 0 };
+    await x.usa('INUZ102E');
+    await x.usa('INUZ103E', { variante: 'Sotoro' });
+    expect((await x.formas('INUZ003R')).variantes!.map((v) => [v.nombre, v.chakra])).toEqual([['Gatsūga', 25]]);
+    const chakra = x.yo.chakra;
+    // Aunque se pida Tsūga.
+    await x.usa('INUZ003R', { variante: 'Tsūga', centro: '0, 20' });
+    const giro = () => x.yo.mantenidas.find((m) => m.id === 'INUZ003R')!;
+    expect([chakra - x.yo.chakra, giro().forma, giro().porTurno, x.yo.ultima!.conNinken]).toEqual([25, 'Gatsūga', 15, x.perro.nombre]);
+    await x.h('desactivar_tecnica', { usuario: YO, id: 'INUZ103E' });
+    expect([x.perro.invocacion!.ninken!.fundido, giro().porTurno]).toEqual([undefined, 30]);
+  });
+
   it('mantenido, cada turno embiste otra vez hacia donde elija: 1 acción y solo lo que cuesta mantenerlo', async () => {
     const { c, yo, yami, usa, h, turno, formas } = await linea();
     await usa('INUZ003R', { variante: 'Tsūga', centro: '0, 20' });

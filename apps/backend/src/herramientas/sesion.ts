@@ -192,6 +192,7 @@ import {
   motivoNinken,
   motivoTsuga,
   sigueGirando,
+  vaFundido,
   motivoSellos,
   motivoCopias,
   motivoSanpo,
@@ -503,7 +504,12 @@ function aplicarCantidad(
  * el narrador dice cuál usa en «variante» y el motor toma solo esa. Lo mismo con
  * el rasgo «Arrojadiza (Hachi Senbon)»: solo cuenta en esa forma.
  */
-export function conVariante(t0: TecnicaParaUso, v: unknown, especialidades: string[] = []): TecnicaParaUso {
+export function conVariante(t0: TecnicaParaUso, v: unknown, especialidades: string[] = [], fundido = false): TecnicaParaUso {
+  // Fundidos en Sōtōrō, el Tsūga es siempre un Gatsūga con el coste del Tsūga (ninken.ts del motor).
+  if (fundido && t0.tecnica.id === 'INUZ003R') {
+    const g = conVariante(t0, 'Gatsūga', especialidades);
+    return { ...g, datos: { ...g.datos, coste: t0.datos.coste } };
+  }
   // El Haisekishō de los Sarutobi, con las formas que le dan sus especialidades (ceniza.ts del motor).
   const formas = formasDeCeniza(t0.tecnica.id, especialidades);
   const forma = formas.length && typeof v === 'string' && v.trim() ? formas.find((x) => normalizar(x) === normalizar(v)) : formas[0];
@@ -1048,7 +1054,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if ('motivo' in t0) throw new ErrorHerramienta(t0.motivo);
       const t1 = segunSexo(t0, sexoDe(((f.datos as { basicos?: { sexoGenero?: unknown } } | null)?.basicos ?? {}).sexoGenero));
       if ('motivo' in t1) throw new ErrorHerramienta(t1.motivo);
-      const t = conVariante(t1, (e as { variante?: unknown })?.variante, await especialidadesDelPJ(f.datos, ctx.rutaDocs));
+      const t = conVariante(t1, (e as { variante?: unknown })?.variante, await especialidadesDelPJ(f.datos, ctx.rutaDocs), vaFundido(combateDe(ctx) ?? undefined, combateDe(ctx)?.participantes.find((x) => x.esPJ)));
       const enFicha = comprobarEnFicha(f.datos, t, modo === 'activar' ? indices : []);
       if ('motivo' in enFicha) throw new ErrorHerramienta(enFicha.motivo);
       // Chiouken (INMU001R): el grande, solo con su mejora «Quiróptero Mayor» (la cuarta).
@@ -1342,7 +1348,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const fichaNPC = (ctx.estado.npcs.find((x) => x.nombre.toLowerCase() === conFicha)?.ficha ?? {}) as Record<string, unknown>;
       const t1 = segunSexo(t0, deClon ? sexoDe(((deClon.datos as { basicos?: { sexoGenero?: unknown } } | null)?.basicos ?? {}).sexoGenero) : (sexoDe(fichaNPC.sexo) ?? sexoDe(fichaNPC.descripcion)));
       if ('motivo' in t1) throw new ErrorHerramienta(t1.motivo);
-      const t = conVariante(t1, d.variante, deClon ? await especialidadesDelPJ(deClon.datos, ctx.rutaDocs) : p?.especialidades ?? (await especialidadesDeNPC(fichaNPC, ctx.rutaDocs)));
+      const t = conVariante(t1, d.variante, deClon ? await especialidadesDelPJ(deClon.datos, ctx.rutaDocs) : p?.especialidades ?? (await especialidadesDeNPC(fichaNPC, ctx.rutaDocs)), vaFundido(combate ?? undefined, p));
       const elegidas = mejorasPedidas(t, enteros(d.mejoras, 'mejoras'));
       if ('motivo' in elegidas) throw new ErrorHerramienta(elegidas.motivo);
       if (p?.esPJ) throw new ErrorHerramienta('Para el PJ usa usar_tecnica.');

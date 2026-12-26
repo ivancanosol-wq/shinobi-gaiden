@@ -43,6 +43,7 @@ import {
   conSuTrayectoria,
   formaDeGiro,
   sigueGirando,
+  vaFundido,
   motivoTsuga,
   idDeOlfatear,
   porMarcar,
@@ -368,8 +369,10 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     // Girando en pleno Tsūga embiste con la forma y las mejoras con que lo lanzó.
     const gira = sigueGirando(yo, doc.id) ? formaDeGiro(yo) : undefined;
     if (gira) formas.splice(0, formas.length, gira);
-    const variantes = (gira || formas.length > 1 || posturas.length ? formas : variantesDe(t.efecto)).flatMap((nombre) => {
-      const x = forma(conVariante(t, nombre, especialidades));
+    // Fundidos en Sōtōrō, solo Gatsūga.
+    else if (doc.id === 'INUZ003R' && vaFundido(c, yo)) formas.push('Gatsūga');
+    const variantes = (gira || formas.length > 1 || (doc.id === 'INUZ003R' && formas.length) || posturas.length ? formas : variantesDe(t.efecto)).flatMap((nombre) => {
+      const x = forma(conVariante(t, nombre, especialidades, vaFundido(c, yo)));
       return x ? [{ nombre, ...x }] : [];
     });
     const base = variantes[0] ?? (variantesDe(t.efecto).length ? null : forma(t));

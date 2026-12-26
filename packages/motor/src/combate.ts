@@ -95,7 +95,7 @@ export { barroEn, frenoDeBarro } from "./combate/barro.js";
 export { esMejoraAlfa, ID_ALFA, MEJORAS_ALFA, OLER_ALFA, tieneAlfa, type MejoraAlfa } from "./combate/alfa.js";
 export { avanceDeTsuga, conSuTrayectoria, formaDeGiro, motivoTsuga, sigueGirando } from "./combate/tsuga.js";
 export { ID_MARCAR, idDeOlfatear, marcado, marcar, marcasDelCombate, olorConocido, recordarOlores, olfatear, porMarcar, radioDeMarca, puedeOlfatear, quienLoRastrea, rastrosDelCombate, recuperarRastro, sigiloAnte, visionAnte } from "./combate/rastro.js";
-export { esPosturaAnimal, formasDeShikyaku, NINKEN, POSTURA_ANIMAL, POSTURA_HUMANA, esNinken, luchaConLoDeSuDueno, maximoDeNinken, motivoCuatroPatas, motivoNinken, motivoTecnicaDeNinken, conAlfa, ninkenDe, ninkenLibres, numerosDeNinken, sacarNinken, tamanoDeNinken } from "./combate/ninken.js";
+export { esPosturaAnimal, formasDeShikyaku, NINKEN, POSTURA_ANIMAL, POSTURA_HUMANA, esNinken, luchaConLoDeSuDueno, maximoDeNinken, motivoCuatroPatas, motivoNinken, motivoTecnicaDeNinken, conAlfa, ninkenDe, ninkenLibres, numerosDeNinken, sacarNinken, tamanoDeNinken, vaFundido } from "./combate/ninken.js";
 export { armaCreada, armasCreadasAhora, moldear, motivoCantidadCreada, type ArmaCreada } from "./combate/armas-creadas.js";
 export { apuntarACortar, cortar, leerCorte, sitioDelCorte } from "./combate/cortar.js";
 export { DESARMADO, accionDeEmpunar, apuntarLanzamiento, avisarDesvio, motivoArmas, motivoDesarmado, motivoKageShuriken, motivoSombra, recuperarMunicion, segundoLanzamiento, seSueltan, sombraDe, usarArmas, volverAEmpunar, type ArmaEnMano, type Sombra, type UsoEnTurno } from "./combate/armas-turno.js";

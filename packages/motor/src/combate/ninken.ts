@@ -192,6 +192,7 @@ export function usarNinken(c: Combate | undefined, p: Participante, t: TecnicaLa
       delete x.pos;
     }
   }
+  if (t.id === SOTORO) cobrarGiro(p, true);
   // Fundidos ya no son una copia: esa transformación deja de mantenerse y de cobrarse.
   if (t.id === SOTORO && !copias(ninkenDe(c, p)).length) desactivarMantenida(p, COPIA);
   // Como un clon: hay que distinguirlo de su dueño (despiste.ts).
@@ -249,6 +250,16 @@ export function llevarAlLado(c: Combate, p: Participante): void {
 /** Unido no se mueve por su cuenta, o null. */
 export const motivoUnido = (x: Participante): string | null => (x.invocacion?.ninken?.unido ? `${x.nombre} va unido a ${x.invocador} (Yoshi No Ko): se mueve con ${x.invocador}.` : null);
 
+/** Va fundido con su Ninken en Sōtōrō o Santōrō: su Tsūga es siempre un Gatsūga y cuesta como un Tsūga (Ivan, 26-12-2026). */
+export const vaFundido = (c: Combate | undefined, p: Participante | undefined): boolean => !!c && !!p && !esNinken(p) && ninkenDe(c, p).some((x) => x.invocacion!.ninken!.fundido);
+/** Si se funden o se separan en plena embestida: como Gatsūga, 15 de Chakra por turno fundidos y 30 separados. */
+function cobrarGiro(p: Participante, fundido: boolean): void {
+  const m = p.mantenidas.find((x) => x.id === TSUGA);
+  if (!m || (!fundido && !esGatsuga(m.forma))) return;
+  m.forma = "Gatsūga";
+  if (m.porTurno) m.porTurno = fundido ? 15 : 30;
+}
+
 /** Al dejar de mantenerlas (o caer su dueño): vuelve a su forma, junto a él si estaban fundidos. */
 export function ajustarNinken(c: Combate): string[] {
   const notas: string[] = [];
@@ -268,6 +279,7 @@ export function ajustarNinken(c: Combate): string[] {
     } else if (n.unido && p) llevarUnidos(c, p);
     if (n.fundido && !sigue(SOTORO)) {
       delete n.fundido;
+      if (p) cobrarGiro(p, false);
       const pos = p && sitioJunto(c, p, ninkenDe(c, p).indexOf(x));
       if (pos) x.pos = pos;
       notas.push(`${x.nombre} se separa de ${x.invocador} y queda a su lado.`);
