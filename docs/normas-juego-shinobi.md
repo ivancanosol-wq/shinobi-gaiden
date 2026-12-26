@@ -1392,6 +1392,8 @@ Decisión del 26 de diciembre (meterse en el humo, 13.6, de Ivan): meterse en el
 
 Decisión del 26 de diciembre (Chakra de los clones, 14, de Ivan): los clones sólidos llevan el 80 % del Chakra de su dueño; la Vida sigue en el 20 %. De Claude: es el 80 % del Chakra máximo; si la técnica dice otra cosa, manda la técnica, y la copia de Mizukagami y el Ninken no cambian.
 
+Decisión del 26 de diciembre (sellos explosivos, `objetos.md`, de Ivan): cada sello hace [CCK/2] de Daño en vez de [CCKx1]; la Lesión y el Radio no cambian. Vale atado, clavado, colocado, en trampas y con la Kunai Granada, y para el sello que lleva cada ave de Tori Bakuha. Kyuuzou (Ichigi) ya hacía [CCK/2].
+
 Decisión del 26 de diciembre (cubrirse, 13.1, de Ivan): a quien se pone detrás de algo en el mismo segundo en que le disparan, el disparo le alcanza antes de cubrirse.
 
 Decisión del 26 de diciembre (moverse en cada segundo, 13.11, de Ivan): en las ventanas del turno, el jugador elige en el mapa un destino por cada segundo, aunque no haya escrito que se mueve, y puede dejar segundos quieto. Se elige todo antes de enviar el mensaje. En esas ventanas no se añaden acciones: solo cuentan las que ha escrito. De Claude: en el segundo en que se gasta movimiento en esquivar o bloquear no se puede además andar; los clones y los Ninken que ya están en el mapa se mueven en las mismas ventanas.
