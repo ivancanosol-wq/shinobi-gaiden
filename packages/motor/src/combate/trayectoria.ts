@@ -27,7 +27,7 @@ import { blancoAlDeclarar, textoBlanco } from "./despiste.js";
 import { describirAgua, porElAgua } from "./electricidad.js";
 import { rompible } from "./terreno.js";
 import { obstaculoPara, vuelaSola } from "./vuelo.js";
-import { porSegundos } from "./segundos.js";
+import { dondeLoEspera, porSegundos } from "./segundos.js";
 
 /** Menos de 1 metro, con margen para los redondeos del mapa. */
 export const MARGEN_PROYECTIL = 0.95;
@@ -110,7 +110,7 @@ export function apuntar(p: Participante, t: TecnicaLanzada, hacia: Punto, aPerso
   const cono = enCono(t) ? lineasDeCono(p.pos, hacia, cuantosProyectiles(t), aPersona).map((q): LineaDeCono => ({ hacia: q, hechos: [] })) : null;
   t.tiro = { desde: { ...p.pos }, hacia: { ...hacia }, ...(aPersona ? { aPersona: true as const } : {}), ...(cono ? { cono } : {}) };
 }
-/** Al declararse sin decir a qué punto: donde está ahora su único rival posible. */
+/** Al declararse sin decir a qué punto: donde está su único rival posible, o donde ve que va a estar (dondeLoEspera). */
 export function apuntarAlDeclarar(c: Combate, p: Participante, t: TecnicaLanzada): void {
   // Un rival con clones (despiste.ts): a cuál de ellos.
   const blanco = blancoAlDeclarar(c, p, t);
@@ -121,11 +121,12 @@ export function apuntarAlDeclarar(c: Combate, p: Participante, t: TecnicaLanzada
     // Con un sello que estalla al llegar: sale recta y explota en lo primero que encuentra.
     t.vuelo = { ...p.pos };
     const r = rival();
-    if (r?.pos && !t.centro) t.centro = { ...r.pos };
+    if (r?.pos && !t.centro) t.centro = { ...dondeLoEspera(c, p, r)! };
   }
   if (!o?.pos) return;
-  if (t.forma) t.centro = { ...o.pos };
-  else apuntar(p, t, o.pos, true);
+  const sitio = dondeLoEspera(c, p, o)!;
+  if (t.forma) t.centro = { ...sitio };
+  else apuntar(p, t, sitio, true);
 }
 
 /** Algo que no se puede romper lo tapa: contra un muro de jutsu el proyectil sí choca (terreno.ts). */
