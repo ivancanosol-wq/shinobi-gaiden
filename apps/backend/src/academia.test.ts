@@ -611,6 +611,25 @@ describe('Bukijutsu de academia', () => {
     // De frente, [MINT-10] = −6, y +2 de las mejoras.
     expect(await t.h('tirada_sigilo', { personaje: 'Hinoka', buscador: 'Yami', reduccion: 0 })).toMatchObject({ oculto: expect.stringMatching(/\+2.*−?-6|-6.*\+2/) });
   });
+
+  it('moverse oculto no arrastra la herramienta usada antes, y buscar no gasta nada (13.6)', async () => {
+    const t = await sala([], lleva(['Sello explosivo', 'herramientas', 5]));
+    await t.usa('BUKI003R', { objetos: ['Sello explosivo'], mejoras: [0, 1] });
+    t.yo.cuerpoActual.sigilo = 90;
+    const r = (await t.h('tirada_sigilo', { personaje: 'Hinoka', buscador: 'Yami', reduccion: 0, moverse: true })) as { oculto: string; resultado: string };
+    expect(r.oculto).toMatch(/Sigilo 90( \+ 5.*)? = /);
+    expect(r.resultado).toBe('Indetectable');
+    expect(t.yo.ocultoDe).toHaveProperty('Yami');
+    const gastadas = t.yo.acciones;
+    const b = { personaje: 'Hinoka', buscador: 'Yami', reduccion: 0, buscar: true };
+    expect(await t.h('tirada_sigilo', b)).toMatchObject({ oculto: expect.stringMatching(/Sigilo 90( \+ 5.*)? = /) });
+    expect(t.yo.acciones).toBe(gastadas);
+    await expect(t.h('tirada_sigilo', b)).rejects.toThrow(/ya ha buscado/);
+    t.turno();
+    t.yo.cuerpoActual.sigilo = -90;
+    expect(await t.h('tirada_sigilo', b)).toMatchObject({ resultado: 'Detectada' });
+    expect(t.yo.ocultoDe).toBeUndefined();
+  });
 });
 
 describe('Amputación (Mimesis, TERU302E)', () => {
