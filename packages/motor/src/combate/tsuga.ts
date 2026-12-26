@@ -10,8 +10,9 @@
  * - Mientras dura, solo jutsus del clan.
  * - Si su Ninken no rastrea al objetivo, el nivel baja [6-MDES] (mínimo 1), solo para que lo esquiven; con Sōretsu Gatsūga
  *   (INUZ303E), no.
- * - Sōretsu Gatsūga: en el Gatsūga se elige la trayectoria del Inuzuka y la de su Ninken, y pueden cruzarse. Cada línea hace el
- *   daño del Gatsūga entero, pero entre las dos cada objetivo recibe un solo impacto por turno.
+ * - Sōretsu Gatsūga: se elige la trayectoria de cada uno, y pueden cruzarse, con todos los Ninken que haya libres. Cada línea hace
+ *   el daño de un Gatsūga de dos, y cada objetivo recibe como mucho un impacto menos que participantes. Por una sola línea van dos o,
+ *   con Garōga, tres.
  * - Garōga Kaidō (INUZ302E): golpea un área a los lados de su línea, 2 m más 2 por cada participante de más (fundidos, 3 por
  *   integrante), y admite a un tercero («Gatsūga de tres»), que paga lo suyo.
  * - Enshō Tsūga (INUZ301E): lo inicia un Ninken, con sus atributos; otro Ninken puede unirse y hacen Gatsūga, y el dueño queda
@@ -29,7 +30,7 @@ import { esIlusion } from "./ilusiones.js";
 import { dañoDe } from "./medidores.js";
 import type { Punto } from "./ruta.js";
 import { embestirMuros } from "./terreno.js";
-import { conAccion, esNinken, llevarAlLado, motivoUnido, ninkenDe, radioDeGaroga, TSUGA } from "./ninken.js";
+import { conAccion, esNinken, llevarAlLado, motivoUnido, ninkenDe, maximoJuntos, radioDeGaroga, SORETSU, TSUGA } from "./ninken.js";
 import { movimientosLibres } from "./plan.js";
 import { distanciaEntre, metrosPorSegundo, motivoNoSeMueve, mover } from "./posiciones.js";
 import { buscarParticipante, delBandoPJ, modDe, normal } from "./preparar.js";
@@ -37,7 +38,6 @@ import { quienLoRastrea } from "./rastro.js";
 import { porSegundos, SEGUNDOS, segundoDe } from "./segundos.js";
 import { apuntar, enTrayectoria, finDeTiro, lineasQueLlegan, respectoALinea, topeDe } from "./trayectoria.js";
 
-const SORETSU = "INUZ303E";
 const redondo = (n: number) => Math.round(n * 10) / 10 + 0;
 
 const girando = (p: Participante) => p.mantenidas.find((m) => m.id === TSUGA);
@@ -97,35 +97,49 @@ export function conSuTrayectoria(c: Combate, p: Participante, s = (p.acciones ??
   const n = x?.invocacion?.ninken;
   return x?.pos && n && !n.unido && !n.fundido && p.especialidades?.includes(SORETSU) && !motivoNoSeMueve(x) && segundosDeAvance(c, x, s) > 0 ? x : undefined;
 }
-/** Recién declarado el Gatsūga (`x`) con Sōretsu: la línea del Ninken, al mismo sitio mientras no se diga otro. */
-export function separarGatsuga(c: Combate, p: Participante, x: Pendiente, s: number): void {
+/** El Gatsūga (`x`) con Sōretsu se reparte: una línea para cada Ninken que pueda correr por su cuenta. Devuelve esas líneas. */
+function separar(c: Combate, p: Participante, x: Pendiente): Pendiente[] {
   const t = x.tecnica;
-  const suyo = t.id === TSUGA && t.conNinken ? conSuTrayectoria(c, p, s, buscarParticipante(c, t.conNinken[0]!)) : undefined;
-  if (!suyo) return;
-  const { tiro, taladro: _, ...resto } = t;
-  const tecnica: TecnicaLanzada = { ...resto, efectos: t.efectos.filter((e) => e.tipo !== "de Rango").map((e) => ({ ...e })) };
-  arrancarTsuga(c, suyo, tecnica, s);
-  // Cada uno por su lado: el área de uno solo.
-  for (const y of [t, tecnica]) if (y.taladro?.radio) y.taladro.radio = radioDeGaroga(c, p, 0)!;
-  if (tiro) apuntar(suyo, tecnica, tiro.hacia, tiro.aPersona);
-  suyo.ultima = tecnica;
-  acortar(c, p, suyo, t, tecnica);
+  const s = x.segundo ?? segundoDe(c, p);
+  const suyos = (t.conNinken ?? []).flatMap((n) => conSuTrayectoria(c, p, s, buscarParticipante(c, n)) ?? []);
+  if (!suyos.length) return [];
+  // «Cada impacto se calcula como un Gatsūga»: el de dos.
+  const quitar = (tipo: string, n = 0) => {
+    const e = t.efectos.find((y) => y.tipo === tipo);
+    if (e?.valor) e.valor -= n;
+  };
+  quitar("de Daño", t.delTercero?.daño);
+  quitar("de Sangrado", t.delTercero?.sangrado);
+  if (t.dañoBase) t.dañoBase -= t.delTercero?.daño ?? 0;
+  delete t.delTercero;
+  // Con Garōga, cada línea lleva el área de uno solo: 2 m (Ivan, 26-12-2026).
+  const radio = radioDeGaroga(c, p, 0);
+  if (radio && t.taladro) t.taladro.radio = radio;
+  if (t.taladro) t.taladro.lleva = t.conNinken!.filter((n) => !suyos.some((y) => y.nombre === n));
   x.aLaVez = x.id!;
-  c.ultimoAtaque = (c.ultimoAtaque ?? 0) + 1;
-  c.pendientes!.push({ id: c.ultimoAtaque, atacante: suyo.nombre, tecnica, ...(x.respuesta ? { respuesta: x.respuesta } : {}), aLaVez: x.id!, resueltoContra: [] });
+  return suyos.map((suyo) => {
+    const { tiro: _, taladro: __, ...resto } = t;
+    const tecnica: TecnicaLanzada = { ...resto, efectos: t.efectos.filter((e) => e.tipo !== "de Rango").map((e) => ({ ...e })) };
+    arrancarTsuga(c, suyo, tecnica, s);
+    if (radio) tecnica.taladro!.radio = radio;
+    suyo.ultima = tecnica;
+    c.ultimoAtaque = (c.ultimoAtaque ?? 0) + 1;
+    const y: Pendiente = { id: c.ultimoAtaque, atacante: suyo.nombre, tecnica, ...(x.respuesta ? { respuesta: x.respuesta } : {}), ...(x.segundo ? { segundo: x.segundo } : {}), aLaVez: x.id!, resueltoContra: [] };
+    c.pendientes!.push(y);
+    return y;
+  });
 }
 /**
- * «Sin superar la distancia máxima entre usuario y Ninken»: corren a la vez, cada uno a su ritmo, y las dos líneas acaban
- * donde se separarían más. Devuelve la frase si se acortan.
+ * «Sin superar la distancia máxima entre usuario y Ninken»: corren a la vez, cada uno a su ritmo, y todas las líneas acaban
+ * donde alguno se separaría más. Devuelve la frase si se acortan.
  */
-function sinSepararse(c: Combate, suyo: Participante, mia: TecnicaLanzada, deEl: TecnicaLanzada): string {
-  const max = suyo.invocacion?.hasta;
-  const lineas = [mia, deEl];
+function sinSepararse(c: Combate, suyos: Participante[], mia: TecnicaLanzada, deEllos: TecnicaLanzada[]): string {
+  const lineas = [mia, ...deEllos];
   const poner = (k: number) => {
     for (const t of lineas) for (const e of t.efectos) if (e.tipo === "de Rango") e.valor = redondo(t.taladro!.largo * k);
   };
   poner(1);
-  if (max === undefined || !mia.tiro || !deEl.tiro) return "";
+  if (lineas.some((t) => !t.tiro)) return "";
   const fines = lineas.map((t) => finDeTiro(c, t));
   const en = (i: number, k: number) => {
     const { desde } = lineas[i]!.tiro!;
@@ -134,12 +148,13 @@ function sinSepararse(c: Combate, suyo: Participante, mia: TecnicaLanzada, deEl:
     return { x: desde.x + ((fines[i]!.x - desde.x) * m) / l, y: desde.y + ((fines[i]!.y - desde.y) * m) / l };
   };
   const PASOS = 50;
+  const caben = (k: number) => suyos.every((x, i) => distanciaEntre(en(0, k / PASOS), en(i + 1, k / PASOS)) <= (x.invocacion?.hasta ?? Infinity));
   let k = 1;
-  while (k <= PASOS && distanciaEntre(en(0, k / PASOS), en(1, k / PASOS)) <= max) k++;
+  while (k <= PASOS && caben(k)) k++;
   if (k > PASOS) return "";
   // Aunque ya empiecen en el límite, algo avanzan: el Ninken se queda donde le deje la distancia (mover).
   poner(Math.max(1, k - 1) / PASOS);
-  return ` Se paran antes, para no separarse más de ${max} m.`;
+  return ` Se paran antes, para no separarse más de ${suyos[0]!.invocacion!.hasta} m.`;
 }
 /** Un Tsūga que lleva un Ninken sin su dueño (Enshō Tsūga): su línea acaba donde se alejaría de él más de lo que puede. */
 export function atarASuDueno(c: Combate, x: Participante, t: TecnicaLanzada): string {
@@ -159,35 +174,45 @@ export function atarASuDueno(c: Combate, x: Participante, t: TecnicaLanzada): st
   rango.valor = m;
   return ` Se para antes, a ${m} m, para no alejarse más de ${max} m de ${dueño.nombre}.`;
 }
-/** Las dos líneas: del dueño y su Ninken, sin separarse; de dos Ninken, cada uno atado a su dueño. */
-const acortar = (c: Combate, p: Participante, suyo: Participante, mia: TecnicaLanzada, deEl: TecnicaLanzada): string =>
-  esNinken(p) ? atarASuDueno(c, p, mia) + atarASuDueno(c, suyo, deEl) : sinSepararse(c, suyo, mia, deEl);
+/** Todas las líneas: del dueño y sus Ninken, sin separarse; de solo Ninken, cada uno atado a su dueño. */
+const acortar = (c: Combate, p: Participante, suyos: Participante[], mia: TecnicaLanzada, deEllos: TecnicaLanzada[]): string =>
+  esNinken(p) ? [p, ...suyos].map((x, i) => atarASuDueno(c, x, [mia, ...deEllos][i]!)).join("") : sinSepararse(c, suyos, mia, deEllos);
 /** Las demás líneas del mismo Gatsūga. */
 export const otrasLineas = (c: Combate, x: Pendiente | undefined): Pendiente[] => (x?.aLaVez === undefined ? [] : (c.pendientes ?? []).filter((y) => y !== x && y.aLaVez === x.aLaVez));
-/** «Cada objetivo solo puede ser impactado una vez por turno por cada par»: las otras líneas ya no van contra él. */
+/** «Cada objetivo, una vez por turno por cada par de participantes: con tres, hasta dos impactos». Gastados, las demás líneas ya no van contra él. */
 export function yaImpactado(c: Combate, x: Pendiente, o: Participante): void {
-  for (const y of otrasLineas(c, x)) if (!y.resueltoContra.includes(o.nombre)) y.resueltoContra.push(o.nombre);
+  const otras = otrasLineas(c, x);
+  (x.impactos ??= []).push(o.nombre);
+  const lleva = [x, ...otras].filter((y) => y.impactos?.includes(o.nombre)).length;
+  if (lleva < (x.tecnica.conNinken?.length ?? 1)) return;
+  for (const y of otras) if (!y.resueltoContra.includes(o.nombre)) y.resueltoContra.push(o.nombre);
 }
-/** «centro» con dos puntos, «el suyo; el del Ninken»; con uno solo, los dos van ahí. Null: no es un Gatsūga con dos líneas. */
+/**
+ * «centro» con varios puntos, «el suyo; el de un Ninken; el del otro»: con Sōretsu, cada uno por su línea. Con uno solo van
+ * juntos por la misma (Ivan, 26-12-2026: juntos, tres como mucho). Null: sale como cualquier otra técnica.
+ */
 export function apuntarLineas(c: Combate, p: Participante, centro: string, fijar: (de: Participante, punto: string) => { resumen: string } | { motivo: string }): { resumen: string } | { motivo: string } | null {
   const t = p.ultima;
   if (t?.id !== TSUGA) return null;
   const puntos = centro.split(";").map((x) => x.trim()).filter(Boolean);
   const x = (c.pendientes ?? []).find((y) => y.tecnica === t);
-  const [otra] = otrasLineas(c, x).filter((y) => y.atacante !== p.nombre);
-  const suyo = otra ? buscarParticipante(c, otra.atacante) : undefined;
-  if (!suyo) {
-    if (puntos.length < 2) return null;
-    const una = fijar(p, puntos[0]!);
-    return "motivo" in una ? una : { resumen: `${una.resumen} Las dos trayectorias no se separan: hace falta el Gatsūga con Sōretsu Gatsūga (INUZ303E) y un Ninken suelto que pueda moverse.` };
-  }
-  suyo.ultima = otra!.tecnica;
+  const sonMuchos = (t.conNinken?.length ?? 0) + 1 > maximoJuntos(p);
+  let otras = otrasLineas(c, x).filter((y) => y.atacante !== p.nombre);
+  if (!otras.length && puntos.length < 2) return sonMuchos ? { motivo: `Juntos por una sola línea van ${maximoJuntos(p)} como mucho: da un punto a cada uno, «el de ${p.nombre}; ${t.conNinken!.map((n) => `el de ${n}`).join("; ")}».` } : null;
+  if (!otras.length && x) otras = separar(c, p, x);
   const mia = fijar(p, puntos[0]!);
   if ("motivo" in mia) return mia;
-  const deEl = fijar(suyo, puntos[1] ?? puntos[0]!);
-  if ("motivo" in deEl) return deEl;
-  const corto = acortar(c, p, suyo, t, otra!.tecnica);
-  return { resumen: `${p.nombre}: ${mia.resumen} ${suyo.nombre}: ${deEl.resumen}${corto}${corto ? " Mira en los ataques pendientes a quién pilla cada una." : ""}` };
+  if (!otras.length) return { resumen: `${mia.resumen} Las trayectorias no se separan: hace falta el Gatsūga con Sōretsu Gatsūga (INUZ303E) y un Ninken suelto que pueda moverse.` };
+  const suyos = otras.map((y) => buscarParticipante(c, y.atacante)!);
+  const textos = [`${p.nombre}: ${mia.resumen}`];
+  for (const [i, suyo] of suyos.entries()) {
+    suyo.ultima = otras[i]!.tecnica;
+    const r = fijar(suyo, puntos[1 + t.conNinken!.indexOf(suyo.nombre)] ?? puntos.at(-1)!);
+    if ("motivo" in r) return r;
+    textos.push(`${suyo.nombre}: ${r.resumen}`);
+  }
+  const corto = acortar(c, p, suyos, t, otras.map((y) => y.tecnica));
+  return { resumen: `${textos.join(" ")}${corto}${corto ? " Mira en los ataques pendientes a quién pilla cada una." : ""}` };
 }
 
 /** Lo que se deja en algo que se le cruza: con menos o el mismo Daño, se para ahí; si no, pierde lo que valía. */
@@ -273,7 +298,8 @@ export function llegarConTsuga(c: Combate, x: Pendiente): string[] {
     else if (motivoNoSeMueve(p)) frase = `${nombre} se corta: ${r.motivo}`;
   }
   p.segundosMovidos = antes + taladro.segundos;
-  if (conNinken && x.aLaVez === undefined) llevarAlLado(c, p, conNinken);
+  // Los que no llevan su propia línea acaban a su lado.
+  llevarAlLado(c, p, taladro.lleva ?? (x.aLaVez === undefined ? (conNinken ?? []) : []));
   return [...muros, ...(frase ? [frase] : [])];
 }
 

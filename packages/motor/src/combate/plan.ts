@@ -100,8 +100,8 @@ export interface LanzaPlan {
   alcance?: number;
   /** Siempre un punto, no una persona: aún se puede mover (Ivan, 22-12-2026). */
   hacia?: Punto;
-  /** Gatsūga con Sōretsu: hacia dónde va el Ninken (tsuga.ts). */
-  haciaNinken?: Punto;
+  /** Gatsūga con Sōretsu: hacia dónde va cada Ninken (tsuga.ts); sin ellos, juntos por su línea. */
+  haciaNinken?: Punto[];
   /** Ataca: con Pánico o Decaimiento solo vale para defenderse. */
   ofensiva?: true;
   /** Es un ninjutsu: para defenderse con él hay que lanzar antes Choque (choque.ts). */
@@ -529,7 +529,7 @@ const como = (t: LanzaPlan) => {
   return uso ? `${t.nombre} (herramienta: ${uso}, numero ${numero})` : comoLanza(t);
 };
 const comoLanza = (t: LanzaPlan) =>
-  `${t.nombre} (${t.id}${t.variante ? `, ${t.variante}` : ""})${t.clon ? ` con ${t.clon} (tecnica_npc, npc «${t.clon}»)` : ""}${conMejoras(t)}${t.cantidad ? `, cantidad ${t.cantidad}` : ""}${t.objetos?.length ? ` con ${contar(t.objetos)}` : ""}${t.sello ? (t.sello === "clavado" ? ", sello clavado (no estalla al llegar)" : ", sello al_llegar") : ""}${t.ventaja ? `, con «Chakura Tō:${t.ventaja}»` : ""}${t.hacia ? ` hacia ${punto(t.hacia)}` : ""}${t.hacia && t.haciaNinken ? ` y su Ninken hacia ${punto(t.haciaNinken)}` : ""}${t.sombra ? ", y justo después lo repite en su sombra (usar_tecnica BUKI202E, con los mismos «objetos»)" : ""}`;
+  `${t.nombre} (${t.id}${t.variante ? `, ${t.variante}` : ""})${t.clon ? ` con ${t.clon} (tecnica_npc, npc «${t.clon}»)` : ""}${conMejoras(t)}${t.cantidad ? `, cantidad ${t.cantidad}` : ""}${t.objetos?.length ? ` con ${contar(t.objetos)}` : ""}${t.sello ? (t.sello === "clavado" ? ", sello clavado (no estalla al llegar)" : ", sello al_llegar") : ""}${t.ventaja ? `, con «Chakura Tō:${t.ventaja}»` : ""}${t.hacia ? ` hacia ${punto(t.hacia)}` : ""}${t.hacia && t.haciaNinken ? ` y sus Ninken, cada uno por su lado, hacia ${t.haciaNinken.map(punto).join(" y ")} (centro «${[t.hacia, ...t.haciaNinken].map((q) => `${q.x}, ${q.y}`).join("; ")}»)` : ""}${t.sombra ? ", y justo después lo repite en su sombra (usar_tecnica BUKI202E, con los mismos «objetos»)" : ""}`;
 
 /** A qué punto apuntó en las ventanas esa técnica (y la da por lanzada), o null. */
 export function puntoDelPlan(c: Combate, id: string, clon?: string): string | null {
@@ -537,7 +537,7 @@ export function puntoDelPlan(c: Combate, id: string, clon?: string): string | nu
   const t = [...(plan?.reacciones ?? []).map((r) => r.lanza), ...(plan?.acciones ?? [])].find((x) => x?.id === id && x.clon === clon && !x.lanzada);
   if (!t) return null;
   t.lanzada = true;
-  return t.hacia ? `${t.hacia.x}, ${t.hacia.y}${t.haciaNinken ? `; ${t.haciaNinken.x}, ${t.haciaNinken.y}` : ""}` : null;
+  return t.hacia ? `${t.hacia.x}, ${t.hacia.y}${(t.haciaNinken ?? []).map((q) => `; ${q.x}, ${q.y}`).join("")}` : null;
 }
 
 /** En qué segundo dijo en las ventanas que la lanza, si esperaba. */

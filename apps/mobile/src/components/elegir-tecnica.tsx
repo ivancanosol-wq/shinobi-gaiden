@@ -23,7 +23,7 @@ function useForma(clave: string, t: Pick<LanzaPlan, 'id' | 'variante' | 'mejoras
   const deTodos: FormaDeLanzar | undefined = tecnica?.variantes?.find((v) => v.nombre === t.variante) ?? tecnica;
   /** Enshō Tsūga: la inicia un Ninken, con lo que corre él. */
   const delNinken = t.clon ? deTodos?.porClon?.[t.clon] : undefined;
-  const suya: FormaDeLanzar | undefined = deTodos && delNinken ? { ...deTodos, ninken: undefined, ...delNinken } : deTodos;
+  const suya: FormaDeLanzar | undefined = deTodos && delNinken ? { ...deTodos, ninkens: undefined, juntos: undefined, ...delNinken } : deTodos;
   const herramientas = opciones.data?.herramientas ?? [];
   /** Un sello explosivo suelto no se lanza: se coloca al lado (Ivan, 25-12-2026). */
   const coloca = soloColoca(t.id, (t.objetos ?? []).map((nombre) => ({ nombre, arma: !!herramientas.find((h) => h.nombre === nombre)?.arma })));
@@ -279,7 +279,7 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
             ...(forma.unidad && manda > 1 ? { cantidad: manda } : {}),
             // Lo que ya había apuntado; si con esto no llega, se vuelve a tocar.
             ...(forma.apunta && lanza.hacia ? { hacia: lanza.hacia } : {}),
-            ...(forma.ninken && lanza.haciaNinken ? { haciaNinken: lanza.haciaNinken } : {}),
+            ...(forma.ninkens && lanza.haciaNinken ? { haciaNinken: lanza.haciaNinken } : {}),
           })
         }
       />
@@ -291,19 +291,23 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
  * Hacia dónde va una técnica ya declarada: se toca en el mapa. Tocando a alguien, se apunta a donde
  * está ahora, no a él. Varios proyectiles salen en cono hacia ahí. El motor comprueba que llega.
  */
-export function ApuntarTecnica({ clave, mapa, atacante, lanza, onApuntar }: { clave: string; mapa: MapaPanel; /** Al defenderse, de quién viene el ataque. */ atacante?: string; lanza: LanzaPlan; onApuntar: (hacia: Punto, haciaNinken?: Punto) => void }) {
+export function ApuntarTecnica({ clave, mapa, atacante, lanza, onApuntar }: { clave: string; mapa: MapaPanel; /** Al defenderse, de quién viene el ataque. */ atacante?: string; lanza: LanzaPlan; onApuntar: (hacia: Punto, haciaNinken?: Punto[]) => void }) {
   const { paleta, texto } = useTema();
-  /** Gatsūga con Sōretsu: después de la tuya, la trayectoria de tu Ninken. */
-  const [mia, setMia] = useState<Punto | null>(null);
-  const [puntoMio, setPuntoMio] = useState<Punto | null>(lanza.hacia ?? null);
-  const [puntoSuyo, setPuntoSuyo] = useState<Punto | null>(lanza.haciaNinken ?? null);
-  const [hacia, setHacia] = mia ? ([puntoSuyo, setPuntoSuyo] as const) : ([puntoMio, setPuntoMio] as const);
+  /** Gatsūga con Sōretsu: después de la tuya, la trayectoria de cada Ninken. Las ya puestas, en orden; la primera es la tuya. */
+  const [puestas, setPuestas] = useState<Punto[]>([]);
+  const [puntos, setPuntos] = useState<(Punto | undefined)[]>([lanza.hacia, ...(lanza.haciaNinken ?? [])]);
+  const turno = puestas.length;
+  const hacia = puntos[turno] ?? null;
+  const setHacia = (p: Punto) => setPuntos((l) => Array.from({ length: Math.max(l.length, turno + 1) }, (_, i) => (i === turno ? p : l[i])));
   const { forma: suForma, coloca, herramientas, proyectiles, error } = useForma(clave, lanza);
-  const ninken = suForma?.ninken;
-  const forma = mia && ninken && suForma ? { ...suForma, alcance: ninken.alcance } : suForma;
+  const ninkens = suForma?.ninkens ?? [];
+  const ninken = turno ? ninkens[turno - 1] : undefined;
+  const siguiente = ninkens[turno];
+  // Separados, con Garōga Kaidō cada línea lleva el área de uno solo.
+  const forma = suForma && ninkens.length ? { ...suForma, ...(ninken ? { alcance: ninken.alcance } : {}), ...(suForma.ancho ? { ancho: 2 } : {}) } : suForma;
   if (!forma || !mapa.tu) return error ? <Text style={[texto.cuerpo, { color: paleta.error }]}>{error.message}</Text> : <ActivityIndicator color={paleta.acento} />;
   // Si la lanza un clon, sale de donde está él.
-  const deQuien = mia ? ninken?.nombre : lanza.clon;
+  const deQuien = ninken?.nombre ?? lanza.clon;
   const deClon = deQuien ? mapa.posiciones.find((q) => q.nombre === deQuien) : undefined;
   const tu = deClon ? { ...mapa.tu, x: deClon.x, y: deClon.y, z: deClon.z } : mapa.tu;
   /** Tocando un árbol o una roca, a lo alto. */
@@ -322,7 +326,7 @@ export function ApuntarTecnica({ clave, mapa, atacante, lanza, onApuntar }: { cl
   return (
     <>
       <Text style={texto.cuerpo}>
-        {coloca ? 'Toca dónde colocas el sello explosivo' : mia ? `Ahora toca hacia dónde va ${ninken?.nombre}` : ninken ? (lanza.clon ? `Toca hacia dónde va ${lanza.clon}` : 'Toca hacia dónde vas tú') : 'Toca hacia dónde la lanzas'}{forma.alcance ? ` (llega a ${Math.round(forma.alcance * 10) / 10} m)` : ''}. {coloca ? 'Se queda ahí sin estallar: lo detonas desde el turno siguiente, con 1 acción.' : proyectiles > 1 ? `Los ${proyectiles} salen en cono hacia ahí, repartidos en líneas rectas. Cada uno se queda en el primero que alcance.` : lanza.id === 'INUZ003R' ? 'Avanza recto hasta ahí o más allá y golpea a todos los que pille en su línea.' + (ninken?.separa ? ` Si os vais a separar más de ${ninken.separa} m, los dos os paráis antes.` : '') : forma.recta ? 'Sigue recto y se queda en el primero que alcance; si lo esquiva, sigue.' : 'Va a ese punto, aunque quien esté ahí se mueva.'}
+        {coloca ? 'Toca dónde colocas el sello explosivo' : ninken ? `Ahora toca hacia dónde va ${ninken.nombre}` : ninkens.length ? (lanza.clon ? `Toca hacia dónde va ${lanza.clon}` : 'Toca hacia dónde vas tú') : 'Toca hacia dónde la lanzas'}{forma.alcance ? ` (llega a ${Math.round(forma.alcance * 10) / 10} m)` : ''}. {coloca ? 'Se queda ahí sin estallar: lo detonas desde el turno siguiente, con 1 acción.' : proyectiles > 1 ? `Los ${proyectiles} salen en cono hacia ahí, repartidos en líneas rectas. Cada uno se queda en el primero que alcance.` : lanza.id === 'INUZ003R' ? 'Avanza recto hasta ahí o más allá y golpea a todos los que pille en su línea.' + (ninkens.length && forma.separa ? ` Si un Ninken se va a separar más de ${forma.separa} m, os paráis todos antes.` : '') : forma.recta ? 'Sigue recto y se queda en el primero que alcance; si lo esquiva, sigue.' : 'Va a ese punto, aunque quien esté ahí se mueva.'}
       </Text>
       <Mapa>
         <MapaCombate
@@ -336,12 +340,19 @@ export function ApuntarTecnica({ clave, mapa, atacante, lanza, onApuntar }: { cl
       </Mapa>
       {pillaA ? <Text style={[texto.cuerpo, { textAlign: 'center' }]}>{pillaA.length ? `Ahora mismo pilla a ${pillaA.join(' y a ')}.` : 'Ahora mismo no pilla a nadie.'}</Text> : null}
       <Boton
-        titulo={coloca ? 'Colocarlo ahí' : mia ? 'Lanzaros así' : ninken ? `Ahora, ${ninken.nombre}` : 'Lanzarla ahí'}
+        titulo={coloca ? 'Colocarlo ahí' : siguiente ? `Ahora, ${siguiente.nombre}` : turno ? 'Lanzaros así' : 'Lanzarla ahí'}
         bloqueado={!!falta}
         motivoBloqueo={falta ?? undefined}
-        onPress={() => (mia ? onApuntar(mia, conAltura(hacia!)) : ninken ? setMia(conAltura(hacia!)) : onApuntar(conAltura(hacia!)))}
+        onPress={() => {
+          const todas = [...puestas, conAltura(hacia!)];
+          if (siguiente) setPuestas(todas);
+          else onApuntar(todas[0]!, turno ? todas.slice(1) : undefined);
+        }}
       />
-      {mia ? <Boton titulo="Cambiar la mía" variante="secundario" onPress={() => setMia(null)} /> : null}
+      {!turno && ninkens.length && suForma?.juntos ? (
+        <Boton titulo={`Ir juntos por esa línea${suForma.ancho ? ` (${suForma.ancho} m a cada lado)` : ''}`} variante="secundario" bloqueado={!!falta} motivoBloqueo={falta ?? undefined} onPress={() => onApuntar(conAltura(hacia!))} />
+      ) : null}
+      {turno ? <Boton titulo="Cambiar la anterior" variante="secundario" onPress={() => setPuestas(puestas.slice(0, -1))} /> : null}
     </>
   );
 }

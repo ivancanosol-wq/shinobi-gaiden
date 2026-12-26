@@ -194,8 +194,8 @@ import {
   sigueGirando,
   pagaAMedias,
   parteDelGatsuga,
-  GAROGA,
-  GATSUGA_DE_TRES,
+  participantesDe,
+  gatsugaDe,
   vaFundido,
   motivoSellos,
   motivoCopias,
@@ -514,11 +514,12 @@ export function conVariante(t0: TecnicaParaUso, v: unknown, especialidades: stri
     const g = conVariante(t0, 'Gatsūga', especialidades);
     return { ...g, datos: { ...g.datos, coste: t0.datos.coste } };
   }
-  // Garōga Kaidō: un Gatsūga con un tercero, que también paga lo suyo.
-  if (t0.tecnica.id === 'INUZ003R' && typeof v === 'string' && normalizar(v) === normalizar(GATSUGA_DE_TRES)) {
-    if (!especialidades.includes(GAROGA)) throw new ErrorHerramienta('Solo Garōga Kaidō (INUZ302E) admite a un tercero en el Gatsūga.');
+  // Garōga Kaidō y Sōretsu: un Gatsūga con más participantes; cada uno paga lo suyo.
+  const son = t0.tecnica.id === 'INUZ003R' && typeof v === 'string' ? participantesDe(v) : 0;
+  if (son > 2) {
     const g = conVariante(t0, 'Gatsūga', especialidades);
-    return { ...g, datos: { ...g.datos, coste: leerCosteTecnica(costeFormaNPC(t0.tecnica.id, GATSUGA_DE_TRES)!) }, variante: GATSUGA_DE_TRES };
+    const { activacion, porTurno } = t0.datos.coste;
+    return { ...g, datos: { ...g.datos, coste: { ...g.datos.coste, activacion: activacion === null ? null : activacion * son, porTurno: porTurno === null ? null : porTurno * son } }, variante: gatsugaDe(son) };
   }
   // El Haisekishō de los Sarutobi, con las formas que le dan sus especialidades (ceniza.ts del motor).
   const formas = formasDeCeniza(t0.tecnica.id, especialidades);

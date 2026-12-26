@@ -92,8 +92,10 @@ export interface Dragon {
 export interface TecnicaLanzada {
   /** Gatsūga: el Ninken que ataca con él (ninken.ts). */
   conNinken?: string[];
+  /** Lo que añade el tercero de Garōga Kaidō yendo juntos; por líneas separadas, cada impacto es de dos. */
+  delTercero?: { daño: number; sangrado: number };
   /** Tsūga: los segundos que avanza, y si ya está al final de su línea (tsuga.ts). */
-  taladro?: { segundos: number; /** Garōga Kaidō: metros a cada lado de su línea. */ radio?: number; /** Metros que corre si nada lo corta. */ largo: number; llegado?: true; /** Dónde lo ha parado un arma o un jutsu. */ fin?: Punto; /** Ya ha chocado con lo que le venía de frente. */ cruzado?: true };
+  taladro?: { segundos: number; /** Garōga Kaidō: metros a cada lado de su línea. */ radio?: number; /** Metros que corre si nada lo corta. */ largo: number; llegado?: true; /** Con líneas separadas, los Ninken que van con él por la suya. */ lleva?: string[]; /** Dónde lo ha parado un arma o un jutsu. */ fin?: Punto; /** Ya ha chocado con lo que le venía de frente. */ cruzado?: true };
   /** Ya ha reaparecido con ella (desplazar.ts). */
   saltado?: true;
   /** Manzen Shotto: lo que resta a la Esquiva contra esta flecha (efectos-texto.ts). */
@@ -900,6 +902,8 @@ export interface Pendiente {
   sale?: true;
   /** Sōretsu Gatsūga: número del ataque de su dueño; las líneas que lo comparten son un solo Gatsūga (tsuga.ts). */
   aLaVez?: number;
+  /** Gatsūga con varias líneas: a quién ha dado ya esta. */
+  impactos?: string[];
   /** Copia ese ataque (su número) del Nara que lo tiene en su sombra (imitar.ts). */
   imita?: number;
   /** A quiénes ya no les da: han copiado una esquiva en el sitio (imitar.ts). */

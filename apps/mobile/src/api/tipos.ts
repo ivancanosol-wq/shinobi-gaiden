@@ -113,7 +113,7 @@ export interface LanzaPlan {
   apunta?: boolean;
   hacia?: { x: number; y: number; z?: number };
   /** Gatsūga con Sōretsu: hacia dónde va tu Ninken. */
-  haciaNinken?: { x: number; y: number; z?: number };
+  haciaNinken?: { x: number; y: number; z?: number }[];
   /** Las que le pones, por su posición en la rama; `de`: la técnica que te la presta. */
   mejoras?: { indice: number; nombre: string; de?: string }[];
   /** Un ninjutsu: para defenderte con él hay que lanzar antes Choque. */
@@ -146,10 +146,14 @@ export interface FormaDeLanzar {
   ancho?: number;
   /** Manda siempre varios proyectiles: salen en cono hacia el punto. */
   proyectiles?: number;
-  /** Gatsūga con Sōretsu: el Ninken que lleva su propia trayectoria. */
-  ninken?: { nombre: string; alcance: number; separa?: number };
-  /** Enshō Tsūga: si lo inicia un Ninken, lo que avanza él y, en su Gatsūga con Sōretsu, el otro Ninken. */
-  porClon?: Record<string, { chakra: number; alcance: number; ninken?: { nombre: string; alcance: number; separa?: number } }>;
+  /** Gatsūga con Sōretsu: los Ninken que pueden llevar su propia trayectoria. */
+  ninkens?: { nombre: string; alcance: number }[];
+  /** También pueden ir todos juntos por una sola línea. */
+  juntos?: true;
+  /** Lo más que puede separarse un Ninken de su dueño. */
+  separa?: number;
+  /** Enshō Tsūga: si lo inicia un Ninken, lo que avanza él y, en su Gatsūga con Sōretsu, los otros Ninken. */
+  porClon?: Record<string, { chakra: number; alcance: number; ninkens?: { nombre: string; alcance: number }[]; juntos?: true }>;
   /** Un ninjutsu: para defenderte con él hay que lanzar antes Choque. */
   choca?: true;
   /** Cobra cada uno: eliges cuántos. */

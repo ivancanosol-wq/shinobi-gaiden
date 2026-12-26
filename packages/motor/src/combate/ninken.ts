@@ -164,24 +164,27 @@ export const conAccion = (c: Combate, p: Participante): Participante | undefined
 };
 /** Garōga Kaidō (INUZ302E): su Tsūga golpea un área en línea y admite a un tercero. */
 export const GAROGA = "INUZ302E";
-export const GATSUGA_DE_TRES = "Gatsūga de tres";
-const deTres = (v: string | null | undefined) => esGatsuga(v) && /tres/.test(normal(v ?? ""));
-/** Quiénes van con él en el Tsūga: nadie, uno o, con Garōga, dos. Fundidos van todos los que forman el lobo. */
+/** Sōretsu Gatsūga (INUZ303E): cada uno por su línea, y «sin límite fijo de Ninken». */
+export const SORETSU = "INUZ303E";
+const CUANTOS = ["tres", "cuatro", "cinco", "seis", "siete", "ocho"];
+/** Cuántos participan según la forma: «Tsūga», uno; «Gatsūga», dos; «Gatsūga de cuatro», cuatro. */
+export const participantesDe = (v: string | null | undefined): number => (!esGatsuga(v) ? 1 : CUANTOS.findIndex((x) => normal(v ?? "").endsWith(` de ${x}`)) + 3);
+export const gatsugaDe = (n: number): string => (n <= 1 ? "Tsūga" : n === 2 ? "Gatsūga" : `Gatsūga de ${CUANTOS[n - 3]}`);
+/** «Separados, sin límite; juntos, tres» (Ivan, 26-12-2026): por una sola línea, dos o, con Garōga, tres. */
+export const maximoJuntos = (p: Participante): number => (p.especialidades?.includes(GAROGA) ? 3 : 2);
+export const maximoDeGatsuga = (p: Participante): number => (p.especialidades?.includes(SORETSU) ? CUANTOS.length + 2 : maximoJuntos(p));
+/** Quiénes van con él en el Tsūga: nadie, uno o, con Garōga o Sōretsu, más. Fundidos van todos los que forman el lobo. */
 export function losQueEmbisten(c: Combate, p: Participante, variante?: string | null): Participante[] {
   const fundidos = vaFundido(c, p);
-  if (!fundidos && !esGatsuga(variante)) return [];
-  const uno = conAccion(c, p);
-  if (!uno) return [];
-  const tercero = (fundidos || deTres(variante)) && p.especialidades?.includes(GAROGA);
-  if (!tercero) return [uno];
-  const dueño = esNinken(p) ? duenoDe(c, p)! : p;
-  const mas = (fundidos ? conSuNinken(c, p).filter((x) => x.invocacion!.ninken!.fundido) : ninkenLibres(c, dueño)).filter((x) => x !== p && x !== uno && !(esNinken(p) && x.invocacion!.ninken!.unido));
-  return [uno, ...mas.slice(0, 1)];
+  if (fundidos) return conSuNinken(c, p).filter((x) => x.invocacion!.ninken!.fundido).slice(0, maximoJuntos(p) - 1);
+  const cuantos = Math.min(participantesDe(variante), maximoDeGatsuga(p)) - 1;
+  const dueño = esNinken(p) ? duenoDe(c, p) : undefined;
+  return (dueño ? ninkenLibres(c, dueño).filter((x) => x !== p && !x.invocacion!.ninken!.unido) : conSuNinken(c, p)).slice(0, cuantos);
 }
 /** «2 metros de radio en solitario y 2 más por cada participante; fundidos, 3 por integrante» (en Santōrō son tres). */
 export function radioDeGaroga(c: Combate, p: Participante, otros: number): number | undefined {
   if (!p.especialidades?.includes(GAROGA)) return undefined;
-  if (!vaFundido(c, p)) return 2 * (1 + otros);
+  if (!vaFundido(c, p)) return 2 * Math.min(3, 1 + otros);
   return 3 * (p.mantenidas.some((m) => m.id === SOTORO && esSantoro(m.forma)) ? 3 : 2);
 }
 const conSuNinken = (c: Combate, p: Participante) => ninkenDe(c, p).filter((x) => (enPie(x) && accionesLibres(x) > 0) || (x.invocacion!.ninken!.fundido && !estaInconsciente(x)));
@@ -204,9 +207,10 @@ export function pagarTurno(c: Combate, p: Participante, paga: Participante, m: P
 /** Lo que piden sus técnicas de su Ninken antes de lanzarlas, o null. */
 export function motivoNinken(c: Combate, p: Participante, id: string, variante?: unknown): string | null {
   const v = typeof variante === "string" ? variante : "";
-  if (id === TSUGA && deTres(v)) {
-    if (!p.especialidades?.includes(GAROGA)) return "Solo Garōga Kaidō (INUZ302E) admite a un tercero en el Gatsūga.";
-    if (losQueEmbisten(c, p, v).length < 2) return `Para el ${GATSUGA_DE_TRES} hacen falta otros dos Ninken sueltos, en pie y con su acción libre.`;
+  const son = id === TSUGA ? participantesDe(v) : 0;
+  if (son > 2) {
+    if (son > maximoDeGatsuga(p)) return son > 3 ? "Solo Sōretsu Gatsūga (INUZ303E) admite a más de tres en el Gatsūga." : "Solo Garōga Kaidō (INUZ302E) o Sōretsu Gatsūga (INUZ303E) admiten a un tercero en el Gatsūga.";
+    if (losQueEmbisten(c, p, v).length < son - 1) return `Para el ${gatsugaDe(son)} hacen falta otros ${son - 1} Ninken sueltos, en pie y con su acción libre.`;
   }
   if (id === TSUGA && esGatsuga(v)) return conAccion(c, p) ? null : esNinken(p) ? `No hay otro Ninken de ${p.invocador} suelto, en pie y con su acción libre: ${p.nombre} solo puede hacer Tsūga.` : `${p.nombre} no tiene a ningún Ninken en pie y con su acción libre: el Gatsūga es de los dos. Sin él, Tsūga.`;
   if (id === SHIKYAKU) return motivoPostura(c, p, v);
@@ -471,17 +475,20 @@ export function prepararTsuga(c: Combate | undefined, p: Participante, t: Tecnic
   const sangrado = valorDe(t.efectos, /^de sangrado$/);
   const cada = [p, ...otros].map((x, i) => {
     // «El tercero no suma su Velocidad base al daño, pero sí sus bonos de Velocidad y su Nivel de Sangrado» (Garōga Kaidō).
+    // Los demás solo suman yendo cada uno por su línea, donde cada impacto es un Gatsūga de dos (separar, en tsuga.ts).
+    if (i > 2 || (i === 2 && !p.especialidades?.includes(GAROGA))) return { x, suma: 0, muerde: 0 };
     const velocidad = i < 2 ? x.cuerpoActual.velocidad : Math.max(0, x.cuerpoActual.velocidad - x.cuerpo.velocidad) + (tieneAlfa(x, "velocidad") ? modDe(duenoDe(c, x)!.atributos, "DES") : 0);
-    return { x, suma: velocidad + (i ? 0 : mas) + sangrado + nivelDeSangrado(c, x) };
+    return { x, suma: velocidad + (i ? 0 : mas) + sangrado + nivelDeSangrado(c, x), muerde: colmillos(c, x) ?? 0 };
   });
   const daño = cada.reduce((s, y) => s + y.suma, 0);
   t.efectos = [...t.efectos.filter((e) => e.valor !== null), { valor: daño, tipo: "de Daño" }];
   t.dañoBase = daño;
   // «Daña y hace sangrar» (Ivan, 26-12-2026): los colmillos y garras de quienes embisten; el de las formas lo pone sumarBonos.
-  const muerden = cada.reduce((s, y) => s + (colmillos(c, y.x) ?? 0), 0);
+  const muerden = cada.reduce((s, y) => s + y.muerde, 0);
   if (muerden) t.efectos.push({ valor: muerden, tipo: "de Sangrado" });
   if (otros.length) t.conNinken = otros.map((x) => x.nombre);
+  if (cada[2]?.suma) t.delTercero = { daño: cada[2].suma, sangrado: cada[2].muerde };
   if (!fundidos) for (const x of otros) gastarAccion(x);
-  return [`${otros.length ? "Gatsūga" : "Tsūga"}: ${daño} de Daño (Velocidad y Nivel de Sangrado${otros.length ? ` de ${cada.map((y) => `${y.x.nombre}, ${y.suma}`).join("; de ")}` : ""})${muerden ? ` y ${muerden} de Sangrado de colmillos y garras` : ""}`];
+  return [`${otros.length ? "Gatsūga" : "Tsūga"}: ${daño} de Daño (Velocidad y Nivel de Sangrado${otros.length ? ` de ${cada.filter((y) => y.suma).map((y) => `${y.x.nombre}, ${y.suma}`).join("; de ")}` : ""})${muerden ? ` y ${muerden} de Sangrado de colmillos y garras` : ""}`];
 }
 

@@ -511,7 +511,7 @@ describe('Tsūga y Gatsūga', () => {
     const { c, yo, perro, yami, otro, usa, h, turno, formas } = await linea(['Sōretsu Gatsūga']);
     perro.pos = { x: 4, y: 0 };
     otro.pos = { x: 4, y: 6 };
-    expect(await formas('INUZ003R')).toMatchObject({ variantes: [{ nombre: 'Tsūga' }, { nombre: 'Gatsūga', ninken: { nombre: perro.nombre } }] });
+    expect(await formas('INUZ003R')).toMatchObject({ variantes: [{ nombre: 'Tsūga' }, { nombre: 'Gatsūga', ninkens: [{ nombre: perro.nombre }], juntos: true }] });
     // Cruzadas: él hacia Ren y el Ninken hacia Yami.
     await usa('INUZ003R', { variante: 'Gatsūga', centro: '4, 6; 0, 6' });
     expect(c.pendientes!.map((x) => [x.atacante, x.tecnica.dañoBase === yo.ultima!.dañoBase])).toEqual([[YO, true], [perro.nombre, true]]);
@@ -528,7 +528,7 @@ describe('Tsūga y Gatsūga', () => {
       const { c, perro, yami, usa, h } = await linea(['Sōretsu Gatsūga']);
       perro.pos = { x: 4, y: 0 };
       if (esquiva) yami.esquiva = { potencial: 500, nivel: 5 } as never;
-      await usa('INUZ003R', { variante: 'Gatsūga', centro: '0, 6' });
+      await usa('INUZ003R', { variante: 'Gatsūga', centro: '0, 6; 0, 6' });
       // Se aparta a la línea del Ninken.
       await h('resolver_ataque', { atacante: YO, objetivo: 'Yami', ...(esquiva ? { defensa: 'esquiva', hacia: '1, 4.5' } : { defensa: 'ninguna' }) });
       expect([yami.vida === 5000, c.pendientes![1]!.resueltoContra]).toEqual([esquiva, esquiva ? [] : ['Yami']]);
@@ -538,6 +538,53 @@ describe('Tsūga y Gatsūga', () => {
         expect(yami.vida).toBeLessThan(5000);
       } else await expect(otra).rejects.toThrow(/una sola vez/);
     }
+  });
+
+  describe('Sōretsu con más de dos', () => {
+    const jauria = async (cuantos: number, mas: string[] = []) => {
+      const x = await linea(['Sōretsu Gatsūga', ...mas]);
+      const otros = ['Kuro', 'Shiro', 'Aka'].slice(0, cuantos - 1).map((nombre, i) => Object.assign(structuredClone(x.perro), { nombre, pos: { x: -2 - i, y: 0 } }));
+      for (const n of [x.perro, ...otros]) n.chakra = n.chakraMax = 500;
+      x.c.participantes.push(...otros);
+      return { ...x, otros };
+    };
+    const da = (x: Awaited<ReturnType<typeof linea>>, atacante: string) => x.h('resolver_ataque', { atacante, objetivo: 'Yami', defensa: 'ninguna' });
+
+    it('tres, cada uno por su línea: dos impactos al mismo, cada uno como un Gatsūga de dos', async () => {
+      const uno = await jauria(1);
+      await uno.usa('INUZ003R', { variante: 'Gatsūga', centro: '0, 20' });
+      for (const garoga of [[], ['Garōga Kaidō']]) {
+        const x = await jauria(2, garoga);
+        await x.usa('INUZ003R', { variante: 'Gatsūga de tres', centro: '0, 6; 0, 6; 0, 6' });
+        expect(x.c.pendientes!.map((y) => y.atacante)).toEqual([YO, 'Akamaru', 'Kuro']);
+        const daño = uno.yo.ultima!.dañoBase! + (garoga.length ? Math.floor(ATR.FUE / 2) : 0);
+        const daños = [(await da(x, YO)).daño, (await da(x, 'Akamaru')).daño];
+        expect([garoga, daños[0] === daños[1], (daños[0] as number) >= daño - 1]).toEqual([garoga, true, true]);
+        await expect(da(x, 'Kuro')).rejects.toThrow(/una sola vez/);
+        if (garoga.length) expect(x.c.pendientes!.map((y) => y.tecnica.taladro!.radio)).toEqual([2, 2, 2]);
+      }
+    });
+
+    it('cuatro: pagan todos, tres impactos y cada uno acaba en su línea', async () => {
+      const x = await jauria(3);
+      await x.usa('INUZ003R', { variante: 'Gatsūga de cuatro', centro: '0, 20; 3, 20; -3, 20; -6, 20' });
+      expect([9000 - x.yo.chakra, ...[x.perro, ...x.otros].map((n) => 500 - n.chakra)]).toEqual([25, 25, 25, 25]);
+      x.c.pendientes!.forEach((y) => (y.resueltoContra = ['Yami', 'Ren']));
+      x.turno();
+      const xs = [x.yo, x.perro, ...x.otros].map((n) => Math.round(n.pos!.x));
+      expect(new Set(xs).size).toBe(4);
+      expect([9000 - x.yo.chakra, ...[x.perro, ...x.otros].map((n) => 500 - n.chakra)]).toEqual([40, 40, 40, 40]);
+    });
+
+    it('juntos por una sola línea, dos o, con Garōga, tres', async () => {
+      const x = await jauria(2);
+      await expect(x.usa('INUZ003R', { variante: 'Gatsūga de tres', centro: '0, 20' }).then((r) => { throw new Error(JSON.stringify(r)); })).rejects.toThrow(/van 2 como mucho/);
+      const y = await jauria(2, ['Garōga Kaidō']);
+      await y.usa('INUZ003R', { variante: 'Gatsūga de tres', centro: '0, 20' });
+      expect([y.c.pendientes!.length, y.yo.ultima!.taladro!.radio]).toEqual([1, 6]);
+      const z = await jauria(3, ['Garōga Kaidō']);
+      expect((await z.formas('INUZ003R')).variantes!.map((v) => [v.nombre, v.ninkens?.length, v.juntos])).toEqual([['Tsūga', undefined, undefined], ['Gatsūga', 1, true], ['Gatsūga de tres', 2, true], ['Gatsūga de cuatro', 3, undefined]]);
+    });
   });
 
   it('sin Sōretsu no se separan', async () => {
@@ -688,7 +735,7 @@ describe('Tsūga y Gatsūga', () => {
     it('sin Garōga, o sin otros dos Ninken, no hay tercero', async () => {
       const x = await jauria();
       x.kuro.acciones = 1;
-      await expect(x.usa('INUZ003R', { variante: 'Gatsūga de tres', centro: '0, 20' })).rejects.toThrow(/otros dos Ninken/);
+      await expect(x.usa('INUZ003R', { variante: 'Gatsūga de tres', centro: '0, 20' })).rejects.toThrow(/otros 2 Ninken/);
       expect((await x.formas('INUZ003R')).variantes!.map((v) => v.nombre)).toEqual(['Tsūga', 'Gatsūga']);
       await expect((await linea()).usa('INUZ003R', { variante: 'Gatsūga de tres', centro: '0, 20' })).rejects.toThrow(/Garōga/);
     });
