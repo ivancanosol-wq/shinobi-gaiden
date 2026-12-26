@@ -872,6 +872,8 @@ export interface Pendiente {
   conTecnica?: string[];
   /** Una detonación: el arma clavada o el sello que estalla, por si lo anulan antes (cortar.ts). */
   detona?: ArmaClavada;
+  /** Ya ha encendido los sellos que tenía al alcance (cadena.ts). */
+  encadenado?: true;
   /** Avisó al arrojarla de que con ella desvía el arma que le lancen en ese segundo (armas-turno.ts; Ivan, 26-12-2026). */
   desvia?: true;
   /** En qué segundo del turno sale y llega (segundos.ts; Ivan, 25-12-2026). */

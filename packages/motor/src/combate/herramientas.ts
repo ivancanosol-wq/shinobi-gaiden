@@ -15,7 +15,7 @@
  *   queda ahí, ya sin hojas; con sello suma sus efectos y su Radio a la explosión y se destruye.
  * - Un sello explosivo solo se lanza unido a un arma. Suelto se coloca (Uso De Herramientas, 1 acción) a
  *   2 m o menos, y desde ahí es como un arma clavada con sello: se detona o se recoge (Ivan, 25-12-2026).
- *   También se le pega a una persona y va con ella; cada uno se detona con 1 acción (Ivan, 26-12-2026).
+ *   También se le pega a una persona y va con ella; al detonar uno estallan los que tenga al alcance (cadena.ts; Ivan, 26-12-2026).
  * - Bomba de humo: 2 turnos de humo en [MDESx2]. Dentro es humo denso como el de la escena (Ivan,
  *   22-12-2026: «sería como la niebla»): Reducción de Visión 10 a quien no vea a través. Quien está dentro suma su [MINTx1] a su Sigilo al
  *   ocultarse; quien tenga menos Destreza que el que la lanza pierde 2 segundos.
@@ -39,6 +39,8 @@ import { distanciaEntre, type Punto } from "./posiciones.js";
 import { enNube, formulaDe, ponerNube, reduccionVision } from "./tecnicas.js";
 import { SEGUNDOS, ordenar, porSegundos, segundoDe } from "./segundos.js";
 import { cubre } from "./trayectoria.js";
+import type { EfectoCalculado } from "../pasivas.js";
+import { encadenar } from "./cadena.js";
 
 export const ID_KOGU = "BUKI303E";
 /** Shunkan Riyō: en 1 segundo, lo que pide un turno completo, gastando dos cargas. */
@@ -236,7 +238,7 @@ export function quedanEnExplosion(c: Combate, x: Pendiente): string[] {
 }
 
 /** Quien provoca una explosión la recibe sin reaccionar. */
-function leEstalla(dueño: Participante, tecnica: TecnicaLanzada): string {
+export function leEstalla(dueño: Participante, tecnica: TecnicaLanzada): string {
   const daño = tecnica.efectos.filter((e) => e.tipo === "de Daño").reduce((s, e) => s + (e.valor ?? 0), 0);
   recibir(dueño, daño, efectosAlCuerpo(tecnica.efectos, tecnica.id), tecnica);
   return `Le pilla a ${dueño.nombre}, que la ha provocado: ${daño} de Daño (${dueño.vida} / ${dueño.vidaMax} PV).`;
@@ -280,9 +282,20 @@ export function estallar(c: Combate, dueño: Participante, punto: Punto, t: Pick
   return frases.join(" ") + (t.explosivo || t.id ? explosionEnCeniza(c, punto, radio, respuesta) : "");
 }
 
+/** Lo que hacen `sellos` sellos de esa persona al estallar juntos, con la Kunai Granada si la llevan. */
+export function efectosDeSellos(p: Participante, sellos = 1, granada = false): EfectoCalculado[] {
+  const f = (x: string) => formulaDe(p, x);
+  return [
+    // El 75 % desde el 26-12-2026 (Ivan): lo mismo que dice objetos.md.
+    { valor: f("[CCKx0,75]") * sellos, tipo: "de Daño" },
+    { valor: f("[MCCKx1]") * sellos + (granada ? f("[MFUEx3]") : 0), tipo: "de Lesión" },
+    ...(granada ? [{ valor: f("[MFUEx3]"), tipo: "de Sangrado" }] : []),
+    { valor: f("[MCCKx1]") + (granada ? f("[MFUEx1]") : 0), tipo: "de Radio" },
+  ];
+}
+
 /** Estallan `sellos` sellos en un punto, con la Kunai Granada si la llevan. */
 export function explotar(c: Combate, dueño: Participante, punto: Punto, sellos = 1, granada = false, respuesta?: string, pegadoA?: string): string {
-  const f = (x: string) => formulaDe(dueño, x);
   return estallar(
     c,
     dueño,
@@ -292,13 +305,7 @@ export function explotar(c: Combate, dueño: Participante, punto: Punto, sellos 
       nivel: 0,
       explosivo: true,
       ...(pegadoA ? { pegadoA } : {}),
-      efectos: [
-        // El 75 % desde el 26-12-2026 (Ivan): lo mismo que dice objetos.md.
-        { valor: f("[CCKx0,75]") * sellos, tipo: "de Daño" },
-        { valor: f("[MCCKx1]") * sellos + (granada ? f("[MFUEx3]") : 0), tipo: "de Lesión" },
-        ...(granada ? [{ valor: f("[MFUEx3]"), tipo: "de Sangrado" }] : []),
-        { valor: f("[MCCKx1]") + (granada ? f("[MFUEx1]") : 0), tipo: "de Radio" },
-      ],
+      efectos: efectosDeSellos(dueño, sellos, granada),
     },
     respuesta,
   );
@@ -378,7 +385,13 @@ export function detonarClavada(c: Combate, p: Participante, numero: number, resp
       x.detona = k;
       enSuAccion(c, p, x);
     }
-    return { resumen: `${p.nombre} detona ${k.nombre}${k.pegado ? `, pegado a ${k.pegado}` : ""}. ${estalla}` };
+    // Los que tenga al alcance: en su segundo o, si no espera a nadie, ya (cadena.ts).
+    const sitio = x?.tecnica.centro ?? { x: k.x, y: k.y };
+    const espera = !!x && porSegundos(c) && (x.segundo ?? 1) > (c.segundo ?? 0);
+    const previos = c.pendientes ?? [];
+    const cadena = espera ? "" : encadenar(c, p, { sitio, radio: radioDeSellos(p, esGranada(arma) && !k.sinHojas), ...(k.pegado ? { pegado: k.pegado } : {}) }, x, respuesta);
+    if (cadena) for (const y of (c.pendientes ?? []).filter((z) => !previos.includes(z))) enSuAccion(c, p, y);
+    return { resumen: `${p.nombre} detona ${k.nombre}${k.pegado ? `, pegado a ${k.pegado}` : ""}. ${estalla}${cadena && ` ${cadena}`}` };
   }
   k.sinHojas = true;
   return { resumen: `${p.nombre} tira del hilo y ${arma} suelta las hojas. ${soltarHojas(c, p, k, respuesta)}` };
@@ -394,7 +407,8 @@ function ponerSellos(c: Combate, p: Participante, cuantos: number, sitio: Punto,
   c.clavadas = [...(c.clavadas ?? []), ...puestos];
   return `${cuantos > 1 ? `${cuantos} sellos explosivos` : "un sello explosivo"} (${puestos.map((k) => `n.º ${k.id}`).join(", ")})`;
 }
-const DETONAR = "desde el turno siguiente, con 1 acción cada uno (herramienta, «detonar»)";
+const radioDeSellos = (p: Participante, granada = false) => efectosDeSellos(p, 1, granada).find((e) => e.tipo === "de Radio")!.valor!;
+const DETONAR = "desde el turno siguiente, con 1 acción (herramienta, «detonar»)";
 /** Hacia ese punto, sin pasar de ALCANCE_RECOGER. */
 function alAlcance(p: Participante, punto: Punto): { sitio: Punto; corto: boolean } {
   const { x, y, z } = p.pos!;

@@ -241,6 +241,72 @@ describe("sello explosivo", () => {
     expect(detonarClavada(c, en(c, "Kenta"), 1)).toEqual({ resumen: expect.stringContaining("No pilla a nadie") });
     expect(faltaPorResolver(c)).toBeNull();
   });
+  describe("los sellos estallan en cadena (Ivan, 26-12-2026)", () => {
+    const S = "Sello explosivo";
+    const daño = (c: Combate, n: string) => { const p = en(c, n); const v = p.vida; const r = resolverAtaque(c, "Kenta", n, "ninguna", { tecnica: "BUKI003R" }); return { r, pierde: v - p.vida }; };
+    const listo = (clavadas: object[]) => {
+      const c = campo({ Kenta: [0, -60], Ren: [0, 10], Aiko: [40, 40] });
+      for (const p of c.participantes) p.vida = p.vidaMax = 5000;
+      c.clavadas = clavadas.map((k, i) => ({ id: i + 1, desde: 1, nombre: S, de: "Kenta", x: 0, y: 10, ...k }));
+      return c;
+    };
+    const uno = (() => { const c = listo([{}]); detonarClavada(c, en(c, "Kenta"), 1); return daño(c, "Ren").pierde; })();
+
+    it("los pegados a la misma persona, un solo golpe con la suma y una sola acción", () => {
+      const c = listo([{ pegado: "Ren" }, { pegado: "Ren" }, { pegado: "Ren", desde: 9 }]);
+      expect(detonarClavada(c, en(c, "Kenta"), 1)).toEqual({ resumen: expect.stringMatching(/otros 2 sellos.*en un solo golpe/) });
+      expect([en(c, "Kenta").acciones, c.clavadas, c.pendientes!.length]).toEqual([1, [], 1]);
+      expect(daño(c, "Ren").pierde).toBe(uno * 3);
+    });
+
+    it("en cadena: de uno a otro, también armas clavadas de un rival y trampas; el que no llega, no", () => {
+      const c = listo([{}, { x: 1.9, nombre: `Kunai con ${S}`, de: "Ren" }, { x: 40, y: 40 }]);
+      c.trampas = [{ id: 1, nombre: "Trampa", dueño: "Kenta", x: 3.8, y: 10, radio: 1, lleva: S } as never];
+      const r = detonarClavada(c, en(c, "Kenta"), 1);
+      expect(r).toEqual({ resumen: expect.stringContaining("Enciende otros 2 sellos") });
+      expect([c.clavadas!.map((k) => k.id), c.trampas]).toEqual([[3], []]);
+    });
+
+    it("un arma con sello que estalla al llegar también los enciende, dé a alguien o no", () => {
+      const c = campo({ Ren: [0, 8], Aiko: [40, 40] });
+      for (const p of c.participantes) p.vida = p.vidaMax = 5000;
+      c.clavadas = [{ id: 1, desde: 1, nombre: S, de: "Kenta", x: 0, y: 9 }];
+      arroja(c, "Kenta", [kunai, sello], "0, 8");
+      expect(resolverAtaque(c, "Kenta", "Ren", "ninguna")).toMatchObject({ receptor: "Ren", resumen: expect.stringContaining("Enciende otro sello") });
+      expect(c.clavadas).toEqual([]);
+      const antes = en(c, "Ren").vida;
+      expect(faltaPorResolver(c)).toContain("contra Ren");
+      resolverAtaque(c, "Kenta", "Ren", "ninguna");
+      expect(antes - en(c, "Ren").vida).toBe(uno);
+      expect(faltaPorResolver(c)).toBeNull();
+      // Se ha ido de ahí: estalla donde iba, y los enciende igual.
+      const d = campo({ Ren: [0, 8] });
+      d.clavadas = [{ id: 1, desde: 1, nombre: S, de: "Kenta", x: 0, y: 9 }];
+      arroja(d, "Kenta", [kunai, sello], "0, 8");
+      en(d, "Ren").pos = { x: 30, y: 30 };
+      expect(resolverAtaque(d, "Kenta", "Ren", "fuera_de_alcance")).toMatchObject({ daño: 0, resumen: expect.stringContaining("Enciende otro sello") });
+      expect(d.clavadas).toEqual([]);
+      expect(faltaPorResolver(d)).toBeNull();
+    });
+
+    it("por segundos: enciende a los que tenga al alcance cuando estalla, y a los que se iban a detonar después", () => {
+      const c = listo([{ pegado: "Ren" }, { x: 0, y: 25 }, { pegado: "Ren" }]);
+      c.iniciativas = { Kenta: 20, Ren: 10, Aiko: 5, Sora: 1 };
+      const [kenta, ren] = [en(c, "Kenta"), en(c, "Ren")];
+      detonarClavada(c, kenta, 1);
+      detonarClavada(c, kenta, 3);
+      expect(c.pendientes!.map((x) => x.segundo)).toEqual([1, 2]);
+      expect(c.clavadas).toHaveLength(1);
+      // Antes de estallar, Ren llega junto al otro.
+      ren.pos = { x: 0, y: 24 };
+      const { r, pierde } = daño(c, "Ren");
+      expect(pierde).toBe(uno * 2);
+      expect(r).toMatchObject({ resumen: expect.stringContaining("Enciende otros 2 sellos") });
+      expect(daño(c, "Ren").pierde).toBe(uno);
+      expect([c.clavadas, c.pendientes!.filter((x) => !x.resueltoContra.length)]).toEqual([[], []]);
+    });
+  });
+
   it("la explosión de un sello pegado sale de donde esté quien lo lleva cuando llega (Ivan, 26-12-2026)", () => {
     const c = campo({});
     const [kenta, ren] = [en(c, "Kenta"), en(c, "Ren")];
