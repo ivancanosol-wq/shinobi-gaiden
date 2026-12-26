@@ -45,7 +45,7 @@ Referencia rápida. Aquí solo hay el resumen de cada clan; el detalle completo 
 ### Inuzuka
 
 - **Afinidad elemental:** Ninguno
-- **Jutsu base: Inu No Nakama**. El Ninken es un arma única del Clan Inuzuka que representa al compañero animal y vínculo espiritual del usuario. A diferencia de un arma convencional, se trata de una entidad viva que actúa bajo las órdenes directas del Inuzuka y que solo puede ejecutar acciones pertenecientes al árbol de técnicas del clan. *Efecto:* [MDESx5] de Rango
+- **Jutsu base: Inu No Nakama**. El Inuzuka lucha junto a su Ninken, un perro ninja que hace lo que le ordena: tiene su propia acción, muerde, da zarpazos, se defiende y usa las técnicas del clan. *Efecto:* [MDESx5] de Rango
 - **Rama 1: Shikyaku No Jutsu** (Yang · nivel cero · 20 de Chakra | 10 de Chakra por Turno). El miembro del clan Inuzuka adopta un estilo de combate bestial que imita las cualidades animales de su Ninken. Al activar esta técnica, el usuario asume una postura cuadrúpeda y pasa a combatir como un perro, compartiendo con su compañero tanto sus ventajas c…
 - **Rama 2: Yoshi No Ko** (Taijutsu · nivel cero · 30 de Chakra, 20 de Chakra por Turno). Esta habilidad posee una modalidad pasiva y una modalidad activa. En su modalidad pasiva, la descripción base del Ninken se ve mejorada por su capacidad de rastreo. *Efecto:* [MDESx1] de Daño, [MDESx2] de Velocidad en Ninken Grande
 - **Rama 3: Tsūga / Gatsūga** (Taijutsu · nivel 1 · 25 de Chakra, 15 de Chakra por Turno). El usuario gira sobre sí mismo a gran velocidad y se abalanza hacia adelante como un taladro viviente, avanzando en línea recta mientras corta todo a su paso. *Efecto:* [MFUEx2] de Velocidad, [6-MDES] de Reducción de Nivel

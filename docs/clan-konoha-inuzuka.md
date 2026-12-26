@@ -5,7 +5,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). El nivel 1 de una rama
 ### Jutsu base del árbol
 
 - **Inu No Nakama** (Nivel cero · Sin coste indicado · INUZ101B)
-  - El Ninken es el compañero animal del Inuzuka: un ser vivo que actúa bajo sus órdenes y solo puede ejecutar acciones del árbol del clan. Se mueve por su cuenta dentro de una distancia máxima respecto al usuario y puede esquivar, atacar o recolocarse con las mismas reglas que un ninja. Cada vez que es abatido o recibe daño directo queda desestabilizado: no puede hacer Taijutsu durante un turno completo, aunque sí acciones defensivas o jutsus de clan. En combate, el Inuzuka y su Ninken son una unidad: si los dos reciben daño suficiente para dejar fuera de combate a un shinobi, han perdido; si uno aún puede retirarse, su prioridad es escapar salvando al compañero. El Ninken cuenta como arma pequeña, mediana o grande según las estadísticas del Inuzuka.
+  - El Inuzuka lucha junto a su Ninken, un perro ninja que hace lo que le ordena y no se aleja mucho de él. El Ninken tiene su propia acción y su movimiento, el 50 % de la Vida y el 80 % del Chakra del Inuzuka, y es más rápido que él. Muerde y da zarpazos que hacen sangrar, se defiende y usa las técnicas del clan. Crece con la Destreza del Inuzuka y así gana más ataques y defensas. Si un golpe lo hiere, pasa un turno sin poder usar Taijutsu. No pierden el combate hasta que caen los dos.
   - **Efecto:** [MDESx5] de Rango
 
 ### Rama 1
