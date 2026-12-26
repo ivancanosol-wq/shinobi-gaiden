@@ -410,8 +410,11 @@ export function prepararTsuga(c: Combate | undefined, p: Participante, t: Tecnic
   const delOtro = dos ? dos.cuerpoActual.velocidad + sangrado + nivelDeSangrado(c, dos) : 0;
   t.efectos = [...t.efectos.filter((e) => e.valor !== null), { valor: suya + delOtro, tipo: "de Daño" }];
   t.dañoBase = suya + delOtro;
+  // «Daña y hace sangrar» (Ivan, 26-12-2026): los colmillos y garras de quienes embisten; el de las formas lo pone sumarBonos.
+  const muerden = (colmillos(c, p) ?? 0) + (dos ? (colmillos(c, dos) ?? 0) : 0);
+  if (muerden) t.efectos.push({ valor: muerden, tipo: "de Sangrado" });
   if (dos) t.conNinken = dos.nombre;
   if (dos && !fundidos) gastarAccion(dos);
-  return [`${dos ? "Gatsūga" : "Tsūga"}: ${suya + delOtro} de Daño (Velocidad y Nivel de Sangrado${dos ? ` de ${p.nombre}, ${suya}, y de ${dos.nombre}, ${delOtro}` : ""})`];
+  return [`${dos ? "Gatsūga" : "Tsūga"}: ${suya + delOtro} de Daño (Velocidad y Nivel de Sangrado${dos ? ` de ${p.nombre}, ${suya}, y de ${dos.nombre}, ${delOtro}` : ""})${muerden ? ` y ${muerden} de Sangrado de colmillos y garras` : ""}`];
 }
 

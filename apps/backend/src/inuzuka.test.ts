@@ -448,6 +448,19 @@ describe('Tsūga y Gatsūga', () => {
     expect([gana, daño]).toEqual([10, velocidad + gana + 6 + 3]);
   });
 
+  it('los colmillos también hacen sangrar, una vez por embestida y sin acumularse de turno en turno', async () => {
+    const x = await linea(['Kirisaku No Inuzuka']);
+    const sangrado = () => x.yo.ultima!.efectos.filter((e) => /^de Sangrado/.test(e.tipo)).map((e) => e.valor);
+    await x.usa('INUZ003R', { variante: 'Gatsūga', centro: '0, 20' });
+    // Los 3 de él y los 3 de su Ninken.
+    expect(sangrado()).toEqual([6]);
+    for (const objetivo of ['Yami', 'Ren']) await x.h('resolver_ataque', { atacante: YO, objetivo, defensa: 'ninguna' });
+    expect(x.yami.efectos.filter((e) => /^Sangrado/.test(e.nombre)).map((e) => e.valor)).toEqual([6]);
+    x.turno();
+    await x.usa('INUZ003R', { variante: 'Gatsūga', centro: '0, 0' });
+    expect(sangrado()).toEqual([6]);
+  });
+
   it('mantenido, cada turno embiste otra vez hacia donde elija: 1 acción y solo lo que cuesta mantenerlo', async () => {
     const { c, yo, yami, usa, h, turno, formas } = await linea();
     await usa('INUZ003R', { variante: 'Tsūga', centro: '0, 20' });
