@@ -8,15 +8,18 @@ import { estaInconsciente, objetivoDe } from "./ataque.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { imitaA } from "./imitar.js";
 import { alcanceDeSombra, caminoDeSombra } from "./camino-sombra.js";
-import { distanciaEntre, type Punto } from "./posiciones.js";
-import { buscarParticipante } from "./preparar.js";
+import { bajoControl } from "./ilusiones.js";
+import { distanciaEntre, rangoDe, type Punto } from "./posiciones.js";
+import { buscarParticipante, valorDe } from "./preparar.js";
 import { desactivarMantenida } from "./tecnicas.js";
 
 /** Metros de ancho de la sombra extendida: el de un cuerpo (decisión de Claude; las normas no lo dicen). */
 export const ANCHO_SOMBRA = 1;
 
 const KAGEMANE = "NARA101B";
-/** Las que extienden la sombra: Kagemane, Kuro Kagemane y Kage Nui. */
+/** Las que atrapan: Kagemane y Kuro Kagemane. */
+const DE_SOMBRA = new Set([KAGEMANE, "NARA201E"]);
+/** Las que extienden la sombra: esas dos y Kage Nui. */
 const EXTIENDEN = new Set([KAGEMANE, "NARA201E", "NARA003R"]);
 export const extiendeSombra = (t: TecnicaLanzada): boolean => EXTIENDEN.has(t.id);
 
@@ -76,9 +79,45 @@ export function franjasDeSombra(c: Combate, nara: Participante, obj: Participant
 }
 
 /** Tras la comparativa de un Kagemane: el objetivo queda unido a la sombra o se suelta. */
-export function unirSombra(nara: Participante, obj: Participante, gana: boolean): void {
-  if (gana && nara.ultima && extiendeSombra(nara.ultima)) obj.enSombraDe = nara.nombre;
-  else if (!gana && obj.enSombraDe === nara.nombre) delete obj.enSombraDe;
+export function unirSombra(c: Combate, nara: Participante, obj: Participante, gana: boolean, t = nara.ultima): void {
+  if (gana && t && extiendeSombra(t)) {
+    obj.enSombraDe = nara.nombre;
+    obj.rangoDeSombra = { rango: rangoDe(t), korin: nara.korin?.turno === c.turno ? nara.korin.rango : 0 };
+  } else if (!gana && obj.enSombraDe === nara.nombre) {
+    delete obj.enSombraDe;
+    delete obj.rangoDeSombra;
+  }
+}
+
+/**
+ * La sombra suelta a quien queda más lejos de lo que puede estirarse (Ivan, 26-12-2026): se mide como al
+ * lanzarla, por el camino que menos gasta. Al acabar cada segundo y al cerrar el turno, también si lo que
+ * cambia son las sombras del mapa.
+ *
+ * Decisión de Claude: el Kōrin con el que lo atrapó, o el que lance después, sigue contando mientras la
+ * sombra toque alguna del mapa.
+ */
+export function soltarPorRango(c: Combate): string[] {
+  const sueltos = c.participantes.flatMap((obj) => {
+    const nombre = imitaA(obj);
+    const nara = nombre && !obj.escapado ? buscarParticipante(c, nombre) : null;
+    if (!nara?.pos || !obj.pos) return [];
+    // En los combates de antes no se guardaba: el del Kagemane que mantiene.
+    const unido = (obj.enSombraDe === nara.nombre && obj.rangoDeSombra) || { rango: valorDe(nara.mantenidas.find((m) => m.id === KAGEMANE)?.efectos ?? [], /^de (rango|alcance)$/), korin: 0 };
+    if (!unido.rango) return [];
+    if (nara.korin?.turno === c.turno) unido.korin = Math.max(unido.korin, nara.korin.rango);
+    const a = alcanceDeSombra(c, nara, obj, null, unido);
+    if (!a || a.camino.metros <= a.rango + 0.05) return [];
+    // Para `recogerSombras`: lo tenía, por si es el último.
+    const m = nara.mantenidas.find((x) => x.id === KAGEMANE);
+    if (m) m.atrapo = true;
+    obj.efectos = obj.efectos.filter((e) => !(e.nombre === "Control físico" && e.lanzador === nara.nombre && DE_SOMBRA.has(e.origen ?? "")));
+    delete obj.enSombraDe;
+    delete obj.rangoDeSombra;
+    if (!bajoControl(obj)) obj.atrapado = 0;
+    return [`La sombra de ${nara.nombre} suelta a ${obj.nombre}: necesita ${a.camino.metros} m de Rango y tiene ${a.rango}.`];
+  });
+  return sueltos.length ? [...sueltos, ...recogerSombras(c)] : [];
 }
 
 /** Quién sigue unido a una sombra: mientras el Nara mantenga el Kagemane y siga en pie. */

@@ -86,6 +86,7 @@ import { alcanzaAlDueño, alcanzarAlResto, llevarPegados, pegarSellos } from "./
 import { apuntar, describirTrayectoria, enCono, enSuCamino, finDeTiro, cuantosProyectiles, dejarCaer, dondeSeCruzan, lineasQueLlegan, MARGEN_PROYECTIL, motivoTrayectoria, parteDelCono, puntoDeExplosion, variosProyectiles } from "./trayectoria.js";
 import { avanzar, cortarFila, dondeLoEspera, fotoDeFila, loHecho, ponerDondeLePilla, yaDefendido, yaHabiaDeclarado } from "./segundos.js";
 import { defenderEnPostura, enGuardia } from "./postura.js";
+import { encadenar } from "./cadena.js";
 import { esDefensaActiva, esquivaEnElSitio, gastarDefensa, movimientosLibres, motivoEsquivaHacia, motivoPegado, motivoSinDefensa, seguirPlan } from "./plan.js";
 import { amputada } from "./manos.js";
 import type { Punto } from "./posiciones.js";
@@ -473,6 +474,7 @@ export function liberar(p: Participante): boolean {
   salirDelAgua(p);
   const antes = p.efectos.length;
   delete p.enSombraDe;
+  delete p.rangoDeSombra;
   p.efectos = p.efectos.filter((e) => e.nombre !== "Inmovilización" && e.nombre !== "Abrazo" && e.origen !== SHURYO);
   p.efectos = p.efectos.filter((e) => e.nombre !== CONTROL_FISICO && e.nombre !== BAJO_CONTROL);
   p.atrapado = 0;
@@ -1057,7 +1059,7 @@ function resolverConReaccion(
       entera.centro = punto;
       delete entera.vuelo;
       // Si la paran por el camino, no llega a estallar contra nadie más.
-      if (estalla && !["choque", "reflejo"].includes(defensa)) return { ...r, resumen: r.resumen + alcanzarAlResto(c, a, p, explosion) };
+      if (estalla && !["choque", "reflejo"].includes(defensa)) return { ...r, resumen: [r.resumen + alcanzarAlResto(c, a, p, explosion), encadenar(c, a, { sitio: punto, radio: entera.explosion!.find((e) => e.tipo === "de Radio")?.valor ?? 0 }, p, opciones.respuesta)].filter(Boolean).join(" ") };
     }
     return r;
   }

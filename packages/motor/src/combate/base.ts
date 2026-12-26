@@ -420,6 +420,8 @@ export interface Participante {
   kai?: number;
   /** Nara cuya sombra lo tiene atrapado (sombras.ts): el mapa la enseña mientras mantenga el Kagemane. */
   enSombraDe?: string;
+  /** Hasta dónde llega esa sombra: el Rango con el que lo atrapó, con sus mejoras, y el Kōrin de entonces. */
+  rangoDeSombra?: { rango: number; korin: number };
   /** Está copiando ese ataque del Nara (imitar.ts), solo mientras se declara. */
   imitando?: number;
   /** Ya ha regenerado Chakra por Tenketsu este turno (normas 14: una vez por turno). */
@@ -872,6 +874,8 @@ export interface Pendiente {
   conTecnica?: string[];
   /** Una detonación: el arma clavada o el sello que estalla, por si lo anulan antes (cortar.ts). */
   detona?: ArmaClavada;
+  /** Ya ha encendido los sellos que tenía al alcance (cadena.ts). */
+  encadenado?: true;
   /** Avisó al arrojarla de que con ella desvía el arma que le lancen en ese segundo (armas-turno.ts; Ivan, 26-12-2026). */
   desvia?: true;
   /** En qué segundo del turno sale y llega (segundos.ts; Ivan, 25-12-2026). */

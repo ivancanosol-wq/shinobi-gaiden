@@ -191,7 +191,7 @@ describe("posiciones y escenario", () => {
     expect(areas().map((a) => a.puntos!.map((p) => p.y))).toEqual([[0, 3, 3, 0], [7, 10, 10, 7]]);
     // Atrapado: sigue en el mapa aunque ya no haya nada pendiente, hasta que lo suelta o deja de mantenerlo.
     prepararEscenario(c, { elementos: [{ nombre: "Roca", tipo: "obstaculo", x: 0, y: 5, radio: 3 }] });
-    unirSombra(s, r, true);
+    unirSombra(c, s, r, true);
     expect(areas()).toHaveLength(1);
     c.pendientes = [];
     s.mantenidas = [{ id: "NARA101B", nombre: "Kagemane No Jutsu", porTurno: 15 }];

@@ -928,7 +928,7 @@ describe('herramientas del narrador', () => {
     expect(yo.atadas ?? []).toEqual([]);
   });
 
-  it('un sello explosivo se pega a una persona a 2 m, va con ella y cada uno se detona con 1 acción (Ivan, 26-12-2026)', async () => {
+  it('un sello explosivo se pega a una persona a 2 m, va con ella y se detona con 1 acción (Ivan, 26-12-2026)', async () => {
     const o = (nombre: string, municion: number) => ({ nombre, categoria: 'herramientas', tamano: 1, municion });
     const { h, estado, partida, fin } = preparar({ arboles: [{ arbol: 'Bukijutsu', documento: 'tecnicas-academia', ramas: [] }], inventario: [o('Sello explosivo', 6)] });
     Object.assign(partida.ficha!, { atributos: { FUE: 10, DES: 40, CCK: 40, INT: 30 }, exp: 5000 });
@@ -963,14 +963,16 @@ describe('herramientas del narrador', () => {
     ren.pos = { x: 5, y: 30 };
     ren.esquiva = { potencial: 20, nivel: 3 } as never;
     yo.pos = { x: 0, y: -30 };
-    for (const numero of [1, 2]) {
+    // Los dos a la vez: al estallar uno, estallan los que tenga al alcance (Ivan, 26-12-2026).
+    {
       const vida = ren.vida;
-      expect(await h('herramienta').ejecutar({ accion: 'detonar', personaje: 'PJ', numero })).toMatchObject({ resumen: expect.stringMatching(/pegado a Ren.*en \(5, 30\).*Pilla a Ren/) });
+      expect(await h('herramienta').ejecutar({ accion: 'detonar', personaje: 'PJ', numero: 1 })).toMatchObject({ resumen: expect.stringMatching(/pegado a Ren.*en \(5, 30\).*Pilla a Ren/) });
       await expect(toca('esquiva')).rejects.toThrow(/lleva el sello pegado/);
       await toca();
-      expect(ren.vida).toBe(vida - 30);
+      expect(ren.vida).toBe(vida - 60);
     }
-    expect(yo.acciones).toBe(2);
+    expect(yo.acciones).toBe(1);
+    expect(c.clavadas!.map((k) => k.pegado)).toEqual([undefined, undefined]);
     // Por segundos: se aparta en el 1 y detona en el 2; que Ren corra en ese segundo no lo libra de su sello, y a quien persigue le pilla.
     fin();
     c.iniciativas = { Hinoka: 20, Ren: 10 };
