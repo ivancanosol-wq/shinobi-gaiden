@@ -16,7 +16,7 @@
  *   22-12-2026; efecto «Inmovilizado unos segundos»).
  */
 import { estaInconsciente, metrosDelante } from "./ataque.js";
-import type { Combate, Participante, TecnicaLanzada } from "./base.js";
+import type { Combate, Participante, Pendiente, TecnicaLanzada } from "./base.js";
 import { distanciaEntre } from "./posiciones.js";
 import { buscarParticipante, esDaño, normal, valorDe } from "./preparar.js";
 import { desactivarMantenida } from "./tecnicas.js";
@@ -39,11 +39,13 @@ export function prepararLlamaradas(p: Participante, t: TecnicaLanzada): string[]
 }
 
 /** Un ataque que declara el motor al empezar el turno, sin acción ni Chakra (llamaradas, Doku Outsu). */
-export function declararSinAccion(c: Combate, p: Participante, tecnica: TecnicaLanzada, respuesta?: string, opcional = false): void {
+export function declararSinAccion(c: Combate, p: Participante, tecnica: TecnicaLanzada, respuesta?: string, opcional = false): Pendiente {
   apuntarAlDeclarar(c, p, tecnica);
   c.ultimoAtaque = (c.ultimoAtaque ?? 0) + 1;
-  c.pendientes = [...(c.pendientes ?? []), { id: c.ultimoAtaque, atacante: p.nombre, tecnica, ...(respuesta ? { respuesta } : {}), ...(opcional ? { opcional: true as const } : {}), sola: true, resueltoContra: [] }];
+  const x: Pendiente = { id: c.ultimoAtaque, atacante: p.nombre, tecnica, ...(respuesta ? { respuesta } : {}), ...(opcional ? { opcional: true as const } : {}), sola: true, resueltoContra: [] };
+  c.pendientes = [...(c.pendientes ?? []), x];
   ponerEnSuSegundo(c, 1);
+  return x;
 }
 
 /** Al empezar un turno: la llamarada de cada anillo encendido, como ataque pendiente. */

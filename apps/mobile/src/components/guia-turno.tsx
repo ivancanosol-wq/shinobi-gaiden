@@ -98,7 +98,7 @@ function Situacion({ clave, combate, onCerrar }: { clave: string; combate: Panel
       {combate.orden && combate.orden.length > 1 ? <Text style={texto.suave}>Declaráis en este orden: {combate.orden.map((n) => (n === yo?.nombre ? 'tú' : n)).join(', ')}.</Text> : null}
       {combate.despuesDeTi?.length ? (
         <Text style={texto.cuerpo}>
-          {combate.despuesDeTi.join(' y ')} {combate.despuesDeTi.length > 1 ? 'declaran' : 'declara'} después que tú: contra lo que te lance{combate.despuesDeTi.length > 1 ? 'n' : ''} este turno solo te defiende la Postura Defensiva, que gasta 2 acciones.
+          {combate.despuesDeTi.join(' y ')} {combate.despuesDeTi.length > 1 ? 'declaran' : 'declara'} después que tú: contra lo que te lance{combate.despuesDeTi.length > 1 ? 'n' : ''} este turno solo te defiende la Postura Defensiva, que gasta 1 acción.
         </Text>
       ) : null}
       {(combate.ataques ?? []).filter((a) => a.segundo).map((a) => <Text key={a.id} style={texto.cuerpo}>{`Segundo ${a.segundo}: te llega ${a.tecnica}, de ${a.de}.`}</Text>)}

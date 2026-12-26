@@ -322,12 +322,12 @@ describe('Defensivo de academia', () => {
     const s = await sala(['Kawarimi No Jutsu']);
     await expect(s.usa('DEFE101E')).rejects.toThrow(/Postura Defensiva/);
     await s.usa('DEFE101B');
-    expect(s.yo.acciones).toBe(2); // la Postura gasta 2 (Ivan, 25-12-2026)
+    expect(s.yo.acciones).toBe(1); // la Postura gasta 1 (Ivan, 26-12-2026)
     await s.el('TAIJ002R', { mejoras: [3, 4] }); // nivel 3
     const chakra = s.yo.chakra;
     await s.usa('DEFE101E', { reaccion: true });
     expect(s.yo.chakra).toBe(chakra);
-    expect(s.yo.acciones).toBe(2);
+    expect(s.yo.acciones).toBe(1);
     s.yo.pos = { x: 0, y: -12 };
     s.yami.pos = { x: 0, y: -11 };
     const r = await esquivar(s);
@@ -663,9 +663,9 @@ describe('El turno, segundo a segundo (Ivan, 25-12-2026)', () => {
     Object.assign(respuesta, enRespuesta('r2'));
     await s.usa('DEFE101B');
     await s.usa('KATO001R', { centro: 'Yami' });
-    expect(s.c.pendientes).toMatchObject([{ atacante: 'Hinoka', segundo: 3 }]);
+    expect(s.c.pendientes).toMatchObject([{ atacante: 'Hinoka', segundo: 2 }]);
     await s.el('KATO001R', { centro: 'Hinoka' });
-    expect(s.c.pendientes!.map((x) => [x.atacante, x.segundo])).toEqual([['Yami', 1], ['Hinoka', 3]]);
+    expect(s.c.pendientes!.map((x) => [x.atacante, x.segundo])).toEqual([['Yami', 1], ['Hinoka', 2]]);
     await expect(s.ataca('ninguna')).rejects.toThrow(/segundo a segundo: antes va/);
     // Hinoka ya había declarado: no elige defensa, pero su Postura esquiva sola y sin gastar movimiento.
     const vida = s.yo.vida;
@@ -697,12 +697,13 @@ describe('El turno, segundo a segundo (Ivan, 25-12-2026)', () => {
     expect(s.c.turno).toBe(2);
   });
 
-  it('la Postura pide 2 acciones, y lo que falla no gasta la espera', async () => {
+  it('la Postura gasta 1 acción, la última si hace falta, y lo que falla no gasta la espera', async () => {
     const s = await sala([], { orden: true });
     s.c.iniciativas = { Hinoka: 30, Yami: 5 };
     await expect(s.usa('KATO001R', { segundo: 3, mejoras: [99] })).rejects.toThrow();
     expect(s.yo.acciones ?? 0).toBe(0);
     await s.usa('KATO001R', { segundo: 2, centro: 'Yami' });
-    await expect(s.usa('DEFE101B')).rejects.toThrow(/gasta 2 acciones y a Hinoka le queda 1/);
+    await s.usa('DEFE101B');
+    expect(s.yo.acciones).toBe(3);
   });
 });

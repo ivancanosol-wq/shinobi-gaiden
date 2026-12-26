@@ -193,18 +193,19 @@ import {
   castigoRestriccion,
   motivoCargando,
   SEGUNDOS,
-  accionesLibres,
   delBandoPJ,
   declararMovimiento,
   esperarHasta,
+  apuntarACortar,
   avisarDesvio,
+  sitioDelCorte,
+  leerCorte,
   avisoDeCopia,
   gestoQueImita,
   ponerEnSuSitio,
   porSegundos,
   segundoDelPlan,
   yaHabiaDeclarado,
-  ID_POSTURA,
   motivoNoActua,
   ID_ESQUIVA,
   ID_BLOQUEO,
@@ -1891,7 +1892,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           },
           centro: {
             type: 'string',
-            description: 'Solo en combate, proyectiles, técnicas de área (con Radio) que no salen del usuario, conos y líneas: dónde cae o hacia dónde apunta, un personaje (cuenta el punto donde está ahora o, si quien lanza declara después y le ve correr, donde estará en ese segundo) o un punto «x, y». Un proyectil sigue recto hasta su Rango y va contra todo el que esté en su línea; se queda en el primero que alcanza y, si lo esquiva, sigue. Varios a la vez salen en un cono de 20° hacia ahí, repartidos en líneas rectas: el motor dice a quién llega cada uno. Si el jugador lo eligió en las ventanas, lo pone el motor. El motor comprueba su Rango y luego solo deja resolverla contra quien esté dentro del Radio. Contra alguien con clones, di siempre aquí a quién cree atacar, sea cual sea la técnica: el motor tira para ver si lo distingue y dice contra quién va de verdad (`va_contra`). Varias áreas a la vez (Tsuba Haki): un punto o personaje para cada una, separados por «;»; sin separar, todas al mismo sitio. También dónde se levanta un muro (Doryūheki, Kōri No Tate…) o hacia qué lado. Las que dicen «a su alrededor» van centradas en el usuario solas.',
+            description: 'Solo en combate, proyectiles, técnicas de área (con Radio) que no salen del usuario, conos y líneas: dónde cae o hacia dónde apunta, un personaje (cuenta el punto donde está ahora o, si quien lanza declara después y le ve correr, donde estará en ese segundo) o un punto «x, y». Un proyectil sigue recto hasta su Rango y va contra todo el que esté en su línea; se queda en el primero que alcanza y, si lo esquiva, sigue. Varios a la vez salen en un cono de 20° hacia ahí, repartidos en líneas rectas: el motor dice a quién llega cada uno. Si el jugador lo eligió en las ventanas, lo pone el motor. El motor comprueba su Rango y luego solo deja resolverla contra quien esté dentro del Radio. Contra alguien con clones, di siempre aquí a quién cree atacar, sea cual sea la técnica: el motor tira para ver si lo distingue y dice contra quién va de verdad (`va_contra`). Varias áreas a la vez (Tsuba Haki): un punto o personaje para cada una, separados por «;»; sin separar, todas al mismo sitio. Un arma arrojada contra un hilo o un sello explosivo que haya descubierto, para que no salten ni exploten: «hilo 3» o «sello 3» (el n.º del arma clavada o del sello colocado), «hilo de trampa 2» o «sello de trampa 2». También dónde se levanta un muro (Doryūheki, Kōri No Tate…) o hacia qué lado. Las que dicen «a su alrededor» van centradas en el usuario solas.',
           },
           sello: {
             type: 'string',
@@ -1955,9 +1956,25 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
   });
   /** Lanza la técnica y, detrás, lo que va con ella: a dónde apunta, la montaña, el humo y el movimiento. */
   const conMas = (quien: (d: Record<string, unknown>) => string | null) => async (d: Record<string, unknown>, lanzar: () => Promise<unknown>): Promise<unknown> => {
+      // Contra un hilo o un sello explosivo (cortar.ts del motor; Ivan, 26-12-2026): se comprueba antes de gastar nada.
+      const corta = typeof d.centro === 'string' ? leerCorte(d.centro) : null;
+      if (corta) {
+        const c = combateDe(ctx);
+        const yo = c?.participantes.find((x) => x.nombre === quien(d));
+        if (!c || !yo) throw new ErrorHerramienta('A un hilo o a un sello solo se apunta en combate.');
+        if (d.id !== 'BUKI002R' || (Array.isArray(d.objetos) && d.objetos.length > 1) || (typeof d.cantidad === 'number' && d.cantidad > 1)) throw new ErrorHerramienta('A un hilo o a un sello se le arroja una sola arma, con Ataque Arrojadizo (BUKI002R).');
+        const sitio = sitioDelCorte(c, yo, corta, Math.max(c.segundo ?? 1, (quienGasta(c, yo).acciones ?? 0) + 1));
+        if ('motivo' in sitio) throw new ErrorHerramienta(sitio.motivo);
+      }
       let r = await lanzar();
+      if (corta) {
+        const c = combateDe(ctx)!;
+        const s = apuntarACortar(c, c.participantes.find((x) => x.nombre === quien(d))!, corta);
+        await guardarCombate(ctx, c);
+        r = { ...(r && typeof r === 'object' && !Array.isArray(r) ? (r as Record<string, unknown>) : { resultado: r }), corta: 'motivo' in s ? s.motivo : s.resumen };
+      }
       // Técnicas de área: dónde cae (Ivan, 20-12-2026), antes de moverse.
-      {
+      if (!corta) {
         const c = combateDe(ctx);
         const yo = c ? (c.participantes.find((x) => x.nombre === quien(d)) ?? null) : null;
         // El punto que tocó el jugador en las ventanas del turno manda (Ivan, 22-12-2026).
@@ -2188,9 +2205,7 @@ function accionEnCombate(p: Participante, id: string, reaccion: boolean, nivel: 
     const gratis = sinAccion(p, { id, naturaleza }, con);
     if (gratis) return [gratis, castigoRestriccion(p, nivel)].filter(Boolean).join(' ');
     // Una invocación actúa con las acciones de su invocador (tecnicas-invocaciones.md).
-    // La Postura Defensiva gasta 2 (Ivan, 25-12-2026).
-    if (id === ID_POSTURA && accionesLibres(quienActua) < 2) throw new ErrorHerramienta(`La Postura Defensiva gasta 2 acciones y a ${quienActua.nombre} ${accionesLibres(quienActua) === 1 ? 'le queda 1' : 'no le queda ninguna'}.`);
-    const m = gastarAccion(quienActua) ?? (id === ID_POSTURA ? gastarAccion(quienActua) : null);
+    const m = gastarAccion(quienActua);
     if (m) throw new ErrorHerramienta(m);
   }
   return castigoRestriccion(p, nivel);

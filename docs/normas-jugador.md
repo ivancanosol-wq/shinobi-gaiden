@@ -645,7 +645,7 @@ Puedes aprender todas sus técnicas que quieras.
 - **Lo del mismo segundo pasa a la vez:** si te llega un kunai mientras lanzas una bola de fuego, el kunai te da y la bola sale. Lo que te llega en el mismo segundo lo paras con **una sola defensa**: un muro, un Bloqueo o una Esquiva que te saque de todo.
 - **Reaccionar:** solo reaccionas a lo que lanzan quienes declaran antes que tú. De quien declara después te defiende la **Postura Defensiva** (13.4), que esquiva o bloquea sola.
 - **Lo que lanzas es un intento:** impacta siempre, salvo que el objetivo lo esquive, lo bloquee, lo choque, lo pare con una técnica defensiva o quede fuera de su alcance. Si impacta, sus efectos se aplican solos, con las estadísticas de quien lo lanzó.
-- **Moverte te quita de en medio después, no en el momento:** si te vas en el segundo 1, lo que lancen a ese sitio en el 2 falla. De lo que llega en el mismo segundo en que te mueves solo te libra esquivar.
+- **Moverte te quita de en medio después, no en el momento:** si te vas en el segundo 1, lo que lancen a ese sitio en el 2 falla. De lo que llega en el mismo segundo en que te mueves solo te libra esquivar, aunque acabes detrás de algo: para que te cubra, tienes que estar ya detrás al empezar el segundo.
 - **Los NPC no juegan con ventaja:** los que declaran antes que tú deciden sin saber lo que harás. Los que declaran después usan lo que han visto, nunca lo que haces a escondidas sin que te descubran. Claude lleva también a tus compañeros NPC, que gastan sus acciones en ayudarte.
 - **Dónde empieza cada uno:** Claude os coloca en el mapa según la escena: una emboscada, un encuentro, un duelo. Tú dices dónde está tu PJ si la escena lo permite.
 
@@ -664,7 +664,7 @@ Cada turno, de unos **3 segundos**, tienes **3 acciones** y, aparte, **3 de movi
 | Defenderte con otra técnica | 1 acción |
 | Moverte un segundo | 1 de movimiento |
 | Moverte oculto con un Hide | 1 acción |
-| Activar la Postura Defensiva | 2 acciones |
+| Activar la Postura Defensiva | 1 acción |
 | Concentrarte un segundo | 1 acción |
 | Liberarte, huir o rendirte | 1 acción |
 | Poner una trampa | 3 acciones |
@@ -994,6 +994,7 @@ Durante un combate, «Ver mapa» te enseña el sitio desde arriba, con el norte 
   - **Hilo metálico:** tu arma cuesta 1 nivel más de esquivar. Si se queda clavada, con 1 acción tiras del hilo y vuelve a tu mano en línea recta, golpeando a quien esté en medio. Mide [MDESx5] metros. Puedes llevarlo encima o soltarlo, y entonces queda clavado donde estás; elegirlo no gasta nada, y lo vuelves a coger a 2 metros o menos de esa punta. Suelto no puedes tirar de él. El de un rival solo sale en el mapa si lo descubres por Sigilo.
   - **Sello explosivo:** eliges si estalla al llegar o si el arma se queda clavada. Clavada, la detonas con 1 acción desde el turno siguiente. La explosión alcanza a todos los que estén en su Radio, también a ti y a tus aliados.
   - **Sello explosivo suelto:** no puedes lanzarlo si no va unido a un arma. Sí colocarlo, con Uso De Herramientas y 1 acción, a 2 metros o menos de ti. Se queda ahí sin estallar y lo detonas desde el turno siguiente, con 1 acción.
+  - **Cortar hilos y anular sellos:** arroja un kunai u otra arma arrojadiza a un hilo que hayas descubierto y lo dejas inutilizado: la trampa ya no salta, o el rival ya no tira de su arma. A un sello explosivo colocado o en un arma clavada le haces lo mismo y no explota. Te cuesta 1 acción y tiene que llegar, sin nadie en medio. A un kunai con sello que viene volando solo lo desvías: cae al suelo y su dueño aún puede detonarlo.
   - **Kunai Granada:** clavada y con hilo, le haces soltar las hojas una vez, con 1 acción; con un sello, la explosión es mayor.
   - **Bomba de humo:** dentro de su Radio, durante 2 turnos, es como la niebla: Reducción de Visión 10 a quien no vea a través. Quien se oculta dentro suma su [MINTx1] al Sigilo. Quien tenga menos Destreza que quien la lanza no puede moverse ni esquivar durante 2 segundos.
   - **Recoger** un arma clavada, también la de un rival, te cuesta 1 acción a 2 metros o menos. Dos armas arrojadas solo chocan en el aire si dices que paras una con otra; las que se desvían caen ahí al suelo y también se recogen. Si ganas el combate y sigues en pie, recuperas las tuyas que quepan en tu inventario.

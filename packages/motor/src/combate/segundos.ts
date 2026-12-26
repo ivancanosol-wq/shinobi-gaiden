@@ -18,6 +18,7 @@
  * segundo 1 y cualquiera puede defenderse de ello. Sin iniciativa tirada (combates de antes), todo
  * va en el orden en que se declara.
  */
+import { cortar } from "./cortar.js";
 import { dondeLoCree, ocultoPara } from "./oculto.js";
 import type { Aleatorio } from "../dados.js";
 import { motivoSinVoz } from "./alterados.js";
@@ -34,7 +35,7 @@ import { movimientosLibres, type DefensaActiva } from "./plan.js";
 import { distanciaEntre, metrosPorSegundo, motivoNoSeMueve, mover, obstaculoLlamado, rutaDe } from "./posiciones.js";
 import { buscarParticipante, motivoNoActua } from "./preparar.js";
 import { finalDeRuta, recortarRuta, type Punto } from "./ruta.js";
-import { apuntar, cubre, enTrayectoria, faltanEnCamino } from "./trayectoria.js";
+import { apuntar, cubre, enTrayectoria, faltanEnCamino, tapado } from "./trayectoria.js";
 
 export const SEGUNDOS = 3;
 export const porSegundos = (c: Combate): boolean => !!c.iniciativas;
@@ -233,6 +234,9 @@ export function loHecho(c: Combate): string[] {
 }
 
 function pasarAlSegundo(c: Combate, s: number, rng?: Aleatorio): void {
+  // Los hilos cortados y los sellos anulados en los segundos de antes.
+  const cortados = cortar(c, s);
+  if (cortados.length) c.hecho = [...(c.hecho ?? []), ...cortados];
   const lista = c.pendientes ?? [];
   // Lo de antes ya ha pasado: nadie más se lo cruza.
   for (const x of lista) if ((x.segundo ?? 1) < s && !x.forcejeo) x.pasado = true;
@@ -243,6 +247,8 @@ function pasarAlSegundo(c: Combate, s: number, rng?: Aleatorio): void {
   c.movimientos = (c.movimientos ?? []).filter((m) => m.segundo > s);
   if (!c.movimientos.length) delete c.movimientos;
   const frases: string[] = [];
+  /** Dónde estaba al empezar el segundo quien se ha movido. */
+  const venian = new Map<string, Punto>();
   const mueve = (m: MovimientoDeclarado) => {
     const p = buscarParticipante(c, m.quien);
     if (!p?.pos || estaInconsciente(p) || p.escapado) return;
@@ -263,6 +269,7 @@ function pasarAlSegundo(c: Combate, s: number, rng?: Aleatorio): void {
     ajustarEscena(c, p);
     if (p.esPJ) c.movidoPJ = [...(c.movidoPJ ?? []), r.resumen];
     // Lo que llega en este segundo le pilla igual: para librarse hay que esquivar.
+    for (const { q, antes } of seMueven) venian.set(q.nombre, antes);
     for (const { q, antes, leLlegan } of seMueven) if (distanciaEntre(antes, q.pos!) > 0.05) for (const x of leLlegan) x.estaban = { ...x.estaban, [q.nombre]: antes };
   };
   const ataca = (m: MovimientoDeclarado) => ahora.some((x) => x.atacante === m.quien);
@@ -276,6 +283,14 @@ function pasarAlSegundo(c: Combate, s: number, rng?: Aleatorio): void {
   }
   apuntarCopias(c);
   for (const m of van.filter((y) => !ataca(y))) mueve(m);
+  // A quien se cubre en ese segundo le alcanza antes (Ivan, 26-12-2026): el tiro va a donde estaba.
+  for (const { atacante, tecnica: t } of ahora) {
+    const p = buscarParticipante(c, atacante);
+    const { tiro } = t;
+    if (!p?.pos || !tiro?.aPersona) continue;
+    const antes = [...venian].find(([n]) => distanciaEntre(buscarParticipante(c, n)!.pos!, tiro.hacia) < 0.1)?.[1];
+    if (antes && tapado(c, t, tiro.desde, tiro.hacia) && !tapado(c, t, tiro.desde, antes)) apuntar(p, t, antes, true);
+  }
   // A quien se le viene encima en el mismo segundo sí le alcanza: solo se le espera en su sitio a quien se aleja.
   for (const x of ahora) {
     const a = buscarParticipante(c, x.atacante)?.pos;
