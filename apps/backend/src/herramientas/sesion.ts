@@ -24,6 +24,8 @@ import {
   recompensaMision,
   buscarParticipante,
   gastarRecurso,
+  conChoBubun,
+  gorduraDeMas,
   invertirGordura,
   motivoCooldown,
   motivoReaccion,
@@ -348,6 +350,22 @@ const tipoDeGordura = (efectos: EfectoCalculado[]) =>
   // Bubun Baika: al bono que da a sus otros golpes y defensas.
   efectos.find((e) => e.tipo === BONO_BUBUN)?.tipo ?? (valorEfecto(efectos, /^de resistencia$/) && !valorEfecto(efectos, /^de dano$/) ? 'de Resistencia' : 'de Daño');
 
+/** Aparta la Gordura que invierte en un jutsu Akimichi y suma 1 de Daño o Resistencia por punto (Karorī Kontorōru). */
+function ponerGordura(p: Combate['participantes'][number], id: string, uso: { efectos: EfectoCalculado[]; gordura?: number; gorduraDeMas?: number }, n: number): { nota: string; deMas: number } {
+  const base = valorEfecto(uso.efectos, /^de gordura maxima/) ?? 0;
+  const tope = base + gorduraDeMas(p, id, base);
+  if (n < 1) throw new ErrorHerramienta('«cantidad» (Gordura invertida) tiene que ser 1 o más.');
+  if (base && n > tope) throw new ErrorHerramienta(`Esa técnica admite como mucho ${tope} de Gordura.`);
+  const mal = invertirGordura(p, id, n);
+  if (mal) throw new ErrorHerramienta(mal);
+  const tipo = tipoDeGordura(uso.efectos);
+  uso.efectos = [...uso.efectos, { valor: n, tipo }];
+  uso.gordura = n;
+  const deMas = base ? Math.max(0, n - base) : 0;
+  if (deMas) uso.gorduraDeMas = deMas;
+  return { nota: `${n} de Gordura invertida: +${n} ${tipo} (le quedan ${p.recursos!.Gordura!.valor})${deMas ? `; ${deMas} con Chō Bubun Baika` : ''}`, deMas };
+}
+
 /** Daño que suman las mejoras elegidas (sin armas ni Gordura): con varios golpes, solo va en uno. */
 function dañoDeMejoras(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos'] }, atr: Atr, mejoras: number): number {
   if (!mejoras) return 0;
@@ -362,14 +380,14 @@ const loAtado = (x: { explosion?: LoAtado['explosion']; hilo?: boolean; humo?: b
 /** Lo que sabe el motor de las armas con las que va. */
 type DeArmas = Partial<Pick<TecnicaLanzada, 'armas' | 'armasDe' | 'alcanceArma' | 'tamanos' | 'dañoSello' | 'contraNinjutsu' | 'centroUsuario' | 'canalizada' | 'sigilosa' | 'sigiloDeMas'>>;
 
-export function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; mejoraDaño?: number; gordura?: number; golpes?: number; enjambres?: number; unidades?: number; arma?: ModoArma; deArmas?: DeArmas; arrojadas?: string[]; clava?: boolean; explosivo?: boolean; forjadas?: number; proyectiles?: number; mejoras?: { nombre: string }[] } & LoAtado, atr?: Atr): TecnicaLanzada {
+export function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; mejoraDaño?: number; gordura?: number; gorduraDeMas?: number; golpes?: number; enjambres?: number; unidades?: number; arma?: ModoArma; deArmas?: DeArmas; arrojadas?: string[]; clava?: boolean; explosivo?: boolean; forjadas?: number; proyectiles?: number; mejoras?: { nombre: string }[] } & LoAtado, atr?: Atr): TecnicaLanzada {
   const golpes = uso.golpes ?? golpesFijos(t.tecnica.id, t.variante);
   const proyectiles = uso.proyectiles ?? proyectilesFijos(t.tecnica.id, uso.efectos);
   const base = atr ? dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: efectosDe(t.efecto, atr, uso.nivel) }) : 0;
   // Ōgata No Kiryū (BUKI103E): sale por el arma, sin su Rango, su Radio ni su forma.
   const porElArma = !!uso.deArmas?.canalizada;
   if (porElArma) uso = { ...uso, efectos: uso.efectos.filter((e) => !/^de (rango|radio)$/i.test(e.tipo.trim())) };
-  return { ...(porElArma ? {} : { ...(CENTRO_USUARIO.test(t.tecnica.texto) && t.tecnica.id !== KAIHO ? { centroUsuario: true } : {}), ...formaDe(t.tecnica.id, t.variante) }), id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(t.variante ? { variante: t.variante } : {}), ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(golpes ? { golpes } : {}), ...(uso.mejoraDaño ? { mejoraDaño: uso.mejoraDaño } : {}), ...(uso.gordura ? { gordura: uso.gordura } : {}), ...(t.proyectil && !porElArma ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...uso.deArmas, ...(uso.arrojadas?.length ? { arrojadas: uso.arrojadas } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...loAtado(uso), ...(uso.forjadas ? { forjadas: uso.forjadas } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}), ...(uso.unidades ? { unidades: uso.unidades } : {}), ...(uso.mejoras?.some((m) => m.nombre === 'Pasajero') ? { pasajero: true } : {}), ...(proyectiles > 1 && !porElArma ? { proyectiles } : {}) };
+  return { ...(porElArma ? {} : { ...(CENTRO_USUARIO.test(t.tecnica.texto) && t.tecnica.id !== KAIHO ? { centroUsuario: true } : {}), ...formaDe(t.tecnica.id, t.variante) }), id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(t.variante ? { variante: t.variante } : {}), ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(golpes ? { golpes } : {}), ...(uso.mejoraDaño ? { mejoraDaño: uso.mejoraDaño } : {}), ...(uso.gordura ? { gordura: uso.gordura } : {}), ...(uso.gorduraDeMas ? { gorduraDeMas: uso.gorduraDeMas } : {}), ...(t.proyectil && !porElArma ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...uso.deArmas, ...(uso.arrojadas?.length ? { arrojadas: uso.arrojadas } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...loAtado(uso), ...(uso.forjadas ? { forjadas: uso.forjadas } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}), ...(uso.unidades ? { unidades: uso.unidades } : {}), ...(uso.mejoras?.some((m) => m.nombre === 'Pasajero') ? { pasajero: true } : {}), ...(proyectiles > 1 && !porElArma ? { proyectiles } : {}) };
 }
 
 const DESCRIPCION_ALIADOS =
@@ -1149,15 +1167,9 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const gordura = modo === 'activar' && t.tecnica.id.startsWith('AKIM') && cantidadU !== undefined && cantidadU !== null ? yo?.recursos?.Gordura : undefined;
       let notaCantidad: string | null = null;
       if (gordura) {
-        const n = entero(cantidadU, 'cantidad');
-        const tope = valorEfecto(uso.efectos, /^de gordura maxima/);
-        if (n < 1) throw new ErrorHerramienta('«cantidad» (Gordura invertida) tiene que ser 1 o más.');
-        if (tope && n > tope) throw new ErrorHerramienta(`Esa técnica admite como mucho ${tope} de Gordura.`);
-        const mal = invertirGordura(yo!, t.tecnica.id, n);
-        if (mal) throw new ErrorHerramienta(mal);
-        uso.efectos = [...uso.efectos, { valor: n, tipo: tipoDeGordura(uso.efectos) }];
-        (uso as { gordura?: number }).gordura = n;
-        notaCantidad = `${n} de Gordura invertida: +${n} ${tipoDeGordura(uso.efectos)} (le quedan ${gordura.valor})`;
+        const g = ponerGordura(yo!, t.tecnica.id, uso, entero(cantidadU, 'cantidad'));
+        con = conChoBubun(con, g.deMas);
+        notaCantidad = g.nota;
       } else if (modo === 'activar') {
         // Kamizuru: solo manda los enjambres que le quedan vivos (Ivan, 17-12-2026).
         const vivos = unidadesU === 'enjambre' ? yo?.recursos?.Enjambres : undefined;
@@ -1381,7 +1393,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const atr = (p && atributosEnCombate(p)) ?? numerosDe(guardado?.ficha.combate)?.atributos ?? numerosDe(d.numeros)?.atributos;
       if (!atr) throw new ErrorHerramienta(`No tengo la ficha de «${npc}»: pasa sus atributos y su cuerpo en «numeros».`);
       const { con: conD, ...ventajasN } = separarVentajas(declaradas(d.con));
-      const conN = (d.objetos as unknown[] | undefined)?.length ? conD : conDominio(p, t.tecnica.id, conD);
+      let conN = (d.objetos as unknown[] | undefined)?.length ? conD : conDominio(p, t.tecnica.id, conD);
       if (conN.length && !p) throw new ErrorHerramienta('Las especialidades que se declaran («con») solo cuentan en combate.');
       // Invocaciones (Ivan, 14 y 16-12-2026): sus técnicas van ligadas a su ficha. Los jefes,
       // las ramas, especialidades y técnicas propias de ella y los Senpō de su familia; las normales, las de su árbol de invocación que tenga su invocador.
@@ -1426,15 +1438,9 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const unidadesN = unidadDe(t.datos.coste.texto, uso.efectos);
       const gordN = p && combate && t.tecnica.id.startsWith('AKIM') && d.cantidad !== undefined && d.cantidad !== null ? p.recursos?.Gordura : undefined;
       if (gordN) {
-        const n = entero(d.cantidad, 'cantidad');
-        const topeG = valorEfecto(uso.efectos, /^de gordura maxima/);
-        if (n < 1) throw new ErrorHerramienta('«cantidad» (Gordura invertida) tiene que ser 1 o más.');
-        if (topeG && n > topeG) throw new ErrorHerramienta(`Esa técnica admite como mucho ${topeG} de Gordura.`);
-        const malG = invertirGordura(p!, t.tecnica.id, n);
-        if (malG) throw new ErrorHerramienta(malG);
-        uso.efectos = [...uso.efectos, { valor: n, tipo: tipoDeGordura(uso.efectos) }];
-        (uso as { gordura?: number }).gordura = n;
-        notaCantidadN = `${n} de Gordura invertida: +${n} ${tipoDeGordura(uso.efectos)} (le quedan ${gordN.valor})`;
+        const g = ponerGordura(p!, t.tecnica.id, uso, entero(d.cantidad, 'cantidad'));
+        conN = conChoBubun(conN, g.deMas);
+        notaCantidadN = g.nota;
       } else {
         const hidN = combate && unidadesN === 'punto de hidratacion' ? p?.recursos?.Hidratación : undefined;
         const vivosN = combate && unidadesN === 'enjambre' ? p?.recursos?.Enjambres : undefined;

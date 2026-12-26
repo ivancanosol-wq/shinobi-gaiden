@@ -54,6 +54,7 @@ import {
   vaFundido,
   motivoTsuga,
   esPalma,
+  gorduraDeMas,
   gorduraPara,
   idDeOlfatear,
   porMarcar,
@@ -88,6 +89,7 @@ import {
   motivoKawarimi,
   motivoManiobra,
   vaConOtra,
+  conChoBubun,
   conDominio,
   costeDeDeclaradas,
   motivoCargando,
@@ -179,7 +181,7 @@ export interface FormaDeLanzar {
   /** Un ninjutsu: para defenderse con él hay que lanzar antes Choque (normas 13.7). */
   choca?: true;
   /** El jugador dice cuántos manda, de `minimo` (Sen'Eijashu) a `maximo`; chakra 0 si el coste no va por cada uno. */
-  unidad?: { nombre: string; chakra: number; minimo?: number; maximo: number; cono: boolean };
+  unidad?: { nombre: string; chakra: number; minimo?: number; maximo: number; cono: boolean; /** Pasando de `desde`, cuesta ese Chakra de más (Chō Bubun Baika). */ deMas?: { desde: number; chakra: number; nombre: string } };
 }
 /** Una mejora que el PJ tiene comprada y puede poner a la técnica (normas 13.3). */
 export interface MejoraCombate {
@@ -385,8 +387,11 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       }
       const f = comoVa(l, uso.chakra, herramientas, yo, mejoras.some((m) => /\bde daño/i.test(m.efecto)));
       // La Gordura que invierte en un jutsu Akimichi, de 0 a lo que admite (gordura.ts del motor).
-      const admite = yo?.recursos?.Gordura ? Math.min(l.efectos.find((e) => /^de gordura m[aá]xima/i.test(e.tipo))?.valor ?? 0, gorduraPara(yo, x.tecnica.id)) : 0;
-      if (admite > 0 && !esPalma(yo!, x.tecnica)) return { ...f, unidad: { nombre: 'puntos de Gordura', chakra: 0, minimo: 0, maximo: admite, cono: false } };
+      const base = l.efectos.find((e) => /^de gordura m[aá]xima/i.test(e.tipo))?.valor ?? 0;
+      const admite = yo?.recursos?.Gordura ? Math.min(base + gorduraDeMas(yo, x.tecnica.id, base), gorduraPara(yo, x.tecnica.id)) : 0;
+      // Lo que pasa de la base va con Chō Bubun Baika, que se cobra aparte.
+      const deMas = admite > base ? { deMas: { desde: base, chakra: costeDeDeclaradas(conChoBubun([], 1)), nombre: 'Chō Bubun Baika' } } : {};
+      if (admite > 0 && !esPalma(yo!, x.tecnica)) return { ...f, unidad: { nombre: 'puntos de Gordura', chakra: 0, minimo: 0, maximo: admite, cono: false, ...deMas } };
       const cada = costePorUnidad(x.datos.coste.texto);
       const nombre = nombreDeUnidad(x.datos.coste.texto);
       const varias = VARIAS_A_LA_VEZ[x.tecnica.id];

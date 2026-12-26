@@ -113,6 +113,8 @@ export const REGLAS_ESPECIALIDAD: Record<string, ReglaEspecialidad> = {
   DEFE303E: { choque: { arrastraEfectos: true } },
 
   // Mimesis: Lesión extrema, por la boca (Dominio, 5 de Chakra; combate/manos.ts).
+  // Chō Bubun Baika: Gordura de más en el Bubun Baika; el motor la pone sola (combate/gordura.ts).
+  AKIM102E: { alDeclarar: { cond: { ids: ["AKIM001R"] }, coste: 10 } },
   TERU302E: { alDeclarar: { cond: { naturalezas: ["Suiton"] }, coste: 5 } },
   // Dominio De La Forma Del Agua: el jutsu por la boca (`motivoBoca` en combate/manos.ts dice cuáles).
   TERU003R: { alDeclarar: { cond: {}, coste: 5 } },

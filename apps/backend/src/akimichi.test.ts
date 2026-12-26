@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { cerrarTurno, dañoDe, panelCombate, registrarTecnica, resolverAtaque, type Combate } from '@shinobi/motor';
+import { cambiarTamano, cerrarTurno, dañoDe, panelCombate, registrarTecnica, resolverAtaque, type Combate } from '@shinobi/motor';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ContextoSesion, DatosSesion } from './datos-sesion.js';
@@ -156,6 +156,54 @@ describe('Gordura: 1 metro por punto', () => {
     const { usa, enElMapa } = await sala(['Chō Baika No Jutsu: Chō Harite']);
     await usa('AKIM201E');
     expect(enElMapa().crece).toBe(9.6);
+  });
+});
+
+describe('Chō Bubun Baika', () => {
+  const CHO = ['Chō Bubun Baika No Jutsu'];
+  it('admite hasta [MFUEx1] de Gordura de más por 10 de Chakra; sin ella, no', async () => {
+    const { yo, gordura, usa, enElMapa } = await sala(CHO);
+    await usa(BUBUN, { cantidad: 4 });
+    const base = 9000 - yo.chakra;
+    const antes = yo.chakra;
+    await usa(BUBUN, { cantidad: 8 });
+    expect([gordura(), antes - yo.chakra, enElMapa().brazo]).toEqual([16, base + 10, { x: 0, y: 8 }]);
+    await expect(usa(BUBUN, { cantidad: 9 })).rejects.toThrow(/como mucho 8/);
+    await expect((await sala()).usa(BUBUN, { cantidad: 5 })).rejects.toThrow(/como mucho 4/);
+  });
+
+  it('si la superan solo pierde la base, y una sola vez', async () => {
+    const { yo, gordura, usa, fuego, recibe, acaba, turno } = await sala(CHO);
+    await usa(BUBUN, { cantidad: 7 });
+    for (const pierde of [true, false]) {
+      fuego(300);
+      await usa('TAIJ001R', { reaccion: true });
+      expect(/pierde los 4 de Gordura/.test(recibe('choque').resumen)).toBe(pierde);
+      expect(yo.mantenidas[0]!.efectos!.filter((e) => /^de Daño a Taijutsu/.test(e.tipo)).map((e) => e.valor)).toEqual([8, 3]);
+      turno();
+      turno();
+    }
+    await acaba(BUBUN);
+    expect(gordura()).toBe(20);
+  });
+
+  it('con más de 5 metros sus golpes son de Gigante; el cuerpo, no', async () => {
+    const esquiva = async (cantidad: number) => {
+      const s = await sala(CHO);
+      cambiarTamano(s.yami, 'gigante');
+      Object.assign(s.yami, { esquiva: { potencial: 50, nivel: 5 } });
+      await s.usa(BUBUN, { cantidad });
+      await s.usa('TAIJ001R');
+      expect([s.yo.tamano, s.yo.escudo ?? 0]).toEqual([undefined, 0]);
+      return resolverAtaque(s.c, s.yo.nombre, 'Yami', 'esquiva') as { motivo?: string };
+    };
+    expect((await esquiva(5)).motivo).toMatch(/es Gigante: no puede esquivar/);
+    expect((await esquiva(6)).motivo ?? '').not.toMatch(/Gigante/);
+  });
+
+  it('en las ventanas se ve cuánta admite de más y lo que cuesta', async () => {
+    const o = await (await sala(CHO)).opciones();
+    expect(o.tecnicas.find((t) => t.id === BUBUN)!.unidad).toMatchObject({ maximo: 8, deMas: { desde: 4, chakra: 10 } });
   });
 });
 

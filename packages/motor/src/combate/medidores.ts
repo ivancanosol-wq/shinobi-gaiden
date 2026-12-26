@@ -410,7 +410,7 @@ export function finDePildora(p: Participante, e: EfectoActivo): string[] {
   quitarPildora(p, e);
   const avisos = [`Se acaba la ${e.tecnica} de ${p.nombre}: pierde toda la Gordura${e.especialidad ? ` y la especialidad ${e.especialidad}` : ""}.`];
   if (p.recursos?.Gordura) p.recursos.Gordura.valor = 0;
-  for (const m of p.mantenidas) perderGordura(p, m.id);
+  for (const m of p.mantenidas) perderGordura(p, m.id, true);
   if (e.tecnica === "Píldora roja") {
     p.efectos.push({ nombre: "Inconsciencia", valor: 1, nivel: null, turnos: null, origen: "AKIM301E", tecnica: "Píldora roja" });
     avisos.push(`${p.nombre} pierde el conocimiento tras la tercera píldora.`);

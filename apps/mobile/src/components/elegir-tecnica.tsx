@@ -143,7 +143,7 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
   return (
     <>
       <Text style={[texto.cuerpo, { fontWeight: '700' }]}>
-        {/^(CONCENTRARSE|TOQUE|REMEDIO|OLFATEAR)/.test(base.id) ? base.nombre : `${(forma.chakra + (forma.unidad?.chakra ?? 0) * manda + (ventaja ? COSTE_CHAKURA_TO : 0)) * (sombra ? 2 : 1)} de Chakra`}
+        {/^(CONCENTRARSE|TOQUE|REMEDIO|OLFATEAR)/.test(base.id) ? base.nombre : `${(forma.chakra + (forma.unidad?.chakra ?? 0) * manda + (forma.unidad?.deMas && manda > forma.unidad.deMas.desde ? forma.unidad.deMas.chakra : 0) + (ventaja ? COSTE_CHAKURA_TO : 0)) * (sombra ? 2 : 1)} de Chakra`}
       </Text>
       {forma.alcance || forma.radio ? (
         <Text style={texto.suave}>
@@ -244,7 +244,7 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
           </View>
         </>
       ) : null}
-      {forma.unidad && forma.unidad.maximo > (forma.unidad.minimo === 0 ? 0 : 1) ? <Contador titulo={forma.unidad.minimo === 0 ? 'Gordura que inviertes (vuelve al acabar el jutsu, si no te superan)' : forma.unidad.chakra ? `Cuántas (${forma.unidad.nombre}, ${forma.unidad.chakra} de Chakra cada una)` : `Cuántas (${forma.unidad.nombre})`} valor={manda} minimo={forma.unidad.minimo} maximo={forma.unidad.maximo} onCambio={setCantidad} /> : null}
+      {forma.unidad && forma.unidad.maximo > (forma.unidad.minimo === 0 ? 0 : 1) ? <Contador titulo={forma.unidad.minimo === 0 ? `Gordura que inviertes (vuelve al acabar el jutsu, si no te superan)${forma.unidad.deMas ? `. Con más de ${forma.unidad.deMas.desde}, ${forma.unidad.deMas.nombre}: ${forma.unidad.deMas.chakra} de Chakra más` : ''}` : forma.unidad.chakra ? `Cuántas (${forma.unidad.nombre}, ${forma.unidad.chakra} de Chakra cada una)` : `Cuántas (${forma.unidad.nombre})`} valor={manda} minimo={forma.unidad.minimo} maximo={forma.unidad.maximo} onCambio={setCantidad} /> : null}
       {base.clones ? (
         <>
           <Text style={texto.cuerpo}>{/^OLFATEAR:/.test(base.id) ? '¿Qué Ninken lo hace?' : '¿Quién la lanza?'}</Text>

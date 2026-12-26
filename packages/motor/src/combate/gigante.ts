@@ -23,6 +23,7 @@ import { dejarCaer } from "./huecos.js";
 import { apoyoDe, conCupulas, derribable, tocaRuta, type Punto } from "./ruta.js";
 import { desactivarMantenida } from "./tecnicas.js";
 import { enVuelo } from "./vuelo.js";
+import { golpeDeExtremidadGigante } from "./gordura.js";
 
 const HARITE = "AKIM201E";
 const EBOSHI = "HOZU201E";
@@ -128,9 +129,12 @@ export function giganteAlFinal(c: Combate, p: Participante): string[] {
   return avisos;
 }
 
-/** Los que sostienen los «Ataques de Gigante» del Akimichi siguen en pie y sin inmovilizar. */
-export function atacaComoGigante(c: Combate, p: Participante): boolean {
-  if (p.tamano === "gigante") return true;
+/**
+ * Lo es, golpea con una extremidad gigante (gordura.ts), o los que sostienen los «Ataques de
+ * Gigante» del Akimichi siguen en pie y sin inmovilizar.
+ */
+export function atacaComoGigante(c: Combate, p: Participante, t?: TecnicaLanzada): boolean {
+  if (p.tamano === "gigante" || (t && golpeDeExtremidadGigante(p, t))) return true;
   const e = p.efectos.find((x) => x.nombre === PROPIEDAD_GIGANTE);
   if (!e) return false;
   const siguen = (e.sostienen ?? []).every((n, i) => {

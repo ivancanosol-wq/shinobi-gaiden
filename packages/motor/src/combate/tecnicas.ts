@@ -480,6 +480,7 @@ export function registrarTecnica(
         efectos: t.efectos,
         nivel: t.nivel,
         ...(t.gordura ? { gordura: t.gordura } : {}),
+        ...(t.gorduraDeMas ? { gorduraDeMas: t.gorduraDeMas } : {}),
         ...(t.variante ? { forma: t.variante } : {}),
         ...(giro ? { lanzada: giro } : {}),
         ...(opciones.combate && t.conNinken?.length && !vaFundido(opciones.combate, p) ? { medias: t.conNinken } : {}),

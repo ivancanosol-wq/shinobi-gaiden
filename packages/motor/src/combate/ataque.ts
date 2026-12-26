@@ -1689,7 +1689,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     const inm = motivoInmovilizado(obj);
     if (inm) return { motivo: inm };
     if (t.pegadoA === obj.nombre) return { motivo: motivoPegado(obj) };
-    if (obj.tamano === "gigante" && !atacaComoGigante(c, atq)) return { motivo: `${obj.nombre} es Gigante: no puede esquivar ofensivas de quien no lo es (normas 14).` };
+    if (obj.tamano === "gigante" && !atacaComoGigante(c, atq, t)) return { motivo: `${obj.nombre} es Gigante: no puede esquivar ofensivas de quien no lo es (normas 14).` };
     // Yokushi Gainen (UCHI302E): sus jutsus ofensivos cuentan más nivel contra la Esquiva, sin pasar de 5.
     const masNivel = dañoDe(t) > 0 ? reglasDe(atq).reduce((s, r) => s + (r.regla.nivelContraEsquiva ?? 0), 0) : 0;
     const nivelT = Math.min(5, t.nivel + masNivel + (t.hilo ? 1 : 0)) - menosNivelDeTsuga(c, atq, obj, t);

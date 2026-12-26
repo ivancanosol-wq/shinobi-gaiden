@@ -158,7 +158,7 @@ export interface FormaDeLanzar {
   choca?: true;
   /** Cobra cada uno: eliges cuántos. */
   /** `minimo` 0: puede no poner ninguna (la Gordura de los Akimichi). */
-  unidad?: { nombre: string; chakra: number; minimo?: number; maximo: number; cono: boolean };
+  unidad?: { nombre: string; chakra: number; minimo?: number; maximo: number; cono: boolean; /** Pasando de `desde`, cuesta ese Chakra de más (Chō Bubun Baika). */ deMas?: { desde: number; chakra: number; nombre: string } };
 }
 export interface TecnicaCombate extends FormaDeLanzar {
   id: string;
