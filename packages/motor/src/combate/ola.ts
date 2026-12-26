@@ -47,11 +47,12 @@ export const esOla = (t: Pick<TecnicaLanzada, "id" | "variante">): boolean => t.
 export const alcanceDeVortice = (p: Participante): number => (p.especialidades?.includes(VORTICE) ? formulaDe(p, "MDESx2") : 0);
 
 /** Por qué no puede lanzarlo como ola con el agua que hay. */
-export function motivoOla(c: Combate, p: Participante, id: string, variante: string | undefined): string | null {
+export function motivoOla(c: Combate, p: Participante, id: string, variante: string | undefined, dentro = 0): string | null {
   if (!esOla({ id, variante })) return null;
   if (!c.mapa || !p.pos) return "La gran ola necesita el escenario del combate: sin él, lánzalo como chorro.";
   const pide = variante === OLA_FRONTAL ? AGUA_FRONTAL : INUNDADO;
-  const hay = tamanoDelAgua(c, p.pos);
+  // Las fuentes de Naizai Rensei se suman al agua que haya (manos.ts).
+  const hay = tamanoDelAgua(c, p.pos) + dentro;
   if (hay >= pide - 0.05) return null;
   return `La ${variante!.toLowerCase()} necesita ${pide} m de radio de agua donde está ${p.nombre}, y ${hay ? `la suya mide ${enMetros(hay)}` : "no está en el agua"}.`;
 }
@@ -65,7 +66,7 @@ export function crearOla(c: Combate | undefined, p: Participante, t: TecnicaLanz
   const l = distanciaPlana(p.pos, h) || 1;
   t.ola = {
     desde: { x: p.pos.x, y: p.pos.y },
-    ...(circular ? {} : { hacia: { x: (h.x - p.pos.x) / l, y: (h.y - p.pos.y) / l }, ancho: redondo(Math.min(FRENTE_MAXIMO, 2 * tamanoDelAgua(c, p.pos))) }),
+    ...(circular ? {} : { hacia: { x: (h.x - p.pos.x) / l, y: (h.y - p.pos.y) / l }, ancho: redondo(Math.min(FRENTE_MAXIMO, 2 * (tamanoDelAgua(c, p.pos) + (t.fuentes ?? 0)))) }),
     turno: 1,
     avance,
     hecho: 0,

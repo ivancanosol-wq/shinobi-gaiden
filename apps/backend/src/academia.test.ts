@@ -599,7 +599,7 @@ describe('Amputación (Mimesis, TERU302E)', () => {
   });
 });
 
-describe('Fuentes de agua de Mimesis (Ivan, 26-12-2026)', () => {
+describe('Fuentes de dentro de los Terumi (Ivan, 26-12-2026)', () => {
   const FUENTES = 'Fuentes de agua';
   /** Yami con 100 de Control de Chakra: 5 fuentes. */
   const terumi = async () => {
@@ -631,6 +631,33 @@ describe('Fuentes de agua de Mimesis (Ivan, 26-12-2026)', () => {
     siguiente(s);
     await s.el('SUIT002R', { mejoras: [0, 2], con: ['TERU302E'] });
     expect(s.yami.recursos![FUENTES]!.valor).toBe(0);
+  });
+
+  it('Naizai Rensei: cada fuente suma [MCCKx1] de Daño y cubre el agua que pide el jutsu', async () => {
+    const daño = (s: Awaited<ReturnType<typeof terumi>>) => s.yami.ultima!.efectos.filter((e) => /^de daño$/i.test(e.tipo)).reduce((t, e) => t + (e.valor ?? 0), 0);
+    const s = await terumi();
+    s.yami.especialidades = ['TERU301E', 'TERU302E'];
+    await s.el('SUIT002R');
+    const base = daño(s);
+    siguiente(s);
+    await expect(s.el('SUIT002R', { con: ['TERU301E'] })).rejects.toThrow(/di cuántas fuentes/);
+    await expect(s.el('SUIT002R', { con: ['TERU301E:6'] })).rejects.toThrow(/necesita 6 fuentes.*le quedan 5 de 5/);
+    await expect(s.el('SUIT002R', { con: ['TERU301E:3', 'TERU302E'] })).rejects.toThrow(/Mimesis y Naizai Rensei necesitan 6/);
+    await expect(s.el('TAIJ001R', { con: ['TERU301E:1'] })).rejects.toThrow(/no se puede usar con esa técnica/);
+    await s.el('SUIT002R', { con: ['TERU301E:2'] });
+    expect([daño(s) - base, s.yami.recursos![FUENTES]!.valor]).toEqual([10, 3]);
+
+    const o = await terumi();
+    o.yami.especialidades = ['TERU301E'];
+    await expect(o.el('SUIT002R', { variante: 'Ola frontal', con: ['TERU301E:4'] })).rejects.toThrow(/necesita 5 m de radio/);
+    await expect(o.el('TERU002R')).rejects.toThrow(/Suiryūdan necesita agua/);
+    await o.el('SUIT002R', { variante: 'Ola frontal', con: ['TERU301E:5'] });
+    expect(o.yami.ultima!.ola).toMatchObject({ ancho: 10 });
+    expect(o.yami.recursos![FUENTES]!.valor).toBe(0);
+    const d = await terumi();
+    d.yami.especialidades = ['TERU301E'];
+    await d.el('TERU002R', { con: ['TERU301E:5'] });
+    expect(d.yami.ultima!.fuentes).toBe(5);
   });
 
   it('sin Mimesis no hay medidor ni se cambia el Chakra por fuentes; con ella, entra en el combate con todas', async () => {

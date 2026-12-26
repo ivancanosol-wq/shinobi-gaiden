@@ -191,7 +191,7 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 25 de diciembre (interrumpir, de Ivan):** las técnicas que interrumpen cancelan el jutsu recién lanzado y rompen la concentración; los de 2 segundos o más de preparación se pueden cortar (normas 13.4).
 
-**Decisión del 26 de diciembre (Mimesis, de Ivan):** no se puede usar sin 3 fuentes de agua, las que el Terumi crea dentro de su cuerpo (normas 14 y `normas-jugador.md` 14.13).
+**Decisión del 26 de diciembre (Mimesis y Naizai Rensei, de Ivan):** Mimesis no se puede usar sin 3 fuentes de agua, las que el Terumi crea dentro de su cuerpo; Naizai Rensei gasta esas mismas para hacer más daño (normas 14 y `normas-jugador.md` 14.13).
 
 **Decisión del 25 de diciembre (sellos y brazos, de Ivan):** los sellos van en la misma acción que el jutsu y piden los dos brazos; quien inutiliza una extremidad elige cuál; la amputación de Mimesis es para siempre (normas 13.1).
 

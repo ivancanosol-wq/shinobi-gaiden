@@ -89,6 +89,8 @@ export interface TecnicaLanzada {
   saltado?: true;
   /** Manzen Shotto: lo que resta a la Esquiva contra esta flecha (efectos-texto.ts). */
   zigzag?: number;
+  /** Naizai Rensei: fuentes de dentro del cuerpo que ha gastado (manos.ts). */
+  fuentes?: number;
   ola?: OlaLanzada;
   /** Qué dragón de Suiryū No Haha ataca y desde dónde (dragones.ts). */
   dragon?: { n: number; desde: { x: number; y: number } };

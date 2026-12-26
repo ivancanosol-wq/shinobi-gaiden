@@ -89,17 +89,17 @@ export function verterAgua(c: Combate | undefined, p: Participante, donde: Punto
   return [...notas, `${e.nombre}: ${enMetros(e.radio!)} m de radio alrededor de (${e.x}, ${e.y})${total > e.radio! + 0.05 ? `, ${enMetros(total)} m con la que la toca` : ""}${total >= INUNDADO - 0.05 ? "; ahí el terreno está inundado" : ""}`];
 }
 
-/** Por qué no puede lanzar esa técnica con el agua que hay. */
-export function motivoAgua(c: Combate, p: Participante, id: string): string | null {
+/** Por qué no puede lanzar esa técnica con el agua que hay y las fuentes que gasta de dentro (Naizai Rensei, manos.ts). */
+export function motivoAgua(c: Combate, p: Participante, id: string, dentro = 0): string | null {
   if (!c.mapa || !p.pos) return null;
   // Suiatsu No Ori: sin ninguna fuente en el terreno, la crea desde su boca.
-  if (id === SUIRO) return tiene(p, ESFERA) && !aguasDe(c).length ? null : motivoSuiro(c, p, id);
-  if (id === ESFERA && !estaInundado(c, p.pos))
+  if (id === SUIRO) return dentro || (tiene(p, ESFERA) && !aguasDe(c).length) ? null : motivoSuiro(c, p, id);
+  if (id === ESFERA && tamanoDelAgua(c, p.pos) + dentro < INUNDADO - 0.05)
     return `Suiatsu No Ori necesita el terreno inundado: ${INUNDADO} m de radio de agua donde está ${p.nombre}, y ${enAgua(c, p.pos) ? `la suya mide ${enMetros(tamanoDelAgua(c, p.pos))}` : "no está en el agua"}.`;
   if (id === DRAGON && !campoInundado(c, p.pos)) {
     const alcance = formulaDe(p, "MCCKx5");
     const cerca = aguasDe(c).filter((e) => dentroDe(p.pos!, e, alcance));
-    if (!cerca.some((e) => !e.jutsu || metrosDe(c, e) >= AGUA_GRANDE - 0.05))
+    if (!cerca.some((e) => !e.jutsu || metrosDe(c, e) + dentro >= AGUA_GRANDE - 0.05) && dentro < AGUA_GRANDE)
       return `Suiryūdan necesita agua natural (un río, un lago, el mar) o ${AGUA_GRANDE} m de radio de agua de jutsus a ${alcance} m o menos de ${p.nombre}, y ${cerca.length ? `la mayor mide ${enMetros(Math.max(...cerca.map((e) => metrosDe(c, e))))}` : "no la hay"}.`;
   }
   return null;

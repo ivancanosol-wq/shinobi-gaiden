@@ -13,8 +13,11 @@
  *   Las fuentes de agua que pide las crea el Terumi en su cuerpo (Dominio De La Forma Del Agua): hacen falta 3,
  *   cada turno de más que mantenga el jutsu gasta 1 y al terminar pierde las que le queden. No vuelven solas:
  *   recupera 1 cada vez que renuncia a regenerar Chakra (Ivan, 26-12-2026: que no se pueda sin ellas).
+ * - Naizai Rensei (TERU301E; Ivan, 26-12-2026): esas mismas fuentes son de Chakra y se gastan en cualquier ninjutsu
+ *   elemental: «TERU301E:3», +[MCCKx1] de Daño cada una, y cubren el agua que pida el jutsu (1 fuente = 1 m de
+ *   radio; fuentes.ts y ola.ts).
  *
- * Decisiones de Claude: lleva dentro [MCCKx1] fuentes («limitadas por su Control de Chakra») y empieza el
+ * Decisiones de Claude: con Naizai Rensei, las fuentes de dentro se suman al agua que haya; lleva dentro [MCCKx1] fuentes («limitadas por su Control de Chakra») y empieza el
  * combate con todas; si no llega a la Lesión extrema no las gasta; si se acaban, el jutsu mantenido se corta;
  * Lesión extrema suma la de lanzar por la boca (Dominio, con su coste).
  */
@@ -103,14 +106,15 @@ export const extremidadDe = (variante: string | undefined): string => (variante 
 
 export const MIMESIS = "TERU302E";
 const FUENTES = "Fuentes de agua";
+export const NAIZAI = "TERU301E";
 const LESION_EXTREMA = 30;
 const LESION = /^de lesion$/;
 
 const FUENTES_MINIMAS = 3;
 
-/** Las fuentes de agua que lleva dentro quien tiene Mimesis; las demás técnicas no las usan. */
+/** Las fuentes que lleva dentro quien tiene Mimesis o Naizai Rensei; las demás técnicas no las usan. */
 export function fuentesDentro(p: Participante): { valor: number; max: number } | null {
-  if (!p.especialidades?.includes(MIMESIS)) return null;
+  if (!p.especialidades?.some((x) => x === MIMESIS || x === NAIZAI)) return null;
   if (!p.recursos?.[FUENTES]) {
     const max = calcularFormula("MCCKx1", atributosEnCombate(p)) ?? 0;
     p.recursos = { ...p.recursos, [FUENTES]: { valor: max, max } };
@@ -118,17 +122,38 @@ export function fuentesDentro(p: Participante): { valor: number; max: number } |
   return p.recursos![FUENTES]!;
 }
 
-export function motivoMimesis(p: Participante): string | null {
-  const f = fuentesDentro(p);
-  return f && f.valor < FUENTES_MINIMAS
-    ? `Mimesis necesita ${FUENTES_MINIMAS} fuentes de agua dentro del cuerpo y a ${p.nombre} le quedan ${f.valor} de ${f.max}. Recupera 1 cada turno que renuncie a regenerar Chakra (regenerar_chakra con «fuente»).`
+/** Fuentes que gasta con Naizai Rensei en este uso: «TERU301E:3». */
+export const fuentesQueGasta = (con: string[]): number => Number(con.map((x) => /^TERU301E:(\d+)$/i.exec(x.trim())?.[1]).find(Boolean) ?? 0);
+
+/** Por qué no puede declarar Mimesis o Naizai Rensei con las fuentes que le quedan. */
+export function motivoFuentes(p: Participante, con: string[]): string | null {
+  const naizai = con.some((x) => x.trim().toUpperCase().startsWith(NAIZAI));
+  const mimesis = con.some((x) => x.trim().toUpperCase().startsWith(MIMESIS));
+  const f = naizai || mimesis ? fuentesDentro(p) : null;
+  if (!f) return null;
+  const n = fuentesQueGasta(con);
+  if (naizai && n < 1) return `Con Naizai Rensei di cuántas fuentes gasta: «${NAIZAI}:N», con N de 1 a ${f.valor}.`;
+  const pide = n + (mimesis ? FUENTES_MINIMAS : 0);
+  return f.valor < pide
+    ? `${[mimesis ? "Mimesis" : "", n ? "Naizai Rensei" : ""].filter(Boolean).join(" y ")} necesita${mimesis && n ? "n" : ""} ${pide} fuente${pide === 1 ? "" : "s"} de agua dentro del cuerpo y a ${p.nombre} le quedan ${f.valor} de ${f.max}. Recupera 1 cada turno que renuncie a regenerar Chakra (regenerar_chakra con «fuente»).`
     : null;
+}
+
+/** Naizai Rensei: gasta las fuentes y suma su Daño, si el jutsu hace. */
+export function gastarFuentes(p: Participante, t: TecnicaLanzada, n: number): string {
+  const f = fuentesDentro(p);
+  if (!f || n < 1) return "";
+  f.valor = Math.max(0, f.valor - n);
+  t.fuentes = n;
+  const daño = t.efectos.some((e) => (e.valor ?? 0) > 0 && esDaño(e.tipo)) ? n * (calcularFormula("MCCKx1", atributosEnCombate(p)) ?? 0) : 0;
+  if (daño) t.efectos.push({ valor: daño, tipo: "de Daño" });
+  return `${daño ? `+${daño} de Daño con ` : "gasta "}${n} fuente${n > 1 ? "s" : ""} de Chakra (le quedan ${f.valor})`;
 }
 
 /** Renuncia a regenerar Chakra este turno y recupera una fuente. */
 export function recuperarFuente(p: Participante): { motivo: string } | { fuentes: string } {
   const f = fuentesDentro(p);
-  if (!f) return { motivo: `${p.nombre} no tiene Mimesis: no lleva la cuenta de sus fuentes de agua.` };
+  if (!f) return { motivo: `${p.nombre} no tiene Mimesis ni Naizai Rensei: no lleva la cuenta de sus fuentes de agua.` };
   if (p.mimesis) return { motivo: `${p.nombre} sigue con Mimesis: hasta que termine no recupera fuentes de agua.` };
   if (f.valor >= f.max) return { motivo: `${p.nombre} ya tiene todas sus fuentes de agua (${f.max}).` };
   f.valor++;

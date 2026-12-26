@@ -48,7 +48,7 @@ export { APLASTADO, PARALIZADO, PARO, SERPIENTE_YAMATA, VAN_SOLAS, dispararCarga
 export { VENENO_QUE_ESCALA, cubrirDeVeneno, golpeDeVeneno, otrosVenenos } from "./combate/venenos.js";
 export { aLaVista, igualesALaVista, blancoAlDeclarar, blancoDelCentro, clonDescubierto, despista, despisteDelTurno, distinguir, enganaAlPJ, motivoBlanco, nombreALaVista, originalDe, seHaDespistado, sinDelatar, textoALaVista, textoBlanco, type Blanco, type Delatados } from "./combate/despiste.js";
 export { atacarClon, CLON_CORROSIVO, clonesCaidos, clonesDe, clonesLibres, concentrarClones, crearClones, motivoTecnicaDeClon, objetivoClon, sacaClones, motivoSellos, SOLIDOS, TOQUE_DE_CLON, ZANZO } from "./combate/clones.js";
-export { CON_SELLOS, CON_SELLOS_SEGUN, CUBREN_LAS_MANOS, INVOCAR, amputacionesDe, aplicarAmputaciones, extremidadDe, formasDeExtremidad, textoAmputaciones, type Amputaciones } from "./combate/manos.js";
+export { CON_SELLOS, CON_SELLOS_SEGUN, CUBREN_LAS_MANOS, INVOCAR, fuentesQueGasta, amputacionesDe, aplicarAmputaciones, extremidadDe, formasDeExtremidad, textoAmputaciones, type Amputaciones } from "./combate/manos.js";
 export { BUNRETSU, juntarTodos, motivoCopias } from "./combate/copias.js";
 export { conoceMonosEnFicha, costeDeSanpo, motivoSanpo } from "./combate/sanpo.js";
 export { SELLO_DE_SANGRE, esSelloDeSangre, golpeDeSangre, motivoSelloDeSangre, sangra } from "./combate/sangre.js";

@@ -1206,7 +1206,7 @@ Son reservas de algunos clanes. La app las lleva en combate.
 - **Píldoras Akimichi:** van en orden, verde, amarilla y roja. Llenan la Gordura y dan su bono y una especialidad durante unos turnos. Al acabar te quedas sin Gordura y, tras la roja, inconsciente.
 - **Hidratación,** de los Hōzuki: empiezas con tu Tenketsu. La que inviertes se gasta, y te hidratas al regenerar Chakra. El Suika No Jutsu la gasta para amortiguar un golpe físico.
 - **Furor,** de los Shijin: cada Senritsu te da una carga. Un turno sin Senritsu las pierdes todas, y Bis las consume.
-- **Fuentes de agua de Mimesis,** de los Terumi: llevas [MCCKx1] dentro del cuerpo y empiezas el combate con todas. Mimesis pide 3, gasta 1 más por cada turno que la mantengas y al terminar pierdes las que te queden. Recuperas 1 cada turno que renuncies a regenerar Chakra.
+- **Fuentes de agua,** de los Terumi con Mimesis o Naizai Rensei: llevas [MCCKx1] dentro del cuerpo y empiezas el combate con todas. Mimesis pide 3, gasta 1 más por cada turno que la mantengas y al terminar pierdes las que te queden. Con Naizai Rensei gastas las que digas en un ninjutsu elemental: cada una suma [MCCKx1] de Daño y vale por 1 metro de radio del agua que pida el jutsu. Recuperas 1 cada turno que renuncies a regenerar Chakra.
 
 ### 14.14 Clones y Ninken
 
