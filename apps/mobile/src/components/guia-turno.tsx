@@ -3,10 +3,11 @@ import { useIsMutating } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import { claves, useLeerTurno, useOpcionesDeTurno, usePlanTurno, useSoltarHilo, useTurnoEnCurso } from '@/api/consultas';
+import { claves, useLeerTurno, useMensajes, useOpcionesDeTurno, usePlanTurno, useSoltarHilo, useTurnoEnCurso } from '@/api/consultas';
 import type { DudaTecnica, LanzaPlan, LecturaTurno, MapaPanel, ModoChat, PanelCombate, PlanTurno } from '@/api/tipos';
 import { Boton } from '@/components/boton';
 import type { MensajePreparado } from '@/components/chat';
+import { AvatarGuia, NOMBRE_SENSEI, VOZ_SENSEI } from '@/components/guia-ninja';
 import { EstadoDeOtros } from '@/components/estado-de-otros';
 import { Mapa } from '@/components/junto-al-mapa';
 import { MapaCombate, alcanceDe, avisoDeLava, rutaHasta, type Punto } from '@/components/mapa-combate';
@@ -50,7 +51,13 @@ export function useGuiaTurno(modo: ModoChat, combate: PanelCombate | null) {
     leer,
     empezar: (texto: string) => {
       setEscrito(texto);
-      leer.mutate(texto);
+      leer.mutate(texto, {
+        onSuccess: (r) => {
+          if (!r.directo) return;
+          setMensaje({ texto, enviar: true });
+          setEscrito(null);
+        },
+      });
     },
     /** enviar: al narrador; si no, el texto vuelve al campo del chat. */
     acabar: (enviar: boolean) => {
@@ -67,7 +74,7 @@ export function VentanasTurno({ combate, guia }: { combate: PanelCombate; guia: 
   const clave = claveDe(combate);
   const opciones = useOpcionesDeTurno(clave);
   if (escrito === null) return guia.situacion ? <Situacion clave={clave} combate={combate} onCerrar={guia.cerrarSituacion} /> : null;
-  if (leer.isPending || opciones.isPending) return <Leyendo escrito={escrito} onCancelar={() => acabar(false)} />;
+  if (leer.isPending || opciones.isPending || leer.data?.directo) return <Leyendo escrito={escrito} onCancelar={() => acabar(false)} />;
   return <GuiaTurno clave={clave} combate={combate} escrito={escrito} lectura={leer.data ?? null} motivo={leer.error?.message} onAcabar={acabar} />;
 }
 
@@ -76,8 +83,23 @@ export function VentanasTurno({ combate, guia }: { combate: PanelCombate; guia: 
  * con Kōgu No Ketsugō, qué herramientas llevaba ya preparadas (Ivan, 22-12-2026) y, si tiene un arma
  * clavada con hilo, si lo suelta o lo lleva encima (Ivan, 23-12-2026).
  */
+function DiceElSensei({ children }: { children: string }) {
+  const { paleta, texto } = useTema();
+  return (
+    <View style={styles.sensei}>
+      <AvatarGuia tamano={44} traje="sensei" borde={paleta.acento} />
+      <View style={{ flex: 1 }}>
+        <Text style={[texto.cuerpo, { fontFamily: fuentes.titulo, color: paleta.acentoTinta }]}>{NOMBRE_SENSEI}</Text>
+        <Text style={texto.cuerpo}>{children}</Text>
+      </View>
+    </View>
+  );
+}
+
 function Situacion({ clave, combate, onCerrar }: { clave: string; combate: PanelCombate; onCerrar: () => void }) {
   const { texto } = useTema();
+  const { data: mensajes } = useMensajes('SESION');
+  const ultimo = mensajes?.at(-1)?.contenido;
   const yo = combate.luchadores.find((l) => l.bando === 'pj');
   const quedan = (x?: { usadas: number; max: number }) => (x ? x.max - x.usadas : 3);
   const paraMoverse = yo?.movimiento?.paraMoverse;
@@ -92,6 +114,8 @@ function Situacion({ clave, combate, onCerrar }: { clave: string; combate: Panel
     );
   return (
     <Ventanita titulo={combate.turno === 1 ? 'Empieza el combate' : `Turno ${combate.turno}`} onAtras={onCerrar} onCerrar={onCerrar}>
+      {/* En la lección de la academia, lo que acaba de decir Claude sensei: esta ventana tapa el chat. */}
+      {ultimo?.startsWith(VOZ_SENSEI) ? <DiceElSensei>{ultimo.slice(VOZ_SENSEI.length)}</DiceElSensei> : null}
       <View style={styles.fila}>
         <Contador numero={quedan(yo?.acciones)} nombre="acciones" />
         <Contador numero={quedan(yo?.movimiento)} nombre="de movimiento" />
@@ -467,7 +491,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
       return x.t && segundo <= acaba && segundo > acaba - Math.max(1, gastaDe(x.t)) ? [{ t: x.t, sigue: segundo < acaba }] : [];
     });
     return [
-        ...llegan.map((a) => `Te llega ${a.tecnica}, de ${a.de}: ${COMO[reacciones.get(a.id)?.defensa ?? 'ninguna']}.`),
+        ...llegan.map((a) => `Te llega ${a.tecnica}, de ${a.de}: ${enPostura && (reacciones.get(a.id)?.defensa ?? 'ninguna') === 'ninguna' ? 'se encarga tu Postura Defensiva' : COMO[reacciones.get(a.id)?.defensa ?? 'ninguna']}.`),
         ...suyas.map(({ t, sigue }) => `${t.clon ? '' : 'Tu acción: '}${describir({ ...t, hacia: undefined, segundo: undefined })}${sigue ? ' (la preparas, sale después)' : ''}.`),
     ];
   };
@@ -662,7 +686,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
         );
       case 'ajustar': {
         const { de } = ahora;
-        return <AjustarTecnica clave={clave} base={opciones.data!.tecnicas.find((x) => x.id === lanzaDe(de).id)!} lanza={lanzaDe(de)} libres={total.acciones - lanzadas + gastaDe(lanzaDe(de))} onListo={(t) => ponerTecnica(de, t)} />;
+        return <AjustarTecnica clave={clave} base={opciones.data!.tecnicas.find((x) => x.id === lanzaDe(de).id)!} lanza={lanzaDe(de)} libres={total.acciones - lanzadas + gastaDe(lanzaDe(de))} onListo={(t) => ponerTecnica(de, lanzaDe(de).segundo ? { ...t, segundo: lanzaDe(de).segundo } : t)} />;
       }
       case 'apuntar': {
         const { de } = ahora;
@@ -860,6 +884,7 @@ function MapaConRuta({ mapa, destino, atacantes, onDestino }: { mapa: MapaPanel;
 }
 
 const styles = StyleSheet.create({
+  sensei: { flexDirection: 'row', gap: espacio.s, alignItems: 'flex-start' },
   fila: { flexDirection: 'row', gap: espacio.s },
   contador: { flex: 1, alignItems: 'center', padding: espacio.s, borderWidth: 1, borderRadius: radio.s },
   numero: { fontFamily: fuentes.titulo, fontSize: 24 },

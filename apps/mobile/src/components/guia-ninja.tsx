@@ -119,6 +119,11 @@ function Manos({ traje }: { traje: TrajeGuia }) {
   );
 }
 
+/** Quien da la lección de la academia (Ivan, 26-12-2026). */
+export const NOMBRE_SENSEI = 'Claude sensei';
+/** Con esto empiezan sus mensajes (servidor, leccion.ts). */
+export const VOZ_SENSEI = `${NOMBRE_SENSEI}: `;
+
 export function AvatarGuia({
   tamano = 56,
   traje = 'ninja',

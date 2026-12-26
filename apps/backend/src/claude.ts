@@ -59,6 +59,8 @@ export interface PeticionNarrador {
    * ese texto al final, sin otra ronda de Claude («Empiezas tú», Ivan 18-12-2026).
    */
   cortarTras?: () => string | null;
+  /** Mensaje aparte que sale detrás de esta respuesta (Claude sensei, leccion.ts). */
+  detras?: () => string | null;
   /**
    * Cuando Claude va a terminar: si devuelve un texto, se le manda como mensaje y sigue
    * (algo que tiene que arreglar antes, como un ataque sin resolver). Como mucho 2 veces.
@@ -212,7 +214,8 @@ export function crearNarrador(cliente = new Anthropic()): Narrador {
       // Todos los resultados en un solo mensaje.
       conversacion.push({ role: 'user', content: resultados });
       const corte = cortarTras?.();
-      if (corte) return { texto: [...textos, corte].join('\n\n'), uso, llamadas, modelo };
+      // Vacío: se corta sin añadir nada.
+      if (typeof corte === 'string') return { texto: [...textos, corte].filter(Boolean).join('\n\n'), uso, llamadas, modelo };
       if (herramientasTras) {
         herramientas = herramientasTras();
         porNombre = new Map(herramientas.map((h) => [h.definicion.name, h]));

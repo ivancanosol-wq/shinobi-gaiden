@@ -13,6 +13,7 @@ import type { DatosSesion } from './datos-sesion.js';
 import { cifrar, descifrar } from './cifrado.js';
 import { gastoMicro } from './gasto.js';
 import { leerTurno } from './leer-turno.js';
+import { enLeccion, leerLeccion } from './leccion.js';
 import { ErrorNarrador, type Narrador } from './claude.js';
 import { MODOS, type Datos, type DatosJugador } from './datos.js';
 import { lanzarDelPlan, loQueLleva, opcionesDeTurno, tecnicaConMejoras, type ConMejoras, type OpcionesDeTurno, type TecnicaCombate } from './tecnicas-combate.js';
@@ -177,6 +178,9 @@ export function construirServidor(depsRecibidas: Dependencias) {
     return encontrados[0]!;
   }
 
+  /** Está en la lección de la academia, que va sin IA: no pide clave ni saldo (leccion.ts; Ivan, 26-12-2026). */
+  const sinIA = async (partidaId: string) => enLeccion((await deps.sesion.contexto(partidaId)).mision);
+
   async function estadoDe(jugadorId: string) {
     const [partida, clave, jugador] = await Promise.all([
       deps.datos.partidaDe(jugadorId),
@@ -190,7 +194,7 @@ export function construirServidor(depsRecibidas: Dependencias) {
       await deps.datos.desbloquearTemaLibre(jugadorId);
       temaLibre = true;
     }
-    return { ...calcularEstado(partida), tieneClave: clave !== null, temaLibre };
+    return { ...calcularEstado(partida), tieneClave: clave !== null || (!jugador?.bloqueado && Boolean(partida.misionActiva) && (await sinIA(partida.id))), temaLibre };
   }
 
   async function infoClave(jugadorId: string) {
@@ -466,13 +470,18 @@ export function construirServidor(depsRecibidas: Dependencias) {
         if (!estaConectado(modo)) {
           throw new ErrorConMotivo(503, 'Este chat todavía no está conectado');
         }
-        const apiKey = await claveDe(req.jugadorId);
-        if (!apiKey) throw await sinClave(req.jugadorId);
         const partida = await deps.datos.partidaDe(req.jugadorId);
+        const leccion = modo === 'SESION' && (await sinIA(partida.id));
+        const apiKey = await claveDe(req.jugadorId);
+        if (!apiKey) {
+          const motivo = await sinClave(req.jugadorId);
+          // Una cuenta en pausa tampoco da la lección.
+          if (!leccion || motivo.estado === 403) throw motivo;
+        }
         if (['SESION', 'APRENDIZAJE'].includes(modo)) comprobarRepartido(partida);
         const ctx: ContextoTurno = {
           datos: deps.datos,
-          narrador: deps.narradorPara(apiKey),
+          narrador: deps.narradorPara(apiKey ?? ''),
           rutaDocs: deps.rutaDocs,
           partida,
           jugadorId: req.jugadorId,
@@ -480,7 +489,7 @@ export function construirServidor(depsRecibidas: Dependencias) {
         };
         // Claude puede haber cambiado la partida (por ejemplo, guardar la ficha): el estado va con la respuesta.
         return conTurno(reply, req.jugadorId, partida.id, modo, leerId(req.body?.id), contenido.trim(), async () => {
-          if (modo === 'SESION' || modo === 'APRENDIZAJE') await empezarPlan(deps.sesion, partida.id);
+          if (!leccion && (modo === 'SESION' || modo === 'APRENDIZAJE')) await empezarPlan(deps.sesion, partida.id);
           return turno(ctx, modo, contenido.trim());
         },
         );
@@ -495,7 +504,12 @@ export function construirServidor(depsRecibidas: Dependencias) {
       const partida = await deps.datos.partidaDe(req.jugadorId);
       comprobarRepartido(partida);
       const apiKey = await claveDe(req.jugadorId);
-      if (!apiKey) throw await sinClave(req.jugadorId);
+      if (!apiKey) {
+        const motivo = await sinClave(req.jugadorId);
+        // En la lección no hay escena que abrir: la sesión sigue donde estaba.
+        if (motivo.estado !== 403 && partida.misionActiva && (await sinIA(partida.id))) return { mensajes: [], estado: await estadoDe(req.jugadorId) };
+        throw motivo;
+      }
       const ctx: ContextoTurno = {
         datos: deps.datos,
         narrador: deps.narradorPara(apiKey),
@@ -780,8 +794,9 @@ export function construirServidor(depsRecibidas: Dependencias) {
       const texto = typeof req.body?.texto === 'string' ? req.body.texto.trim() : '';
       if (!texto) throw new ErrorConMotivo(400, 'Escribe lo que haces.');
       if (texto.length > LARGO_MAXIMO_MENSAJE) throw new ErrorConMotivo(400, `El mensaje es demasiado largo (máximo ${LARGO_MAXIMO_MENSAJE} caracteres)`);
-      const { c, ficha } = await combateDelJugador(req.jugadorId);
+      const { mision, c, ficha } = await combateDelJugador(req.jugadorId);
       if (!ficha) throw new ErrorConMotivo(409, 'No estás en combate.');
+      if (enLeccion(mision)) return leerLeccion(mision, texto, await opcionesDeTurno(ficha, c, deps.rutaDocs), panelCombate(c));
       const apiKey = await claveDe(req.jugadorId);
       if (!apiKey) throw await sinClave(req.jugadorId);
       try {
@@ -866,7 +881,7 @@ async function leerPlan(cuerpo: unknown, opciones: OpcionesDeTurno | null, conMe
     return { x, y, ...(typeof z === 'number' && Number.isFinite(z) && z > 0 ? { z } : {}) };
   };
   const lanza = async (v: unknown) => {
-    const t = (v ?? {}) as { id?: unknown; variante?: unknown; hacia?: unknown; objetos?: unknown; cantidad?: unknown; sello?: unknown; clon?: unknown; sombra?: unknown; ventaja?: unknown };
+    const t = (v ?? {}) as { id?: unknown; variante?: unknown; hacia?: unknown; objetos?: unknown; cantidad?: unknown; sello?: unknown; clon?: unknown; sombra?: unknown; ventaja?: unknown; segundo?: unknown };
     if (typeof t.id !== 'string' || !opciones) throw new ErrorConMotivo(400, 'Esa técnica no vale.');
     const hacia = punto(t.hacia);
     const con = leerMejoras(v)!;
@@ -885,6 +900,7 @@ async function leerPlan(cuerpo: unknown, opciones: OpcionesDeTurno | null, conMe
       ...(typeof t.ventaja === 'string' && t.ventaja ? { ventaja: t.ventaja } : {}),
       ...(typeof t.cantidad === 'number' ? { cantidad: t.cantidad } : {}),
       ...(typeof t.clon === 'string' && t.clon ? { clon: t.clon } : {}),
+      ...(typeof t.segundo === 'number' ? { segundo: t.segundo } : {}),
       ...(Array.isArray(t.objetos) ? { objetos: t.objetos.filter((x): x is string => typeof x === 'string').slice(0, 10) } : {}),
     });
     if ('motivo' in l) throw new ErrorConMotivo(400, l.motivo);

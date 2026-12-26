@@ -57,6 +57,12 @@ describe('técnicas de las ventanas del turno (Ivan, 22-12-2026)', () => {
     expect(lanzarDelPlan(o, { id: 'KATO003R', hacia: { x: 0, y: 5 } })).toMatchObject({ apunta: true, hacia: { x: 0, y: 5 } });
     expect(lanzarDelPlan(o, { id: 'KATO003R', objetos: ['Kunai'], hacia: { x: 0, y: 5 } })).not.toHaveProperty('objetos');
   });
+  it('conserva el segundo al que espera el jugador, si es del turno (Ivan, 25-12-2026)', async () => {
+    const o = await opcionesDeTurno(ficha, combate(), rutaDocs);
+    const id = o.tecnicas.find((t) => t.apunta && !t.motivo && !t.variantes)!.id;
+    expect(lanzarDelPlan(o, { id, hacia: { x: 0, y: 5 }, segundo: 3 })).toMatchObject({ segundo: 3 });
+    for (const segundo of [0, 4, 1.5]) expect(lanzarDelPlan(o, { id, hacia: { x: 0, y: 5 }, segundo })).not.toHaveProperty('segundo');
+  });
   it('herramientas: atar cuesta 1 acción si no lo lleva preparado, el sello estalla al llegar y las clavadas salen en la lista', async () => {
     const c = combate();
     const conSello = { ...ficha, datos: { ...ficha.datos, inventario: ['Kunai', 'Sello explosivo'] } };

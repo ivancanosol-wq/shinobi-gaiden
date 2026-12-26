@@ -18,6 +18,7 @@ Esta sección es la guía de trabajo de Claude cuando narra (Sesión y Misión d
 - «Guía: empezar una escena», al abrir una misión o una sesión.
 - «Guía: combate», mientras hay un combate en curso. Para empezar uno, Claude la lee antes con `leer_norma`.
 - «Guía: misión de aprendizaje», en esas misiones.
+- «Guía: examen de la academia», en la misión de academia.
 - «Guía: examen de rango» no se añade sola: Claude la lee con `leer_norma` cuando prepara un examen.
 
 ### 1.1 Quién narra qué
@@ -191,6 +192,23 @@ La app la añade en las misiones de aprendizaje.
 - Claude narra el entrenamiento con la dificultad real de su rango. Si el maestro es obligatorio (11), sale en la escena.
 - Claude decide si sale bien. `terminar_mision` apunta lo aprendido, da la recompensa, pone el contador a 0 y adelanta la fecha 30 días (11 y 4.3).
 
+## Guía: examen de la academia
+
+La app la añade en la misión de academia (4.1). `<mision>` dice en qué fase está.
+
+**Presentación** (la narra Claude):
+1. `empezar_mision` (ACADEMIA, E) y abrir la escena en el patio de la Academia, la mañana del examen, con algún compañero de la clase de `<npcs>`. Dar pie al jugador para que presente a su personaje. Un gancho de sus orígenes asoma sin resolverse.
+2. En cuanto se haya presentado, en una o dos respuestas, narrar que se acerca **Claude sensei** (serio, pelo blanco de puntas rojas, haori azul y un pergamino en las manos) y llamar a `empezar_examen`. Con `leccion: false` solo si el jugador dice que ya sabe jugar. No explicar cómo se combate ni preguntar nada después: lo hace el sensei.
+
+**Lección:** Claude no interviene. Lo que dijo el sensei sale en la conversación con «Claude sensei:» delante; Claude no escribe mensajes con ese principio.
+
+**Examen** (lo narra Claude): el combate, el patio y las trampas ya están puestos.
+1. Se lleva como cualquier combate («Guía: combate»). El muñeco es de paja: no habla, no se mueve de su sitio, no se defiende (defensa «ninguna») y cada turno lanza un kunai al PJ con `tecnica_npc` (BUKI002R, `objetos: ["Kunai"]`).
+2. Claude sensei mira y calla. Solo contesta, en una frase, si el PJ le pregunta. La trampa escondida no se menciona hasta que salte o la descubra.
+3. La bandana se le quita a 2 m o menos, o cuando el muñeco cae. Si el PJ aún no ha usado ninguna técnica de su clan o de su elemento, el sensei se lo recuerda antes de dársela por buena.
+4. **No se puede suspender ni morir.** Si el PJ baja de la mitad de su Vida, el sensei para el examen, dice en qué ha fallado y le entrega la bandana igual.
+5. Al acabar: `terminar_combate`, la nota y `terminar_mision`. La nota va de 0 a 5, un punto por cada cosa: quitar la bandana, usar una técnica propia, defenderse bien al menos una vez, no caer en la trampa escondida y acabar con más de tres cuartos de la Vida. Es solo narrativa: la recompensa es la misma.
+
 ## Guía: examen de rango
 
 Claude la lee con `leer_norma` cuando prepara un examen.
@@ -231,7 +249,9 @@ El jugador juega **sesiones**: historias completas que Claude crea y dirige, con
 
 ### 4.1 Misión de academia
 
-- Es la **primera misión del juego** y funciona como **tutorial** o introducción. La narra Claude y es de **rango E**.
+- Es la **primera misión del juego**: el **examen de graduación** de la Academia, que hace a la vez de **tutorial**. Es de **rango E** y tiene tres partes: Claude narra la presentación y el examen, y entre las dos va la lección.
+- **Lección:** Claude sensei enseña a luchar contra un muñeco de paja, en seis turnos: lanzar un kunai, desviar uno, Postura Defensiva, qué pasa al no defenderse, esquivar y bloquear, y declarar por segundos. La lleva la app con frases fijas; si el jugador no hace lo que le pide, el sensei se lo repite y el turno no pasa. Quien ya sepa jugar puede ir directo al examen.
+- **Examen:** quitarle la bandana al muñeco en el patio de la Academia, con una trampa a la vista y otra escondida. Los kunais son prestados.
 - **Presentación del personaje:** Claude debe dar pie al jugador, al empezar la misión, para que **presente a su personaje** (cómo es, cómo se comporta, de dónde viene). Uno o dos ganchos de sus orígenes asoman sin resolverse (sección 5.4).
 - **Recompensa:** la de una misión de rango E, que basta para **subir al nivel 2**, más el rango **Genin** y su equipo (15.2). La da el motor con `terminar_mision`. Después empiezan las misiones normales.
 - **No se puede fracasar ni abandonar:** la misión está pensada para que el PJ la complete siempre.
@@ -1409,6 +1429,8 @@ Decisión del 26 de diciembre (Kagemane sin nadie, 13.8, de Ivan): cuando se sue
 Decisión del 26 de diciembre (cubrirse, 13.1, de Ivan): a quien se pone detrás de algo en el mismo segundo en que le disparan, el disparo le alcanza antes de cubrirse.
 
 Decisión del 26 de diciembre (moverse en cada segundo, 13.11, de Ivan): en las ventanas del turno, el jugador elige en el mapa un destino por cada segundo, aunque no haya escrito que se mueve, y puede dejar segundos quieto. Se elige todo antes de enviar el mensaje. En esas ventanas no se añaden acciones: solo cuentan las que ha escrito. De Claude: en el segundo en que se gasta movimiento en esquivar o bloquear no se puede además andar; los clones y los Ninken que ya están en el mapa se mueven en las mismas ventanas.
+
+Decisión del 26 de diciembre (examen de la academia, 4.1, de Ivan): la misión de academia es el examen de graduación y a la vez el tutorial, contra un muñeco de paja que lanza kunais y con trampas preparadas. Claude sensei guía con frases fijas, sin IA; la IA solo cuenta la parte narrada, y si el jugador no hace lo que el sensei pide, se lo repite. De Claude: los seis pasos y su orden, los 4 m de la lección y los 10 del examen, los números del muñeco, las dos trampas, los kunais prestados, poder saltarse la lección, la nota de 0 a 5 y que el sensei pare el examen a media Vida.
 
 Decisión del 26 de diciembre (Postura Defensiva, 13.4, de Ivan): deja de gastar 2 acciones. Gasta 1, como las demás técnicas; el resto no cambia.
 

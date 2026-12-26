@@ -13,7 +13,7 @@ import { Herramienta, HILO } from '@/components/dibujos-objetos';
 import { Cascadas, conVida, CorrienteDeOla, DragonEnMapa, EspiralDeCupula, Letrero, LuzDe, movimientoDe, Noche, OlaGrandeEnMapa, Suelo, TandaDe, Terreno, type Movimiento } from '@/components/mapa-dibujos';
 import { useLadoDelMapa } from '@/components/junto-al-mapa';
 import { AlasDeFicha, Efecto, EfectosDeCupula, EstadosDeFicha, Remolino } from '@/components/mapa-efectos';
-import { estiloTerreno, leyendaDeJutsus, nombreDelVelo, skinMapa } from '@/components/mapa-skin';
+import { DIBUJO, estiloTerreno, leyendaDeJutsus, nombreDelVelo, skinMapa } from '@/components/mapa-skin';
 import { BotonDelMapa, limitar, MapaQuieto, VentanaMapa, zonaDibujada, type Vista } from '@/components/mapa-zoom';
 import { useTema } from '@/components/tema';
 import { espacio, fuentes, radio } from '@/theme';
@@ -534,9 +534,9 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
               <G>
                 <Circle cx={p.x + persona * 0.04} cy={Y(p.y) + persona * 0.08} r={persona / 2} fill={skin.sombra.color} fillOpacity={0.35} />
                 <Circle cx={p.x} cy={Y(p.y)} r={persona * 0.46} fill={skin.ficha[p.bando]} stroke={skin.bordeFicha} strokeWidth={persona * 0.08} />
-                <SvgText x={p.x} y={Y(p.y) + persona * (p.falso ? 0.32 : 0.19)} fontSize={persona * 0.54} fill={skin.bordeFicha} textAnchor="middle" fontWeight="bold">
+                {esDePaja(p.nombre) ? <CaraDePaja x={p.x} y={Y(p.y)} r={persona * 0.42} /> : <SvgText x={p.x} y={Y(p.y) + persona * (p.falso ? 0.32 : 0.19)} fontSize={persona * 0.54} fill={skin.bordeFicha} textAnchor="middle" fontWeight="bold">
                   {(p.falso ? p.nombre.replace(/^Clon( \d+)? de /, '') : p.nombre).charAt(0)}
-                </SvgText>
+                </SvgText>}
               </G>
             )}
             <Letrero x={p.x} y={Y(p.y) - persona / 2 - k * 0.4} tamano={k * 1.15} color={skin.letra} centrado>
@@ -609,6 +609,26 @@ const styles = StyleSheet.create({
 });
 
 /** Los clones del jugador llevan su avatar con los ojos en X; los de un rival, solo si los distingue (Ivan, 24-12-2026). */
+/** El muñeco de la lección y del examen de la academia (Ivan, 26-12-2026). */
+const esDePaja = (nombre: string) => /mu[ñn]eco de paja/i.test(nombre);
+/** Saco de paja atado con cuerda: ojos en cruz y boca cosida. */
+function CaraDePaja({ x, y, r }: { x: number; y: number; r: number }) {
+  const { claro, borde } = DIBUJO.paja;
+  const cruz = (cx: number) => `M${cx - r * 0.16} ${y - r * 0.36}l${r * 0.32} ${r * 0.32}m0 ${-r * 0.32}l${-r * 0.32} ${r * 0.32}`;
+  const puntas = Array.from({ length: 12 }, (_, i) => {
+    const a = (i * Math.PI) / 6;
+    return `M${x + r * 0.86 * Math.cos(a)} ${y + r * 0.86 * Math.sin(a)}L${x + r * 1.3 * Math.cos(a + 0.12)} ${y + r * 1.3 * Math.sin(a + 0.12)}`;
+  }).join('');
+  return (
+    <G>
+      <Path d={puntas} stroke={claro} strokeWidth={r * 0.13} strokeLinecap="round" />
+      <Circle cx={x} cy={y} r={r * 0.96} fill={claro} stroke={borde} strokeWidth={r * 0.1} />
+      <Path d={cruz(x - r * 0.36) + cruz(x + r * 0.36)} stroke={borde} strokeWidth={r * 0.13} strokeLinecap="round" />
+      <Path d={`M${x - r * 0.42} ${y + r * 0.4}h${r * 0.84}M${x - r * 0.22} ${y + r * 0.27}v${r * 0.26}M${x} ${y + r * 0.27}v${r * 0.26}M${x + r * 0.22} ${y + r * 0.27}v${r * 0.26}`} stroke={borde} strokeWidth={r * 0.1} strokeLinecap="round" />
+    </G>
+  );
+}
+
 function OjosEnX({ tamano, tinta, borde, arriba }: { tamano: number; tinta: string; borde: string; arriba?: boolean }) {
   const equis = 'M29 33 L43 49 M43 33 L29 49 M57 33 L71 49 M71 33 L57 49';
   return (

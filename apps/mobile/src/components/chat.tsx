@@ -17,7 +17,7 @@ import type { MensajeChat, ModoChat } from '@/api/tipos';
 import { useEnviarMensaje, useEstadoPartida, useMensajes, useTurnoEnCurso } from '@/api/consultas';
 import { ErrorApi } from '@/api/error-api';
 import { Avatar } from '@/components/avatar';
-import { AvatarGuia, NOMBRE_GUIA } from '@/components/guia-ninja';
+import { AvatarGuia, NOMBRE_GUIA, NOMBRE_SENSEI, VOZ_SENSEI } from '@/components/guia-ninja';
 import { useTema } from '@/components/tema';
 import { espacio, fuentes, radio } from '@/theme';
 
@@ -250,12 +250,14 @@ function Burbuja({ mensaje, guia, pj }: { mensaje: MensajeChat; guia?: boolean; 
   const deClaude = mensaje.autor === 'CLAUDE';
 
   if (deClaude && (guia || pj)) {
+    // En la lección de la academia habla Claude sensei, con su traje (Ivan, 26-12-2026).
+    const sensei = !guia && mensaje.contenido.startsWith(VOZ_SENSEI);
     return (
       <View style={styles.filaAjena}>
-        <AvatarGuia tamano={TAMANO_AVATAR} traje={guia ? 'sensei' : 'ninja'} borde={paleta.acento} />
+        <AvatarGuia tamano={TAMANO_AVATAR} traje={guia || sensei ? 'sensei' : 'ninja'} borde={paleta.acento} />
         <View style={[styles.burbuja, styles.ajena, styles.burbujaConAvatar, { backgroundColor: paleta.superficie, borderColor: paleta.borde, borderLeftColor: paleta.acento }]}>
-          <Text style={[styles.nombre, { color: paleta.acentoTinta }]}>{guia ? NOMBRE_GUIA : NOMBRE_NARRADOR}</Text>
-          <Text style={texto.cuerpo}>{mensaje.contenido}</Text>
+          <Text style={[styles.nombre, { color: paleta.acentoTinta }]}>{guia ? NOMBRE_GUIA : sensei ? NOMBRE_SENSEI : NOMBRE_NARRADOR}</Text>
+          <Text style={texto.cuerpo}>{sensei ? mensaje.contenido.slice(VOZ_SENSEI.length) : mensaje.contenido}</Text>
         </View>
       </View>
     );
