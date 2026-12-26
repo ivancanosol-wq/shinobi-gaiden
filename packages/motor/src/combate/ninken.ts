@@ -393,6 +393,7 @@ export function prepararTsuga(c: Combate | undefined, p: Participante, t: Tecnic
   const delOtro = dos ? dos.cuerpoActual.velocidad + sangrado : 0;
   t.efectos = [...t.efectos.filter((e) => e.valor !== null), { valor: suya + delOtro, tipo: "de Daño" }];
   t.dañoBase = suya + delOtro;
+  if (dos) t.conNinken = true;
   if (dos && !fundidos) gastarAccion(dos);
   return [`${dos ? "Gatsūga" : "Tsūga"}: ${suya + delOtro} de Daño (Velocidad y Nivel de Sangrado${dos ? ` de ${p.nombre}, ${suya}, y de ${dos.nombre}, ${delOtro}` : ""})`];
 }

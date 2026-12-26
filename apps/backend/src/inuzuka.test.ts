@@ -244,6 +244,27 @@ describe('El rastro de Yoshi No Ko', () => {
     expect(await (await sala()).formas('OLFATEAR:*')).toBeUndefined();
   });
 
+  it('Shuryō Mark: contra un marcado, más Daño en lo del Ninken y en lo que hacen juntos, no en los golpes del dueño', async () => {
+    const golpea = async (marca: boolean, quien: string, id: string, antes: string[] = [], mas: object = {}) => {
+      const x = await sala(['Shuryō Mark']);
+      x.perro.pos = { x: 1, y: 1 };
+      if (marca) x.perro.invocacion!.ninken!.marcados = ['Yami'];
+      for (const a of antes) await x.usa(a);
+      const vida = x.yami.vida;
+      if (quien === 'Akamaru') await x.h('tecnica_npc', { npc: quien, id, modo: 'activar', mejoras: [], nivel: 1 });
+      else await x.usa(id, mas);
+      await x.h('resolver_ataque', { atacante: quien, objetivo: 'Yami', defensa: 'ninguna' });
+      return vida - x.yami.vida;
+    };
+    const mas = async (...a: [string, string, string[]?, object?]) => (await golpea(true, ...a)) - (await golpea(false, ...a));
+    const yo = 'Kiba Inuzuka';
+    expect(await mas('Akamaru', 'TAIJ001R')).toBe(3);
+    expect(await mas(yo, 'TAIJ001R')).toBe(0);
+    expect(await mas(yo, 'TAIJ001R', ['INUZ002R'])).toBe(3);
+    expect(await mas(yo, 'INUZ003R', [], { variante: 'Tsūga' })).toBe(0);
+    expect(await mas(yo, 'INUZ003R', [], { variante: 'Gatsūga' })).toBe(3);
+  });
+
   it('dura la misión: se guarda al terminar el combate y vuelve en el siguiente; fuera de combate no gasta nada', async () => {
     const x = await sala();
     await x.h('herramienta', oler);

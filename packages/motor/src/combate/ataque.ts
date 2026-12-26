@@ -1,5 +1,5 @@
 /** Combate: ataque (parte de combate.ts, dividido por mecánica el 19-12-2026). */
-import { guardarOlor } from "./rastro.js";
+import { dañoDeShuryo, guardarOlor } from "./rastro.js";
 import { aCiegas, descubrir, dondeLoCree } from "./oculto.js";
 import { imitaA } from "./imitar.js";
 import { BAJO_CONTROL, CONTROL_FISICO, avisarInstinto, motivoContraQuienControla, motivoSoloResistir, soltarIlusiones, esIlusion } from "./ilusiones.js";
@@ -1638,7 +1638,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
   const marcado = obj.efectos.filter((e) => (e.nombre === "Marca" && e.origen !== t.id) || e.nombre === SIN_RESISTENCIA).reduce((s, e) => s + e.valor, 0);
   // Reducción de Daño (Yasui, ICHI201E): quien la sufre hace menos daño con cada golpe.
   const amansado = atq.efectos.filter((e) => e.nombre === "Reducción de Daño").reduce((s, e) => s + e.valor, 0);
-  const bruto = Math.max(0, dañoDe(t) + (herido ? dañoSi(t, "heridos") : 0) + (dañoDe(t) > 0 ? marcado + dañoTrasLaTinta(atq, obj) + dañoDeLaViuda(atq, obj) : 0) - (dañoDe(t) > 0 ? amansado : 0) - gastado);
+  const bruto = Math.max(0, dañoDe(t) + (herido ? dañoSi(t, "heridos") : 0) + (dañoDe(t) > 0 ? marcado + dañoTrasLaTinta(atq, obj) + dañoDeLaViuda(atq, obj) + dañoDeShuryo(c, atq, obj, t) : 0) - (dañoDe(t) > 0 ? amansado : 0) - gastado);
   // Normas 14: el daño de un Diminuto se calcula al 50 %.
   const daño = atq.tamano === "diminuto" ? Math.floor(bruto / 2) : bruto;
   // Zutsū Uchi: con cualquier defensa por medio, el golpe no llega limpio a la cabeza.

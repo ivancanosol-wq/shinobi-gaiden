@@ -90,6 +90,8 @@ export interface Dragon {
 }
 
 export interface TecnicaLanzada {
+  /** Gatsūga: su Ninken ataca con él (ninken.ts). */
+  conNinken?: true;
   /** Ya ha reaparecido con ella (desplazar.ts). */
   saltado?: true;
   /** Manzen Shotto: lo que resta a la Esquiva contra esta flecha (efectos-texto.ts). */

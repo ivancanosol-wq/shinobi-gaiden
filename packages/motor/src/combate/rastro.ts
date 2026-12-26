@@ -16,7 +16,7 @@
 import { gastarAccion } from "./acciones.js";
 import { OLER_ALFA, tieneAlfa } from "./alfa.js";
 import { estaInconsciente } from "./ataque.js";
-import type { Combate, Participante } from "./base.js";
+import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { esNinken, ninkenDe } from "./ninken.js";
 import { distanciaEntre } from "./posiciones.js";
 import { ocultoPara } from "./oculto.js";
@@ -124,6 +124,18 @@ export function marcar(c: Combate, x: Participante): { motivo: string } | { resu
   const n = x.invocacion!.ninken!;
   n.marcados = [...(n.marcados ?? []), ...les.map((o) => o.nombre)];
   return { resumen: `${x.nombre} marca a ${les.map((o) => o.nombre).join(", ")} (Shuryō Mark).` };
+}
+
+/**
+ * Shuryō Mark: [MDESx1] de Daño más contra quien esté marcado o rastreado, en «los ataques relacionados con el Ninken»: los
+ * suyos y los que hacen juntos, que son los Taijutsu de su dueño unido o fundido con él y el Gatsūga (Ivan, 26-12-2026:
+ * «Los suyos y los que hacéis juntos»).
+ */
+export function dañoDeShuryo(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada): number {
+  const dueño = esNinken(atq) ? buscarParticipante(c, atq.invocador!) : atq;
+  if (!dueño?.especialidades?.includes(SHURYO) || !quienLoRastrea(c, atq, obj)) return 0;
+  const juntos = () => ninkenDe(c, atq).some((x) => !estaInconsciente(x) && (x.invocacion!.ninken!.unido || x.invocacion!.ninken!.fundido));
+  return esNinken(atq) || t.conNinken || (/^(TAIJ|INUZ)/.test(t.id) && juntos()) ? modDe(dueño.atributos, "DES") : 0;
 }
 
 /** El Sigilo con que se oculta `o` de `a`: con su rastro, sin nada que lo suba (`mas` son los modificadores). */
