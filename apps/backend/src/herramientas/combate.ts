@@ -83,6 +83,7 @@ import {
   ID_MARCAR,
   idDeOlfatear,
   marcar,
+  marcasDelCombate,
   olfatear,
   rastrosDelCombate,
   recuperarRastro,
@@ -420,11 +421,12 @@ export async function acabarCombate(ctx: ContextoHerramientas, c: Combate): Prom
   const m = ctx.estado.mision!;
   const { secuelasPJ: _antes, heridasNPC: previas, ...resto } = m.estado;
   const rastros = { ...((resto.rastros as Record<string, string> | undefined) ?? {}), ...rastrosDelCombate(c) };
+  const marcas = { ...((resto.marcas as Record<string, string[]> | undefined) ?? {}), ...marcasDelCombate(c) };
   const heridasNPC = { ...((previas as Record<string, HeridasNPC> | undefined) ?? {}) };
   // Quien luchó ahora se guarda como ha quedado (sin heridas, se borra).
   for (const p of c.participantes.filter((x) => !x.esPJ)) delete heridasNPC[p.nombre.toLowerCase()];
   Object.assign(heridasNPC, rivales);
-  m.estado = { ...resto, ...(secuelas ? { secuelasPJ: secuelas } : {}), ...(Object.keys(heridasNPC).length ? { heridasNPC } : {}), ...(Object.keys(rastros).length ? { rastros } : {}) };
+  m.estado = { ...resto, ...(secuelas ? { secuelasPJ: secuelas } : {}), ...(Object.keys(heridasNPC).length ? { heridasNPC } : {}), ...(Object.keys(rastros).length ? { rastros } : {}), ...(Object.keys(marcas).length ? { marcas } : {}) };
   await ctx.sesion.actualizarMision(m.id, { estado: m.estado });
   return { estadoFinal: final, secuelasPJ: secuelas ? textoSecuelas(secuelas) : null, armas };
 }
@@ -684,7 +686,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       for (const p of ninken) aplicarHeridasNPC(p, heridos[p.nombre.toLowerCase()]);
       // El rastro «dura la misión en que se obtuvo» (Yoshi No Ko).
       const rastros = (ctx.estado.mision.estado.rastros ?? {}) as Record<string, string>;
-      for (const p of ninken) recuperarRastro(p, rastros[p.nombre]);
+      for (const p of ninken) recuperarRastro(p, rastros[p.nombre], ((ctx.estado.mision.estado.marcas ?? {}) as Record<string, string[]>)[p.nombre]);
       // Clones que ya estaban fuera (Ivan, 24-12-2026): entran como luchadores, sin volver a pagarlos.
       const fuera = (ctx.estado.mision.estado.clonesFuera ?? {}) as Record<string, TecnicaLanzada>;
       const pedidos = (e as { clones?: unknown }).clones;

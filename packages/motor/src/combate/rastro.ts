@@ -44,12 +44,15 @@ const reloj = (turno: number, segundo: number): number => turno * SEGUNDOS + seg
 const ahora = (c: Combate): number => reloj(c.turno, c.segundo ?? 0);
 const listo = (c: Combate, r: Rastro): boolean => ahora(c) >= r.listo;
 
+/** Los Ninken de `a`, o los de su dueño, que siguen en pie. */
+const ninkenEnPie = (c: Combate, a: Participante): Participante[] => ninkenDe(c, (a.invocador && buscarParticipante(c, a.invocador)) || a).filter((x) => !x.escapado && !estaInconsciente(x));
+
 /** El Ninken de los de `a` que sigue el rastro de `o`, si ya lo ha memorizado. */
 export function quienLoRastrea(c: Combate, a: Participante, o: Participante): Participante | undefined {
-  const dueño = (a.invocador && buscarParticipante(c, a.invocador)) || a;
-  return ninkenDe(c, dueño).find((x) => {
-    const r = x.invocacion!.ninken!.rastro;
-    return !!r && r.de === o.nombre && listo(c, r) && !x.escapado && !estaInconsciente(x);
+  return ninkenEnPie(c, a).find((x) => {
+    const { rastro: r, marcados } = x.invocacion!.ninken!;
+    // La marca de Shuryō Mark también es un rastro, y desde el momento (Ivan, 26-12-2026: «Sí, la marca es un rastro»).
+    return !!marcados?.includes(o.nombre) || (!!r && r.de === o.nombre && listo(c, r));
   });
 }
 
@@ -69,7 +72,7 @@ function motivoSinMuestra(c: Combate, x: Participante, o: Participante): string 
 
 /** Rivales a la vista cuyo olor puede memorizar ahora ese Ninken. */
 export const puedeOlfatear = (c: Combate, x: Participante): Participante[] =>
-  c.participantes.filter((o) => !o.invocador && !o.escapado && !estaInconsciente(o) && delBandoPJ(c, o) !== delBandoPJ(c, x) && x.invocacion?.ninken?.rastro?.de !== o.nombre);
+  c.participantes.filter((o) => !o.invocador && !o.escapado && !estaInconsciente(o) && delBandoPJ(c, o) !== delBandoPJ(c, x) && x.invocacion?.ninken?.rastro?.de !== o.nombre && !marcado(c, x, o));
 
 /** Huele la muestra de `o`: gasta su acción. `lleva`: una muestra que ya tiene encima. Si seguía otro rastro, lo pierde. */
 export function olfatear(c: Combate, x: Participante, o: Participante, lleva?: string): { motivo: string } | { resumen: string } {
@@ -87,8 +90,6 @@ export function olfatear(c: Combate, x: Participante, o: Participante, lleva?: s
   const cuando = s > SEGUNDOS ? `en el segundo ${s - SEGUNDOS} del turno siguiente` : `en el segundo ${s}`;
   return { resumen: `${x.nombre} huele ${lleva ? `${lleva} de ${o.nombre}` : `a ${o.nombre}`}: tendrá su rastro ${cuando}.${antes ? ` Pierde el de ${antes}: solo sigue uno.` : ""}` };
 }
-
-const ninkenEnPie = (c: Combate, a: Participante): Participante[] => ninkenDe(c, (a.invocador && buscarParticipante(c, a.invocador)) || a).filter((x) => !x.escapado && !estaInconsciente(x));
 
 /** ¿Lo tiene marcado alguno de los Ninken de `a` (o de su dueño)? */
 export const marcado = (c: Combate, a: Participante, o: Participante): boolean => ninkenEnPie(c, a).some((x) => x.invocacion!.ninken!.marcados?.includes(o.nombre));
@@ -156,7 +157,11 @@ export function verPorElRastro(c: Combate): string[] {
 /** Para después del combate: a quién sigue cada Ninken. «Dura la misión en que se obtuvo.» */
 export const rastrosDelCombate = (c: Combate): Record<string, string> =>
   Object.fromEntries(c.participantes.flatMap((x) => (x.invocacion?.ninken?.rastro ? [[x.nombre, x.invocacion.ninken.rastro.de]] : [])));
+/** Y a quiénes tiene marcados. */
+export const marcasDelCombate = (c: Combate): Record<string, string[]> =>
+  Object.fromEntries(c.participantes.flatMap((x) => (x.invocacion?.ninken?.marcados?.length ? [[x.nombre, x.invocacion.ninken.marcados]] : [])));
 /** Al empezar otro combate de la misión: el que ya tenía. */
-export function recuperarRastro(x: Participante, de: string | undefined): void {
+export function recuperarRastro(x: Participante, de: string | undefined, marcados?: string[]): void {
+  if (marcados?.length && x.invocacion?.ninken) x.invocacion.ninken.marcados = [...marcados];
   if (de && x.invocacion?.ninken) x.invocacion.ninken.rastro = { de, listo: 0 };
 }

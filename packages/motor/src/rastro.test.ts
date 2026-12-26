@@ -103,6 +103,10 @@ describe("Shuryō Mark: marcar a distancia", () => {
     const { c, kiba, ren, perro } = campo(["INUZ203E"]);
     kiba.atributos = { ...at, DES: 34 };
     expect(porMarcar(c, perro)).toEqual([ren]);
+    marcar(c, perro);
+    // Y la marca vale como rastro desde el momento.
+    expect(quienLoRastrea(c, kiba, ren)).toBe(perro);
+    delete perro.invocacion!.ninken!.marcados;
     ren.ocultoDe = { Akamaru: { x: 0, y: 8 } } as never;
     expect(porMarcar(c, perro)).toEqual([]);
   });

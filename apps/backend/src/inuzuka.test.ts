@@ -232,11 +232,15 @@ describe('El rastro de Yoshi No Ko', () => {
   });
 
   it('Shuryō Mark: marca con la acción del Ninken y sale en las ventanas mientras tenga a quién', async () => {
-    const { formas, h, perro } = await sala(['Shuryō Mark']);
+    const { formas, h, perro, combate } = await sala(['Shuryō Mark']);
     expect(await formas('OLFATEAR:*')).toMatchObject({ clones: ['Akamaru'], nombre: expect.stringMatching(/a 15 m/) });
     expect((await h('herramienta', { accion: 'marcar', personaje: 'Akamaru' })).resumen).toMatch(/marca a Yami/);
     expect([perro.acciones, perro.invocacion!.ninken!.marcados]).toEqual([1, ['Yami']]);
-    expect(await formas('OLFATEAR:*')).toBeUndefined();
+    // La marca es un rastro: ya no hace falta olerlo, y dura la misión.
+    expect([await formas('OLFATEAR:*'), await formas('OLFATEAR:Yami')]).toEqual([undefined, undefined]);
+    await h('terminar_combate', { motivo: 'tregua' });
+    await h('empezar_combate', { rivales: [{ nombre: 'Yami', miembros: 1, ...ATR, ...CUERPO }] });
+    expect(combate().participantes.find((p) => p.nombre === 'Akamaru')!.invocacion!.ninken!.marcados).toEqual(['Yami']);
     expect(await (await sala()).formas('OLFATEAR:*')).toBeUndefined();
   });
 
