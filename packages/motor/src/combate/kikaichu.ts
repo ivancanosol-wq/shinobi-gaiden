@@ -6,38 +6,140 @@
  *   llevan los Aburame). Mueren y vuelven como los Kamizuru (enjambresMuertos, atacarEnjambres).
  * - Por muchos que impacten, un solo Bloqueo por técnica.
  * - Se arrojan como un arma pequeña con cualquier técnica de Bukijutsu (armas-creadas.ts).
+ * - Kikaichū No Hōi: los que impactan se quedan sobre el objetivo y le dan Restricción hasta que el Aburame
+ *   deja de mantenerla (`adherir`, `soltarEnjambres`); ya pegados, da igual que salga del Rango. Se los quita un
+ *   ataque de área que haga daño, que los mata (`matarPegados`, `matarConSuArea`), o 1 acción y su Fuerza
+ *   contra el Control de Chakra del Aburame, y vuelven vivos (`sacudirse`; Ivan, 27-12-2026). Con ella activa, los demás ataques con enjambres hacen lo mismo. Los pegados cuentan
+ *   entre los que maneja a la vez.
+ * - Gekido suma por cada enjambre que ataca.
  * - Renunciando al Chakra que regenera ese turno, crea otro si le falta alguno (`crearEnjambre`).
  */
-import { esEnjambre, GEKIDO, KIKAICHU } from "../kikaichu.js";
-import type { Participante, TecnicaLanzada } from "./base.js";
-import { recuperarRecurso } from "./medidores.js";
-import { normal } from "./preparar.js";
+import { esEnjambre, GEKIDO, HOI, KIKAICHU } from "../kikaichu.js";
+import type { Combate, EfectoActivo, Participante, TecnicaLanzada } from "./base.js";
+import { dañoDe, recuperarRecurso } from "./medidores.js";
+import { mejorasDeResistencia } from "./comparativas.js";
+import { radioDeArea } from "./ataque.js";
+import { atributosEnCombate, buscarParticipante, ganaComparativa, nivelIntensidad, normal, valorDe } from "./preparar.js";
 import { formulaDe } from "./tecnicas.js";
 
 /** Cuántos puede mandar ahora; null si no es un Aburame. */
 export function enjambresListos(p: Participante | null | undefined): number | null {
   const r = p?.recursos?.Enjambres;
-  return r?.aLaVez === undefined ? null : Math.min(r.valor, r.aLaVez);
+  return r?.aLaVez === undefined ? null : Math.max(0, Math.min(r.valor, r.aLaVez) - (r.fuera ?? 0));
 }
 
 export function motivoEnjambres(p: Participante, cuantos: number): string | null {
   const listos = enjambresListos(p);
   if (!cuantos || (listos !== null && cuantos <= listos)) return null;
-  return listos === null ? `${p.nombre} no tiene enjambres de Kikaichū.` : `${p.nombre} puede mandar ${listos} enjambre${listos === 1 ? "" : "s"} a la vez ([MDESx1], de los ${p.recursos!.Enjambres!.valor} que le quedan).`;
+  return listos === null ? `${p.nombre} no tiene enjambres de Kikaichū.` : `${p.nombre} puede mandar ${listos} enjambre${listos === 1 ? "" : "s"} a la vez ([MDESx1], de los ${p.recursos!.Enjambres!.valor} que le quedan${p.recursos!.Enjambres!.fuera ? `; ${p.recursos!.Enjambres!.fuera} siguen pegados a su objetivo` : ""}).`;
 }
 
-/** Al lanzarla: los que arroja como arma, su único Bloqueo y el Gekido, que suma por cada uno. */
+/** Al lanzarla: los que arroja como arma, su único Bloqueo, la Restricción del Hōi activo y el Gekido, que suma por cada uno. */
 export function prepararEnjambres(p: Participante, t: TecnicaLanzada): string[] {
   const arrojados = (t.armas ?? []).filter(esEnjambre).length;
-  if (arrojados) {
-    t.enjambres = arrojados;
-    if (!t.efectos.some((e) => normal(e.tipo).trim() === "de bloqueo")) t.efectos = [...t.efectos, { valor: formulaDe(p, "[MCCKx1]"), tipo: "de Bloqueo" }];
+  if (arrojados) t.enjambres = arrojados;
+  if ((!arrojados && t.id !== KIKAICHU && t.id !== HOI) || !t.enjambres) return [];
+  const notas: string[] = [];
+  if (!t.efectos.some((e) => normal(e.tipo).trim() === "de bloqueo")) t.efectos = [...t.efectos, { valor: formulaDe(p, "[MCCKx1]"), tipo: "de Bloqueo" }];
+  const hoi = t.id === HOI ? undefined : p.mantenidas.find((m) => m.id === HOI);
+  const restringe = valorDe(hoi?.efectos ?? [], RESTRINGE);
+  if (restringe > 0) {
+    t.efectos = [...t.efectos, { valor: restringe, tipo: "de Restricción" }];
+    notas.push(`Kikaichū No Hōi: +${restringe} de Restricción`);
   }
-  if ((!arrojados && t.id !== KIKAICHU) || !t.enjambres || !p.especialidades?.includes(GEKIDO)) return [];
-  const valor = formulaDe(p, "[MCCKx1]") * t.enjambres;
-  if (valor <= 0) return [];
-  t.efectos = [...t.efectos, { valor, tipo: "de Daño" }];
-  return [`Kikaichū No Gekido: +${valor} de Daño por ${t.enjambres === 1 ? "1 enjambre" : `${t.enjambres} enjambres`}`];
+  const valor = p.especialidades?.includes(GEKIDO) ? formulaDe(p, "[MCCKx1]") * t.enjambres : 0;
+  if (valor > 0) {
+    t.efectos = [...t.efectos, { valor, tipo: "de Daño" }];
+    notas.push(`Kikaichū No Gekido: +${valor} de Daño por ${cuantos(t.enjambres)}`);
+  }
+  return notas;
+}
+const RESTRINGE = /^de restriccion$/;
+const cuantos = (n: number) => `${n} enjambre${n === 1 ? "" : "s"}`;
+const pegadosEn = (o: Participante): EfectoActivo[] => o.efectos.filter((e) => e.enjambres && e.origen === HOI);
+
+/** Los pegados cuentan entre los que maneja a la vez. */
+function contarPegados(c: Combate): void {
+  for (const p of c.participantes) {
+    const r = p.recursos?.Enjambres;
+    if (r?.aLaVez === undefined) continue;
+    const fuera = c.participantes.flatMap(pegadosEn).reduce((s, e) => s + (e.de === p.nombre ? e.enjambres! : 0), 0);
+    if (fuera) r.fuera = fuera;
+    else delete r.fuera;
+  }
+}
+
+/** Tras impactar con el Hōi, o con él activo: se quedan encima. Más enjambres no suman Restricción: vale la mayor. */
+export function adherir(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, impacta: boolean): string | null {
+  const m = atq.mantenidas.find((x) => x.id === HOI);
+  if (!impacta || !t.enjambres || !m || atq === obj) return null;
+  const nueva = [...obj.efectos].reverse().find((e) => e.nombre === "Restricción" && !e.enjambres);
+  if (!nueva) return null;
+  const antes = pegadosEn(obj).find((e) => e.de === atq.nombre);
+  const n = t.enjambres;
+  const valor = Math.max(nueva.valor, antes?.valor ?? 0);
+  obj.efectos = [
+    ...obj.efectos.filter((e) => e !== nueva && e !== antes),
+    { ...nueva, valor, nivel: nivelIntensidad(valor), turnos: null, origen: HOI, tecnica: m.nombre, de: atq.nombre, enjambres: n + (antes?.enjambres ?? 0) },
+  ];
+  contarPegados(c);
+  return `${n === 1 ? "El enjambre se queda" : `Los ${n} enjambres se quedan`} sobre ${obj.nombre}: Restricción mientras siga${n === 1 ? "" : "n"} ahí.`;
+}
+
+/** Al acabar cada segundo y al cerrar el turno: vuelven si el Hōi ya no está activo. */
+export function soltarEnjambres(c: Combate): string[] {
+  const avisos: string[] = [];
+  for (const o of c.participantes) {
+    for (const e of pegadosEn(o)) {
+      const p = buscarParticipante(c, e.de!);
+      if (p && !p.escapado && p.mantenidas.some((x) => x.id === HOI)) continue;
+      o.efectos = o.efectos.filter((x) => x !== e);
+      avisos.push(`${o.nombre} se libra de la Restricción: ${e.de} ya no mantiene el Hōi y ${e.enjambres === 1 ? "el enjambre vuelve" : `los ${e.enjambres} enjambres vuelven`} con él.`);
+    }
+  }
+  contarPegados(c);
+  return avisos;
+}
+
+const esAreaConDaño = (t: TecnicaLanzada): boolean => dañoDe(t) > 0 && (radioDeArea(t) > 0 || !!t.forma?.cono);
+
+function morir(c: Combate, o: Participante, t: TecnicaLanzada): string | null {
+  const suyos = pegadosEn(o);
+  if (!suyos.length) return null;
+  for (const e of suyos) {
+    const r = buscarParticipante(c, e.de!)?.recursos?.Enjambres;
+    if (r) r.valor = Math.max(0, r.valor - e.enjambres!);
+  }
+  o.efectos = o.efectos.filter((e) => !suyos.includes(e));
+  contarPegados(c);
+  return `${t.nombre} mata a los enjambres que llevaba encima ${o.nombre} (${suyos.reduce((s, e) => s + e.enjambres!, 0)}): se libra de la Restricción.`;
+}
+
+/** Un ataque de área que hace daño y le da, sea de quien sea. */
+export const matarPegados = (c: Combate, obj: Participante, t: TecnicaLanzada, impacta: boolean): string | null => (impacta && esAreaConDaño(t) ? morir(c, obj, t) : null);
+
+/** El área que él mismo lanza a su alrededor: a él no le da, pero a los que lleva encima sí. */
+export function matarConSuArea(c: Combate | undefined, p: Participante, t: TecnicaLanzada): string[] {
+  const m = c && t.centroUsuario && esAreaConDaño(t) ? morir(c, p, t) : null;
+  return m ? [m] : [];
+}
+
+/** Lleva encima enjambres suyos: con qué no se los quita (`contra_enjambres` va contra los del Aburame). */
+export const motivoPegados = (obj: Participante): string | null =>
+  pegadosEn(obj).length ? `${obj.nombre} lleva los enjambres pegados: solo se los quita un ataque de área que haga daño (resolver_ataque normal contra ${obj.nombre}, o un área suya a su alrededor) o 1 acción con resistir_control y liberandose, su Fuerza contra el Control de Chakra del Aburame.` : null;
+
+export const llevaEnjambresDe = (o: Participante, a: Participante): boolean => pegadosEn(o).some((e) => e.de === a.nombre);
+
+/** Gastada 1 acción: Fuerza contra Control de Chakra (normas 13.8: en empate gana quien resiste). Vuelven vivos. */
+export function sacudirse(c: Combate, a: Participante, o: Participante): { atacante: number; defensor: number; gana: "atacante" | "defensor"; resultado: string } {
+  const atacante = atributosEnCombate(a).CCK;
+  const defensor = atributosEnCombate(o).FUE + mejorasDeResistencia(o, "FUE");
+  const gana = ganaComparativa(atacante, defensor);
+  if (gana === "defensor") {
+    o.efectos = o.efectos.filter((e) => !(pegadosEn(o).includes(e) && e.de === a.nombre));
+    contarPegados(c);
+  }
+  return { atacante, defensor, gana, resultado: gana === "defensor" ? `${o.nombre} se sacude los enjambres, que vuelven con ${a.nombre}, y se libra de la Restricción.` : `${o.nombre} no consigue quitarse los enjambres de encima.` };
 }
 
 /** En vez de regenerar Chakra este turno. */

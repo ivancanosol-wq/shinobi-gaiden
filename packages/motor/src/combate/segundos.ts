@@ -45,6 +45,7 @@ import { bulto } from "./gordura.js";
 import { apuntar, cubre, enTrayectoria, faltanEnCamino, tapado } from "./trayectoria.js";
 import { encadenarElSegundo } from "./cadena.js";
 import { soltarPorRango } from "./sombras.js";
+import { soltarEnjambres } from "./kikaichu.js";
 
 export const SEGUNDOS = 3;
 export const porSegundos = (c: Combate): boolean => !!c.iniciativas;
@@ -287,7 +288,7 @@ export function loHecho(c: Combate): string[] {
 
 function pasarAlSegundo(c: Combate, s: number, rng?: Aleatorio): void {
   // Resuelto el segundo de antes, la sombra que ya no llega suelta a quien tenía (sombras.ts).
-  const sueltos = soltarPorRango(c);
+  const sueltos = [...soltarPorRango(c), ...soltarEnjambres(c)];
   if (sueltos.length) c.hecho = [...(c.hecho ?? []), ...sueltos];
   // Los hilos cortados y los sellos anulados en los segundos de antes.
   const cortados = cortar(c, s);

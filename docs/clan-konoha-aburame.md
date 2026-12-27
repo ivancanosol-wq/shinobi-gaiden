@@ -11,7 +11,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). El nivel 1 de una rama
 ### Rama 1
 
 - **Kikaichū No Hōi** (Yang · Nivel 1 · 45 de Chakra, 35 de Chakra por Turno · ABUR001R)
-  - El usuario envía a sus Kikaichū a colocarse dentro de un rango (rodear al enemigo, cortar rutas de escape, preparar emboscadas) antes de darles una orden directa. La orden básica: al impactar en un objetivo, se quedan sobre él y le aplican Restricción mientras sigan adheridos; lo persiguen si se mueve dentro del rango. Al terminar la orden, pueden usarse otra vez como armas o recibir nuevas órdenes. Si la técnica se desactiva, los enjambres vuelven al cuerpo del usuario. Cuando se les ordena atacar tras esta técnica, sus ofensivas también aplican Restricción.
+  - El usuario envía a sus Kikaichū a colocarse dentro de un rango (rodear al enemigo, cortar rutas de escape, preparar emboscadas) antes de darles una orden directa. La orden básica: al impactar en un objetivo, se quedan sobre él y le aplican Restricción mientras sigan adheridos; lo persiguen si se mueve dentro del rango. Si sale del rango antes de que lleguen, no lo alcanzan; una vez pegados, da igual que salga. Se los quita un ataque de área que haga daño, que los mata, o 1 acción y su Fuerza contra el Control de Chakra del usuario, y entonces vuelven vivos. Al terminar la orden, pueden usarse otra vez como armas o recibir nuevas órdenes. Si la técnica se desactiva, los enjambres vuelven al cuerpo del usuario. Cuando se les ordena atacar tras esta técnica, sus ofensivas también aplican Restricción.
   - **Efecto:** [MDESx5] de Rango - [MCCKx1] de Restricción
 
 **Especialidades**

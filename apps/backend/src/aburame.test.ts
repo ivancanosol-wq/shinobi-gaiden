@@ -147,3 +147,86 @@ describe('Kikaichu: los enjambres', () => {
     await h('tecnica_npc', { npc: yami.nombre, id: BASE, mejoras: [], cantidad: 2 });
   });
 });
+
+const HOI = 'ABUR001R';
+const restriccion = (p: { efectos: { nombre: string }[] }) => p.efectos.find((e) => e.nombre === 'Restricción');
+
+describe('Rama 1: Kikaichū No Hōi', () => {
+  it('se quedan sobre el objetivo: Restricción y un Bloqueo, y Gekido por cada uno', async () => {
+    const { yo, yami, usa, pega, quedan } = await sala([GEKIDO], 10);
+    await usa(HOI, { cantidad: 3 });
+    expect(pega()).toMatchObject({ daño: 12 });
+    expect(restriccion(yami)).toMatchObject({ enjambres: 3, de: yo.nombre, turnos: null });
+    expect([yami.cuerpoActual.tenketsu, quedan()]).toEqual([56, 60]);
+    // De los 4 que maneja a la vez, 3 siguen encima de él.
+    await expect(usa(BASE, { cantidad: 2 })).rejects.toThrow(/Como mucho 1 a la vez/);
+  });
+
+  it('los demás ataques con enjambres también la aplican mientras siga activa', async () => {
+    const { c, yami, usa, pega } = await sala([], 5);
+    await usa(HOI, { centro: '10, 0' });
+    c.pendientes = [];
+    expect(restriccion(yami)).toBeUndefined();
+    await usa(BASE, { cantidad: 2 });
+    pega();
+    expect(restriccion(yami)).toMatchObject({ enjambres: 2 });
+  });
+
+  it('si sale del Rango antes de que lleguen, no le dan; ya pegados, da igual', async () => {
+    const { yo, yami, usa, pega, turno, h, c } = await sala([], 10);
+    await usa(HOI, { cantidad: 2 });
+    yami.pos = { ...yami.pos!, y: 80 };
+    expect(pega().efectos).toEqual([]);
+    expect(restriccion(yami)).toBeUndefined();
+    c.pendientes = [];
+    yami.pos = { ...yami.pos!, y: 5 };
+    await usa(BASE, { cantidad: 2 });
+    pega();
+    yami.pos = { ...yami.pos!, y: 80 };
+    turno();
+    expect(restriccion(yami)).toMatchObject({ enjambres: 2 });
+    // Al dejar de mantenerla, vuelven.
+    await h('desactivar_tecnica', { usuario: yo.nombre, id: HOI });
+    expect(JSON.stringify(turno())).toMatch(/se libra de la Restricción/);
+    expect([restriccion(yami), yo.recursos!.Enjambres]).toEqual([undefined, { valor: 60, max: 60, aLaVez: 4 }]);
+  });
+
+  it('un ataque de área que haga daño los mata; uno normal, no', async () => {
+    for (const suya of [true, false]) {
+      const { c, yo, yami, h, usa, pega, quedan } = await sala([], 5);
+      const area = (quien: typeof yo, mas: object) => registrarTecnica(quien, { id: 'KATO001R', nombre: 'Fuego', naturaleza: 'Katon', nivel: 1, efectos: [{ valor: 30, tipo: 'de Daño' }], ...mas }, { combate: c });
+      await usa(HOI, { cantidad: 3 });
+      pega();
+      c.pendientes = [];
+      const radio = [{ valor: 30, tipo: 'de Daño' }, { valor: 3, tipo: 'de Radio' }];
+      if (suya) {
+        area(yami, {});
+        await expect(h('resolver_ataque', { atacante: yami.nombre, objetivo: yami.nombre, defensa: 'ninguna', contra_enjambres: 1, tecnica: '', hacia: '' })).rejects.toThrow(/ataque de área/);
+        c.pendientes = [];
+        expect(area(yami, { efectos: radio, centroUsuario: true }).join(' ')).toMatch(/mata a los enjambres/);
+        expect(yami.vida).toBe(5000);
+      } else {
+        area(yo, {});
+        pega();
+        expect(restriccion(yami)).toBeDefined();
+        c.pendientes = [];
+        area(yo, { efectos: radio, centro: { x: 0, y: 5 } });
+        expect(pega().resumen).toMatch(/mata a los enjambres/);
+      }
+      expect([restriccion(yami), quedan()]).toEqual([undefined, 57]);
+    }
+  });
+
+  it('o 1 acción y su Fuerza contra el Control de Chakra del Aburame: vuelven vivos', async () => {
+    const { yo, yami, h, usa, pega, quedan } = await sala([], 5);
+    await usa(HOI, { cantidad: 3 });
+    pega();
+    const intenta = () => h('resistir_control', { atacante: yo.nombre, objetivo: yami.nombre, tipo: 'control_fisico', liberandose: true });
+    const antes = yami.acciones ?? 0;
+    expect(await intenta()).toMatchObject({ atacante: 75, defensor: 50, gana: 'atacante' });
+    expect(yami.acciones).toBe(antes + 1);
+    yami.atributos.FUE = 75;
+    expect(await intenta()).toMatchObject({ gana: 'defensor' });
+    expect([restriccion(yami), quedan(), yo.recursos!.Enjambres!.fuera]).toEqual([undefined, 60, undefined]);
+  });
+});

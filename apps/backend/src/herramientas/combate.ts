@@ -96,6 +96,10 @@ import {
   POSTURA_HUMANA,
   cambiarRespiracion,
   gastarAccion,
+  llevaEnjambresDe,
+  presaDe,
+  CONTROL_FISICO,
+  sacudirse,
   gastarHide,
   tirarEmboscada,
   tirarIniciativa,
@@ -912,12 +916,19 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       // Un genjutsu va siempre como ilusión; de uno que ya sufre, la marca dice que lo es (Ivan, 25-12-2026).
       const tipo: TipoResistencia = esIlusion(suya) || (liberandose && d.tipo === 'control_mental' && !o.efectos.some((x) => x.nombre === BAJO_CONTROL && x.lanzador === a.nombre) && marcaDe(o, a)) ? 'ilusion' : (d.tipo as TipoResistencia);
       const deIlusion = liberandose && tipo === 'ilusion';
+      const sacude = liberandose && tipo === 'control_fisico' && llevaEnjambresDe(o, a) && presaDe(o)?.lanzador !== a.nombre && !o.efectos.some((x) => x.nombre === CONTROL_FISICO && x.lanzador === a.nombre);
       // Normas 13.8: liberarse cuesta una de las 3 acciones.
       if (liberandose) {
-        const no = motivoLiberarse(a, o) ?? motivoAguantado(c, a, o) ?? (deIlusion ? motivoSinIlusion(a, o) : null);
+        const no = sacude ? null : motivoLiberarse(a, o) ?? motivoAguantado(c, a, o) ?? (deIlusion ? motivoSinIlusion(a, o) : null);
         if (no) throw new ErrorHerramienta(no);
         const m = gastarAccion(o);
         if (m) throw new ErrorHerramienta(m);
+      }
+      // Los enjambres pegados del Hōi (kikaichu.ts del motor; Ivan, 27-12-2026).
+      if (sacude) {
+        const r = sacudirse(c, a, o);
+        await guardarCombate(ctx, c);
+        return { ...r, comparan: `Fuerza de ${o.nombre} contra Control de Chakra de ${a.nombre}` };
       }
       if (deIlusion) {
         const r = intentarSalir(a, o);

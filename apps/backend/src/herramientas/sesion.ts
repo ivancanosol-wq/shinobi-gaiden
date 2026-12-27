@@ -43,6 +43,7 @@ import {
   motivoArmas,
   motivoCantidadCreada,
   motivoEnjambres,
+  enjambresListos,
   KIKAICHU,
   motivoKageShuriken,
   moldear,
@@ -486,7 +487,7 @@ function aplicarCantidad(
   if (porNivel && cantidad > porNivel.maximo) {
     throw new ErrorHerramienta(`Como mucho ${porNivel.maximo} a la vez: gana una unidad más con cada nivel del árbol, hasta ${porNivel.tope}.`);
   }
-  const unidad = unidadDe(t.datos.coste.texto, uso.efectos);
+  const unidad = unidadDe(t.datos.coste.texto, uso.efectos, t.tecnica.id);
   // Lo que manda no puede ir a más blancos que unidades.
   const repartir = () => {
     if (blancos > cantidad) throw new ErrorHerramienta(`Manda ${cantidad}: no pueden ir a ${blancos} blancos.`);
@@ -1186,7 +1187,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if ('motivo' in uso) throw new ErrorHerramienta(uso.motivo);
       const piton = yo && modo === 'activar' ? motivoPiton(yo, t.tecnica.id, elegidas.map((m) => m.nombre)) : null;
       if (piton) throw new ErrorHerramienta(piton);
-      const unidadesU = unidadDe(t.datos.coste.texto, uso.efectos);
+      const unidadesU = unidadDe(t.datos.coste.texto, uso.efectos, t.tecnica.id);
       // Medidores de clan (decisión de Ivan, 16-12-2026): la Hidratación que invierte se gasta;
       // la Gordura invertida en un jutsu Akimichi suma 1 de Daño por punto (Karorī Kontorōru) y se gasta.
       const cantidadU = (e as { cantidad?: unknown })?.cantidad;
@@ -1200,9 +1201,9 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       } else if (modo === 'activar') {
         // Kamizuru: solo manda los enjambres que le quedan vivos (Ivan, 17-12-2026).
         const vivos = unidadesU === 'enjambre' ? yo?.recursos?.Enjambres : undefined;
-        if (vivos && vivos.valor <= 0) throw new ErrorHerramienta(`${yo!.nombre} no tiene enjambres vivos.`);
+        if (vivos && (enjambresListos(yo) ?? vivos.valor) <= 0) throw new ErrorHerramienta(vivos.fuera ? motivoEnjambres(yo!, 1)! : `${yo!.nombre} no tiene enjambres vivos.`);
         if (vivos) (uso as { enjambres?: number }).enjambres = cantidadU === undefined || cantidadU === null ? 1 : entero(cantidadU, 'cantidad');
-        notaCantidad = aplicarCantidad(t, uso, cantidadU, hidratacion ? hidratacion.valor : vivos ? Math.min(vivos.valor, vivos.aLaVez ?? Infinity) : unidadesU ? maximoDeUnidades(unidadesU, await pasivasDelPJ(f, ctx.rutaDocs!)) : null, (e as { blancos?: unknown })?.blancos, nivelesDeArbol(enFicha.arboles.find((a) => a.documento === t.documento)?.ramas ?? []), !!combate?.mapa);
+        notaCantidad = aplicarCantidad(t, uso, cantidadU, hidratacion ? hidratacion.valor : vivos ? (enjambresListos(yo) ?? vivos.valor) : unidadesU ? maximoDeUnidades(unidadesU, await pasivasDelPJ(f, ctx.rutaDocs!)) : null, (e as { blancos?: unknown })?.blancos, nivelesDeArbol(enFicha.arboles.find((a) => a.documento === t.documento)?.ramas ?? []), !!combate?.mapa);
         if (hidratacion) {
           const n = cantidadU === undefined || cantidadU === null ? 1 : entero(cantidadU, 'cantidad');
           gastarRecurso(yo!, 'Hidratación', n);
@@ -1464,7 +1465,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if (piton) throw new ErrorHerramienta(piton);
       // Medidores de clan del NPC (Ivan, 18-12-2026), igual que los del PJ.
       let notaCantidadN: string | null = null;
-      const unidadesN = unidadDe(t.datos.coste.texto, uso.efectos);
+      const unidadesN = unidadDe(t.datos.coste.texto, uso.efectos, t.tecnica.id);
       const gordN = p && combate && !mismoNikudan(p, t.tecnica.id, t.variante) && t.tecnica.id.startsWith('AKIM') && ((d.cantidad !== undefined && d.cantidad !== null) || pideGordura(p, t, uso.efectos)) ? p.recursos?.Gordura : undefined;
       if (gordN) {
         const g = ponerGordura(p!, t.tecnica.id, uso, entero(d.cantidad ?? 1, 'cantidad'), t.variante);
@@ -1473,9 +1474,9 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       } else {
         const hidN = combate && unidadesN === 'punto de hidratacion' ? p?.recursos?.Hidratación : undefined;
         const vivosN = combate && unidadesN === 'enjambre' ? p?.recursos?.Enjambres : undefined;
-        if (vivosN && vivosN.valor <= 0) throw new ErrorHerramienta(`${p!.nombre} no tiene enjambres vivos.`);
+        if (vivosN && (enjambresListos(p) ?? vivosN.valor) <= 0) throw new ErrorHerramienta(vivosN.fuera ? motivoEnjambres(p!, 1)! : `${p!.nombre} no tiene enjambres vivos.`);
         if (vivosN) (uso as { enjambres?: number }).enjambres = d.cantidad === undefined || d.cantidad === null ? 1 : entero(d.cantidad, 'cantidad');
-        notaCantidadN = aplicarCantidad(t, uso, d.cantidad, hidN ? hidN.valor : vivosN ? Math.min(vivosN.valor, vivosN.aLaVez ?? Infinity) : null, d.blancos, Infinity, !!combate?.mapa);
+        notaCantidadN = aplicarCantidad(t, uso, d.cantidad, hidN ? hidN.valor : vivosN ? (enjambresListos(p) ?? vivosN.valor) : null, d.blancos, Infinity, !!combate?.mapa);
         if (hidN) {
           const n = d.cantidad === undefined || d.cantidad === null ? 1 : entero(d.cantidad, 'cantidad');
           gastarRecurso(p!, 'Hidratación', n);

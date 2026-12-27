@@ -1268,7 +1268,7 @@ Las demás, como «al Humo» o «al Sellar», valen solo en lo que explica su t�
 - Si el daño es «repartido», es el total: si van a varios objetivos, se divide entre ellos.
 - Las mejoras de Daño de la rama van en un solo golpe, el que elijas. Si no lo dices, lo elige el narrador.
 - **Enjambres y abejas explosivas de los Kamizuru:** empiezas con 1 y ganas 1 con cada nivel de su árbol, hasta 4. Solo mandas los que te quedan vivos. Muere el que pierde un choque o recibe un ataque; si empata, impacta, lo bloquean o lo esquivan, vuelve contigo. Hachimitsu No Kaifuku los regenera.
-- **Enjambres de los Aburame:** tienes tantos como tu Tenketsu y mandas a la vez [MDESx1]. Mueren y vuelven como los de los Kamizuru. Por muchos que impacten, hacen un solo Bloqueo. También se arrojan con Bukijutsu, como un arma pequeña. Si te falta alguno, puedes crear otro en vez de regenerar Chakra ese turno.
+- **Enjambres de los Aburame:** tienes tantos como tu Tenketsu y mandas a la vez [MDESx1]. Mueren y vuelven como los de los Kamizuru. Por muchos que impacten, hacen un solo Bloqueo. También se arrojan con Bukijutsu, como un arma pequeña. Si te falta alguno, puedes crear otro en vez de regenerar Chakra ese turno. Los de Kikaichū No Hōi se quedan pegados y dan Restricción aunque el rival salga del Rango. Se los quita un ataque de área que haga daño, o 1 acción y su Fuerza contra el Control de Chakra del Aburame.
 
 ### 14.12 Gigante y Diminuto
 

@@ -24,6 +24,7 @@ import {
   ventajasDeArma,
   KAGE_SHURIKEN,
   KIKAICHU,
+  HOI,
   enjambresListos,
   objetoDeRemedio,
   seArroja,
@@ -436,7 +437,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       // Sabaku Kyū: cada Unidad de más la hace más difícil de romper.
       const arena = yo && x.tecnica.id === 'JIKI301E' && /ky[uū]$/i.test(x.variante ?? '') ? unidadesLibres(c, yo) : null;
       if (arena && arena.total > 1) return { ...f, unidad: { nombre: 'Unidades de Satetsu', chakra: 0, maximo: arena.total, cono: false } };
-      const listos = x.tecnica.id === KIKAICHU ? enjambresListos(yo) : null;
+      const listos = [KIKAICHU, HOI].includes(x.tecnica.id) ? enjambresListos(yo) : null;
       if (listos !== null) return listos > 1 ? { ...f, unidad: { nombre: 'enjambres', chakra: 0, maximo: listos, cono: false } } : f;
       if (!cada || !nombre || !esOfensiva(l)) return f;
       const porNivel = maximoPorNivel(x.tecnica.texto, nivelesDeArbol(enFicha.arboles.find((a) => a.documento === x.documento)?.ramas ?? []));

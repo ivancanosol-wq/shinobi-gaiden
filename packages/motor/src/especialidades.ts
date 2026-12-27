@@ -177,8 +177,8 @@ export const REGLAS_ESPECIALIDAD: Record<string, ReglaEspecialidad> = {
   YUKI203E: { alLanzar: { cond: TAIJUTSU, añade: "1 de Reducción de Velocidad" } },
 
   // --- Konoha ---
-  // Kikaichū No Gekido: las técnicas con enjambres ganan daño; los del jutsu base y los arrojados, en combate/kikaichu.ts.
-  ABUR101E: { alLanzar: { cond: { ids: ["ABUR001R", "ABUR002R"] }, añade: "[MCCKx1] de Daño" } },
+  // Kikaichū No Gekido: daño por cada enjambre que ataca (combate/kikaichu.ts).
+  ABUR101E: {},
   // Chō Nikudan Sensha: +1 de daño por punto de Velocidad y [MFUEx1] de Lesión (Ivan, 26-12-2026).
   AKIM202E: { alLanzar: { cond: { ids: ["AKIM002R"], efecto: "dano" }, añade: "[MFUEx1] de Lesión", dañoPorVelocidad: true } },
   // Garōga Kaidō: el Tsūga suma la Fuerza del usuario.

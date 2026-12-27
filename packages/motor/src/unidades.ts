@@ -18,6 +18,7 @@
  *    el Efecto es el de cada una. Cada una es un golpe aparte, que se esquiva o
  *    se para aparte: si una falla, las demás siguen (decisión de Ivan, 17-12-2026).
  */
+import { HOI } from "./kikaichu.js";
 import type { EfectoCalculado } from "./pasivas.js";
 
 export const UNIDADES = ["enjambre", "clon", "senbon", "punto de hidratacion"] as const;
@@ -33,7 +34,9 @@ const normal = (s: string) =>
 const POR_UNIDAD = new RegExp(`\\bpor (${UNIDADES.join("|")})(es|s)?$`);
 
 /** La unidad de una técnica, por su coste o por su efecto. */
-export function unidadDe(costeTexto: string, efectos: EfectoCalculado[]): Unidad | null {
+export function unidadDe(costeTexto: string, efectos: EfectoCalculado[], id?: string): Unidad | null {
+  // Kikaichū No Hōi manda enjambres, aunque su ficha no diga cuántos.
+  if (id === HOI) return "enjambre";
   const c = /\d+\s+de\s+chakra\s+por\s+(enjambre|clon|senbon)/i.exec(costeTexto);
   if (c) return normal(c[1]!) as Unidad;
   for (const e of efectos) {

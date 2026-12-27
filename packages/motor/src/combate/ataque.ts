@@ -1,5 +1,6 @@
 /** Combate: ataque (parte de combate.ts, dividido por mecánica el 19-12-2026). */
 import { anteEl, apuntarLineas, atarASuDueno, chocarDeFrente, frenar, menosNivelDeTsuga, yaImpactado } from "./tsuga.js";
+import { adherir, matarPegados, motivoPegados } from "./kikaichu.js";
 import { dañoDeShuryo, guardarOlor } from "./rastro.js";
 import { aCiegas, descubrir, dondeLoCree } from "./oculto.js";
 import { imitaA } from "./imitar.js";
@@ -1479,6 +1480,8 @@ function resolverElGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: str
   quitarMantaRota(atq);
   quitarMantaRota(obj);
   const muertos = enjambresMuertos(atq, t, obj, defensa, r);
+  const mata = matarPegados(c, obj, t, r.receptor === obj.nombre);
+  const pega = adherir(c, atq, obj, t, r.receptor === obj.nombre);
   const gordura = defensa !== "choque" || !/ gana el choque a /.test(r.resumen) ? null : r.receptor === obj.nombre ? gorduraTrasChoque(obj, conQue) : gorduraTrasChoque(atq, t);
   // Chi No Meiyaku y Kuroyuketsu (SPMU302E): lo que hace la sangre tras el golpe.
   guardarOlor(atq, obj, r.daño);
@@ -1525,7 +1528,7 @@ function resolverElGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: str
   const desconcentra = desconcentrarAlGolpear(c, atq, obj, t, r, perdida);
   const clon = [...relevarCuerpo(c), deshacerClon(c, obj, { a: atq, t }), deshacerClon(c, atq)].filter(Boolean).join(" ");
   const alterado = [...trasAlterar(c, obj), ...(atq === obj ? [] : trasAlterar(c, atq))].join(" ");
-  const extra = [fuerte, maniobra, muertos, gordura, sangre, veneno, aceite, pactos, virus, aturde, interrumpido, desconcentra, confunde, sapo, presa, ajeno, tenrou, marcado, roba, nekomata, clon, chupa, gatos, goma, alterado].filter(Boolean).join(" ");
+  const extra = [fuerte, maniobra, muertos, mata, pega, gordura, sangre, veneno, aceite, pactos, virus, aturde, interrumpido, desconcentra, confunde, sapo, presa, ajeno, tenrou, marcado, roba, nekomata, clon, chupa, gatos, goma, alterado].filter(Boolean).join(" ");
   const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
   return contra ? { ...res, contraataque: contra } : res;
 }
@@ -1540,6 +1543,8 @@ export function atacarEnjambres(c: Combate, nombreAtacante: string, nombreObjeti
   const obj = buscarParticipante(c, nombreObjetivo);
   if (!atq || !obj) return { motivo: `No está en el combate: ${!atq ? nombreAtacante : nombreObjetivo}.` };
   if (!atq.ultima) return { motivo: `${atq.nombre} no ha lanzado ninguna técnica con la que atacar: primero úsala.` };
+  const pegados = motivoPegados(obj);
+  if (pegados) return { motivo: pegados };
   const vivos = obj.recursos?.Enjambres;
   if (!vivos || vivos.valor <= 0) return { motivo: `${obj.nombre} no tiene enjambres en el combate.` };
   const n = Math.min(Math.max(1, cuantos), vivos.valor);

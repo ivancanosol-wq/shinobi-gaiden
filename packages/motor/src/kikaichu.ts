@@ -1,5 +1,7 @@
 /** Enjambres de los Aburame: nombres y constantes, sin imports para no cruzarlos al cargar (como nikudan.ts). */
 export const KIKAICHU = "ABUR101B";
+/** Kikaichū No Hōi: se quedan sobre quien tocan y le dan Restricción. */
+export const HOI = "ABUR001R";
 export const GEKIDO = "ABUR101E";
 /** Como arma arrojadiza en una técnica de Bukijutsu: sale con el nombre de su jutsu (armas-creadas.ts). */
 export const ENJAMBRE_ARMA = "Kikaichū: Enjambre";

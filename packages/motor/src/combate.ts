@@ -101,7 +101,7 @@ export { costeDeComer, motivoSeComeSolo } from "./combate/shokuji.js";
 export { anchoAlRodar, avanceDeTsuga, conSuTrayectoria, formaDeGiro, motivoTsuga, sigueGirando } from "./combate/tsuga.js";
 export { ID_MARCAR, idDeOlfatear, marcado, marcar, marcasDelCombate, olorConocido, recordarOlores, olfatear, porMarcar, radioDeMarca, puedeOlfatear, quienLoRastrea, rastrosDelCombate, recuperarRastro, sigiloAnte, visionAnte } from "./combate/rastro.js";
 export { esPosturaAnimal, formasDeShikyaku, NINKEN, POSTURA_ANIMAL, POSTURA_HUMANA, esNinken, luchaConLoDeSuDueno, maximoDeNinken, motivoCuatroPatas, motivoNinken, motivoTecnicaDeNinken, conAlfa, ninkenDe, ninkenLibres, numerosDeNinken, pagaAMedias, parteDelGatsuga, losQueEmbisten, radioDeGaroga, GAROGA, SORETSU, gatsugaDe, participantesDe, maximoJuntos, maximoDeGatsuga, sacarNinken, tamanoDeNinken, vaFundido } from "./combate/ninken.js";
-export { enjambresListos, motivoEnjambres } from "./combate/kikaichu.js";
+export { enjambresListos, llevaEnjambresDe, sacudirse, motivoEnjambres } from "./combate/kikaichu.js";
 export { armaCreada, armasCreadasAhora, moldear, motivoCantidadCreada, type ArmaCreada } from "./combate/armas-creadas.js";
 export { apuntarACortar, cortar, leerCorte, sitioDelCorte } from "./combate/cortar.js";
 export { DESARMADO, accionDeEmpunar, apuntarLanzamiento, avisarDesvio, motivoArmas, motivoDesarmado, motivoKageShuriken, motivoSombra, recuperarMunicion, segundoLanzamiento, seSueltan, sombraDe, usarArmas, volverAEmpunar, type ArmaEnMano, type Sombra, type UsoEnTurno } from "./combate/armas-turno.js";

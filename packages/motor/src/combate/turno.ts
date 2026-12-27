@@ -22,6 +22,7 @@ import { concentradosAlFinal, romperCadaTurno } from "./concentrado.js";
 import { aturdidosDelTurno, cuervosAlFinal } from "./aturdido.js";
 import { chakraDeAliado } from "./sueltas-npc.js";
 import { recogerSombras, soltarPorRango, unidosPorSombra } from "./sombras.js";
+import { soltarEnjambres } from "./kikaichu.js";
 import { trampasAlFinal } from "./trampas.js";
 import { giganteAlFinal } from "./gigante.js";
 import { gorduraAlFinal } from "./gordura.js";
@@ -129,7 +130,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     delete p.enSombraDe;
     delete p.rangoDeSombra;
   }
-  avisos.push(...soltarPorRango(c), ...recogerSombras(c));
+  avisos.push(...soltarPorRango(c), ...recogerSombras(c), ...soltarEnjambres(c));
   avisos.push(...gatosAlFinal(c));
   // Suirō: la burbuja que ya no sostiene nadie o no tiene a nadie dentro (agua.ts).
   avisos.push(...carcelesVacias(c));

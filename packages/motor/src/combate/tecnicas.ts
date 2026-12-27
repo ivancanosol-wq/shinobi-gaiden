@@ -1,5 +1,5 @@
 /** Combate: tecnicas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
-import { prepararEnjambres } from "./kikaichu.js";
+import { matarConSuArea, prepararEnjambres } from "./kikaichu.js";
 import { motivoGirando, retomarTsuga } from "./tsuga.js";
 import { abrirCampo, declararIlusion, esGenjutsu, esIlusion, kaiAOtros, sumarALaIlusion } from "./ilusiones.js";
 import { apuntarCreada, reforzarArmas } from "./armas-creadas.js";
@@ -352,6 +352,7 @@ export function registrarTecnica(
     ...reforzarArmas(opciones.combate, p, t),
     ...prepararEnjambres(p, t),
     ...sumarBonos(p, t, opciones.combate),
+    ...matarConSuArea(opciones.combate, p, t),
     ...amputar(p, t, con, mantiene),
     ...aplicarMaterial(p, t, opciones.combate),
     ...evadirComoPapel(p, t),
