@@ -41,7 +41,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). El nivel 1 de una rama
 
 - **Jumon No Kikai** (Yang · Nivel 1 · 45 de Chakra, 35 de Chakra por Turno · ABUR002R)
   - El usuario carga de chakra insectos del entorno y los usa en trampas ya preparadas, que son sigilosas. Como activadores, se ocultan cerca y disparan la trampa cuando detectan al enemigo, sin hilos ni mecanismos; la trampa no requiere al usuario durante el turno en que se coloca y puede cambiarse de sitio una vez por turno sin reinstalarla. Como trampa, deben activarse por un medio convencional (hilo, presión, mecanismo) y atacan con picaduras que aplican Infección a todos los que estén en su radio. Mientras dure el veneno, reduce un valor a elección del usuario (Salud, Velocidad, Tenketsu o Sigilo) en una cantidad igual al nivel de Infección. La trampa debe estar dentro del rango de acción del usuario para activarse. El aspecto de los insectos es libre.
-  - **Efecto:** [MCCKx10] de Rango - [MDESx1] de Infección - [MCCKx1] de Radio
+  - **Efecto:** [MDESx1] de Infección (Salud) - [MDESx1] de Infección (Velocidad) - [MDESx1] de Infección (Tenketsu) - [MDESx1] de Infección (Sigilo) - [MCCKx1] de Radio de Detección (Activadores) - [MCCKx10] de Rango - [MCCKx1] de Radio
 
 **Especialidades**
 

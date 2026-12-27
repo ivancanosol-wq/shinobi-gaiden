@@ -280,6 +280,7 @@ export function marcarSorpresa(c: Combate, oculto: string, buscador: string, mar
 
 /** No ha visto venir ese ataque: no puede chocar con él, desviarlo, bloquearlo ni esquivarlo (Ivan, 25-12-2026: «Si lo detecta lo desvía; si no, no puede», «Sin esquiva»). Solo lo esquiva quien tiene Mugen Hanshoku (defensas.ts). */
 export const noLoVeVenir = (o: Participante, x: Pick<Pendiente, "id" | "atacante" | "tecnica">): boolean =>
+  !!x.tecnica.noLaVen?.includes(o.nombre) ||
   o.sorpresa?.de === x.atacante && (o.sorpresa.ataque === undefined || o.sorpresa.ataque === x.id) && !noLoSorprende(o, x.tecnica);
 export const motivoNoLoVeVenir = (o: Participante, x: Pick<Pendiente, "atacante" | "tecnica">): string =>
   `${o.nombre} no ha visto venir ${x.tecnica.nombre} de ${x.atacante} (Sigilo, normas 13.6): no puede esquivarlo, bloquearlo, chocar con él ni desviarlo.`;

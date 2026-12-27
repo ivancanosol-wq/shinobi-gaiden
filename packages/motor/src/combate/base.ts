@@ -90,6 +90,8 @@ export interface Dragon {
 }
 
 export interface TecnicaLanzada {
+  /** Insectos de una trampa: quiénes no los han visto venir (insectos-trampa.ts). */
+  noLaVen?: string[];
   /** Gatsūga: el Ninken que ataca con él (ninken.ts). */
   conNinken?: string[];
   /** Lo que añade el tercero de Garōga Kaidō yendo juntos; por líneas separadas, cada impacto es de dos. */
@@ -674,6 +676,8 @@ export interface Participante {
   atadas?: string[];
   /** Ha saltado una trampa suya: lo que lleva lo lanza sin gastar acción (trampas.ts). */
   trampaDisparada?: number;
+  /** Kogeki Mushi: los insectos que siguen atacando cada turno, y a quién (insectos-trampa.ts). */
+  picadores?: { tecnica: TecnicaLanzada; sobre: string[] };
   /** Kōrin lanzado: su Rango se suma al Kagemane de ese turno si empieza en una sombra. */
   korin?: { rango: number; turno: number };
   /** Voluntad de Fuego: lo que suma a su Daño y resta a cada golpe que recibe (medidores.ts). */

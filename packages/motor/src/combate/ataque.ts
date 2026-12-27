@@ -53,6 +53,7 @@ import { trasInterrumpir } from "./interrumpir.js";
 import { dispersarGases, esDeGases, moverGases } from "./gases.js";
 import { desmayadoPorToxina, encenderBabas, moverBaba } from "./babas.js";
 import { atacarMurcielago, ataqueDeBandada, chuparSangre, objetivoMurcielago } from "./murcielagos.js";
+import { ajustarVeneno, cambiarDeTrampa, trasPicar } from "./insectos-trampa.js";
 import { atraparConGatos, moverCascabeles, SHURYO } from "./cascabeles.js";
 import { atraviesaAlFantasma } from "./oso-fantasma.js";
 import { babosaPara } from "./babosas.js";
@@ -1342,6 +1343,8 @@ function fijarUno(c: Combate, p: Participante, centro: string): { resumen: strin
   const q = pedido.persona;
   let punto = q ? dondeLoCree(p, q) : pedido.punto;
   if (!punto) return { motivo: `No sé dónde está «${centro}»: di un personaje del combate o un punto «x, y».` };
+  const conInsectos = cambiarDeTrampa(c, p, t, punto);
+  if (conInsectos) return conInsectos;
   if (t.ola) return moverOla(c, p, t, punto);
   if (esChoetsu(t)) return reaparecer(c, p, punto);
   if (metrosDeSalto(t)) return saltar(c, p, t, punto);
@@ -1529,12 +1532,14 @@ function resolverElGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: str
   const arde = cae && !agotada ? golpeConFuego(c, atq, t, donde) : null;
   if (arde) r.resumen = `${r.resumen} ${arde}`;
   const gatos = atraparConGatos(atq, obj, t, defensa, r);
+  const pican = trasPicar(atq, obj, t, defensa, r);
+  ajustarVeneno(obj);
   // Lo último: ya se sabe si lo han dejado apresado o de piedra.
   const interrumpido = trasInterrumpir(c, atq, obj, t, r, perdida);
   const desconcentra = desconcentrarAlGolpear(c, atq, obj, t, r, perdida);
   const clon = [...relevarCuerpo(c), deshacerClon(c, obj, { a: atq, t }), deshacerClon(c, atq)].filter(Boolean).join(" ");
   const alterado = [...trasAlterar(c, obj), ...(atq === obj ? [] : trasAlterar(c, atq))].join(" ");
-  const extra = [fuerte, maniobra, muertos, mata, pega, gordura, sangre, veneno, aceite, pactos, virus, aturde, interrumpido, desconcentra, confunde, sapo, presa, ajeno, tenrou, marcado, roba, nekomata, clon, chupa, gatos, goma, alterado].filter(Boolean).join(" ");
+  const extra = [fuerte, maniobra, muertos, mata, pega, gordura, sangre, veneno, aceite, pactos, virus, aturde, interrumpido, desconcentra, confunde, sapo, presa, ajeno, tenrou, marcado, roba, nekomata, clon, chupa, gatos, pican, goma, alterado].filter(Boolean).join(" ");
   const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
   return contra ? { ...res, contraataque: contra } : res;
 }
@@ -1720,7 +1725,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     // Lo que no ha visto venir no se esquiva (Ivan, 25-12-2026: «Sin esquiva»; sustituye a la resta del 18-12),
     // salvo con Mugen Hanshoku: si no le llega el potencial con la diferencia de las tiradas de menos, la paga.
     const sorpresa = obj.sorpresa?.de === atq.nombre ? obj.sorpresa.valor : 0;
-    if (sorpresa && !esquivaLoOculto(obj)) return { motivo: `${motivoNoLoVeVenir(obj, { atacante: atq.nombre, tecnica: t })} Resuélvelo con «ninguna».` };
+    if ((sorpresa || t.noLaVen?.includes(obj.nombre)) && !esquivaLoOculto(obj)) return { motivo: `${motivoNoLoVeVenir(obj, { atacante: atq.nombre, tecnica: t })} Resuélvelo con «ninguna».` };
     const menos = menosEsquiva(obj, t);
     const mugen = sorpresa && obj.esquiva.potencial - menos >= coste && obj.esquiva.potencial - sorpresa - menos < coste ? reaccionarAlSigilo(obj, sorpresa) : null;
     if (!mugen && obj.esquiva.potencial - sorpresa - menos < coste) {

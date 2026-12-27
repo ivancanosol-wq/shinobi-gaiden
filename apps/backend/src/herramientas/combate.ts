@@ -184,6 +184,7 @@ import {
   type Escena,
   type MomentoEscena,
   atacarEnjambres,
+  moverTrampa,
   LIMITE_KEISHO,
   maximoDeUnidades,
   activarTrampa,
@@ -1444,10 +1445,10 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'trampa',
       description:
-        'Trampas en el combate (objetos.md: Kit de Trampas y Tetsubishi; Ivan, 19-12-2026). Necesita el escenario. «colocar»: quien la pone, en x, y; carga kit (con el Kit de Trampas: lleva el ataque Bukijutsu arrojadizo o empuñado, o un sello explosivo, que se lanzará al saltar), tetsubishi (esparcidos; radio [MDESx1]) o tecnica (una técnica que diga que se usa como trampa, en lleva); activacion pisar (salta al entrar un rival), distancia (la activa su dueño desde el turno siguiente) o hilo (un hilo metálico tendido de hilo_x, hilo_y a hilo_x2, hilo_y2, [MDESx5] m como mucho; gasta 1 Hilo metálico): el rival que lo cruza sin verlo (Sigilo, lo tira el motor al moverse) la hace saltar; si lo ve, lo atraviesa sin que salte; el bando de quien la puso lo cruza sin tirar. Si lleva solo «Sello explosivo» o «Bomba de humo», al saltar la aplica el motor donde está puesta, contra todos los de su Radio: no lances nada, resuelve lo que diga. Cuesta un turno completo (2 acciones con Senryaku No Ura); preparada: true solo para las que ya estaban puestas antes del combate (emboscada), justo tras escenario. Cuántas: tantas como munición tenga el Kit; los Tetsubishi gastan 1. «activar»: el dueño la hace saltar sobre victima (que esté en su zona). «quitar»: quien lleva Tetsubishi clavados se quita cuantos (1 acción cada uno). «descubierta»: un rival vio cómo se ponía (tirada_sigilo): se pierde. Al saltar, la víctima tira Sigilo contra la trampa: si la ve, no la pisa; si no, lo que lleva lo lanzas tú con usar_tecnica o tecnica_npc del dueño (no gasta acción) y lo resuelves con resolver_ataque: el golpe es inadvertido. Pisarlas lo hace mover solo.',
+        'Trampas en el combate (objetos.md: Kit de Trampas y Tetsubishi; Ivan, 19-12-2026). Necesita el escenario. «colocar»: quien la pone, en x, y; carga kit (con el Kit de Trampas: lleva el ataque Bukijutsu arrojadizo o empuñado, o un sello explosivo, que se lanzará al saltar), tetsubishi (esparcidos; radio [MDESx1]) o tecnica (una técnica que diga que se usa como trampa, en lleva); activacion pisar (salta al entrar un rival), distancia (la activa su dueño desde el turno siguiente) o hilo (un hilo metálico tendido de hilo_x, hilo_y a hilo_x2, hilo_y2, [MDESx5] m como mucho; gasta 1 Hilo metálico): el rival que lo cruza sin verlo (Sigilo, lo tira el motor al moverse) la hace saltar; si lo ve, lo atraviesa sin que salte; el bando de quien la puso lo cruza sin tirar. Si lleva solo «Sello explosivo» o «Bomba de humo», al saltar la aplica el motor donde está puesta, contra todos los de su Radio: no lances nada, resuelve lo que diga. Cuesta un turno completo (2 acciones con Senryaku No Ura); preparada: true solo para las que ya estaban puestas antes del combate (emboscada), justo tras escenario. Cuántas: tantas como munición tenga el Kit; los Tetsubishi gastan 1. «activar»: el dueño la hace saltar sobre victima (que esté en su zona). «quitar»: quien lleva Tetsubishi clavados se quita cuantos (1 acción cada uno). «mover»: solo la que lleve insectos del Jumon No Kikai de un Aburame, a x, y, una vez por turno y gratis; una trampa que solo vaya a llevar insectos se coloca con lleva «Insectos», y se meten después con usar_tecnica o tecnica_npc (ABUR002R, ABUR201E), con centro en la trampa. «descubierta»: un rival vio cómo se ponía (tirada_sigilo): se pierde. Al saltar, la víctima tira Sigilo contra la trampa: si la ve, no la pisa; si no, lo que lleva lo lanzas tú con usar_tecnica o tecnica_npc del dueño (no gasta acción) y lo resuelves con resolver_ataque: el golpe es inadvertido. Pisarlas lo hace mover solo.',
       input_schema: esquema(
         {
-          accion: { type: 'string', enum: ['colocar', 'activar', 'quitar', 'descubierta'] },
+          accion: { type: 'string', enum: ['colocar', 'activar', 'quitar', 'descubierta', 'mover'] },
           personaje: { type: 'string' },
           x: { type: 'number' },
           y: { type: 'number' },
@@ -1539,7 +1540,14 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         await guardarCombate(ctx, c);
         return { resumen: r };
       }
-      throw new ErrorHerramienta('«accion» es colocar, activar, quitar o descubierta.');
+      if (accion === 'mover') {
+        if (typeof d.numero !== 'number' || typeof d.x !== 'number' || typeof d.y !== 'number') throw new ErrorHerramienta('Pasa «numero», x e y: qué trampa y a dónde.');
+        const r = moverTrampa(c, p.nombre, d.numero, { x: d.x, y: d.y });
+        if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+        await guardarCombate(ctx, c);
+        return { resumen: r.resumen };
+      }
+      throw new ErrorHerramienta('«accion» es colocar, activar, quitar, descubierta o mover.');
     },
   };
 

@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { cerrarTurno, reduccionVision, registrarTecnica, resolverAtaque, type Combate } from '@shinobi/motor';
+import { cerrarTurno, colocarTrampa, mover, reduccionVision, registrarTecnica, resolverAtaque, type Combate } from '@shinobi/motor';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ContextoSesion, DatosSesion } from './datos-sesion.js';
@@ -347,5 +347,112 @@ describe('Quitan visión', () => {
     await x.h('desactivar_tecnica', { usuario: x.yo.nombre, id: HOI });
     x.turno();
     expect(reduccionVision(x.yami)).toBe(0);
+  });
+});
+
+const JUMON = 'ABUR002R';
+const KOGEKI = 'ABUR201E';
+/** Con una trampa ya puesta en (0, 6) que solo lleva insectos, y Yami a 12 metros. */
+async function conTrampa(especialidades: string[] = [], activacion: 'pisar' | 'distancia' = 'pisar') {
+  const s = await sala(especialidades, 12);
+  colocarTrampa(s.c, s.yo.nombre, { x: 0, y: 6, carga: 'kit', lleva: 'Insectos', activacion, preparada: true });
+  /** Yami entra sin verla. */
+  const entra = () => {
+    s.yami.segundosMovidos = 0;
+    const r = mover(s.c, s.yami.nombre, { punto: { x: 0, y: 6 }, segundos: 2 }, (() => { let i = 0; return () => [0.9, 0.05][i++ % 2]!; })());
+    return JSON.stringify(r);
+  };
+  const ataca = (defensa: 'ninguna' | 'esquiva' | 'bloqueo' | 'choque' = 'ninguna', tecnica = JUMON) => resolverAtaque(s.c, s.yo.nombre, s.yami.nombre, defensa, { tecnica }) as { resumen: string; motivo?: string; daño: number };
+  return { ...s, entra, ataca };
+}
+
+describe('Rama 2: Jumon No Kikai', () => {
+  it('solo se usa en una trampa ya puesta: 45 al meterlos, 35 al saltar y no se mantiene', async () => {
+    const sin = await sala([], 12);
+    await expect(sin.usa(JUMON, { variante: 'Salud' })).rejects.toThrow(/solo se usan en trampas/);
+    const s = await conTrampa();
+    await s.usa(JUMON, { variante: 'Velocidad' });
+    expect([s.yo.chakra, s.yo.mantenidas, s.c.pendientes ?? []]).toEqual([4955, [], []]);
+    expect(s.entra()).toMatch(/Salta.*Jumon No Kikai \(35 de Chakra\)/);
+    expect([s.yo.chakra, s.yo.trampaDisparada, s.c.trampas]).toEqual([4920, undefined, []]);
+    // No los vio venir.
+    await s.h('tecnica_npc', { npc: s.yami.nombre, id: 'DEFE001R', mejoras: [] }).catch(() => null);
+    expect(s.ataca('esquiva').motivo).toBeDefined();
+    expect(s.ataca().resumen).toMatch(/le baja 4 de Velocidad/);
+    expect(s.yami.cuerpoActual.velocidad).toBe(6);
+  });
+
+  it('el veneno sube con la Infección y se va con ella', async () => {
+    const s = await conTrampa();
+    await s.usa(JUMON, { variante: 'Tenketsu' });
+    s.entra();
+    s.ataca();
+    expect(s.yami.cuerpoActual.tenketsu).toBe(56);
+    s.turno();
+    expect(s.yami.cuerpoActual.tenketsu).toBe(55);
+    s.yami.efectos = s.yami.efectos.filter((e) => e.nombre !== 'Infección');
+    s.turno();
+    expect(s.yami.cuerpoActual.tenketsu).toBe(60);
+  });
+
+  it('sin Chakra o lejos del Aburame, los insectos no actúan', async () => {
+    const s = await conTrampa();
+    await s.usa(JUMON, { variante: 'Salud' });
+    s.yo.chakra = 30;
+    expect(s.entra()).toMatch(/no actúan/);
+    expect([s.yo.chakra, s.c.pendientes ?? []]).toEqual([30, []]);
+  });
+
+  it('las mejoras de Sigilo son para la trampa, y se cambia de sitio una vez por turno', async () => {
+    const s = await conTrampa();
+    const antes = s.c.trampas![0]!.sigilo;
+    await s.usa(JUMON, { variante: 'Salud', mejoras: [3, 4] });
+    expect(s.c.trampas![0]!.sigilo).toBe(antes + 2);
+    const lleva = (y: number) => s.h('trampa', { accion: 'mover', personaje: s.yo.nombre, numero: 1, x: 2, y });
+    await lleva(8);
+    expect(s.c.trampas![0]).toMatchObject({ x: 2, y: 8 });
+    await expect(lleva(5)).rejects.toThrow(/ya ha cambiado/);
+    s.turno();
+    await expect(lleva(90)).rejects.toThrow(/40 m o menos/);
+  });
+
+  it('Activadores: la disparan al pasar cerca, el mismo turno y sin pisarla, y no pican', async () => {
+    const s = await conTrampa([], 'distancia');
+    s.c.trampas![0]!.lleva = 'Sello explosivo';
+    await s.usa(JUMON, { variante: 'Activadores' });
+    s.yami.pos = { x: 3, y: 12 };
+    const r = JSON.stringify(mover(s.c, s.yami.nombre, { punto: { x: 3, y: 6 }, segundos: 2 }));
+    expect(r).toMatch(/lo detectan y disparan/);
+    expect(s.yo.chakra).toBe(4920);
+    expect(s.c.pendientes!.map((x) => x.tecnica.nombre)).toEqual(['Sello explosivo']);
+  });
+});
+
+describe('Rama 2: Kogeki Mushi', () => {
+  it('ataca al saltar y repite cada turno por 15 de Chakra, hasta que lo dejan de pagar', async () => {
+    const s = await conTrampa(['Kogeki Mushi']);
+    await s.usa(KOGEKI);
+    expect(s.yo.chakra).toBe(4975);
+    s.entra();
+    expect(s.ataca('ninguna', KOGEKI).daño).toBe(37);
+    cerrarTurno(s.c);
+    expect(s.yo.chakra).toBe(4960);
+    expect(s.ataca('ninguna', KOGEKI).daño).toBe(37);
+    await s.h('desactivar_tecnica', { usuario: s.yo.nombre, id: KOGEKI });
+    cerrarTurno(s.c);
+    expect([s.yo.picadores, s.c.pendientes ?? []]).toEqual([undefined, []]);
+  });
+
+  it('un choque que los iguala los mata', async () => {
+    const s = await conTrampa(['Kogeki Mushi']);
+    await s.usa(KOGEKI);
+    s.entra();
+    s.ataca('ninguna', KOGEKI);
+    cerrarTurno(s.c);
+    s.yami.choque = { daño: 0 };
+    registrarTecnica(s.yami, { id: 'KATO001R', nombre: 'Fuego', naturaleza: 'Katon', nivel: 1, efectos: [{ valor: 37, tipo: 'de Daño' }] }, { combate: s.c });
+    s.yami.reaccion = s.yami.ultima;
+    expect(s.ataca('choque', KOGEKI).resumen).toMatch(/ya no atacan más/);
+    expect(s.yo.picadores).toBeUndefined();
   });
 });

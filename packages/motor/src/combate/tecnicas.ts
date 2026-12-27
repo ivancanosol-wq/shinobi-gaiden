@@ -39,6 +39,7 @@ import { seRepara } from "./terreno.js";
 import { crearGases, esShikan, lanzarIdo } from "./gases.js";
 import { apuntarLimpieza, crearBaba } from "./babas.js";
 import { ponerCascabeles } from "./cascabeles.js";
+import { esDeTrampa, meterInsectos } from "./insectos-trampa.js";
 import { soltarMurcielagos } from "./murcielagos.js";
 import { invocarOsoFantasma } from "./oso-fantasma.js";
 import { prepararLlamaradas, sacudirBarreras } from "./aldea.js";
@@ -311,6 +312,9 @@ export function registrarTecnica(
   t: TecnicaLanzada,
   opciones: { porTurno?: number | null; mantener?: boolean; con?: string[]; combate?: Combate; aliados?: Participante[] } = {},
 ): string[] {
+  // Los insectos de una trampa no se mantienen: su coste por turno se paga al saltar (insectos-trampa.ts).
+  const alSaltar = esDeTrampa(t.id) ? (opciones.porTurno ?? 0) : 0;
+  if (alSaltar) opciones = { ...opciones, porTurno: null };
   if (opciones.mantener) return []; // pagar un turno más no cambia nada más
   if (t.id === ID_CHOQUE) return prepararChoque(p, t);
   if (opciones.combate && refuerzaCon(p, t.id)) return reforzarChoque(opciones.combate, p, t);
@@ -390,6 +394,7 @@ export function registrarTecnica(
     ...kaiAOtros(opciones.combate, p, t, opciones.aliados),
     ...abrirCampo(opciones.combate, p, t),
     ...ponerCascabeles(opciones.combate, p, t),
+    ...meterInsectos(opciones.combate, p, t, alSaltar),
     ...invocarOsoFantasma(opciones.combate, p, t),
     ...crearSeres(opciones.combate, p, t, mantiene, opciones.aliados),
     ...usarNinken(opciones.combate, p, t, opciones.aliados),

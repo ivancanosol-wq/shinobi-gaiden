@@ -74,6 +74,7 @@ import {
   llamaradasDelTurno,
   dispararCargas,
   serpientesDelTurno,
+  picarOtraVez,
   murcielagosDelTurno,
   esOfensivaDeBabosa,
   nombreDeBaba,
@@ -239,6 +240,8 @@ export function cerrarTurno(c: Combate, respuesta?: string): CierreTurno {
   avisos.push(...dispararCargas(c, respuesta));
   // Sen'Eijashu: las serpientes que se siguen manteniendo vuelven a morder.
   avisos.push(...serpientesDelTurno(c, respuesta));
+  // Kogeki Mushi: los insectos que saltaron de una trampa siguen encima.
+  avisos.push(...picarOtraVez(c, respuesta));
   // Suiryū No Haha: los dragones que siguen en pie.
   avisos.push(...dragonesDelTurno(c, respuesta));
   // Yogyuu: los murciélagos que quedan.

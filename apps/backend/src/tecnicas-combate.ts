@@ -26,6 +26,7 @@ import {
   KIKAICHU,
   HOI,
   enjambresListos,
+  motivoInsectos,
   objetoDeRemedio,
   seArroja,
   USOS_DE_REMEDIO,
@@ -502,6 +503,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       ...(mejoras.length && !esPildora(doc.id) && !sigueGirando(yo, doc.id) && !mismoNikudan(yo, doc.id, 'Nikudan Sensha') ? { mejoras } : {}),
       ...cooldown(doc.id, t.datos.naturaleza),
       ...(doc.id === KIKAICHU && enjambresListos(yo) === 0 ? { motivo: 'No te quedan enjambres.' } : {}),
+      ...(yo && motivoInsectos(c, yo, doc.id) ? { motivo: motivoInsectos(c, yo, doc.id)! } : {}),
       ...(motivoDeForma ? { motivo: motivoDeForma } : {}),
     });
   }

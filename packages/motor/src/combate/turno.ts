@@ -27,6 +27,7 @@ import { trampasAlFinal } from "./trampas.js";
 import { giganteAlFinal } from "./gigante.js";
 import { gorduraAlFinal } from "./gordura.js";
 import { sinSuCausa } from "./sangre.js";
+import { ajustarVeneno } from "./insectos-trampa.js";
 import { gatosAlFinal } from "./cascabeles.js";
 import { gasesAlFinal } from "./gases.js";
 import { ILUSION, babasAlFinal, ilusionAlFinal, salirDeIlusion } from "./babas.js";
@@ -238,6 +239,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
       avisos.push(`${p.nombre} pierde ${inf.valor} PV por la Infección (${p.vida} / ${p.vidaMax} PV).`);
       inf.valor += 1;
     }
+    ajustarVeneno(p);
     // Analgésicos: su Infección controlada resta Vida igual, pero baja 1 cada turno (remedios.ts).
     const controlada = controladaAlFinal(p);
     if (controlada) {

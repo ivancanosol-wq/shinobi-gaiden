@@ -111,6 +111,7 @@ export { metrosDeSalto } from "./combate/desplazar.js";
 export { BONO_ARENA, esChoetsu, amainar, enArena, frenoDeArena, hayTormenta, motivoTormenta } from "./combate/arena.js";
 export { BONO_NIEVE, motivoNieve, terrenoHumedo } from "./combate/hielo.js";
 export { YOGYUU, murcielagosDelTurno } from "./combate/murcielagos.js";
+export { ACTIVADORES, JUMON, KOGEKI_MUSHI, esDeTrampa, motivoInsectos, moverTrampa, picarOtraVez, soloInsectos } from "./combate/insectos-trampa.js";
 export { SHURYO, presaDeGatos } from "./combate/cascabeles.js";
 export { atraviesaAlFantasma } from "./combate/oso-fantasma.js";
 export { aOscuras, esHoguera, iluminado, LUZ_FUEGO, lucesDe, type Luz } from "./combate/luz.js";
