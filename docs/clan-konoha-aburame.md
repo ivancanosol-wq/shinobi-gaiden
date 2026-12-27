@@ -46,7 +46,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). El nivel 1 de una rama
 **Especialidades**
 
 - **Kogeki Mushi** (Especialidad · Nivel 1 · 25 de Chakra, 15 de Chakra por Turno · ABUR201E)
-  - El usuario mete insectos agresivos en una trampa suya ya puesta. Cuando salta, atacan a todos los que estén en ella, y siguen atacando una vez por turno hasta que un ataque iguale o supere su Daño o el usuario deje de pagarlos.
+  - El usuario mete insectos agresivos en una trampa suya ya puesta. Cuando salta, atacan a todos los que estén en ella menos a él, y siguen atacando una vez por turno hasta que un ataque iguale o supere su Daño o el usuario deje de pagarlos.
   - **Efecto:** [CCK/2] de Daño
 - **Kikai Hyouji** (Especialidad · Nivel cero · Sin coste indicado · ABUR202E)
   - Al poner una trampa, el usuario puede dejar dentro enjambres suyos sin gastar más. La disparan ellos cuando alguien entra en su zona y lo atacan, además de lo que lleve la trampa. Mientras esperan cuentan entre los que maneja a la vez.
