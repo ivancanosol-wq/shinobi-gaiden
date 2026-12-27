@@ -115,5 +115,5 @@ function UnNinken({ ninken: n, efecto }: { ninken: NinkenPJ; efecto?: string }) 
 
 const styles = StyleSheet.create({
   bloque: { gap: espacio.s, marginVertical: espacio.s },
-  atributos: { flexDirection: 'row', gap: espacio.s },
+  atributos: { flexDirection: 'row', flexWrap: 'wrap', gap: espacio.s },
 });
