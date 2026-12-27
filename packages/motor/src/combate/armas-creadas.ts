@@ -13,6 +13,8 @@
  */
 import type { ObjetoEnUso } from "../armas.js";
 import type { EfectoCalculado } from "../pasivas.js";
+import { ENJAMBRE_ARMA, KIKAICHU, PIDE_ENJAMBRE } from "../kikaichu.js";
+import { enjambresListos } from "./kikaichu.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { gastarRecurso } from "./medidores.js";
 import { normal, tieneVentajaElemental } from "./preparar.js";
@@ -48,6 +50,8 @@ interface Creada {
   suelta?: "dos turnos" | "combate";
   /** De qué está hecha: para los ninjutsus de su tipo y los de aquel al que gana (Ivan, 25-12-2026). Sin tipo, ninguno. */
   tipo?: "suiton" | "katon" | "fuuton" | "yang";
+  /** Se arroja, no se empuña. */
+  arroja?: true;
   /** Tamaños que puede tomar. */
   tamanos?: number[];
 }
@@ -70,6 +74,8 @@ const CREADAS: Record<string, Creada> = {
   [KAKEN]: { nombre: "Tenrou Kaken", tipo: "katon", arma: { nombre: "Katana", cuantas: 1 }, forma: /kaken/i, suma: ["15 de Daño", "[MCCKx1] de Lesión por Quemadura"] },
   [ENBUBUKI]: { nombre: "Enbubuki", tipo: "suiton", arma: { nombre: "Arma de agua", cuantas: 1 }, propia: propia("Arma de agua", 1, ["[CCK/2] de Daño", "[MCCKx1] de Sangrado"]), con: "SUIT003R", cuerpo: true },
   [HENKA]: { nombre: "Henka Busōshiki", tipo: "yang", arma: "catalogo", con: "YANG003R", cuerpo: true, tamanos: [2, 3] },
+  // Enjambres de los Aburame (kikaichu.ts): un arma pequeña que se arroja; su Bloqueo lo pone prepararEnjambres.
+  [KIKAICHU]: { nombre: "Kikaichū", arma: { nombre: "Enjambre", cuantas: Infinity }, propia: propia("Enjambre", 1), cuerpo: true, arroja: true },
   INMO001R: { nombre: "Henge: Kongōnyoi", tipo: "yang", arma: { nombre: "Bō", cuantas: 1 } },
   [GOUROSOKU]: { nombre: "Gourosoku", arma: "catalogo", nivel: 4, cuerpo: true },
 };
@@ -77,7 +83,7 @@ const CREADAS: Record<string, Creada> = {
 /** Al lanzarla: las que no se mantienen quedan apuntadas. */
 export function apuntarCreada(c: Combate | undefined, p: Participante, t: TecnicaLanzada): string[] {
   const k = CREADAS[t.id];
-  if (!c || !k || (k.forma && !k.forma.test(t.variante ?? ""))) return [];
+  if (!c || !k || k.arroja || (k.forma && !k.forma.test(t.variante ?? ""))) return [];
   // Las larvas de la versión femenina no son un arma.
   if (t.id === YOCHU && t.efectos.some((e) => /chakra drenado/.test(normal(e.tipo)))) return [];
   if (k.suelta) p.armasCreadas = { ...p.armasCreadas, [t.id]: k.suelta === "combate" ? null : c.turno + 1 };
@@ -89,6 +95,7 @@ export function apuntarCreada(c: Combate | undefined, p: Participante, t: Tecnic
 /** Tiene activa la técnica que crea esa arma. */
 function activa(p: Participante, id: string, turno: number): boolean {
   const k = CREADAS[id]!;
+  if (k.arroja) return (enjambresListos(p) ?? 0) > 0;
   if (k.con) return !!p.especialidades?.includes(id) && p.mantenidas.some((m) => m.id === k.con);
   const hasta = p.armasCreadas?.[id];
   if (k.suelta) return hasta === null || (hasta !== undefined && hasta >= turno);
@@ -111,7 +118,7 @@ export interface DondeBusca {
 
 /** «Suiki Sōsei: Katana» o «Katana» con Akehabai activo → el arma que crea; null si no sale de ninguna técnica. */
 export function armaCreada(p: Participante | undefined, pedido: string, turno: number, d: DondeBusca): ArmaCreada | { motivo: string } | null {
-  const [antes = "", ...resto] = pedido.split(":");
+  const [antes = "", ...resto] = (PIDE_ENJAMBRE.test(normal(pedido).trim()) && enjambresListos(p) !== null ? ENJAMBRE_ARMA : pedido).split(":");
   const cual = Object.entries(CREADAS).find(([id, k]) => [normal(k.nombre), id.toLowerCase()].includes(normal(antes).trim()));
   const arma = resto.join(":").trim();
   if (cual) {
@@ -130,7 +137,7 @@ export function armaCreada(p: Participante | undefined, pedido: string, turno: n
   return fija ? armaCreada(p, fija[0], turno, d) : null;
 }
 /** Sale con el nombre de su técnica: no se confunde con una igual del inventario. */
-const conExtras = (k: Creada, o: ObjetoEnUso, nombre: string): ObjetoEnUso => ({ ...o, nombre: `${k.nombre}: ${nombre}`, categoria: "empunadas", uso: "Empuñar", efectos: [...o.efectos, ...(k.suma ?? [])] });
+const conExtras = (k: Creada, o: ObjetoEnUso, nombre: string): ObjetoEnUso => ({ ...o, nombre: `${k.nombre}: ${nombre}`, ...(k.arroja ? { categoria: "arrojadizas", uso: "Arrojar" } : { categoria: "empunadas", uso: "Empuñar" }), efectos: [...o.efectos, ...(k.suma ?? [])] });
 
 /** Golpea con un arma creada que para ese ninjutsu: de su tipo o de aquel al que gana (Ivan, 25-12-2026). */
 export function creadaPara(suya: TecnicaLanzada, t: TecnicaLanzada): boolean {
@@ -175,9 +182,10 @@ export function moldear(p: Participante, armas: ArmaCreada[], prueba = false): s
 }
 
 /** Lo que puede elegir en las ventanas del turno: las armas que ahora puede sacar de sus técnicas. */
-export function armasCreadasAhora(p: Participante, turno: number, lleva: { nombre: string; tamano: number }[], catalogo: { nombre: string; tamano: number }[]): { nombre: string; cantidad: number; cuerpo?: true }[] {
+export function armasCreadasAhora(p: Participante, turno: number, lleva: { nombre: string; tamano: number }[], catalogo: { nombre: string; tamano: number }[]): { nombre: string; cantidad: number; cuerpo?: true; arroja?: true; peso?: number }[] {
   return Object.entries(CREADAS).flatMap(([id, k]) => {
     if (!activa(p, id, turno)) return [];
+    if (k.arroja) return [{ nombre: ENJAMBRE_ARMA, cantidad: enjambresListos(p)!, cuerpo: true as const, arroja: true as const, peso: 1 }];
     if (typeof k.arma !== "string") return [{ nombre: `${k.nombre}: ${k.arma.nombre}`, cantidad: k.arma.cuantas, ...(k.cuerpo ? { cuerpo: true as const } : {}) }];
     const van = (k.arma === "inventario" ? lleva : catalogo).filter((o) => !k.tamanos || k.tamanos.includes(o.tamano));
     return van.map((o) => ({ nombre: `${k.nombre}: ${o.nombre}`, cantidad: 2, ...(k.cuerpo ? { cuerpo: true as const } : {}) }));

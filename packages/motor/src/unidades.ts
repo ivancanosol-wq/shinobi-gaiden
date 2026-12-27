@@ -37,6 +37,8 @@ export function unidadDe(costeTexto: string, efectos: EfectoCalculado[]): Unidad
   const c = /\d+\s+de\s+chakra\s+por\s+(enjambre|clon|senbon)/i.exec(costeTexto);
   if (c) return normal(c[1]!) as Unidad;
   for (const e of efectos) {
+    // Kikaichu (ABUR101B): manda enjambres, aunque ni cobran ni suman por cada uno.
+    if (normal(e.tipo) === "de enjambres simultaneos") return "enjambre";
     const m = POR_UNIDAD.exec(normal(e.tipo));
     if (m) return m[1] as Unidad;
   }

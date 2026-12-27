@@ -1,0 +1,149 @@
+import { fileURLToPath } from 'node:url';
+import { cerrarTurno, registrarTecnica, resolverAtaque, type Combate } from '@shinobi/motor';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { ContextoSesion, DatosSesion } from './datos-sesion.js';
+import type { PartidaCargada } from './datos.js';
+import { herramientasSesion, type ContextoHerramientas } from './herramientas/sesion.js';
+import { lanzarDelPlan, opcionesDeTurno } from './tecnicas-combate.js';
+
+/** Las ramas del clan Aburame como las usa el narrador, entrando por empezar_combate (Ivan, 27-12-2026). */
+const rutaDocs = fileURLToPath(new URL('../../../docs', import.meta.url));
+const TODAS = [0, 1, 2, 3, 4, 5].map((indice) => ({ indice }));
+/** Destreza y Control de Chakra 75, modificador 4; Fuerza 50, modificador 3. */
+const ATR = { FUE: 50, DES: 75, CCK: 75, INT: 75 };
+const CUERPO = { salud: 30, velocidad: 10, tenketsu: 60, sigilo: 20 };
+
+async function sala(especialidades: string[] = [], lejos = 1, rival = 'Yami') {
+  let n = 0;
+  const sesion = new Proxy({}, { get: (_o, k) => async (...a: unknown[]) => (k === 'empezarMision' ? { id: `m${++n}`, tipo: a[1], rangoInicial: a[2], rangoFinal: a[2], estado: {} } : k === 'hechosDe' ? [] : { id: `x${++n}` }) }) as DatosSesion;
+  const ramas = [1, 2, 3].map((rama) => ({ rama, nivel: 3, mejoras: TODAS }));
+  const arboles = [
+    { arbol: 'Aburame', documento: 'clan-konoha-aburame', ramas, especialidades },
+    ...['Taijutsu', 'Defensivo', 'Bukijutsu', 'Resistencia'].map((arbol) => ({ arbol, documento: 'tecnicas-academia', ramas, especialidades: [] })),
+  ];
+  const ficha = { nombre: 'Shin Aburame', aldea: 'KONOHA', clan: 'Aburame', rango: 'ACADEMIA', exp: 20000, ryos: 0, bingo: 0, vidaActual: 500, chakraActual: 500, atributos: ATR, cuerpo: CUERPO, datos: { arboles, inventario: [] } };
+  const partida = { id: 'p1', contadorAprendizaje: 0, diaMundo: 1, estacionMundo: 'PRIMAVERA', anioMundo: 100, misionActiva: null, borradorCreacion: null, ficha } as unknown as PartidaCargada;
+  const estado: ContextoSesion = { mision: null, npcs: [], diario: [], historia: [], marcaBingo: 0, antecedentes: null };
+  const ctx: ContextoHerramientas = { sesion, partida, estado, rutaDocs };
+  const hs = herramientasSesion(ctx);
+  const h = (nombre: string, e: object) => hs.find((x) => x.definicion.name === nombre)!.ejecutar(e) as Promise<Record<string, unknown>>;
+  await h('empezar_mision', { tipo: 'ACADEMIA', rango: 'E' });
+  await h('empezar_combate', { rivales: [{ nombre: rival, miembros: 1, ...ATR, ...CUERPO }] });
+  const c = estado.mision!.estado.combate as Combate;
+  delete c.iniciativas;
+  await h('escenario', { posiciones: [{ nombre: ficha.nombre, x: 0, y: 0 }, { nombre: rival, x: 0, y: lejos }], elementos: [] });
+  const [yo, yami] = [c.participantes.find((p) => p.esPJ)!, c.participantes.find((p) => p.nombre === rival)!];
+  for (const p of [yo, yami]) {
+    Object.assign(p, { vida: 5000, vidaMax: 5000, chakra: 5000, chakraMax: 9000 });
+    delete p.accionExtra;
+  }
+  return {
+    c,
+    yo,
+    yami,
+    h,
+    quedan: () => yo.recursos!.Enjambres!.valor,
+    usa: (id: string, mas: object = {}) => h('usar_tecnica', { id, modo: 'activar', mejoras: [], extra: 0, motivo: 'x', ...mas }),
+    regenera: (enjambre: boolean) => h('regenerar_chakra', { participante: yo.nombre, tecnicas: [], doble: false, fuente: false, enjambre, segundo: 0 }),
+    fuego: (valor: number) => registrarTecnica(yami, { id: 'KATO001R', nombre: 'Fuego', naturaleza: 'Katon', nivel: 1, efectos: [{ valor, tipo: 'de Daño' }] }, { combate: c }),
+    pega: () => resolverAtaque(c, yo.nombre, rival, 'ninguna') as { daño: number; resumen: string; efectos: { nombre: string; valor: number }[] },
+    turno: () => {
+      const r = cerrarTurno(c);
+      c.pendientes = [];
+      return r;
+    },
+    opciones: () => opcionesDeTurno(ficha as unknown as Parameters<typeof opcionesDeTurno>[0], c, rutaDocs),
+  };
+}
+beforeEach(() => void vi.spyOn(Math, 'random').mockReturnValue(0.45));
+
+const BASE = 'ABUR101B';
+const GEKIDO = 'Kikaichū No Gekido';
+
+describe('Kikaichu: los enjambres', () => {
+  it('tiene tantos como su Tenketsu, manda [MDESx1] a la vez y no cuestan Chakra', async () => {
+    const { yo, yami, quedan, usa, pega } = await sala([], 10);
+    expect(quedan()).toBe(60);
+    await expect(usa(BASE, { cantidad: 5 })).rejects.toThrow(/Como mucho 4/);
+    await usa(BASE, { cantidad: 4 });
+    expect(yo.chakra).toBe(5000);
+    // Por muchos que lleguen, un solo Bloqueo; sin Gekido no quitan Vida.
+    expect(pega()).toMatchObject({ daño: 0, efectos: [{ nombre: 'Bloqueo', valor: 4 }] });
+    expect([yami.cuerpoActual.tenketsu, quedan()]).toEqual([56, 60]);
+  });
+
+  it('llega a 20 metros', async () => {
+    const { usa, pega } = await sala([], 21);
+    await usa(BASE);
+    expect(pega().efectos).toEqual([]);
+  });
+
+  it('Gekido suma [MCCKx1] de Daño por cada uno, y nada a la rama 3', async () => {
+    const { usa, pega, c } = await sala([GEKIDO], 5);
+    await usa(BASE, { cantidad: 3 });
+    expect(pega().daño).toBe(12);
+    c.pendientes = [];
+    expect(JSON.stringify(await usa('ABUR003R'))).not.toMatch(/Daño/);
+  });
+
+  it('mueren los que pierden un choque o reciben un ataque; con el Chakra del turno crea otro', async () => {
+    const { c, yo, yami, h, quedan, usa, fuego, regenera, turno } = await sala([GEKIDO], 5);
+    fuego(300);
+    await usa('DEFE003R', { reaccion: true });
+    await usa(BASE, { cantidad: 3, reaccion: true });
+    expect((resolverAtaque(c, yami.nombre, yo.nombre, 'choque') as { resumen: string }).resumen).toMatch(/Mueren 3 enjambres/);
+    expect(quedan()).toBe(57);
+    c.pendientes = [];
+    const vida = yo.vida;
+    fuego(50);
+    await h('resolver_ataque', { atacante: yami.nombre, objetivo: yo.nombre, defensa: 'ninguna', contra_enjambres: 2, tecnica: '', hacia: '' });
+    expect([quedan(), yo.vida]).toEqual([55, vida]);
+    turno();
+    const antes = yo.chakra;
+    await regenera(true);
+    expect([quedan(), yo.chakra]).toEqual([56, antes]);
+    await expect(regenera(false)).rejects.toThrow(/ya ha regenerado/);
+  });
+
+  it('con todos vivos no crea más', async () => {
+    const { regenera } = await sala();
+    await expect(regenera(true)).rejects.toThrow(/ya tiene todos/);
+  });
+
+  it('se arrojan como un arma pequeña con Bukijutsu, no se empuñan y no se quedan clavados', async () => {
+    const { c, yo, usa, pega, quedan, turno } = await sala([], 5);
+    await usa('BUKI002R', { objetos: ['Enjambre', 'Kikaichū'], centro: 'Yami' });
+    // Dos salen en cono y a Yami le llega uno: su parte del daño y un Bloqueo entero.
+    expect(pega()).toMatchObject({ daño: 16, efectos: [{ nombre: 'Bloqueo', valor: 4 }] });
+    turno();
+    expect([c.clavadas ?? [], quedan()]).toEqual([[], 60]);
+    // Uno solo: 25 del Ataque Arrojadizo y [MDESx1] de su tamaño.
+    yo.cooldowns = {};
+    await usa('BUKI002R', { objetos: ['Enjambre'], centro: 'Yami' });
+    expect(pega().daño).toBe(29);
+    turno();
+    yo.cooldowns = {};
+    await usa('BUKI002R', { objetos: ['Enjambre'], centro: '10, 0' });
+    turno();
+    yo.cooldowns = {};
+    expect(c.clavadas ?? []).toEqual([]);
+    await expect(usa('BUKI001R', { objetos: ['Enjambre'] })).rejects.toThrow(/no se puede empuñar/);
+    await expect(usa('BUKI002R', { objetos: Array(5).fill('Enjambre') })).rejects.toThrow(/4 enjambres a la vez/);
+  });
+
+  it('salen en las ventanas del combate, como técnica y como arma', async () => {
+    const { opciones } = await sala([], 5);
+    const o = await opciones();
+    expect(o.tecnicas.find((t) => t.id === BASE)).toMatchObject({ chakra: 0, alcance: 20, apunta: true, unidad: { nombre: 'enjambres', maximo: 4 } });
+    expect(o.herramientas).toContainEqual(expect.objectContaining({ nombre: 'Kikaichū: Enjambre', cantidad: 4, arroja: true }));
+    expect(lanzarDelPlan(o, { id: BASE, cantidad: 3, hacia: { x: 0, y: 5 } })).toMatchObject({ id: BASE, cantidad: 3 });
+  });
+
+  it('un NPC Aburame también los tiene', async () => {
+    const { yami, h } = await sala([], 5, 'Shibi Aburame');
+    expect(yami.recursos!.Enjambres).toEqual({ valor: 60, max: 60, aLaVez: 4 });
+    await expect(h('tecnica_npc', { npc: yami.nombre, id: BASE, mejoras: [], cantidad: 5 })).rejects.toThrow(/Como mucho 4/);
+    await h('tecnica_npc', { npc: yami.nombre, id: BASE, mejoras: [], cantidad: 2 });
+  });
+});

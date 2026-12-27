@@ -42,6 +42,8 @@ import {
   motivoDesarmado,
   motivoArmas,
   motivoCantidadCreada,
+  motivoEnjambres,
+  KIKAICHU,
   motivoKageShuriken,
   moldear,
   segundoLanzamiento,
@@ -699,7 +701,7 @@ async function armasDeUso(
     // La que lleva es una Chakura Tō aunque la nombre a secas.
     return suya && esChakuraTo(suya) && !o.chakura ? { ...o, nombre: suya, chakura: true } : { ...o, ...(suya && suya !== o.nombre ? { gasta: suya } : {}) };
   });
-  const demasiadas = motivoCantidadCreada(creadas) ?? (de.p ? moldear(de.p, creadas, true) : null);
+  const demasiadas = motivoCantidadCreada(creadas) ?? (de.p ? motivoEnjambres(de.p, creadas.filter((x) => x.de === KIKAICHU).length) ?? moldear(de.p, creadas, true) : null);
   if (demasiadas) throw new ErrorHerramienta(demasiadas);
   const deInventario = (nombre: string) => { const o = objetos.find((x) => x.nombre === nombre); return o?.gasta ?? nombre; };
   const uso = usoDeArmas(tecnica, objetos, atr, nivel, conMejoras, especialidades, selloClavado, { sarutobi: portador.clan === 'sarutobi', ...(de.canalizable ? { canalizable: true } : {}), ...(de.extra ? { extra: de.extra } : {}), ...(de.ryuha || de.ventaja ? { efecto: de.ryuha || de.ventaja } : {}) });
@@ -1200,7 +1202,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const vivos = unidadesU === 'enjambre' ? yo?.recursos?.Enjambres : undefined;
         if (vivos && vivos.valor <= 0) throw new ErrorHerramienta(`${yo!.nombre} no tiene enjambres vivos.`);
         if (vivos) (uso as { enjambres?: number }).enjambres = cantidadU === undefined || cantidadU === null ? 1 : entero(cantidadU, 'cantidad');
-        notaCantidad = aplicarCantidad(t, uso, cantidadU, hidratacion ? hidratacion.valor : vivos ? vivos.valor : unidadesU ? maximoDeUnidades(unidadesU, await pasivasDelPJ(f, ctx.rutaDocs!)) : null, (e as { blancos?: unknown })?.blancos, nivelesDeArbol(enFicha.arboles.find((a) => a.documento === t.documento)?.ramas ?? []), !!combate?.mapa);
+        notaCantidad = aplicarCantidad(t, uso, cantidadU, hidratacion ? hidratacion.valor : vivos ? Math.min(vivos.valor, vivos.aLaVez ?? Infinity) : unidadesU ? maximoDeUnidades(unidadesU, await pasivasDelPJ(f, ctx.rutaDocs!)) : null, (e as { blancos?: unknown })?.blancos, nivelesDeArbol(enFicha.arboles.find((a) => a.documento === t.documento)?.ramas ?? []), !!combate?.mapa);
         if (hidratacion) {
           const n = cantidadU === undefined || cantidadU === null ? 1 : entero(cantidadU, 'cantidad');
           gastarRecurso(yo!, 'Hidratación', n);
@@ -1473,7 +1475,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const vivosN = combate && unidadesN === 'enjambre' ? p?.recursos?.Enjambres : undefined;
         if (vivosN && vivosN.valor <= 0) throw new ErrorHerramienta(`${p!.nombre} no tiene enjambres vivos.`);
         if (vivosN) (uso as { enjambres?: number }).enjambres = d.cantidad === undefined || d.cantidad === null ? 1 : entero(d.cantidad, 'cantidad');
-        notaCantidadN = aplicarCantidad(t, uso, d.cantidad, hidN ? hidN.valor : vivosN ? vivosN.valor : null, d.blancos, Infinity, !!combate?.mapa);
+        notaCantidadN = aplicarCantidad(t, uso, d.cantidad, hidN ? hidN.valor : vivosN ? Math.min(vivosN.valor, vivosN.aLaVez ?? Infinity) : null, d.blancos, Infinity, !!combate?.mapa);
         if (hidN) {
           const n = d.cantidad === undefined || d.cantidad === null ? 1 : entero(d.cantidad, 'cantidad');
           gastarRecurso(p!, 'Hidratación', n);

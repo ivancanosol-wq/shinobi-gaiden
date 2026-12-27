@@ -16,6 +16,7 @@
  * - Quien atraviesa un área en línea recta que aún no se ha resuelto recibe su daño, aunque
  *   acabe fuera de ella.
  */
+import { esEnjambre } from "../kikaichu.js";
 import { estaInconsciente, metrosDelante, objetivoDe, RADIO_DE_AREA, vaEnRecta } from "./ataque.js";
 import type { ArmaClavada, Combate, LineaDeCono, Participante, Pendiente, TecnicaLanzada } from "./base.js";
 import { dentroDe, distanciaEntre, rangoDe, salioAntes, type ElementoMapa } from "./posiciones.js";
@@ -104,7 +105,7 @@ export function parteDelCono(t: TecnicaLanzada, k: number): TecnicaLanzada {
     if (t.id === "KATO001R" && /quemadura/.test(normal(e.tipo))) return { ...e, valor: e.valor * k };
     return reparte.test(normal(e.tipo).trim()) ? { ...e, valor: parte(e.valor) } : e;
   });
-  return { ...t, efectos, ...(t.tamanos && Number.isInteger(k) ? { tamanos: [...t.tamanos].sort((x, y) => y - x).slice(0, k) } : {}), ...(t.dañoBase ? { dañoBase: parte(t.dañoBase) } : {}) };
+  return { ...t, efectos, ...(t.enjambres && Number.isInteger(k) ? { enjambres: Math.min(k, t.enjambres) } : {}), ...(t.tamanos && Number.isInteger(k) ? { tamanos: [...t.tamanos].sort((x, y) => y - x).slice(0, k) } : {}), ...(t.dañoBase ? { dañoBase: parte(t.dañoBase) } : {}) };
 }
 
 /** Fija hacia dónde va lo que acaba de lanzar en recta: un punto, no una persona. */
@@ -263,7 +264,7 @@ export function finDeTrayectorias(c: Combate): string[] {
     const { desde } = t.tiro;
     for (const l of lineas) {
       const nombre = t.arrojadas?.[l.i];
-      if (!nombre) continue;
+      if (!nombre || esEnjambre(nombre)) continue;
       const fin = finDeTiro(c, t, l.hacia);
       const en = topeDe(c, t, desde, l.hacia, distanciaEntre(desde, fin) + 0.2)?.en;
       const clavada = clavar(c, x, nombre, { x: fin.x, y: fin.y, ...(en ? { en: en.nombre } : {}) });
@@ -299,7 +300,7 @@ export function dejarCaer(c: Combate, p: Participante, t: TecnicaLanzada, tamano
     return [{ nombre, i }];
   });
   t.caidas = [...(t.caidas ?? []), ...caen.map((x) => x.i)];
-  return caen.map(({ nombre }) => describirClavada(clavar(c, { atacante: p.nombre, tecnica: t }, nombre, { ...sitio, desviada: true })));
+  return caen.filter((x) => !esEnjambre(x.nombre)).map(({ nombre }) => describirClavada(clavar(c, { atacante: p.nombre, tecnica: t }, nombre, { ...sitio, desviada: true })));
 }
 
 /** Deja un arma clavada en el escenario, con lo que haría una sola si volviera tirando del hilo. */

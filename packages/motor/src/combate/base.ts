@@ -249,7 +249,7 @@ export interface TecnicaLanzada {
   forjadas?: number;
   /** Potenciada con Enjō Nōryoku: puede cegar (pactos.ts). */
   ciega?: boolean;
-  /** Enjambres Kamizuru que manda (si pierden un choque, mueren). */
+  /** Enjambres Kamizuru o Aburame que manda (si pierden un choque, mueren). */
   enjambres?: number;
   /** Hachi Hebi (sapos-serpientes.ts): el daño de cada serpiente, las que hay y las que aún puede mandar este turno. */
   manada?: { cada: number; hay: number; quedan: number };
@@ -534,7 +534,7 @@ export interface Participante {
   /** Resistencia contra ninjutsu elemental: para ese daño antes que la Vida. */
   escudoElemental?: number;
   /** Medidores de clan (decisión de Ivan, 16-12-2026): Gordura (Akimichi), Hidratación (Hōzuki), Furor (Shijin). Las fuentes de agua de Mimesis, en manos.ts. */
-  recursos?: Partial<Record<NombreRecurso, { valor: number; max: number }>>;
+  recursos?: Partial<Record<NombreRecurso, { valor: number; max: number; /** Enjambres de los Aburame: cuántos manda a la vez (kikaichu.ts). */ aLaVez?: number }>>;
   /** El jutsu que mantiene con Mimesis: al terminar pierde sus fuentes de agua (manos.ts). */
   mimesis?: string;
   /** Daño de Taijutsu que su cuerpo de goma va a devolver tras el golpe (goma.ts). */

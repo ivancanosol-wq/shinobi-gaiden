@@ -69,7 +69,7 @@ export function prepararZigzag(p: Participante, t: TecnicaLanzada): string[] {
 
 /** Por qué a este no le hace nada: Seigen, «si supera con su Control de Chakra la Fuerza del oponente»; las larvas, «a todos los que no sean Kamizuru». */
 export function motivoDelTexto(a: Participante, o: Participante, t: TecnicaLanzada): string | null {
-  if (t.id === YOCHU && o.recursos?.Enjambres && valorDe(t.efectos, /^de chakra drenado por turno$/)) return `Las larvas de ${t.nombre} no drenan a ${o.nombre}, que es Kamizuru.`;
+  if (t.id === YOCHU && o.recursos?.Enjambres && o.recursos.Enjambres.aLaVez === undefined && valorDe(t.efectos, /^de chakra drenado por turno$/)) return `Las larvas de ${t.nombre} no drenan a ${o.nombre}, que es Kamizuru.`;
   if (t.id !== SEIGEN) return null;
   const [cck, fue] = [atributosEnCombate(a).CCK, atributosEnCombate(o).FUE];
   return cck > fue ? null : `${o.nombre} se quita las cadenas de ${t.nombre}: su Fuerza (${fue}) aguanta el Control de Chakra de ${a.nombre} (${cck}).`;

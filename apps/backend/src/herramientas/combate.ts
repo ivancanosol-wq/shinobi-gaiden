@@ -1173,8 +1173,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'regenerar_chakra',
       description:
-        'Un participante regenera Chakra por Tenketsu (normas 14): 4 × su Tenketsu actual (el efecto Bloqueo lo reduce), una vez por turno. Gasta 1 acción, y en ese segundo no esquiva ni bloquea: el motor lo rechaza. Declárala con sus demás acciones, en su orden; segundo: 0 si va seguida, o el segundo al que espera (2 o 3). El motor suma solo las técnicas mantenidas con «Chakra Regenerado». tecnicas: IDs de otras técnicas que tenga y que sumen «Chakra Regenerado» al regenerar (por ejemplo el Oni Keitaigaku de los Onikuma, «ONIK101B»); el motor calcula su número con los atributos de quien regenera; [] si ninguna. doble: true solo si una técnica dice que ese turno regenera el doble y se cumple su condición (por ejemplo, comer con la Gordura al máximo, AKIM003R). fuente: true solo si un Terumi con el Dominio De La Forma Del Agua (TERU003R) renuncia a ese Chakra para recuperar 1 fuente de agua dentro del cuerpo; si no, false.',
-      input_schema: esquema({ participante: { type: 'string' }, tecnicas: { type: 'array', items: { type: 'string' } }, doble: { type: 'boolean' }, fuente: { type: 'boolean' }, segundo: { type: 'integer' } }),
+        'Un participante regenera Chakra por Tenketsu (normas 14): 4 × su Tenketsu actual (el efecto Bloqueo lo reduce), una vez por turno. Gasta 1 acción, y en ese segundo no esquiva ni bloquea: el motor lo rechaza. Declárala con sus demás acciones, en su orden; segundo: 0 si va seguida, o el segundo al que espera (2 o 3). El motor suma solo las técnicas mantenidas con «Chakra Regenerado». tecnicas: IDs de otras técnicas que tenga y que sumen «Chakra Regenerado» al regenerar (por ejemplo el Oni Keitaigaku de los Onikuma, «ONIK101B»); el motor calcula su número con los atributos de quien regenera; [] si ninguna. doble: true solo si una técnica dice que ese turno regenera el doble y se cumple su condición (por ejemplo, comer con la Gordura al máximo, AKIM003R). fuente: true solo si un Terumi con el Dominio De La Forma Del Agua (TERU003R) renuncia a ese Chakra para recuperar 1 fuente de agua dentro del cuerpo; si no, false. enjambre: true si un Aburame renuncia al Chakra de este turno para crear 1 enjambre de Kikaichū de los que ha perdido; si no, false.',
+      input_schema: esquema({ participante: { type: 'string' }, tecnicas: { type: 'array', items: { type: 'string' } }, doble: { type: 'boolean' }, fuente: { type: 'boolean' }, enjambre: { type: 'boolean' }, segundo: { type: 'integer' } }),
       strict: true,
     },
     async ejecutar(e) {
@@ -1196,7 +1196,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       }
       let r;
       try {
-        r = regenerarEnSuSegundo(c, p, { extra, doble: d.doble === true, fuente: d.fuente === true }, Number(d.segundo) || 0);
+        r = regenerarEnSuSegundo(c, p, { extra, doble: d.doble === true, fuente: d.fuente === true, enjambre: d.enjambre === true }, Number(d.segundo) || 0);
       } catch (err) {
         throw new ErrorHerramienta((err as Error).message);
       }

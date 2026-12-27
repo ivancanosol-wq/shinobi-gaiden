@@ -45,6 +45,8 @@ export function prepararRecursos(p: Participante, clanes: string[], enjambres?: 
   if (clanes.includes("SHIJ")) r.Furor = { valor: 0, max: 999 };
   // Kamizuru (Ivan, 17-12-2026): enjambres vivos; mueren si pierden un choque o los atacan.
   if (clanes.includes("KAMI") && enjambres) r.Enjambres = { valor: enjambres, max: enjambres };
+  // Aburame (Ivan, 27-12-2026): tantos como su Tenketsu; a la vez, los de su ficha (kikaichu.ts).
+  if (clanes.includes("ABUR") && enjambres !== null && enjambres !== undefined) r.Enjambres = { valor: p.cuerpoActual.tenketsu, max: p.cuerpoActual.tenketsu, aLaVez: enjambres };
   if (Object.keys(r).length) p.recursos = { ...p.recursos, ...r };
 }
 

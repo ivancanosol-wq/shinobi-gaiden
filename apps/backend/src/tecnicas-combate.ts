@@ -23,6 +23,8 @@ import {
   ventajasCon,
   ventajasDeArma,
   KAGE_SHURIKEN,
+  KIKAICHU,
+  enjambresListos,
   objetoDeRemedio,
   seArroja,
   USOS_DE_REMEDIO,
@@ -434,6 +436,8 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       // Sabaku Kyū: cada Unidad de más la hace más difícil de romper.
       const arena = yo && x.tecnica.id === 'JIKI301E' && /ky[uū]$/i.test(x.variante ?? '') ? unidadesLibres(c, yo) : null;
       if (arena && arena.total > 1) return { ...f, unidad: { nombre: 'Unidades de Satetsu', chakra: 0, maximo: arena.total, cono: false } };
+      const listos = x.tecnica.id === KIKAICHU ? enjambresListos(yo) : null;
+      if (listos !== null) return listos > 1 ? { ...f, unidad: { nombre: 'enjambres', chakra: 0, maximo: listos, cono: false } } : f;
       if (!cada || !nombre || !esOfensiva(l)) return f;
       const porNivel = maximoPorNivel(x.tecnica.texto, nivelesDeArbol(enFicha.arboles.find((a) => a.documento === x.documento)?.ramas ?? []));
       const suyo = MAXIMO_DE_LA_TECNICA[x.tecnica.id];
@@ -496,6 +500,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       ...(variantes.length ? { variantes } : {}),
       ...(mejoras.length && !esPildora(doc.id) && !sigueGirando(yo, doc.id) && !mismoNikudan(yo, doc.id, 'Nikudan Sensha') ? { mejoras } : {}),
       ...cooldown(doc.id, t.datos.naturaleza),
+      ...(doc.id === KIKAICHU && enjambresListos(yo) === 0 ? { motivo: 'No te quedan enjambres.' } : {}),
       ...(motivoDeForma ? { motivo: motivoDeForma } : {}),
     });
   }
@@ -557,7 +562,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
   const creadas = yo ? armasCreadasAhora(yo, c.turno, armas(lleva.flatMap((o) => comoSeUsa(o.nombre) ?? [])), armas(catalogo)) : [];
   return {
     tecnicas,
-    herramientas: [...creadas.map((o) => ({ ...o, arroja: false, arma: true as const })), ...[...new Map(lleva.map((o) => [o.nombre, o])).values()].map((o) => ({ nombre: o.nombre, cantidad: Math.max(1, unidadesDe(inventario, comoSeUsa(o.nombre)?.gasta ?? o.nombre)), arroja: o.categoria !== 'herramientas' && !!comoSeUsa(o.nombre) && seArroja(comoSeUsa(o.nombre)!, quien.clan === 'sarutobi'), ...(o.categoria === 'herramientas' ? {} : { arma: true as const, ...comoArma(o.nombre) }) }))],
+    herramientas: [...creadas.map((o) => ({ arroja: false, ...o, arma: true as const })), ...[...new Map(lleva.map((o) => [o.nombre, o])).values()].map((o) => ({ nombre: o.nombre, cantidad: Math.max(1, unidadesDe(inventario, comoSeUsa(o.nombre)?.gasta ?? o.nombre)), arroja: o.categoria !== 'herramientas' && !!comoSeUsa(o.nombre) && seArroja(comoSeUsa(o.nombre)!, quien.clan === 'sarutobi'), ...(o.categoria === 'herramientas' ? {} : { arma: true as const, ...comoArma(o.nombre) }) }))],
     ata,
   };
 }
