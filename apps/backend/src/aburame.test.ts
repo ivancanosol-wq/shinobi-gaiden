@@ -665,3 +665,50 @@ describe('Rama 3: los enjambres van detrás de la Reina, y las zonas de más', (
     expect((t as { variantes: object[] }).variantes[0]).toMatchObject({ zonas: true, juntos: true, ninkens: [{ nombre: 'Zona 2', alcance: 40 }, { nombre: 'Zona 3' }] });
   });
 });
+
+describe('Rama 3: Kōsatsu No Hime', () => {
+  const MICHIBIKI = 'ABUR003R';
+  const HIME = 'Kōsatsu No Hime';
+  const dentro = (s: Awaited<ReturnType<typeof sala>>) => s.usa(MICHIBIKI, { variante: 'Dentro del cuerpo' });
+
+  it('el Explorador va, vuelve y lo cuenta al acabar el mismo turno', async () => {
+    const s = await sala([HIME], 20);
+    s.yami.ocultoDe = { [s.yo.nombre]: { turno: 1, desde: 0, visto: { x: 0, y: 12 } } };
+    await s.usa(MICHIBIKI, { variante: 'Explorador', centro: '0, 19' });
+    expect(s.turno().avisos.join(' ')).toMatch(/Yami está en \(0, 20\): ya no está oculto/);
+    expect(s.yo.explorador).toBeUndefined();
+  });
+
+  it('dentro del cuerpo: 30 de Chakra una vez, ocupa un enjambre y resta 4 al Sigilo de lo que le hagan a escondidas', async () => {
+    const s = await sala([HIME], 1);
+    await dentro(s);
+    expect([s.yo.chakra, s.yo.recursos!.Enjambres!.fuera]).toEqual([4970, 1]);
+    s.turno();
+    expect([s.yo.chakra >= 4970, s.yo.mantenidas]).toEqual([true, []]);
+    s.yo.cooldowns = {};
+    await expect(dentro(s)).rejects.toThrow(/ya está dentro/);
+    await expect(s.usa(BASE, { cantidad: 4 })).rejects.toThrow(/Como mucho 3/);
+    const r = await s.h('tirada_sigilo', { personaje: s.yami.nombre, buscador: s.yo.nombre });
+    expect(r.oculto).toMatch(/Sigilo 16\b/);
+    // Solo moverse a escondidas no va contra él.
+    s.yami.acciones = 0;
+    s.turno();
+    const m = await s.h('tirada_sigilo', { personaje: s.yami.nombre, buscador: s.yo.nombre, moverse: true });
+    expect(m.oculto).toMatch(/Sigilo 20\b/);
+  });
+
+  it('al mandarlo fuera deja de protegerle; sin la especialidad no puede', async () => {
+    const s = await sala([HIME], 10);
+    await dentro(s);
+    s.yo.cooldowns = {};
+    await s.usa(MICHIBIKI, { variante: 'Explorador', centro: '0, 9' });
+    expect([s.yo.exploradorDentro, s.yo.recursos!.Enjambres!.fuera]).toEqual([undefined, undefined]);
+    await expect(dentro(await sala([], 10))).rejects.toThrow(/es de Kōsatsu No Hime/);
+  });
+
+  it('en las ventanas sale como una forma más, sin apuntar', async () => {
+    const formas = async (e: string[]) => (await (await sala(e, 10)).opciones()).tecnicas.find((t) => t.id === MICHIBIKI)!.variantes!.map((v) => [v.nombre, v.apunta]);
+    expect(await formas([HIME])).toEqual([['Explorador', true], ['Reina', true], ['Dentro del cuerpo', false]]);
+    expect(await formas([])).toHaveLength(2);
+  });
+});

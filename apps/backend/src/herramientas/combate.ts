@@ -90,6 +90,7 @@ import {
   recuperarRastro,
   sigiloAnte,
   visionAnte,
+  loNotaDentro,
   ventajaAlDescubrir,
   desactivarTecnica,
   esPosturaAnimal,
@@ -1111,7 +1112,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         return { resultado: 'Detectada', motivo: astros };
       }
       // Normas 13.6: las técnicas mantenidas del buscador (dōjutsu, sensoriales) restan solas.
-      const auto = c ? reduccionDeteccion(participante(c, d.buscador, 'buscador'), c.turno, participante(c, d.personaje, 'personaje')) : 0;
+      const auto = c ? reduccionDeteccion(participante(c, d.buscador, 'buscador'), c.turno, participante(c, d.personaje, 'personaje')) + (sinTecnica ? 0 : loNotaDentro(participante(c, d.buscador, 'buscador'))) : 0;
       // Reducción de Visión del buscador: resta a su tirada para descubrir; al ocultarse él, no cuenta (Ivan, 16-12-2026).
       const vision = c ? visionAnte(c, participante(c, d.buscador, 'buscador'), participante(c, d.personaje, 'personaje')) : 0;
       // Gakki y Kumoryū Uragiri: lo que suma a descubrir (Ivan, 24-12-2026).

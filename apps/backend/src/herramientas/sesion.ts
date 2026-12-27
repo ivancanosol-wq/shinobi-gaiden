@@ -111,6 +111,8 @@ import {
   motivoAbura,
   motivoInsectos,
   motivoExplorador,
+  DENTRO,
+  formasDeExplorador,
   motivoReina,
   puntoPedido,
   dondeLoCree,
@@ -580,6 +582,11 @@ export function conVariante(t0: TecnicaParaUso, v: unknown, especialidades: stri
     const g = conVariante(t0, 'Gatsūga', especialidades);
     const { activacion, porTurno } = t0.datos.coste;
     return { ...g, datos: { ...g.datos, coste: { ...g.datos.coste, activacion: activacion === null ? null : activacion * son, porTurno: porTurno === null ? null : porTurno * son } }, variante: gatsugaDe(son) };
+  }
+  // Kōsatsu No Hime: el Insecto Explorador, dentro del cuerpo (explorador.ts del motor).
+  if (typeof v === 'string' && normalizar(v) === normalizar(DENTRO)) {
+    if (formasDeExplorador(t0.tecnica.id, especialidades).length) return { ...t0, efecto: '', mejorasRama: [], variante: DENTRO };
+    if (t0.tecnica.id === 'ABUR003R') throw new ErrorHerramienta('Llevar el Insecto Explorador dentro del cuerpo es de Kōsatsu No Hime (ABUR301E), y no la tiene.');
   }
   // El Haisekishō de los Sarutobi, con las formas que le dan sus especialidades (ceniza.ts del motor).
   const formas = formasDeCeniza(t0.tecnica.id, especialidades);

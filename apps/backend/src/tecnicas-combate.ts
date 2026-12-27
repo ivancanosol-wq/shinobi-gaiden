@@ -28,6 +28,7 @@ import {
   enjambresListos,
   motivoInsectos,
   motivoExplorador,
+  formasDeExplorador,
   motivoReina,
   llevaReinaDe,
   zonasDe,
@@ -490,13 +491,12 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       const mas = Array.from({ length: Math.max(0, maximoDeGatsuga(yo) - 2) }, (_, i) => gatsugaDe(i + 3)).filter((v) => inician.some((n) => !motivoNinken(c, n, doc.id, v)));
       if (mas.length) formas.push(...variantesDe(t.efecto), ...mas);
     }
-    // El Explorador que aún no ha vuelto no se manda otra vez.
-    const fuera = !!yo && !!motivoExplorador(yo, doc.id, 'Explorador');
-    const sinReina = yo && motivoReina(yo, doc.id, 'Reina');
-    if (fuera || sinReina) formas.push(...variantesDe(t.efecto).filter((v) => !motivoExplorador(yo, doc.id, v) && !motivoReina(yo, doc.id, v)));
+    // Explorador y Reina: solo hay uno de cada (explorador.ts y reina.ts del motor).
+    const insectos = !!yo && doc.id === 'ABUR003R';
+    if (insectos) formas.push(...[...variantesDe(t.efecto), ...formasDeExplorador(doc.id, especialidades)].filter((v) => !motivoExplorador(yo, doc.id, v) && !motivoReina(yo, doc.id, v)));
     // Sin acciones o sin movimiento no puede rodar, pero sí expandirse.
     const caben = (nombre: string) => !yo || doc.id !== 'AKIM002R' || !motivoTsuga(c, yo, doc.id, nombre);
-    const variantes = (gira || pildoras.length || formas.length > 1 || (doc.id === 'INUZ003R' && formas.length) || posturas.length || fuera || sinReina ? formas : variantesDe(t.efecto)).filter(caben).flatMap((nombre) => {
+    const variantes = (gira || pildoras.length || formas.length > 1 || (doc.id === 'INUZ003R' && formas.length) || posturas.length || insectos ? formas : variantesDe(t.efecto)).filter(caben).flatMap((nombre) => {
       const x = forma(conVariante(t, nombre, especialidades, vaFundido(c, yo)));
       return x ? [{ nombre, ...x }] : [];
     });

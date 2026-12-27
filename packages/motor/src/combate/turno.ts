@@ -332,6 +332,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   avisos.push(...salirDelSello(c));
   avisos.push(...informar(c));
   mirarConExplorador(c);
+  avisos.push(...informar(c));
   avisos.push(...reinasAlFinal(c));
   c.turno += 1;
   avisos.push(...agotadosDelTurno(c));

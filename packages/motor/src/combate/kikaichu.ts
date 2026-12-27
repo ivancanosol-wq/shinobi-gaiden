@@ -45,7 +45,7 @@ export function enjambresListos(p: Participante | null | undefined): number | nu
 export function motivoEnjambres(p: Participante, cuantos: number): string | null {
   const listos = enjambresListos(p);
   if (!cuantos || (listos !== null && cuantos <= listos)) return null;
-  return listos === null ? `${p.nombre} no tiene enjambres de Kikaichū.` : `${p.nombre} puede mandar ${listos} enjambre${listos === 1 ? "" : "s"} a la vez ([MDESx1], de los ${p.recursos!.Enjambres!.valor} que le quedan${p.recursos!.Enjambres!.fuera ? `; ${p.recursos!.Enjambres!.fuera} siguen fuera, pegados a alguien o en una trampa` : ""}).`;
+  return listos === null ? `${p.nombre} no tiene enjambres de Kikaichū.` : `${p.nombre} puede mandar ${listos} enjambre${listos === 1 ? "" : "s"} a la vez ([MDESx1], de los ${p.recursos!.Enjambres!.valor} que le quedan${p.recursos!.Enjambres!.fuera ? `; ${p.recursos!.Enjambres!.fuera} están ocupados` : ""}).`;
 }
 
 /** Al lanzarla: su único Bloqueo, la Restricción del Hōi activo y el Gekido, que suma por cada uno. */
@@ -86,7 +86,7 @@ export function contarPegados(c: Combate): void {
   for (const p of c.participantes) {
     const r = p.recursos?.Enjambres;
     if (r?.aLaVez === undefined) continue;
-    const fuera = c.participantes.flatMap(pegadosEn).reduce((s, e) => s + (e.de === p.nombre ? e.enjambres! : 0), 0) + (c.trampas ?? []).reduce((s, t) => s + (t.dueño === p.nombre ? (t.enjambres ?? 0) : 0), 0);
+    const fuera = c.participantes.flatMap(pegadosEn).reduce((s, e) => s + (e.de === p.nombre ? e.enjambres! : 0), 0) + (c.trampas ?? []).reduce((s, t) => s + (t.dueño === p.nombre ? (t.enjambres ?? 0) : 0), 0) + (p.exploradorDentro ? 1 : 0);
     if (fuera) r.fuera = fuera;
     else delete r.fuera;
   }

@@ -682,6 +682,8 @@ export interface Participante {
   picadores?: { tecnica: TecnicaLanzada; sobre: string[] };
   /** El Insecto Explorador que ha mandado y aún no ha vuelto (explorador.ts). */
   explorador?: Explorador;
+  /** Kōsatsu No Hime: lo lleva dentro del cuerpo. */
+  exploradorDentro?: true;
   /** El Insecto Reina que tiene fuera, y si ya se le ha muerto en esta misión (reina.ts). */
   reina?: Reina;
   sinReina?: true;

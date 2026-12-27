@@ -15,6 +15,7 @@ import type { Aleatorio } from "../dados.js";
 import { estaInconsciente } from "./ataque.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { tiradaSigilo } from "./comparativas.js";
+import { loNotaDentro } from "./explorador.js";
 import { dondeLoCree } from "./oculto.js";
 import { distanciaEntre, type Punto } from "./posiciones.js";
 import { buscarParticipante, delBandoPJ, normal, valorDe } from "./preparar.js";
@@ -84,7 +85,7 @@ export function ponerReina(c: Combate, p: Participante, t: TecnicaLanzada, punto
     return { resumen: `${p.nombre} deja el Insecto Reina en (${redondo(punto.x)}, ${redondo(punto.y)}), ${r.turnos} turnos.` };
   }
   if (delBandoPJ(c, q) !== delBandoPJ(c, p) && !estaInconsciente(q)) {
-    const s = tiradaSigilo(p.cuerpoActual.sigilo, 0, rng, Math.max(0, q.cuerpoActual.sigilo - reduccionVision(q)));
+    const s = tiradaSigilo(p.cuerpoActual.sigilo, loNotaDentro(q), rng, Math.max(0, q.cuerpoActual.sigilo - reduccionVision(q)));
     const cuenta = `Sigilo ${s.oculto} contra ${s.busca}`;
     if (s.detectada) {
       delete p.reina;
