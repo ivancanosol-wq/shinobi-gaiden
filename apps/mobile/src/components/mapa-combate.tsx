@@ -100,7 +100,7 @@ function HiloMetalico({ desde, hasta, k }: { desde: Punto; hasta: Punto; k: numb
 /** Un arma con lo que lleve atado: «Kunai con Sello explosivo». */
 function Arma({ nombre, ...sitio }: { nombre: string; x: number; y: number; persona: number; giro?: number; vuela?: boolean }) {
   const { arma, lleva } = partesDeArma(nombre);
-  return <Herramienta nombre={arma} sello={lleva.some(esSello)} resalta {...sitio} />;
+  return <Herramienta nombre={arma} sello={lleva.some(esSello)} {...sitio} />;
 }
 
 /** A medio camino, con la punta hacia donde va. Quieta: solo su skin (Ivan, 23-12-2026). */
@@ -133,7 +133,7 @@ function aLaVista(clavadas: NonNullable<MapaPanel['clavadas']>, posiciones: Mapa
     const i = juntas.get(quien.nombre) ?? 0;
     juntas.set(quien.nombre, i + 1);
     const a = (A_LOS_LADOS[i % A_LOS_LADOS.length]! * Math.PI) / 180;
-    return { ...c, sitio: { x: quien.x + Math.cos(a) * persona * 0.95, y: quien.y + Math.sin(a) * persona * 0.95 } };
+    return { ...c, sitio: { x: quien.x + Math.cos(a) * persona * 0.75, y: quien.y + Math.sin(a) * persona * 0.75 } };
   });
 }
 
@@ -497,7 +497,7 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
             {c.hilo ? <HiloMetalico desde={c.hilo} hasta={c.sitio} k={k} /> : null}
             {c.hilo && c.suelto ? <Circle cx={c.hilo.x} cy={Y(c.hilo.y)} r={k * 0.16} fill={HILO.base} stroke={skin.bordeFicha} strokeWidth={k * 0.06} /> : null}
             <Arma nombre={c.nombre} x={c.sitio.x} y={Y(c.sitio.y)} persona={persona} giro={205} />
-            <Letrero x={c.sitio.x + persona * 0.32} y={Y(c.sitio.y) - persona * 0.2} tamano={k * 1.1} color={skin.letra}>
+            <Letrero x={c.sitio.x + persona * 0.2} y={Y(c.sitio.y) - persona * 0.1} tamano={k * 1.1} color={skin.letra}>
               {String(c.id)}
             </Letrero>
           </G>

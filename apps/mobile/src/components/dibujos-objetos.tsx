@@ -130,12 +130,6 @@ const MEDIDAS: Record<Forma, number> = {
   escudo: 0.75, marioneta: 1, ninken: 0.7, porta: 0.35,
 };
 
-/**
- * Las que van por el aire o están clavadas, más grandes y con un resplandor claro detrás: a su proporción apenas se
- * veían en el móvil (Ivan, 27-12-2026).
- */
-const RESALTE = 1.6;
-
 // Con el nombre sin tildes y en minúsculas; el primero que encaja.
 const POR_NOMBRE: [RegExp, Forma][] = [
   [/granada/, 'granada'],
@@ -198,13 +192,11 @@ export function DibujoObjeto({ nombre, categoria, tamano = 40 }: { nombre: strin
  * arriba. `vuela`: la que va por el aire (del arco sale la flecha, y de los senbon, uno por proyectil).
  * Lo que no tiene dibujo (una técnica en una trampa) sale como el Kit de Trampas.
  */
-export function Herramienta({ nombre, x, y, persona, giro = 0, sello: conSello, vuela, resalta }: { nombre: string; x: number; y: number; persona: number; giro?: number; sello?: boolean; vuela?: boolean; resalta?: boolean }) {
+export function Herramienta({ nombre, x, y, persona, giro = 0, sello: conSello, vuela }: { nombre: string; x: number; y: number; persona: number; giro?: number; sello?: boolean; vuela?: boolean }) {
   const forma = formaDe(nombre) ?? 'trampas';
-  const medida = MEDIDAS[vuela && forma === 'arco' ? 'flecha' : forma];
-  const lado = persona * (resalta ? Math.min(1, medida * RESALTE) : medida);
+  const lado = persona * MEDIDAS[vuela && forma === 'arco' ? 'flecha' : forma];
   return (
     <G transform={`translate(${x} ${y}) rotate(${giro}) scale(${lado / 40}) translate(-20 -20)`}>
-      {resalta ? [21, 17].map((radio) => <Circle key={radio} cx={20} cy={20} r={radio} fill={C.papel} fillOpacity={0.45} />) : null}
       {vuela && forma === 'arco' ? FORMAS.flecha : vuela && forma === 'senbon' ? aguja(20, 20, 38, 0) : FORMAS[forma]}
       {conSello && forma !== 'sello' ? <G transform="translate(17 22) rotate(24) scale(0.52)">{sello}</G> : null}
     </G>
