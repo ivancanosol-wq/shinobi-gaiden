@@ -40,6 +40,7 @@ import { ALTURA_CUERPO, distanciaEntre, distanciaPlana, type Punto } from "./pos
 import { formulaDe } from "./tecnicas.js";
 import { bajoTierra, enVuelo } from "./vuelo.js";
 import { encadenar } from "./cadena.js";
+import { contarPegados, motivoEnTrampa, saltanEnjambres } from "./kikaichu.js";
 import { dispararConInsectos, radioQueVigilan, saltanInsectos, soloInsectos, type InsectosDeTrampa } from "./insectos-trampa.js";
 
 export type CargaTrampa = "kit" | "tetsubishi" | "tecnica" | "gatos";
@@ -69,6 +70,8 @@ export interface Trampa {
   /** Insectos de un Aburame metidos en ella, y el turno en que los ha hecho cambiar de sitio (insectos-trampa.ts). */
   insectos?: InsectosDeTrampa[];
   movida?: number;
+  /** Kikai Hyouji: enjambres del Aburame que esperan dentro (kikaichu.ts). */
+  enjambres?: number;
   /** Tetsubishi: quiénes la pisan (para clavarles uno más cada turno). */
   dentro?: string[];
 }
@@ -88,10 +91,12 @@ export const accionesParaTrampa = (p: Participante) => ((p.especialidades ?? [])
 export function colocarTrampa(
   c: Combate,
   nombre: string,
-  datos: { x: number; y: number; radio?: number; carga: CargaTrampa; lleva?: string; activacion: ActivacionTrampa; hilo?: { desde: Punto; hasta: Punto }; preparada?: boolean; nombreTrampa?: string },
+  datos: { x: number; y: number; radio?: number; carga: CargaTrampa; lleva?: string; activacion: ActivacionTrampa; hilo?: { desde: Punto; hasta: Punto }; preparada?: boolean; nombreTrampa?: string; enjambres?: number },
 ): { motivo: string } | { trampa: Trampa; resumen: string } {
   const p = buscarParticipante(c, nombre);
   if (!p) return { motivo: `«${nombre}» no está en el combate.` };
+  const sinEnjambres = motivoEnTrampa(p, datos.enjambres ?? 0);
+  if (sinEnjambres) return { motivo: sinEnjambres };
   if (datos.carga !== "tetsubishi" && !datos.lleva) return { motivo: "Di qué lleva la trampa (el objeto o la técnica que lanza al saltar)." };
   if (datos.activacion === "hilo") {
     if (datos.carga === "tetsubishi") return { motivo: "Los Tetsubishi se pisan: no llevan hilo." };
@@ -121,9 +126,11 @@ export function colocarTrampa(
     ...(datos.activacion === "hilo" ? { hilo: datos.hilo! } : {}),
     sigilo: sigiloDeTrampa(p, datos.carga, datos.activacion === "hilo"),
     desde: datos.preparada ? c.turno : c.turno + 1,
+    ...(datos.enjambres ? { enjambres: datos.enjambres } : {}),
   };
   c.trampas = [...(c.trampas ?? []), trampa];
-  return { trampa, resumen: `${p.nombre} coloca ${trampa.nombre} (n.º ${id}) en (${trampa.x}, ${trampa.y}), ${radio} m de radio, que salta ${cuandoSalta(trampa)}; Sigilo ${trampa.sigilo}.` };
+  if (datos.enjambres) contarPegados(c);
+  return { trampa, resumen: `${p.nombre} coloca ${trampa.nombre} (n.º ${id}) en (${trampa.x}, ${trampa.y}), ${radio} m de radio, que salta ${cuandoSalta(trampa)}; Sigilo ${trampa.sigilo}.${trampa.enjambres ? ` Dentro esperan ${trampa.enjambres} de sus enjambres.` : ""}` };
 }
 
 export const cuandoSalta = (t: Trampa): string =>
@@ -134,6 +141,7 @@ export function trampaDescubierta(c: Combate, id: number): string | null {
   const t = (c.trampas ?? []).find((x) => x.id === id);
   if (!t) return null;
   c.trampas = (c.trampas ?? []).filter((x) => x !== t);
+  if (t.enjambres) contarPegados(c);
   return `${t.dueño} es descubierto mientras coloca ${t.nombre}: se pierde.`;
 }
 
@@ -175,7 +183,7 @@ function saltar(c: Combate, t: Trampa, v: Participante, rng?: Aleatorio, alPisar
     else if (gatos) partes.push(`Saltan los gatos sobre ${v.nombre}: resuélvelo con resolver_ataque (atacante ${t.dueño}, tecnica «${t.tecnica!.id}»)${v.sorpresa ? `; no lo vio venir y no puede defenderse` : ""}.`);
     else partes.push(`Salta: lanza ${t.lleva} de ${t.dueño} contra ${v.nombre} (usar_tecnica o tecnica_npc; no gasta acción) y resuélvelo con resolver_ataque${vista ? "" : `; no lo vio venir y no puede defenderse${seisOjos(v) ? " (sí puede si es de nivel 3 o menos: Shūhenshiryoku)" : ""}`}.`);
     c.trampas = (c.trampas ?? []).filter((x) => x !== t);
-    partes.push(...saltanInsectos(c, t, vista ? undefined : v.nombre, respuesta));
+    partes.push(...saltanInsectos(c, t, vista ? undefined : v.nombre, respuesta), ...saltanEnjambres(c, dueño, t.enjambres, v.nombre, vista, respuesta));
     // Sus sellos encienden los que tengan al alcance (cadena.ts).
     const sellos = sola && dueño ? cosasDeTrampa(t) : [];
     if (dueño && sellos.some(esSello)) {
@@ -266,7 +274,7 @@ export function pisarTrampas(c: Combate, v: Participante, desde: Punto, rng?: Al
   for (const t of [...(c.trampas ?? [])]) {
     const dueño = buscarParticipante(c, t.dueño);
     // Los activadores de un Aburame la disparan desde más lejos, aunque lleve hilo o sea a distancia.
-    const vigila = radioQueVigilan(t);
+    const vigila = radioQueVigilan(t) ?? (t.enjambres && t.activacion !== "pisar" ? t.radio : null);
     const zona = { ...t, radio: Math.max(t.radio, vigila ?? 0) };
     if ((t.activacion !== "pisar" && vigila === null) || !dueño || delBandoPJ(c, dueño) === delBandoPJ(c, v)) continue;
     if (dentroDe(zona, desde) || !dentroDe(zona, v.pos)) continue;

@@ -17,17 +17,21 @@
  *   la Esquiva, el Bloqueo y el choque, y lo que los atraviese ya no lo paran (Ivan, 27-12-2026).
  * - Yūdō Mushi: los pegados repiten sus efectos cada turno (`repetirPegados`), y los que un ataque fuera a matar
  *   lo esquivan o lo bloquean con la Esquiva o el Bloqueo que el Aburame tenga activos (`defenderEnjambres`).
+ * - Kikai Hyouji: al poner una trampa deja dentro los enjambres que diga, sin coste (Ivan, 27-12-2026). Cuentan entre los que
+ *   maneja a la vez hasta que salta, y entonces atacan a quien la dispara, además de lo que lleve (`saltanEnjambres`). La
+ *   disparan ellos cuando alguien entra en su zona, aunque sea de hilo o a distancia (trampas.ts).
  * - Gekido suma por cada enjambre que ataca.
  * - Renunciando al Chakra que regenera ese turno, crea otro si le falta alguno (`crearEnjambre`).
  */
-import { GEKIDO, HOI, KIKAICHU, TATE, VISION_POR_ENJAMBRE, YUDO } from "../kikaichu.js";
+import { GEKIDO, HOI, HYOUJI, KIKAICHU, TATE, VISION_POR_ENJAMBRE, YUDO } from "../kikaichu.js";
 import type { Combate, EfectoActivo, Participante, TecnicaLanzada } from "./base.js";
 import { dañoDe, recuperarRecurso } from "./medidores.js";
 import { gastarAlBloquear, motivoSinAccionParaBloquear } from "./acciones.js";
 import { alcanceDeEsquiva } from "./defensas.js";
 import { movimientosLibres } from "./plan.js";
 import { mejorasDeResistencia } from "./comparativas.js";
-import { aplicarEfecto, perderVida, radioDeArea } from "./ataque.js";
+import { declararSinAccion } from "./aldea.js";
+import { aplicarEfecto, estaInconsciente, perderVida, radioDeArea } from "./ataque.js";
 import { atributosEnCombate, buscarParticipante, ganaComparativa, nivelIntensidad, normal, valorDe } from "./preparar.js";
 import { formulaDe } from "./tecnicas.js";
 
@@ -40,7 +44,7 @@ export function enjambresListos(p: Participante | null | undefined): number | nu
 export function motivoEnjambres(p: Participante, cuantos: number): string | null {
   const listos = enjambresListos(p);
   if (!cuantos || (listos !== null && cuantos <= listos)) return null;
-  return listos === null ? `${p.nombre} no tiene enjambres de Kikaichū.` : `${p.nombre} puede mandar ${listos} enjambre${listos === 1 ? "" : "s"} a la vez ([MDESx1], de los ${p.recursos!.Enjambres!.valor} que le quedan${p.recursos!.Enjambres!.fuera ? `; ${p.recursos!.Enjambres!.fuera} siguen pegados a su objetivo` : ""}).`;
+  return listos === null ? `${p.nombre} no tiene enjambres de Kikaichū.` : `${p.nombre} puede mandar ${listos} enjambre${listos === 1 ? "" : "s"} a la vez ([MDESx1], de los ${p.recursos!.Enjambres!.valor} que le quedan${p.recursos!.Enjambres!.fuera ? `; ${p.recursos!.Enjambres!.fuera} siguen fuera, pegados a alguien o en una trampa` : ""}).`;
 }
 
 /** Al lanzarla: su único Bloqueo, la Restricción del Hōi activo y el Gekido, que suma por cada uno. */
@@ -75,16 +79,31 @@ function verMenos(o: Participante): void {
   if (n) o.efectos.push({ nombre: VISION, valor: VISION_POR_ENJAMBRE * n, nivel: null, turnos: null, origen: HOI, tecnica: "Kikaichū No Hōi" });
 }
 
-/** Los pegados cuentan entre los que maneja a la vez. */
-function contarPegados(c: Combate): void {
+/** Los pegados y los que esperan en una trampa cuentan entre los que maneja a la vez. */
+export function contarPegados(c: Combate): void {
   c.participantes.forEach(verMenos);
   for (const p of c.participantes) {
     const r = p.recursos?.Enjambres;
     if (r?.aLaVez === undefined) continue;
-    const fuera = c.participantes.flatMap(pegadosEn).reduce((s, e) => s + (e.de === p.nombre ? e.enjambres! : 0), 0);
+    const fuera = c.participantes.flatMap(pegadosEn).reduce((s, e) => s + (e.de === p.nombre ? e.enjambres! : 0), 0) + (c.trampas ?? []).reduce((s, t) => s + (t.dueño === p.nombre ? (t.enjambres ?? 0) : 0), 0);
     if (fuera) r.fuera = fuera;
     else delete r.fuera;
   }
+}
+
+/** Por qué no puede dejar tantos en la trampa que va a poner, o null. */
+export const motivoEnTrampa = (p: Participante, n: number): string | null =>
+  !n ? null : p.especialidades?.includes(HYOUJI) ? motivoEnjambres(p, n) : `${p.nombre} no tiene Kikai Hyouji (${HYOUJI}): no puede meter sus enjambres en una trampa.`;
+
+/** Salta la trampa: los que esperaban dentro atacan a quien la ha disparado. */
+export function saltanEnjambres(c: Combate, dueño: Participante | null | undefined, n: number | undefined, victima: string, vista: boolean, respuesta?: string): string[] {
+  if (!n || !dueño) return [];
+  contarPegados(c);
+  if (dueño.escapado || estaInconsciente(dueño)) return [];
+  const t: TecnicaLanzada = { id: KIKAICHU, nombre: "Kikaichu", naturaleza: "Pasiva", nivel: 0, suelta: true, efectos: [], enjambres: n, ...(vista ? {} : { noLaVen: [victima] }) };
+  prepararEnjambres(dueño, t);
+  declararSinAccion(c, dueño, t, respuesta).alcanza = [victima];
+  return [`Kikai Hyouji: ${cuantos(n)} de ${dueño.nombre} ${n === 1 ? "ataca" : "atacan"} a ${victima} (resolver_ataque, tecnica ${KIKAICHU})${vista ? "" : "; no los vio y no puede defenderse"}.`];
 }
 
 /** Tras impactar con el Hōi, o con él activo: se quedan encima. Más enjambres no suman Restricción: vale la mayor. */

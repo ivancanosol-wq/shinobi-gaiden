@@ -440,3 +440,22 @@ describe('Rama 2: Kogeki Mushi', () => {
     expect(s.yo.picadores).toBeUndefined();
   });
 });
+
+describe('Rama 2: Kikai Hyouji', () => {
+  const pon = (s: Awaited<ReturnType<typeof sala>>, activacion: 'pisar' | 'distancia', enjambres: number) => colocarTrampa(s.c, s.yo.nombre, { x: 0, y: 6, radio: 2, carga: 'kit', lleva: 'Insectos', activacion, enjambres, preparada: true });
+  it('deja enjambres al ponerla, que no puede mandar hasta que salta, y atacan a quien la dispara', async () => {
+    const s = await sala(['Kikai Hyouji'], 12);
+    expect(pon(s, 'distancia', 5)).toMatchObject({ motivo: expect.stringMatching(/4 enjambres a la vez/) });
+    pon(s, 'distancia', 3);
+    await expect(s.usa(BASE, { cantidad: 2 })).rejects.toThrow(/Como mucho 1/);
+    let i = 0;
+    // Aunque sea a distancia, la disparan ellos.
+    expect(JSON.stringify(mover(s.c, s.yami.nombre, { punto: { x: 0, y: 6 }, segundos: 2 }, () => [0.9, 0.05][i++ % 2]!))).toMatch(/lo detectan y disparan.*3 enjambres de Shin Aburame atacan/);
+    expect(s.pega()).toMatchObject({ daño: 0, efectos: [{ nombre: 'Bloqueo', valor: 4 }, { nombre: 'Reducción de Visión', valor: 6 }] });
+    expect([s.quedan(), s.yo.recursos!.Enjambres!.fuera]).toEqual([60, undefined]);
+  });
+
+  it('sin la especialidad no puede', async () => {
+    expect(pon(await sala([], 12), 'pisar', 1)).toMatchObject({ motivo: expect.stringMatching(/no tiene Kikai Hyouji/) });
+  });
+});

@@ -7,3 +7,5 @@ export const YUDO = "ABUR103E";
 /** Reducción de Visión de cada enjambre que impacta (Ivan, 27-12-2026). */
 export const VISION_POR_ENJAMBRE = 2;
 export const GEKIDO = "ABUR101E";
+/** Kikai Hyouji: mete enjambres suyos en las trampas al ponerlas. */
+export const HYOUJI = "ABUR202E";

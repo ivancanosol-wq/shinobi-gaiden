@@ -121,6 +121,8 @@ function motivoQuietos(dueño: Participante, t: Punto, i: InsectosDeTrampa): str
 export function dispararConInsectos(c: Combate, t: Trampa): string | null {
   const dueño = buscarParticipante(c, t.dueño);
   const i = t.insectos?.find((x) => x.dispara);
+  // Kikai Hyouji: los enjambres propios la disparan gratis.
+  if (dueño && !i && t.enjambres) return `Los enjambres de ${dueño.nombre} lo detectan y disparan ${t.nombre}.`;
   if (!dueño || !i || motivoQuietos(dueño, t, i)) return null;
   dueño.chakra -= i.porTurno;
   return `Los insectos de ${dueño.nombre} lo detectan y disparan ${t.nombre} (${i.porTurno} de Chakra).`;
