@@ -290,6 +290,31 @@ describe('Rama 1: Yūdō Mushi', () => {
     expect([yami.cuerpoActual.tenketsu, yami.vida]).toEqual([52, 4976]);
   });
 
+  it('los que iban a morir lo esquivan con la Esquiva activa, por 1 de movimiento; con el Bloqueo, si lo aguanta', async () => {
+    const s = await sala(['Yūdō Mushi'], 5);
+    const ataca = (nivel: number, valor: number) => {
+      registrarTecnica(s.yami, { id: 'KATO001R', nombre: 'Fuego', naturaleza: 'Katon', nivel, efectos: [{ valor, tipo: 'de Daño' }] }, { combate: s.c });
+      return s.h('resolver_ataque', { atacante: s.yami.nombre, objetivo: s.yo.nombre, defensa: 'ninguna', contra_enjambres: 2 });
+    };
+    // Sin nada activo mueren.
+    await ataca(1, 30);
+    expect(s.quedan()).toBe(58);
+    s.turno();
+    await s.usa('DEFE001R');
+    const antes = s.yo.defendidos ?? 0;
+    expect(await ataca(1, 30)).toMatchObject({ resumen: expect.stringMatching(/esquivan Fuego/) });
+    expect([s.quedan(), s.yo.defendidos, s.yo.vida]).toEqual([58, antes + 1, 5000]);
+    // De más nivel que su Esquiva, no pueden.
+    await ataca(5, 30);
+    expect(s.quedan()).toBe(56);
+    s.turno();
+    s.yo.esquiva = null;
+    await s.usa('DEFE002R');
+    const aguanta = s.yo.bloqueo!.resistencia;
+    expect(await ataca(5, 10)).toMatchObject({ resumen: expect.stringMatching(/bloquean Fuego/) });
+    expect([s.quedan(), s.yo.bloqueo!.resistencia]).toEqual([56, aguanta - 10]);
+  });
+
   it('sin la especialidad no repiten nada', async () => {
     const { yami, usa, pega, turno } = await sala([GEKIDO], 5);
     await usa(HOI, { cantidad: 3 });

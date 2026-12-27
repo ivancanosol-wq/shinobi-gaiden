@@ -15,13 +15,17 @@
  *   entre los que maneja a la vez.
  * - Tate: los que siguen dentro del cuerpo paran cada golpe que entra sin defensa (`pararConTate`): antes van
  *   la Esquiva, el Bloqueo y el choque, y lo que los atraviese ya no lo paran (Ivan, 27-12-2026).
- * - Yūdō Mushi: los pegados repiten sus efectos cada turno (`repetirPegados`).
+ * - Yūdō Mushi: los pegados repiten sus efectos cada turno (`repetirPegados`), y los que un ataque fuera a matar
+ *   lo esquivan o lo bloquean con la Esquiva o el Bloqueo que el Aburame tenga activos (`defenderEnjambres`).
  * - Gekido suma por cada enjambre que ataca.
  * - Renunciando al Chakra que regenera ese turno, crea otro si le falta alguno (`crearEnjambre`).
  */
 import { esEnjambre, GEKIDO, HOI, KIKAICHU, TATE, VISION_POR_ENJAMBRE, YUDO } from "../kikaichu.js";
 import type { Combate, EfectoActivo, Participante, TecnicaLanzada } from "./base.js";
 import { dañoDe, recuperarRecurso } from "./medidores.js";
+import { gastarAlBloquear, motivoSinAccionParaBloquear } from "./acciones.js";
+import { alcanceDeEsquiva } from "./defensas.js";
+import { movimientosLibres } from "./plan.js";
 import { mejorasDeResistencia } from "./comparativas.js";
 import { aplicarEfecto, perderVida, radioDeArea } from "./ataque.js";
 import { atributosEnCombate, buscarParticipante, ganaComparativa, nivelIntensidad, normal, valorDe } from "./preparar.js";
@@ -134,18 +138,47 @@ export function repetirPegados(c: Combate): string[] {
   );
 }
 
+/**
+ * Yūdō Mushi: antes de que un ataque los mate, el Aburame les manda esquivarlo o, si no puede, bloquearlo. Cuesta lo
+ * mismo que si se defendiera él (1 de movimiento, su potencial o su Resistencia; bloquear, además, 1 acción) y no
+ * lo cubre a él. Null si no puede: mueren.
+ */
+export function defenderEnjambres(p: Participante, t: TecnicaLanzada): string | null {
+  if (!p.especialidades?.includes(YUDO) || p.recursos?.Enjambres?.aLaVez === undefined || movimientosLibres(p) < 1) return null;
+  if (p.esquiva) {
+    const { nivel, coste } = alcanceDeEsquiva({ ...p, kawarimi: undefined }, t.nivel);
+    if (t.nivel <= nivel && p.esquiva.potencial >= coste) {
+      p.esquiva.potencial -= coste;
+      p.defendidos = (p.defendidos ?? 0) + 1;
+      return `Yūdō Mushi: los enjambres de ${p.nombre} esquivan ${t.nombre} (1 de movimiento y ${coste} de potencial; le quedan ${p.esquiva.potencial}). A su dueño no lo cubre.`;
+    }
+  }
+  const daño = dañoDe(t);
+  if (!p.bloqueo || p.bloqueo.resistencia < daño || motivoSinAccionParaBloquear(p)) return null;
+  p.bloqueo.resistencia -= daño;
+  gastarAlBloquear(p);
+  p.defendidos = (p.defendidos ?? 0) + 1;
+  return `Yūdō Mushi: los enjambres de ${p.nombre} bloquean ${t.nombre} (1 acción y 1 de movimiento; al Bloqueo le quedan ${p.bloqueo.resistencia} de resistencia). A su dueño no lo cubre.`;
+}
+
 const esAreaConDaño = (t: TecnicaLanzada): boolean => dañoDe(t) > 0 && (radioDeArea(t) > 0 || !!t.forma?.cono);
 
 function morir(c: Combate, o: Participante, t: TecnicaLanzada): string | null {
-  const suyos = pegadosEn(o);
-  if (!suyos.length) return null;
+  const salvados: string[] = [];
+  const suyos = pegadosEn(o).filter((e) => {
+    const p = buscarParticipante(c, e.de!);
+    const salva = p && defenderEnjambres(p, t);
+    if (salva) salvados.push(salva);
+    return !salva;
+  });
+  if (!suyos.length) return salvados.join(" ") || null;
   for (const e of suyos) {
     const r = buscarParticipante(c, e.de!)?.recursos?.Enjambres;
     if (r) r.valor = Math.max(0, r.valor - e.enjambres!);
   }
   o.efectos = o.efectos.filter((e) => !suyos.includes(e));
   contarPegados(c);
-  return `${t.nombre} mata a los enjambres que llevaba encima ${o.nombre} (${suyos.reduce((s, e) => s + e.enjambres!, 0)}): se libra de la Restricción.`;
+  return `${salvados.map((x) => `${x} `).join("")}${t.nombre} mata a los enjambres que llevaba encima ${o.nombre} (${suyos.reduce((s, e) => s + e.enjambres!, 0)}): se libra de la Restricción.`;
 }
 
 /** Un ataque de área que hace daño y le da, sea de quien sea. */

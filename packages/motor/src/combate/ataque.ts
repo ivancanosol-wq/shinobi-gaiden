@@ -1,6 +1,6 @@
 /** Combate: ataque (parte de combate.ts, dividido por mecánica el 19-12-2026). */
 import { anteEl, apuntarLineas, atarASuDueno, chocarDeFrente, frenar, menosNivelDeTsuga, yaImpactado } from "./tsuga.js";
-import { adherir, matarPegados, motivoPegados, pararConTate } from "./kikaichu.js";
+import { defenderEnjambres, adherir, matarPegados, motivoPegados, pararConTate } from "./kikaichu.js";
 import { dañoDeShuryo, guardarOlor } from "./rastro.js";
 import { aCiegas, descubrir, dondeLoCree } from "./oculto.js";
 import { imitaA } from "./imitar.js";
@@ -1553,6 +1553,8 @@ export function atacarEnjambres(c: Combate, nombreAtacante: string, nombreObjeti
   if (pegados) return { motivo: pegados };
   const vivos = obj.recursos?.Enjambres;
   if (!vivos || vivos.valor <= 0) return { motivo: `${obj.nombre} no tiene enjambres en el combate.` };
+  const salva = defenderEnjambres(obj, atq.ultima);
+  if (salva) return { resumen: salva };
   const n = Math.min(Math.max(1, cuantos), vivos.valor);
   vivos.valor -= n;
   return { resumen: `${atq.ultima.nombre} acaba con ${n === 1 ? "1 enjambre" : `${n} enjambres`} de ${obj.nombre} (le quedan ${vivos.valor}/${vivos.max}).` };
@@ -1567,6 +1569,8 @@ export function enjambresMuertos(atq: Participante, t: TecnicaLanzada, obj: Part
   const [pierde, suya] = r.receptor === obj.nombre ? [obj, obj.ultima] : [atq, t];
   const vivos = pierde.recursos?.Enjambres;
   if (!suya?.enjambres || !vivos) return null;
+  const salva = defenderEnjambres(pierde, pierde === obj ? t : (obj.reaccion ?? obj.ultima)!);
+  if (salva) return salva;
   const n = Math.min(suya.enjambres, vivos.valor);
   vivos.valor -= n;
   suya.enjambres = 0;
