@@ -124,6 +124,12 @@ export class ErrorNarrador extends Error {
   }
 }
 
+/** Todos juegan con la clave del servidor: estos fallos son de la cuenta de Anthropic que paga el juego, no del saldo del jugador. */
+export const MOTIVO_SIN_CREDITO =
+  'La cuenta de Anthropic que paga el juego se ha quedado sin crédito (no es tu saldo de la app). Quien lleva el juego tiene que recargarla en console.anthropic.com, en la misma organización de la clave del servidor.';
+export const MOTIVO_CLAVE =
+  'Anthropic no acepta la clave del servidor. Quien lleva el juego tiene que cambiarla en Ajustes, Administración.';
+
 /** Narrador que usa la clave de Anthropic del jugador. */
 export function narradorConClave(apiKey: string): Narrador {
   return crearNarrador(new Anthropic({ apiKey }));
@@ -284,11 +290,11 @@ async function pedir(
       throw new ErrorNarrador(503, 'Claude está saturado. Prueba de nuevo en un momento.');
     }
     if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
-      throw new ErrorNarrador(402, 'Tu clave de Anthropic no es válida. Cámbiala en Ajustes.');
+      throw new ErrorNarrador(402, MOTIVO_CLAVE);
     }
     // Cuenta sin saldo: Anthropic contesta 400 con este texto.
     if (error instanceof Anthropic.BadRequestError && /credit balance/i.test(error.message)) {
-      throw new ErrorNarrador(402, 'Tu cuenta de Anthropic no tiene saldo. Añádelo en console.anthropic.com.');
+      throw new ErrorNarrador(402, MOTIVO_SIN_CREDITO);
     }
     if (error instanceof Anthropic.APIError) {
       // El detalle va al registro del servidor; a la app solo llega el código.
