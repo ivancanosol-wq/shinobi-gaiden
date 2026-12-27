@@ -1,4 +1,5 @@
 /** Combate: ataque (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { mandarExplorador } from "./explorador.js";
 import { anteEl, apuntarLineas, atarASuDueno, chocarDeFrente, frenar, menosNivelDeTsuga, yaImpactado } from "./tsuga.js";
 import { defenderEnjambres, adherir, matarPegados, motivoPegados, pararConTate } from "./kikaichu.js";
 import { dañoDeShuryo, guardarOlor } from "./rastro.js";
@@ -1345,6 +1346,8 @@ function fijarUno(c: Combate, p: Participante, centro: string): { resumen: strin
   if (!punto) return { motivo: `No sé dónde está «${centro}»: di un personaje del combate o un punto «x, y».` };
   const conInsectos = cambiarDeTrampa(c, p, t, punto);
   if (conInsectos) return conInsectos;
+  const explora = mandarExplorador(p, t, punto);
+  if (explora) return explora;
   if (t.ola) return moverOla(c, p, t, punto);
   if (esChoetsu(t)) return reaparecer(c, p, punto);
   if (metrosDeSalto(t)) return saltar(c, p, t, punto);

@@ -27,6 +27,7 @@ import {
   HOI,
   enjambresListos,
   motivoInsectos,
+  motivoExplorador,
   objetoDeRemedio,
   seArroja,
   USOS_DE_REMEDIO,
@@ -471,9 +472,12 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       const mas = Array.from({ length: Math.max(0, maximoDeGatsuga(yo) - 2) }, (_, i) => gatsugaDe(i + 3)).filter((v) => inician.some((n) => !motivoNinken(c, n, doc.id, v)));
       if (mas.length) formas.push(...variantesDe(t.efecto), ...mas);
     }
+    // El Explorador que aún no ha vuelto no se manda otra vez.
+    const fuera = !!yo && !!motivoExplorador(yo, doc.id, 'Explorador');
+    if (fuera) formas.push(...variantesDe(t.efecto).filter((v) => !motivoExplorador(yo, doc.id, v)));
     // Sin acciones o sin movimiento no puede rodar, pero sí expandirse.
     const caben = (nombre: string) => !yo || doc.id !== 'AKIM002R' || !motivoTsuga(c, yo, doc.id, nombre);
-    const variantes = (gira || pildoras.length || formas.length > 1 || (doc.id === 'INUZ003R' && formas.length) || posturas.length ? formas : variantesDe(t.efecto)).filter(caben).flatMap((nombre) => {
+    const variantes = (gira || pildoras.length || formas.length > 1 || (doc.id === 'INUZ003R' && formas.length) || posturas.length || fuera ? formas : variantesDe(t.efecto)).filter(caben).flatMap((nombre) => {
       const x = forma(conVariante(t, nombre, especialidades, vaFundido(c, yo)));
       return x ? [{ nombre, ...x }] : [];
     });

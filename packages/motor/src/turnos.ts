@@ -416,6 +416,8 @@ function areasDelMapa(c: Combate): MapaPanel["areas"] {
     const a = buscarParticipante(c, b.de);
     if (a) res.push({ nombre: nombreDeBaba(b), x: b.x, y: b.y, radio: b.radio, rival: !delBandoPJ(c, a), aspecto: "baba" });
   }
+  // A dónde ha ido su Insecto Explorador (explorador.ts): el de un rival no se ve.
+  for (const a of c.participantes) if (a.explorador && delBandoPJ(c, a)) res.push({ nombre: "Insecto Explorador", x: a.explorador.sitio.x, y: a.explorador.sitio.y, radio: a.explorador.radio, rival: false, aspecto: "aura" });
   for (const g of c.gases ?? []) {
     const a = buscarParticipante(c, g.de);
     if (a) res.push({ nombre: g.tecnica, x: g.x, y: g.y, radio: g.radio, rival: !delBandoPJ(c, a), aspecto: aspectoDeGas(g) });

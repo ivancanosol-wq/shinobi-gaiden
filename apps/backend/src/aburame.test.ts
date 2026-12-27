@@ -84,7 +84,7 @@ describe('Kikaichu: los enjambres', () => {
     await usa(BASE, { cantidad: 3 });
     expect(pega().daño).toBe(12);
     c.pendientes = [];
-    expect(JSON.stringify(await usa('ABUR003R'))).not.toMatch(/Daño/);
+    expect(JSON.stringify(await usa('ABUR003R', { variante: 'Reina' }))).not.toMatch(/Daño/);
   });
 
   it('mueren los que pierden un choque o reciben un ataque; con el Chakra del turno crea otro', async () => {
@@ -496,5 +496,54 @@ describe('Rama 2: Jumon No Kansatsu', () => {
     const s = await conTrampa(['Jumon No Kansatsu']);
     await s.usa(JUMON, { variante: 'Salud' });
     expect(s.entra()).toMatch(/Kansatsu: Shin Aburame sabe al instante que ha saltado Trampa de Insectos por Yami/);
+  });
+});
+
+describe('Rama 3: el Insecto Explorador', () => {
+  const MICHIBIKI = 'ABUR003R';
+  const manda = (s: Awaited<ReturnType<typeof sala>>, centro: string) => s.usa(MICHIBIKI, { variante: 'Explorador', centro });
+  const esconde = (s: Awaited<ReturnType<typeof sala>>) => (s.yami.ocultoDe = { [s.yo.nombre]: { turno: 1, desde: 0, visto: { x: 0, y: 12 } } });
+
+  it('vuelve al turno siguiente y deja a la vista a quien se esconde y las trampas de la zona', async () => {
+    const s = await sala([], 20);
+    colocarTrampa(s.c, s.yami.nombre, { x: 2, y: 20, carga: 'kit', lleva: 'Kunai', activacion: 'pisar', preparada: true });
+    esconde(s);
+    expect(JSON.stringify(await manda(s, '0, 19'))).toMatch(/va a \(0, 19\) y mirará 4 m/);
+    expect([s.yo.chakra, s.c.pendientes ?? []]).toEqual([4970, []]);
+    s.turno();
+    s.yo.cooldowns = {};
+    await expect(manda(s, '0, 5')).rejects.toThrow(/aún no ha vuelto/);
+    expect([ocultoPara(s.yo, s.yami) !== null, s.c.trampas![0]!.vista]).toEqual([true, undefined]);
+    expect(s.turno().avisos.join(' ')).toMatch(/Explorador de Shin Aburame vuelve.*Yami está en \(0, 20\): ya no está oculto; hay una trampa en \(2, 20\)/);
+    expect([ocultoPara(s.yo, s.yami), s.c.trampas![0]!.vista, s.yo.explorador]).toEqual([null, true, undefined]);
+  });
+
+  it('si se fue antes de que volviera, solo se sabe dónde estaba', async () => {
+    const s = await sala([], 20);
+    esconde(s);
+    await manda(s, '0, 19');
+    s.turno();
+    s.yami.pos = { x: 15, y: 20 };
+    expect(s.turno().avisos.join(' ')).toMatch(/Yami estaba en \(0, 20\), pero ya se ha ido/);
+    expect(ocultoPara(s.yo, s.yami)).toMatchObject({ visto: { x: 0, y: 20 } });
+  });
+
+  it('por segundos, lo cuenta en el segundo 3 del turno siguiente', async () => {
+    const s = await sala([], 20);
+    s.c.iniciativas = { [s.yo.nombre]: 10, [s.yami.nombre]: 5 };
+    esconde(s);
+    await manda(s, '0, 19');
+    s.turno();
+    expect(ocultoPara(s.yo, s.yami)).not.toBeNull();
+    s.turno();
+    expect(ocultoPara(s.yo, s.yami)).toBeNull();
+  });
+
+  it('en las ventanas se apunta como un área a 40 m, y no sale mientras está fuera', async () => {
+    const s = await sala([], 20);
+    const formas = async () => (await s.opciones()).tecnicas.find((t) => t.id === MICHIBIKI)!.variantes!.map((v) => [v.nombre, v.apunta, v.alcance, v.radio]);
+    expect((await formas())[0]).toEqual(['Explorador', true, 40, 4]);
+    await manda(s, '0, 19');
+    expect((await formas()).map((v) => v[0])).toEqual(['Reina']);
   });
 });

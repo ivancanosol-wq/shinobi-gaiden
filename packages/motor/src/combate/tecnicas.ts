@@ -1,4 +1,5 @@
 /** Combate: tecnicas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { soltarExplorador } from "./explorador.js";
 import { matarConSuArea, prepararEnjambres } from "./kikaichu.js";
 import { motivoGirando, retomarTsuga } from "./tsuga.js";
 import { abrirCampo, declararIlusion, esGenjutsu, esIlusion, kaiAOtros, sumarALaIlusion } from "./ilusiones.js";
@@ -395,6 +396,7 @@ export function registrarTecnica(
     ...abrirCampo(opciones.combate, p, t),
     ...ponerCascabeles(opciones.combate, p, t),
     ...meterInsectos(opciones.combate, p, t, alSaltar),
+    ...soltarExplorador(opciones.combate, p, t),
     ...invocarOsoFantasma(opciones.combate, p, t),
     ...crearSeres(opciones.combate, p, t, mantiene, opciones.aliados),
     ...usarNinken(opciones.combate, p, t, opciones.aliados),

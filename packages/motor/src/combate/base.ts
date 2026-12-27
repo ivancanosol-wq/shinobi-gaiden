@@ -1,4 +1,5 @@
 /** Combate: base (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import type { Explorador } from "./explorador.js";
 import { descubrir, type Oculto } from "./oculto.js";
 import type { Bola } from "./cielo.js";
 import type { Armadura } from "./armaduras.js";
@@ -678,6 +679,8 @@ export interface Participante {
   trampaDisparada?: number;
   /** Kogeki Mushi: los insectos que siguen atacando cada turno, y a quién (insectos-trampa.ts). */
   picadores?: { tecnica: TecnicaLanzada; sobre: string[] };
+  /** El Insecto Explorador que ha mandado y aún no ha vuelto (explorador.ts). */
+  explorador?: Explorador;
   /** Kōrin lanzado: su Rango se suma al Kagemane de ese turno si empieza en una sombra. */
   korin?: { rango: number; turno: number };
   /** Voluntad de Fuego: lo que suma a su Daño y resta a cada golpe que recibe (medidores.ts). */

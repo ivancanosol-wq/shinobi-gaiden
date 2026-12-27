@@ -69,7 +69,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). El nivel 1 de una rama
 
 - **Kikaichū: Kansen To Michibiki** (Yang · Nivel 1 · 30 de Chakra · ABUR003R)
   - El usuario maneja dos insectos especiales, con los mismos requisitos que los Kikaichū normales. El Insecto Explorador va a una zona, la observa y vuelve con información visual detallada: la ida y la vuelta ocupan dos turnos distintos, y tarda unos 2 segundos en entregarla al volver. El Insecto Reina es inmóvil: el usuario lo coloca a mano sobre una superficie, un objeto o una persona, y sus feromonas guían a los demás insectos. Enjambres y Exploradores pueden localizarla, volver a ella y orientar hacia ella sus movimientos y ataques; el Explorador informa de la dirección exacta de la Reina sin acercarse. La Reina tiene un tiempo limitado fuera del cuerpo del usuario, y tras cualquier interacción al menos un enjambre prioriza devolverla. Si la Reina muere, no se reemplaza en el resto de la misión.
-  - **Efecto:** [MCCKx1] de Turnos para la Reina Fuera del Cuerpo - [MDESx10] de Rango Máximo
+  - **Efecto:** [MCCKx1] de Radio (Explorador) - [MCCKx1] de Turnos Fuera del Cuerpo (Reina) - [MDESx10] de Rango Máximo
 
 **Especialidades**
 

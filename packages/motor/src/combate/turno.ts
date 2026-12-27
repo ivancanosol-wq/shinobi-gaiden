@@ -1,4 +1,5 @@
 /** Combate: turno (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { informar, mirarConExplorador } from "./explorador.js";
 import { mirarElHumo } from "./en-el-humo.js";
 import { ocultoAlFinal, textoOculto } from "./oculto.js";
 import { contarAtrapados, ilusionesAlFinal } from "./ilusiones.js";
@@ -328,6 +329,8 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   avisos.push(...seresAlFinal(c));
   avisos.push(...ajustarNinken(c), ...retirarInvocaciones(c));
   avisos.push(...salirDelSello(c));
+  avisos.push(...informar(c));
+  mirarConExplorador(c);
   c.turno += 1;
   avisos.push(...agotadosDelTurno(c));
   dejarLibrarse(c);
