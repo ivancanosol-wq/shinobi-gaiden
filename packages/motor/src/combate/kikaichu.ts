@@ -7,7 +7,7 @@
  * - Por muchos que impacten, un solo Bloqueo por técnica.
  * - Quitan visión: 2 de Reducción de Visión por cada uno que llega, hasta el final del turno siguiente o
  *   mientras sigan pegados (`verMenos`; Ivan, 27-12-2026).
- * - Se arrojan como un arma pequeña con cualquier técnica de Bukijutsu (armas-creadas.ts).
+ * - No son armas: no se arrojan ni se empuñan (Ivan, 27-12-2026).
  * - Kikaichū No Hōi: los que impactan se quedan sobre el objetivo y le dan Restricción hasta que el Aburame
  *   deja de mantenerla (`adherir`, `soltarEnjambres`); ya pegados, da igual que salga del Rango. Se los quita un
  *   ataque de área que haga daño, que los mata (`matarPegados`, `matarConSuArea`), o 1 acción y su Fuerza
@@ -20,7 +20,7 @@
  * - Gekido suma por cada enjambre que ataca.
  * - Renunciando al Chakra que regenera ese turno, crea otro si le falta alguno (`crearEnjambre`).
  */
-import { esEnjambre, GEKIDO, HOI, KIKAICHU, TATE, VISION_POR_ENJAMBRE, YUDO } from "../kikaichu.js";
+import { GEKIDO, HOI, KIKAICHU, TATE, VISION_POR_ENJAMBRE, YUDO } from "../kikaichu.js";
 import type { Combate, EfectoActivo, Participante, TecnicaLanzada } from "./base.js";
 import { dañoDe, recuperarRecurso } from "./medidores.js";
 import { gastarAlBloquear, motivoSinAccionParaBloquear } from "./acciones.js";
@@ -43,11 +43,9 @@ export function motivoEnjambres(p: Participante, cuantos: number): string | null
   return listos === null ? `${p.nombre} no tiene enjambres de Kikaichū.` : `${p.nombre} puede mandar ${listos} enjambre${listos === 1 ? "" : "s"} a la vez ([MDESx1], de los ${p.recursos!.Enjambres!.valor} que le quedan${p.recursos!.Enjambres!.fuera ? `; ${p.recursos!.Enjambres!.fuera} siguen pegados a su objetivo` : ""}).`;
 }
 
-/** Al lanzarla: los que arroja como arma, su único Bloqueo, la Restricción del Hōi activo y el Gekido, que suma por cada uno. */
+/** Al lanzarla: su único Bloqueo, la Restricción del Hōi activo y el Gekido, que suma por cada uno. */
 export function prepararEnjambres(p: Participante, t: TecnicaLanzada): string[] {
-  const arrojados = (t.armas ?? []).filter(esEnjambre).length;
-  if (arrojados) t.enjambres = arrojados;
-  if ((!arrojados && t.id !== KIKAICHU && t.id !== HOI) || !t.enjambres) return [];
+  if ((t.id !== KIKAICHU && t.id !== HOI) || !t.enjambres) return [];
   const notas: string[] = [];
   if (!t.efectos.some((e) => normal(e.tipo).trim() === "de bloqueo")) t.efectos = [...t.efectos, { valor: formulaDe(p, "[MCCKx1]"), tipo: "de Bloqueo" }];
   // Su ficha ya lo dice «por Enjambre»: aquí, el total.

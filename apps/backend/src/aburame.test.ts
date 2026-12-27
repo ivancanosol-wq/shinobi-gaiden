@@ -111,32 +111,16 @@ describe('Kikaichu: los enjambres', () => {
     await expect(regenera(true)).rejects.toThrow(/ya tiene todos/);
   });
 
-  it('se arrojan como un arma pequeña con Bukijutsu, no se empuñan y no se quedan clavados', async () => {
-    const { c, yo, usa, pega, quedan, turno } = await sala([], 5);
-    await usa('BUKI002R', { objetos: ['Enjambre', 'Kikaichū'], centro: 'Yami' });
-    // Dos salen en cono y a Yami le llega uno: su parte del daño y un Bloqueo entero.
-    expect(pega()).toMatchObject({ daño: 16, efectos: [{ nombre: 'Bloqueo', valor: 4 }, { nombre: 'Reducción de Visión', valor: 2 }] });
-    turno();
-    expect([c.clavadas ?? [], quedan()]).toEqual([[], 60]);
-    // Uno solo: 25 del Ataque Arrojadizo y [MDESx1] de su tamaño.
-    yo.cooldowns = {};
-    await usa('BUKI002R', { objetos: ['Enjambre'], centro: 'Yami' });
-    expect(pega().daño).toBe(29);
-    turno();
-    yo.cooldowns = {};
-    await usa('BUKI002R', { objetos: ['Enjambre'], centro: '10, 0' });
-    turno();
-    yo.cooldowns = {};
-    expect(c.clavadas ?? []).toEqual([]);
-    await expect(usa('BUKI001R', { objetos: ['Enjambre'] })).rejects.toThrow(/no se puede empuñar/);
-    await expect(usa('BUKI002R', { objetos: Array(5).fill('Enjambre') })).rejects.toThrow(/4 enjambres a la vez/);
+  it('no son armas: ni se arrojan ni se empuñan con Bukijutsu', async () => {
+    const { usa } = await sala([], 5);
+    for (const id of ['BUKI002R', 'BUKI001R']) for (const n of ['Enjambre', 'Kikaichū: Enjambre']) await expect(usa(id, { objetos: [n], centro: 'Yami' })).rejects.toThrow();
   });
 
-  it('salen en las ventanas del combate, como técnica y como arma', async () => {
+  it('salen en las ventanas del combate, como técnica y no como arma', async () => {
     const { opciones } = await sala([], 5);
     const o = await opciones();
     expect(o.tecnicas.find((t) => t.id === BASE)).toMatchObject({ chakra: 0, alcance: 20, apunta: true, unidad: { nombre: 'enjambres', maximo: 4 } });
-    expect(o.herramientas).toContainEqual(expect.objectContaining({ nombre: 'Kikaichū: Enjambre', cantidad: 4, arroja: true }));
+    expect(o.herramientas).toEqual([]);
     expect(lanzarDelPlan(o, { id: BASE, cantidad: 3, hacia: { x: 0, y: 5 } })).toMatchObject({ id: BASE, cantidad: 3 });
   });
 

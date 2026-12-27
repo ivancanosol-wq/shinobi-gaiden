@@ -7,9 +7,3 @@ export const YUDO = "ABUR103E";
 /** Reducción de Visión de cada enjambre que impacta (Ivan, 27-12-2026). */
 export const VISION_POR_ENJAMBRE = 2;
 export const GEKIDO = "ABUR101E";
-/** Como arma arrojadiza en una técnica de Bukijutsu: sale con el nombre de su jutsu (armas-creadas.ts). */
-export const ENJAMBRE_ARMA = "Kikaichū: Enjambre";
-/** Un enjambre no se clava ni se queda en el suelo: vuelve con su dueño. */
-export const esEnjambre = (nombre: string): boolean => nombre.startsWith(ENJAMBRE_ARMA);
-/** Cómo lo puede pedir quien escribe. */
-export const PIDE_ENJAMBRE = /^(enjambres?( de (kikaichu|insectos))?|kikaichus?)$/;
