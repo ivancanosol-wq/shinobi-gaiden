@@ -1,6 +1,6 @@
 /** Combate: ataque (parte de combate.ts, dividido por mecánica el 19-12-2026). */
 import { anteEl, apuntarLineas, atarASuDueno, chocarDeFrente, frenar, menosNivelDeTsuga, yaImpactado } from "./tsuga.js";
-import { adherir, matarPegados, motivoPegados } from "./kikaichu.js";
+import { adherir, matarPegados, motivoPegados, pararConTate } from "./kikaichu.js";
 import { dañoDeShuryo, guardarOlor } from "./rastro.js";
 import { aCiegas, descubrir, dondeLoCree } from "./oculto.js";
 import { imitaA } from "./imitar.js";
@@ -616,6 +616,12 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
     if (puesta.inmune || (daño > 0 && puesta.daño === 0)) efectos = [];
     daño = puesta.daño;
   }
+  // Kikaichū No Tate: los insectos de la piel paran el daño y todos los efectos (kikaichu.ts).
+  const tate = t && golpe ? pararConTate(p, t, daño, efectos.length > 0) : null;
+  if (tate) {
+    daño = tate.daño;
+    efectos = [];
+  }
   // Bendición (Miko Okage): una ofensiva de daño necesita superarla para aplicar sus efectos.
   const bendicion = Math.max(0, ...p.efectos.filter((e) => e.nombre === "Bendición").map((e) => e.valor));
   if (t && haceDaño && bendicion && daño <= bendicion) efectos = [];
@@ -671,7 +677,7 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
     ...(yaA0 && daño > 0 ? { muerte: true } : {}),
     ...(dado !== undefined ? { dado } : {}),
     ...(critico ? { critico } : {}),
-    ...(transito || manta || arena || puesta || amortiguado || babosa || lobo || yamata || fantasma || arroja || elemento || hadae?.frase ? { manta: [elemento ?? "", transito ? `${t!.nombre} atraviesa a ${p.nombre}, deshecho en arena: no le hace nada` : "", arroja ? `A ${p.nombre} no le hacen nada las armas arrojadizas sin chakra` : "", fantasma ? `${t!.nombre} atraviesa a ${p.nombre}, que es fantasmal: no le hace nada` : "", hadae?.frase, amortiguado, manta, arena?.frase, puesta?.frase, babosa, lobo, yamata].filter(Boolean).join("; ") } : {}),
+    ...(transito || manta || arena || puesta || tate || amortiguado || babosa || lobo || yamata || fantasma || arroja || elemento || hadae?.frase ? { manta: [elemento ?? "", transito ? `${t!.nombre} atraviesa a ${p.nombre}, deshecho en arena: no le hace nada` : "", arroja ? `A ${p.nombre} no le hacen nada las armas arrojadizas sin chakra` : "", fantasma ? `${t!.nombre} atraviesa a ${p.nombre}, que es fantasmal: no le hace nada` : "", hadae?.frase, amortiguado, manta, arena?.frase, puesta?.frase, tate?.frase, babosa, lobo, yamata].filter(Boolean).join("; ") } : {}),
   };
 }
 

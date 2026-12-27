@@ -243,6 +243,8 @@ export interface PanelCombate {
   preparar?: true;
   /** Tus armas con herramientas ya atadas: «Kunai con Hilo metálico». */
   preparadas?: string[];
+  /** Kikaichū No Tate: si te protege y con cuántos enjambres. */
+  tate?: { activo: boolean; enjambres: number };
   turno: number;
   mapa?: MapaPanel;
   luchadores: LuchadorPanel[];

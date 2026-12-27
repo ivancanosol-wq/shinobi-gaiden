@@ -1,3 +1,4 @@
+import { tateDe } from "./combate/kikaichu.js";
 import { arrancarTsuga, llegarConTsuga } from "./combate/tsuga.js";
 import { clavaODrena } from "./combate/efectos-texto.js";
 import type { Aspecto } from "./combate/terreno.js";
@@ -437,6 +438,8 @@ function areasDelMapa(c: Combate): MapaPanel["areas"] {
 export interface PanelCombate {
   turno: number;
   mapa?: MapaPanel;
+  /** Kikaichū No Tate: si le protege y con cuántos enjambres (kikaichu.ts). */
+  tate?: { activo: boolean; enjambres: number };
   luchadores: LuchadorPanel[];
   /** Lo que pasó al cerrar el turno anterior. */
   avisos: string[];
@@ -519,6 +522,7 @@ export function panelCombate(c: Combate): PanelCombate {
   const ataques = ataquesContraPJ(c);
   const contraTi = ataques.map((x) => textoALaVista(c, `${x.atacante}: ${x.tecnica.nombre}`));
   const pj = c.participantes.find((p) => p.esPJ);
+  const tate = tateDe(pj);
   const choques = (c.pendientes ?? []).flatMap((x) => (x.forcejeo ? [describirForcejeo(c, x, true)] : [])).filter((x) => x !== null);
   return {
     ...(choques.length ? { choques: choques.map((x) => textoALaVista(c, x)) } : {}),
@@ -535,6 +539,7 @@ export function panelCombate(c: Combate): PanelCombate {
     ...(pj && porSegundos(c) ? { orden: ordenAlDeclarar(c).map((p) => nombreALaVista(c, p)), despuesDeTi: ordenAlDeclarar(c).filter((p) => !delBandoPJ(c, p) && declaraDespues(c, p, pj)).map((p) => nombreALaVista(c, p)) } : {}),
     ...(pj ? { defensa: defensaDelPJ(pj) } : {}),
     ...(c.planPJ ? { plan: c.planPJ } : {}),
+    ...(tate ? { tate } : {}),
     ...(puedePreparar(c) ? { preparar: true as const } : {}),
     ...(pj?.atadas?.length ? { preparadas: pj.atadas } : {}),
     turno: c.turno, ...(c.mapa ? { mapa: mapaPanel(c) } : {}), luchadores, avisos: (c.ultimoCierre?.avisos ?? []).map((a) => textoALaVista(c, a)), contraTi };

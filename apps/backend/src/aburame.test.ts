@@ -230,3 +230,59 @@ describe('Rama 1: Kikaichū No Hōi', () => {
     expect([restriccion(yami), quedan(), yo.recursos!.Enjambres!.fuera]).toEqual([undefined, 60, undefined]);
   });
 });
+
+describe('Rama 1: Kikaichū No Tate', () => {
+  const golpe = async (valor: number, antes?: (s: Awaited<ReturnType<typeof sala>>) => unknown) => {
+    const s = await sala(['Kikaichū No Tate'], 5);
+    await antes?.(s);
+    s.c.pendientes = [];
+    registrarTecnica(s.yami, { id: 'KATO001R', nombre: 'Fuego', naturaleza: 'Katon', nivel: 1, efectos: [{ valor, tipo: 'de Daño' }, { valor: 4, tipo: 'de Lesión' }] }, { combate: s.c });
+    const r = resolverAtaque(s.c, s.yami.nombre, s.yo.nombre, 'ninguna') as { manta?: string };
+    return { ...s, r, quita: 5000 - s.yo.vida, tenketsu: s.yo.cuerpoActual.tenketsu, lesion: s.yo.efectos.some((e) => e.nombre === 'Lesión') };
+  };
+
+  it('cada golpe le cuesta un enjambre y un Tenketsu; no le llegan ni el daño ni los efectos', async () => {
+    const x = await golpe(75);
+    expect([x.quita, x.lesion, x.quedan(), x.tenketsu]).toEqual([0, false, 59, 59]);
+    expect(x.r.manta).toMatch(/Kikaichū No Tate para 75 de daño/);
+  });
+
+  it('si pasa de [CCKx1], dos, y entra lo que sobra sin los efectos', async () => {
+    const x = await golpe(100);
+    expect([x.quita, x.lesion, x.quedan(), x.tenketsu]).toEqual([25, false, 58, 58]);
+  });
+
+  it('apagado, o sin enjambres dentro, el golpe le llega entero', async () => {
+    const x = await golpe(75, ({ h, yo }) => h('desactivar_tecnica', { usuario: yo.nombre, id: 'ABUR102E' }));
+    expect([x.quita, x.lesion, x.quedan()]).toEqual([75, true, 60]);
+    await x.h('desactivar_tecnica', { usuario: x.yo.nombre, id: 'ABUR102E' });
+    expect(x.yo.tateApagado).toBeUndefined();
+    const y = await golpe(75, async ({ yo, usa, pega }) => {
+      yo.recursos!.Enjambres!.valor = 2;
+      await usa(HOI, { cantidad: 2 });
+      pega();
+    });
+    expect([y.quita, y.quedan()]).toEqual([75, 2]);
+  });
+});
+
+describe('Rama 1: Yūdō Mushi', () => {
+  it('los pegados repiten el Bloqueo y el daño del Gekido cada turno, desde el siguiente', async () => {
+    const { yami, usa, pega, turno } = await sala([GEKIDO, 'Yūdō Mushi'], 5);
+    await usa(HOI, { cantidad: 3 });
+    pega();
+    turno();
+    expect([yami.cuerpoActual.tenketsu, yami.vida]).toEqual([56, 4988]);
+    expect(JSON.stringify(turno())).toMatch(/Yūdō Mushi: 3 enjambres/);
+    expect([yami.cuerpoActual.tenketsu, yami.vida]).toEqual([52, 4976]);
+  });
+
+  it('sin la especialidad no repiten nada', async () => {
+    const { yami, usa, pega, turno } = await sala([GEKIDO], 5);
+    await usa(HOI, { cantidad: 3 });
+    pega();
+    turno();
+    turno();
+    expect([yami.cuerpoActual.tenketsu, yami.vida, restriccion(yami)]).toEqual([56, 4988, expect.objectContaining({ enjambres: 3 })]);
+  });
+});

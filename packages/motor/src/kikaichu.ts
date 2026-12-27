@@ -2,6 +2,8 @@
 export const KIKAICHU = "ABUR101B";
 /** Kikaichū No Hōi: se quedan sobre quien tocan y le dan Restricción. */
 export const HOI = "ABUR001R";
+export const TATE = "ABUR102E";
+export const YUDO = "ABUR103E";
 export const GEKIDO = "ABUR101E";
 /** Como arma arrojadiza en una técnica de Bukijutsu: sale con el nombre de su jutsu (armas-creadas.ts). */
 export const ENJAMBRE_ARMA = "Kikaichū: Enjambre";

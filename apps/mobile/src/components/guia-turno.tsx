@@ -3,7 +3,7 @@ import { useIsMutating } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import { claves, useLeerTurno, useMensajes, useOpcionesDeTurno, usePlanTurno, useSoltarHilo, useTurnoEnCurso } from '@/api/consultas';
+import { claves, useLeerTurno, useMensajes, useOpcionesDeTurno, usePlanTurno, usePonerTate, useSoltarHilo, useTurnoEnCurso } from '@/api/consultas';
 import type { DudaTecnica, LanzaPlan, LecturaTurno, MapaPanel, ModoChat, PanelCombate, PlanTurno } from '@/api/tipos';
 import { Boton } from '@/components/boton';
 import type { MensajePreparado } from '@/components/chat';
@@ -144,6 +144,7 @@ function Situacion({ clave, combate, onCerrar }: { clave: string; combate: Panel
         </Text>
       ) : null}
       <Hilos mapa={combate.mapa} />
+      <Tate tate={combate.tate} />
       {preparar ?? escribir}
       <EstadoDeOtros luchadores={combate.luchadores} />
     </Ventanita>
@@ -176,6 +177,26 @@ function Hilos({ mapa }: { mapa: PanelCombate['mapa'] }) {
       })}
       {cambiar.error ? <Text style={[texto.cuerpo, { color: paleta.error }]}>{cambiar.error.message}</Text> : null}
     </>
+  );
+}
+
+/** Kikaichū No Tate: que los insectos paren los golpes o no. No gasta nada. */
+function Tate({ tate }: { tate: PanelCombate['tate'] }) {
+  const { paleta, texto } = useTema();
+  const poner = usePonerTate();
+  if (!tate) return null;
+  const elegir = (activo: boolean) => {
+    if (activo !== tate.activo && !poner.isPending) poner.mutate(activo);
+  };
+  return (
+    <View style={{ gap: espacio.xs }}>
+      <Text style={texto.cuerpo}>Kikaichū No Tate ({tate.enjambres} {tate.enjambres === 1 ? 'enjambre' : 'enjambres'} dentro)</Text>
+      <View style={styles.fila}>
+        <Opcion titulo="Que te protejan" detalle="Cada golpe te cuesta 1 o 2 enjambres y los mismos Tenketsu" elegida={tate.activo} onPress={() => elegir(true)} />
+        <Opcion titulo="Guardarlos" detalle="Los golpes te llegan directos" elegida={!tate.activo} onPress={() => elegir(false)} />
+      </View>
+      {poner.error ? <Text style={[texto.cuerpo, { color: paleta.error }]}>{poner.error.message}</Text> : null}
+    </View>
   );
 }
 

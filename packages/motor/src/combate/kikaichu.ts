@@ -11,14 +11,16 @@
  *   ataque de área que haga daño, que los mata (`matarPegados`, `matarConSuArea`), o 1 acción y su Fuerza
  *   contra el Control de Chakra del Aburame, y vuelven vivos (`sacudirse`; Ivan, 27-12-2026). Con ella activa, los demás ataques con enjambres hacen lo mismo. Los pegados cuentan
  *   entre los que maneja a la vez.
+ * - Tate: los que siguen dentro del cuerpo paran cada golpe (`pararConTate`).
+ * - Yūdō Mushi: los pegados repiten sus efectos cada turno (`repetirPegados`).
  * - Gekido suma por cada enjambre que ataca.
  * - Renunciando al Chakra que regenera ese turno, crea otro si le falta alguno (`crearEnjambre`).
  */
-import { esEnjambre, GEKIDO, HOI, KIKAICHU } from "../kikaichu.js";
+import { esEnjambre, GEKIDO, HOI, KIKAICHU, TATE, YUDO } from "../kikaichu.js";
 import type { Combate, EfectoActivo, Participante, TecnicaLanzada } from "./base.js";
 import { dañoDe, recuperarRecurso } from "./medidores.js";
 import { mejorasDeResistencia } from "./comparativas.js";
-import { radioDeArea } from "./ataque.js";
+import { aplicarEfecto, perderVida, radioDeArea } from "./ataque.js";
 import { atributosEnCombate, buscarParticipante, ganaComparativa, nivelIntensidad, normal, valorDe } from "./preparar.js";
 import { formulaDe } from "./tecnicas.js";
 
@@ -80,7 +82,7 @@ export function adherir(c: Combate, atq: Participante, obj: Participante, t: Tec
   const valor = Math.max(nueva.valor, antes?.valor ?? 0);
   obj.efectos = [
     ...obj.efectos.filter((e) => e !== nueva && e !== antes),
-    { ...nueva, valor, nivel: nivelIntensidad(valor), turnos: null, origen: HOI, tecnica: m.nombre, de: atq.nombre, enjambres: n + (antes?.enjambres ?? 0) },
+    { ...nueva, valor, nivel: nivelIntensidad(valor), turnos: null, origen: HOI, tecnica: m.nombre, de: atq.nombre, enjambres: n + (antes?.enjambres ?? 0), pegadosEn: c.turno },
   ];
   contarPegados(c);
   return `${n === 1 ? "El enjambre se queda" : `Los ${n} enjambres se quedan`} sobre ${obj.nombre}: Restricción mientras siga${n === 1 ? "" : "n"} ahí.`;
@@ -99,6 +101,22 @@ export function soltarEnjambres(c: Combate): string[] {
   }
   contarPegados(c);
   return avisos;
+}
+
+/** Yūdō Mushi: los que siguen pegados repiten sus efectos cada turno, el Bloqueo y el daño del Gekido, desde el siguiente al que se pegaron. */
+export function repetirPegados(c: Combate): string[] {
+  return c.participantes.flatMap((o) =>
+    pegadosEn(o).flatMap((e) => {
+      const p = buscarParticipante(c, e.de!);
+      if (!p?.especialidades?.includes(YUDO) || (e.pegadosEn ?? 0) >= c.turno) return [];
+      const bloqueo = formulaDe(p, "[MCCKx1]");
+      const daño = p.especialidades.includes(GEKIDO) ? bloqueo * e.enjambres! : 0;
+      if (bloqueo <= 0) return [];
+      aplicarEfecto(o, { nombre: "Bloqueo", valor: bloqueo, nivel: null, turnos: null });
+      if (daño) perderVida(o, daño);
+      return [`Yūdō Mushi: ${cuantos(e.enjambres!)} de ${p.nombre} ${e.enjambres === 1 ? "vuelve" : "vuelven"} a atacar a ${o.nombre} sin despegarse: ${bloqueo} de Bloqueo${daño ? ` y ${daño} de daño` : ""}.`];
+    }),
+  );
 }
 
 const esAreaConDaño = (t: TecnicaLanzada): boolean => dañoDe(t) > 0 && (radioDeArea(t) > 0 || !!t.forma?.cono);
@@ -140,6 +158,39 @@ export function sacudirse(c: Combate, a: Participante, o: Participante): { ataca
     contarPegados(c);
   }
   return { atacante, defensor, gana, resultado: gana === "defensor" ? `${o.nombre} se sacude los enjambres, que vuelven con ${a.nombre}, y se libra de la Restricción.` : `${o.nombre} no consigue quitarse los enjambres de encima.` };
+}
+
+/**
+ * Kikaichū No Tate: los que siguen dentro del cuerpo se posan en la piel. Cada golpe que le llega destruye uno,
+ * o dos si pasa de [CCKx1], y le bloquea un Tenketsu por cada uno; paran ese daño y absorben todos los efectos,
+ * aunque el daño los atraviese. Null si no lo tiene, está apagado o no le quedan dentro.
+ */
+export function pararConTate(p: Participante, t: TecnicaLanzada, daño: number, conEfectos: boolean): { daño: number; frase: string } | null {
+  const r = p.recursos?.Enjambres;
+  if (r?.aLaVez === undefined || !p.especialidades?.includes(TATE) || p.tateApagado || (daño <= 0 && !conEfectos)) return null;
+  const dentro = r.valor - (r.fuera ?? 0);
+  if (dentro <= 0) return null;
+  const limite = formulaDe(p, "[CCKx1]");
+  const mueren = Math.min(dentro, daño > limite ? 2 : 1);
+  const para = Math.min(daño, limite);
+  r.valor -= mueren;
+  p.cuerpoActual.tenketsu = Math.max(0, p.cuerpoActual.tenketsu - mueren);
+  const sigue = daño - para;
+  return { daño: sigue, frase: `Kikaichū No Tate para ${para} de daño de ${t.nombre}${conEfectos ? " y todos sus efectos" : ""}: ${mueren === 1 ? "muere 1 enjambre" : `mueren ${mueren} enjambres`} (le quedan ${r.valor}/${r.max}) y se le bloquea${mueren === 1 ? " 1" : `n ${mueren}`} Tenketsu${sigue ? `; pasan ${sigue}` : ""}` };
+}
+
+/** Lo apaga o lo enciende a voluntad: no gasta nada. */
+export function ponerTate(p: Participante | undefined, activo: boolean): { motivo: string } | { resumen: string } {
+  if (!p || p.recursos?.Enjambres?.aLaVez === undefined || !p.especialidades?.includes(TATE)) return { motivo: `${p?.nombre ?? "Nadie"} no tiene Kikaichū No Tate.` };
+  if (activo) delete p.tateApagado;
+  else p.tateApagado = true;
+  return { resumen: activo ? `Los insectos de ${p.nombre} vuelven a protegerle la piel.` : `${p.nombre} guarda a sus insectos: los golpes le llegan directos.` };
+}
+
+/** Para el panel del jugador; null si no lo tiene. */
+export function tateDe(p: Participante | undefined): { activo: boolean; enjambres: number } | null {
+  const r = p?.recursos?.Enjambres;
+  return r?.aLaVez !== undefined && p!.especialidades?.includes(TATE) ? { activo: !p!.tateApagado, enjambres: Math.max(0, r.valor - (r.fuera ?? 0)) } : null;
 }
 
 /** En vez de regenerar Chakra este turno. */

@@ -798,6 +798,7 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
     s.hiloDemo = cuerpo.suelta ? { ...s.posDemo } : null;
     return { datos: { resumen: 'Guardado.', estado: estado() } };
   }
+  if (ruta === '/combate/tate' && metodo === 'POST') return { datos: { resumen: 'Guardado.', estado: estado() } };
   if (ruta === '/combate/plan' && metodo === 'POST') {
     // En la app de verdad lo comprueba el motor (planearPJ) y se cumple al enviar el mensaje.
     s.planDemo = cuerpo as PlanTurno;

@@ -366,6 +366,8 @@ export interface EfectoActivo {
   definitivo?: true;
   /** Restricción de los Aburame: cuántos enjambres lleva pegados (kikaichu.ts). */
   enjambres?: number;
+  /** El turno en que se pegaron los últimos: Yūdō Mushi repite desde el siguiente. */
+  pegadosEn?: number;
   /** Amputado: ni siquiera después (manos.ts). */
   amputado?: true;
   /** Bajo un control mental que no le hace obedecer: Futatsu (liberarse.ts). */
@@ -537,6 +539,8 @@ export interface Participante {
   escudoElemental?: number;
   /** Medidores de clan (decisión de Ivan, 16-12-2026): Gordura (Akimichi), Hidratación (Hōzuki), Furor (Shijin). Las fuentes de agua de Mimesis, en manos.ts. */
   recursos?: Partial<Record<NombreRecurso, { valor: number; max: number; /** Enjambres de los Aburame: cuántos manda a la vez, y los que tiene pegados a alguien (kikaichu.ts). */ aLaVez?: number; fuera?: number }>>;
+  /** Kikaichū No Tate apagado a voluntad (kikaichu.ts). */
+  tateApagado?: true;
   /** El jutsu que mantiene con Mimesis: al terminar pierde sus fuentes de agua (manos.ts). */
   mimesis?: string;
   /** Daño de Taijutsu que su cuerpo de goma va a devolver tras el golpe (goma.ts). */

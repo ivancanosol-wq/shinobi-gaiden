@@ -98,6 +98,7 @@ import {
   gastarAccion,
   llevaEnjambresDe,
   presaDe,
+  ponerTate,
   CONTROL_FISICO,
   sacudirse,
   gastarHide,
@@ -1164,7 +1165,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
   const desactivar: Herramienta = {
     definicion: {
       name: 'desactivar_tecnica',
-      description: 'Desactiva una técnica de un participante: la mantenida entra en cooldown 1 turno (normas 13.1); la que no se mantiene y sigue activa hasta el final del combate (Ressōshiki, Henjinshiki…) se quita.',
+      description: 'Desactiva una técnica de un participante: la mantenida entra en cooldown 1 turno (normas 13.1); la que no se mantiene y sigue activa hasta el final del combate (Ressōshiki, Henjinshiki…) se quita. Kikaichū No Tate (ABUR102E) la apaga y, si ya lo estaba, la enciende.',
       input_schema: esquema({ usuario: { type: 'string' }, id: { type: 'string' } }),
       strict: true,
     },
@@ -1173,6 +1174,12 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const d = (e ?? {}) as Record<string, unknown>;
       const p = participante(c, d.usuario, 'usuario');
       if (texto(d.id, 'id').toUpperCase() === 'INUZ001R' && p.mantenidas.some((m) => esPosturaAnimal(m.id, m.forma))) throw new ErrorHerramienta(`${p.nombre} está a cuatro patas por Kirisaku No Inuzuka: vuelve a la humana con su Shikyaku No Jutsu (INUZ001R), variante «${POSTURA_HUMANA}», que gasta 1 acción.`);
+      if (texto(d.id, 'id').toUpperCase() === 'ABUR102E') {
+        const r = ponerTate(p, !!p.tateApagado);
+        if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+        await guardarCombate(ctx, c);
+        return { resultado: r.resumen };
+      }
       if (!desactivarTecnica(p, texto(d.id, 'id').toUpperCase())) throw new ErrorHerramienta(`${p.nombre} no tiene activa esa técnica.`);
       const avisos = trasDesactivar(c);
       await guardarCombate(ctx, c);
