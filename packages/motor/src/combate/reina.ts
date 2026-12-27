@@ -7,6 +7,8 @@
  *   también delata cuál es el verdadero entre sus clones. Mientras siga a su Rango ([MDESx10]).
  * - Los enjambres que se manden contra quien la lleva llegan hasta ese Rango y lo siguen aunque se mueva, se cubra o se
  *   esconda (`siguenALaReina`): solo le vale esquivar, bloquear o chocar. Una cúpula cerrada sí los para.
+ * - Con Kōsatsu No Hime (ABUR301E) vuela con un enjambre de escolta (Ivan, 27-12-2026: «Sí, a 20 m y con Sigilo»): se posa a
+ *   20 m con la misma tirada, se la puede volver a mover y no recibe daño. La escolta queda ocupada (`Reina.escolta`).
  * - Aguanta fuera [MCCKx1] turnos; después sus enjambres la devuelven (`reinasAlFinal`).
  * - La mata, como a los enjambres pegados, un ataque de área que haga daño y le dé a quien la lleva (`matarReina`): no
  *   hay otra en toda la misión (`Participante.sinReina`).
@@ -16,6 +18,8 @@ import { estaInconsciente } from "./ataque.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { tiradaSigilo } from "./comparativas.js";
 import { loNotaDentro } from "./explorador.js";
+import { KOSATSU } from "../kikaichu.js";
+import { contarPegados, motivoEnjambres } from "./kikaichu.js";
 import { dondeLoCree } from "./oculto.js";
 import { distanciaEntre, type Punto } from "./posiciones.js";
 import { buscarParticipante, delBandoPJ, normal, valorDe } from "./preparar.js";
@@ -23,14 +27,20 @@ import { reduccionVision } from "./tecnicas.js";
 
 const MICHIBIKI = "ABUR003R";
 export const REINA = "Reina";
-/** Hasta dónde llega con la mano. */
-export const A_MANO = 2;
+/** Hasta dónde llega con la mano, y volando con su escolta. */
+const A_MANO = 2;
+const VOLANDO = 20;
+const vuela = (p: Participante): boolean => !!p.especialidades?.includes(KOSATSU);
+export const alcanceDeReina = (p: Participante): number => (vuela(p) ? VOLANDO : A_MANO);
+const comoVa = (p: Participante): string => (vuela(p) ? `vuela a ${VOLANDO} m como mucho` : `se pone a mano, a ${A_MANO} m como mucho`);
 
 export interface Reina {
   /** Sobre quién va, o dónde está. Ninguno: aún en su mano. */
   sobre?: string;
   sitio?: Punto;
   rango: number;
+  /** Fue volando: un enjambre va con ella. */
+  escolta?: true;
   /** Turnos fuera que le quedan. */
   turnos: number;
 }
@@ -46,9 +56,10 @@ const quienEsta = (c: Combate, p: Participante, punto: Punto): Participante | un
 export function motivoReina(p: Participante, id: string, variante?: string | null, punto?: Punto): string | null {
   if (id !== MICHIBIKI || variante !== REINA) return null;
   if (p.sinReina) return `El Insecto Reina de ${p.nombre} ha muerto: no hay otro en toda la misión.`;
-  if (p.reina) return `El Insecto Reina de ${p.nombre} ya está fuera: solo tiene uno.`;
+  if (p.reina && !vuela(p)) return `El Insecto Reina de ${p.nombre} ya está fuera: solo tiene uno.`;
   const d = p.pos && punto ? distanciaEntre(p.pos, punto) : 0;
-  return d > A_MANO + 0.05 ? `El Insecto Reina se pone a mano, a ${A_MANO} m como mucho, y eso está a ${redondo(d)} m: acércate antes.` : null;
+  if (d > alcanceDeReina(p) + 0.05) return `El Insecto Reina ${comoVa(p)}, y eso está a ${redondo(d)} m: acércate antes.`;
+  return d > A_MANO + 0.05 && !p.reina?.escolta ? motivoEnjambres(p, 1) : null;
 }
 
 /** Al lanzarla la tiene en la mano; dónde la pone, con `ponerReina`. */
@@ -57,6 +68,7 @@ export function sacarReina(c: Combate | undefined, p: Participante, t: TecnicaLa
   // «Turno extra», una mejora que se puede llevar hasta tres veces.
   const extra = t.efectos.reduce((s, e) => s + (/^(de )?turnos? extra$/.test(normal(e.tipo).trim()) ? (e.valor ?? 0) : 0), 0);
   p.reina = { rango: valorDe(t.efectos, /^de rango( maximo)?$/), turnos: valorDe(t.efectos, /^de turnos fuera del cuerpo$/) + extra };
+  contarPegados(c);
   return [];
 }
 
@@ -64,7 +76,7 @@ export function sacarReina(c: Combate | undefined, p: Participante, t: TecnicaLa
 export function sitioDeReina(c: Combate, p: Participante): string | null {
   if (!p.reina || p.reina.sobre || p.reina.sitio || !p.pos) return null;
   const q = c.participantes
-    .filter((x) => x.pos && !x.escapado && !estaInconsciente(x) && delBandoPJ(c, x) !== delBandoPJ(c, p) && distanciaEntre(p.pos!, x.pos) <= A_MANO + 0.05)
+    .filter((x) => x.pos && !x.escapado && !estaInconsciente(x) && delBandoPJ(c, x) !== delBandoPJ(c, p) && distanciaEntre(p.pos!, x.pos) <= alcanceDeReina(p) + 0.05)
     .sort((a, b) => distanciaEntre(p.pos!, a.pos!) - distanciaEntre(p.pos!, b.pos!))[0];
   return q ? q.nombre : `${p.pos.x}, ${p.pos.y}`;
 }
@@ -75,9 +87,13 @@ export function ponerReina(c: Combate, p: Participante, t: TecnicaLanzada, punto
   if (!esReina(t) || !r) return null;
   if (r.sobre || r.sitio) return { motivo: `El Insecto Reina de ${p.nombre} ya está puesto.` };
   const lejos = p.pos ? distanciaEntre(p.pos, punto) : 0;
-  if (lejos > A_MANO + 0.05) {
+  if (lejos > alcanceDeReina(p) + 0.05) {
     delete p.reina;
-    return { motivo: `El Insecto Reina se pone a mano, a ${A_MANO} m como mucho: ${p.nombre} no llega y se la queda.` };
+    return { motivo: `El Insecto Reina ${comoVa(p)}: ${p.nombre} no llega y se la queda.` };
+  }
+  if (lejos > A_MANO + 0.05) {
+    r.escolta = true;
+    contarPegados(c);
   }
   const q = quienEsta(c, p, punto);
   if (!q) {
@@ -89,6 +105,7 @@ export function ponerReina(c: Combate, p: Participante, t: TecnicaLanzada, punto
     const cuenta = `Sigilo ${s.oculto} contra ${s.busca}`;
     if (s.detectada) {
       delete p.reina;
+      contarPegados(c);
       return { resumen: `${q.nombre} se da cuenta (${cuenta}): ${p.nombre} no le pone el Insecto Reina y se la queda.` };
     }
     r.sobre = q.nombre;
@@ -121,13 +138,14 @@ export function reinasAlFinal(c: Combate): string[] {
     const cae = p.reina.sobre ? buscarParticipante(c, p.reina.sobre) : null;
     if (p.reina.turnos > 0 && (p.reina.sitio || (cae && !cae.escapado))) return [];
     delete p.reina;
+    contarPegados(c);
     return [`El Insecto Reina de ${p.nombre} no aguanta más fuera: un enjambre la devuelve con él.`];
   });
 }
 
 /** Un ataque de área que hace daño le ha dado a quien la lleva. */
 export function matarReina(c: Combate, obj: Participante): string | null {
-  const de = c.participantes.filter((p) => p.reina?.sobre === obj.nombre);
+  const de = c.participantes.filter((p) => p.reina?.sobre === obj.nombre && !vuela(p));
   for (const p of de) {
     delete p.reina;
     p.sinReina = true;

@@ -86,7 +86,7 @@ export function contarPegados(c: Combate): void {
   for (const p of c.participantes) {
     const r = p.recursos?.Enjambres;
     if (r?.aLaVez === undefined) continue;
-    const fuera = c.participantes.flatMap(pegadosEn).reduce((s, e) => s + (e.de === p.nombre ? e.enjambres! : 0), 0) + (c.trampas ?? []).reduce((s, t) => s + (t.dueño === p.nombre ? (t.enjambres ?? 0) : 0), 0) + (p.exploradorDentro ? 1 : 0);
+    const fuera = c.participantes.flatMap(pegadosEn).reduce((s, e) => s + (e.de === p.nombre ? e.enjambres! : 0), 0) + (c.trampas ?? []).reduce((s, t) => s + (t.dueño === p.nombre ? (t.enjambres ?? 0) : 0), 0) + (p.exploradorDentro ? 1 : 0) + (p.reina?.escolta ? 1 : 0);
     if (fuera) r.fuera = fuera;
     else delete r.fuera;
   }

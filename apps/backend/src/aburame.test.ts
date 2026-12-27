@@ -711,4 +711,20 @@ describe('Rama 3: Kōsatsu No Hime', () => {
     expect(await formas([HIME])).toEqual([['Explorador', true], ['Reina', true], ['Dentro del cuerpo', false]]);
     expect(await formas([])).toHaveLength(2);
   });
+
+  it('la Reina vuela a 20 m con un enjambre, se la puede mover y un área no la mata', async () => {
+    const s = await sala([HIME], 15);
+    const pon = (centro: string) => s.usa(MICHIBIKI, { variante: 'Reina', centro });
+    s.yami.cuerpoActual.sigilo = 5;
+    expect(JSON.stringify(await pon('Yami'))).toMatch(/a Yami sin que lo note/);
+    expect([s.yo.reina!.sobre, s.yo.recursos!.Enjambres!.fuera]).toEqual(['Yami', 1]);
+    registrarTecnica(s.yami, { id: 'KATO001R', nombre: 'Fuego', naturaleza: 'Katon', nivel: 1, centroUsuario: true, efectos: [{ valor: 50, tipo: 'de Daño' }, { valor: 5, tipo: 'de Radio' }] }, { combate: s.c });
+    expect([s.yo.reina!.sobre, s.yo.sinReina]).toEqual(['Yami', undefined]);
+    s.yo.cooldowns = {};
+    await pon('0, 1');
+    expect([s.yo.reina!.sitio, s.yo.recursos!.Enjambres!.fuera]).toEqual([{ x: 0, y: 1 }, undefined]);
+    s.yo.cooldowns = {};
+    await expect(pon('0, 25')).rejects.toThrow(/vuela a 20 m como mucho/);
+    expect((await s.opciones()).tecnicas.find((t) => t.id === MICHIBIKI)!.variantes![1]).toMatchObject({ nombre: 'Reina', alcance: 20 });
+  });
 });

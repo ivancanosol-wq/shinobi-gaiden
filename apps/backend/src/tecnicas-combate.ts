@@ -33,7 +33,7 @@ import {
   llevaReinaDe,
   zonasDe,
   esReina,
-  A_MANO,
+  alcanceDeReina,
   objetoDeRemedio,
   seArroja,
   USOS_DE_REMEDIO,
@@ -268,7 +268,7 @@ function comoVa(t: TecnicaLanzada, chakra: number, herramientas: boolean, yo?: C
   const hueco = yo ? medidasDeHueco(yo, t) : null;
   if (hueco) return { chakra, apunta: true, alcance: hueco.alcance, ...(hueco.radio ? { radio: hueco.radio } : {}) };
   // El Insecto Reina se pone a mano (reina.ts).
-  if (esReina(t)) return { chakra, apunta: true, alcance: A_MANO };
+  if (yo && esReina(t)) return { chakra, apunta: true, alcance: alcanceDeReina(yo) };
   if (t.variante === ELEVACION) return { chakra, apunta: true, alcance: 250 };
   const metros = (re: RegExp) => Math.max(0, ...t.efectos.filter((e) => re.test(normalizar(e.tipo))).map((e) => e.valor ?? 0));
   const alcance = metros(DE_DISTANCIA);
