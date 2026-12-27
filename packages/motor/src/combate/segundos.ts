@@ -20,6 +20,7 @@
  * segundo 1 y cualquiera puede defenderse de ello. Sin iniciativa tirada (combates de antes), todo
  * va en el orden en que se declara.
  */
+import { informar } from "./explorador.js";
 import { llegarConTsuga } from "./tsuga.js";
 import { cortar } from "./cortar.js";
 import { dondeLoCree, ocultoPara } from "./oculto.js";
@@ -45,6 +46,7 @@ import { bulto } from "./gordura.js";
 import { apuntar, cubre, enTrayectoria, faltanEnCamino, tapado } from "./trayectoria.js";
 import { encadenarElSegundo } from "./cadena.js";
 import { soltarPorRango } from "./sombras.js";
+import { soltarEnjambres } from "./kikaichu.js";
 
 export const SEGUNDOS = 3;
 export const porSegundos = (c: Combate): boolean => !!c.iniciativas;
@@ -287,7 +289,7 @@ export function loHecho(c: Combate): string[] {
 
 function pasarAlSegundo(c: Combate, s: number, rng?: Aleatorio): void {
   // Resuelto el segundo de antes, la sombra que ya no llega suelta a quien tenía (sombras.ts).
-  const sueltos = soltarPorRango(c);
+  const sueltos = [...soltarPorRango(c), ...soltarEnjambres(c)];
   if (sueltos.length) c.hecho = [...(c.hecho ?? []), ...sueltos];
   // Los hilos cortados y los sellos anulados en los segundos de antes.
   const cortados = cortar(c, s);
@@ -341,6 +343,8 @@ function pasarAlSegundo(c: Combate, s: number, rng?: Aleatorio): void {
   }
   apuntarCopias(c);
   for (const m of van.filter((y) => !ataca(y))) mueve(m);
+  // El Insecto Explorador que volvió este turno (explorador.ts).
+  if (s === SEGUNDOS) frases.push(...informar(c));
   // Quien ya estaba en el humo se tapa; a quien entra ahora, lo de este segundo le alcanza (Ivan, 26-12-2026).
   frases.push(...mirarElHumo(c, s, venian));
   // A quien se cubre en ese segundo le alcanza antes (Ivan, 26-12-2026): el tiro va a donde estaba.

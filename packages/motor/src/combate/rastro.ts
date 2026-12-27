@@ -13,10 +13,12 @@
  * modificadores queda su Sigilo de siempre, y si lo tiene reducido, el reducido; una roca o una tormenta de arena lo tapan igual;
  * con el Ninken inconsciente no hay rastro.
  */
+import { llevaReinaDe } from "./reina.js";
 import { gastarAccion } from "./acciones.js";
 import { OLER_ALFA, tieneAlfa } from "./alfa.js";
 import { estaInconsciente } from "./ataque.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
+import { loDetectanInsectos } from "./insectos-trampa.js";
 import { esNinken, ninkenDe } from "./ninken.js";
 import { distanciaEntre } from "./posiciones.js";
 import { ocultoPara } from "./oculto.js";
@@ -54,6 +56,18 @@ export function quienLoRastrea(c: Combate, a: Participante, o: Participante): Pa
     // La marca de Shuryō Mark también es un rastro, y desde el momento (Ivan, 26-12-2026: «Sí, la marca es un rastro»).
     return !!marcados?.includes(o.nombre) || (!!r && r.de === o.nombre && listo(c, r));
   });
+}
+
+/**
+ * Quién le dice a `a` dónde está `o`: su Ninken («Akamaru sigue») o los insectos del Jumon No Kansatsu
+ * (insectos-trampa.ts) o su Reina (reina.ts). Para ver y para el Sigilo; al verdadero entre sus clones lo distinguen el
+ * Ninken y la Reina, que va encima de él.
+ */
+export function quienLoSigue(c: Combate, a: Participante, o: Participante): string | undefined {
+  const ninken = quienLoRastrea(c, a, o);
+  if (ninken) return `${ninken.nombre} sigue`;
+  const de = llevaReinaDe(c, a, o) ?? loDetectanInsectos(c, a, o);
+  return de && `Los insectos de ${de.nombre} siguen`;
 }
 
 /** Ha mordido o arañado a `o`: ya tiene con qué memorizar su olor. */
@@ -154,18 +168,18 @@ export function recordarOlores(x: Participante, conocidos: string[]): void {
 
 /** El Sigilo con que se oculta `o` de `a`: con su rastro, sin nada que lo suba (`mas` son los modificadores). */
 export const sigiloAnte = (c: Combate, a: Participante, o: Participante, mas = 0): number =>
-  quienLoRastrea(c, a, o) ? Math.min(o.cuerpo.sigilo, o.cuerpoActual.sigilo) : o.cuerpoActual.sigilo + mas;
+  quienLoSigue(c, a, o) ? Math.min(o.cuerpo.sigilo, o.cuerpoActual.sigilo) : o.cuerpoActual.sigilo + mas;
 
 /** Reducción de Visión de `a` al buscar a `o`: con su rastro no cuentan ni el humo, ni la niebla, ni la noche. */
 export function visionAnte(c: Combate, a: Participante, o: Participante): number {
-  if (!a.visionEscena?.length || !quienLoRastrea(c, a, o)) return reduccionVision(a);
+  if (!a.visionEscena?.length || !quienLoSigue(c, a, o)) return reduccionVision(a);
   return reduccionVision(a) - visionDeEscena(a) + visionDeEscena({ ...a, visionEscena: a.visionEscena.filter((v) => !/^niebla|^(humo|noche)$/.test(v)) });
 }
 
 /** Lo había perdido de vista en el humo o la niebla y ya tiene su rastro: lo ve. */
 export function verPorElRastro(c: Combate): string[] {
   return c.participantes.flatMap((o) => {
-    const ven = c.participantes.filter((a) => ocultoPara(a, o)?.humo && quienLoRastrea(c, a, o));
+    const ven = c.participantes.filter((a) => ocultoPara(a, o)?.humo && quienLoSigue(c, a, o));
     if (!ven.length) return [];
     for (const a of ven) delete o.ocultoDe![a.nombre];
     if (!Object.keys(o.ocultoDe!).length) {
@@ -176,7 +190,7 @@ export function verPorElRastro(c: Combate): string[] {
       delete o.inadvertido.posicion;
       if (!o.inadvertido.tecnicas?.length) delete o.inadvertido;
     }
-    return [`${quienLoRastrea(c, ven[0]!, o)!.nombre} sigue el rastro de ${o.nombre}: ni el humo ni la niebla lo esconden de ${ven.map((a) => a.nombre).join(" ni de ")}.`];
+    return [`${quienLoSigue(c, ven[0]!, o)} el rastro de ${o.nombre}: ni el humo ni la niebla lo esconden de ${ven.map((a) => a.nombre).join(" ni de ")}.`];
   });
 }
 

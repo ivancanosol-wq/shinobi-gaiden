@@ -333,7 +333,7 @@ export function ApuntarTecnica({ clave, mapa, atacante, lanza, onApuntar }: { cl
   return (
     <>
       <Text style={texto.cuerpo}>
-        {coloca ? 'Toca dónde colocas el sello explosivo' : ninken ? `Ahora toca hacia dónde va ${ninken.nombre}` : ninkens.length ? (lanza.clon ? `Toca hacia dónde va ${lanza.clon}` : 'Toca hacia dónde vas tú') : 'Toca hacia dónde la lanzas'}{forma.alcance ? ` (llega a ${Math.round(forma.alcance * 10) / 10} m)` : ''}. {coloca ? 'Se queda ahí sin estallar: lo detonas desde el turno siguiente, con 1 acción.' : proyectiles > 1 ? `Los ${proyectiles} salen en cono hacia ahí, repartidos en líneas rectas. Cada uno se queda en el primero que alcance.` : lanza.id === 'INUZ003R' || lanza.id === 'AKIM002R' ? 'Avanza recto hasta ahí o más allá y golpea a todos los que pille en su línea.' + (ninkens.length && forma.separa ? ` Si un Ninken se va a separar más de ${forma.separa} m, os paráis todos antes.` : '') : forma.recta ? 'Sigue recto y se queda en el primero que alcance; si lo esquiva, sigue.' : 'Va a ese punto, aunque quien esté ahí se mueva.'}
+        {coloca ? 'Toca dónde colocas el sello explosivo' : ninken ? (forma.zonas ? `Ahora toca dónde está la ${ninken.nombre.toLowerCase()}` : `Ahora toca hacia dónde va ${ninken.nombre}`) : forma.zonas ? 'Toca la primera zona que quieres que mire' : ninkens.length ? (lanza.clon ? `Toca hacia dónde va ${lanza.clon}` : 'Toca hacia dónde vas tú') : 'Toca hacia dónde la lanzas'}{forma.alcance ? ` (llega a ${Math.round(forma.alcance * 10) / 10} m)` : ''}. {coloca ? 'Se queda ahí sin estallar: lo detonas desde el turno siguiente, con 1 acción.' : proyectiles > 1 ? `Los ${proyectiles} salen en cono hacia ahí, repartidos en líneas rectas. Cada uno se queda en el primero que alcance.` : lanza.id === 'INUZ003R' || lanza.id === 'AKIM002R' ? 'Avanza recto hasta ahí o más allá y golpea a todos los que pille en su línea.' + (ninkens.length && forma.separa ? ` Si un Ninken se va a separar más de ${forma.separa} m, os paráis todos antes.` : '') : forma.recta ? 'Sigue recto y se queda en el primero que alcance; si lo esquiva, sigue.' : 'Va a ese punto, aunque quien esté ahí se mueva.'}
       </Text>
       <Mapa>
         <MapaCombate
@@ -347,7 +347,7 @@ export function ApuntarTecnica({ clave, mapa, atacante, lanza, onApuntar }: { cl
       </Mapa>
       {pillaA ? <Text style={[texto.cuerpo, { textAlign: 'center' }]}>{pillaA.length ? `Ahora mismo pilla a ${pillaA.join(' y a ')}.` : 'Ahora mismo no pilla a nadie.'}</Text> : null}
       <Boton
-        titulo={coloca ? 'Colocarlo ahí' : siguiente ? `Ahora, ${siguiente.nombre}` : turno ? 'Lanzaros así' : 'Lanzarla ahí'}
+        titulo={coloca ? 'Colocarlo ahí' : siguiente ? `Ahora, ${siguiente.nombre}` : turno && !forma.zonas ? 'Lanzaros así' : 'Lanzarla ahí'}
         bloqueado={!!falta}
         motivoBloqueo={falta ?? undefined}
         onPress={() => {
@@ -357,7 +357,7 @@ export function ApuntarTecnica({ clave, mapa, atacante, lanza, onApuntar }: { cl
         }}
       />
       {!turno && ninkens.length && suForma?.juntos ? (
-        <Boton titulo={`Ir juntos por esa línea${suForma.ancho ? ` (${suForma.ancho} m a cada lado)` : ''}`} variante="secundario" bloqueado={!!falta} motivoBloqueo={falta ?? undefined} onPress={() => onApuntar(conAltura(hacia!))} />
+        <Boton titulo={suForma.zonas ? 'Mirar solo esa zona' : `Ir juntos por esa línea${suForma.ancho ? ` (${suForma.ancho} m a cada lado)` : ''}`} variante="secundario" bloqueado={!!falta} motivoBloqueo={falta ?? undefined} onPress={() => onApuntar(conAltura(hacia!))} />
       ) : null}
       {turno ? <Boton titulo="Cambiar la anterior" variante="secundario" onPress={() => setPuestas(puestas.slice(0, -1))} /> : null}
     </>

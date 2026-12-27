@@ -8,6 +8,7 @@ import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "..
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
 import { conCritico, efectosAlCuerpo, estaInconsciente, recibir, type ResultadoAtaque } from "./ataque.js";
 import { type Combate, type Participante, type TecnicaLanzada } from "./base.js";
+import { infectar } from "./rinkaichu.js";
 import { motivoBlanco } from "./despiste.js";
 import { dañoDe } from "./medidores.js";
 import { motivoNoEntabla } from "./ninken.js";
@@ -136,13 +137,16 @@ export function entablarTaijutsu(
     pierde.agarradoHasta = c.turno + 1;
   }
   if (t.id === "TAIJ001R") gana.trasRapido = pierde.nombre;
-  return conCritico({
+  const res = conCritico({
     resumen: `${acerca}${texto}: gana ${gana.nombre}${uke ? `; ${uke.frase}` : d ? ` y hace ${d} de daño` : ""}${t.id === "TAIJ003R" ? `; tiene agarrado a ${pierde.nombre} (${t.sello ? `Sekkō Inyō: ${gana.sellos} sello${gana.sellos! > 1 ? "s" : ""}, sin la ventaja` : "ventaja en la siguiente maniobra"}; no puede romper el entablado hasta que acabe el turno siguiente)` : ""}.`,
     daño: d,
     receptor: pierde.nombre,
     comparativas,
     ...recibir(pierde, d, efectos, undefined, false, true),
   });
+  // Rinkaichū: entran también con los golpes del Taijutsu entablado.
+  const entran = infectar(c, gana, pierde, t, d);
+  return entran ? { ...res, resumen: `${res.resumen} ${entran}` } : res;
 }
 
 /** Normas 13.5: si se alejan, el entablado se rompe y los dos tienen 1 turno de cooldown. */

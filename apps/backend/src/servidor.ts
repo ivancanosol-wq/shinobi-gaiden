@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import cors from '@fastify/cors';
-import { ataquesContraPJ, maximoDeNinken, moverPJ, panelCombate, planearPJ, prepararAntes, seguirPlan, soltarHilo, type PlanPJ, nivelPorExp, tratoPorVinculo, type Combate } from '@shinobi/motor';
+import { ataquesContraPJ, maximoDeNinken, moverPJ, panelCombate, planearPJ, ponerTate, prepararAntes, seguirPlan, soltarHilo, type PlanPJ, nivelPorExp, tratoPorVinculo, type Combate } from '@shinobi/motor';
 import Fastify from 'fastify';
 
 import type { VerificarToken } from './auth.js';
@@ -816,6 +816,16 @@ export function construirServidor(depsRecibidas: Dependencias) {
       const pj = c.participantes.find((p) => p.esPJ);
       if (!pj || typeof numero !== 'number' || typeof suelta !== 'boolean') throw new ErrorConMotivo(400, 'Dime qué arma y si sueltas el hilo o lo coges.');
       const r = soltarHilo(c, pj, numero, suelta);
+      if ('motivo' in r) throw new ErrorConMotivo(409, r.motivo);
+      await deps.sesion.actualizarMision(mision.id, { estado: { ...mision.estado, combate: c } });
+      return { resumen: r.resumen, estado: await estadoDe(req.jugadorId) };
+    });
+
+    /** Kikaichū No Tate: que los insectos le protejan o no (Ivan, 27-12-2026). No gasta nada. */
+    privado.post<{ Body: { activo?: unknown } | undefined }>('/combate/tate', async (req) => {
+      const { mision, c } = await combateDelJugador(req.jugadorId);
+      if (typeof req.body?.activo !== 'boolean') throw new ErrorConMotivo(400, 'Dime si los insectos te protegen o no.');
+      const r = ponerTate(c.participantes.find((p) => p.esPJ), req.body.activo);
       if ('motivo' in r) throw new ErrorConMotivo(409, r.motivo);
       await deps.sesion.actualizarMision(mision.id, { estado: { ...mision.estado, combate: c } });
       return { resumen: r.resumen, estado: await estadoDe(req.jugadorId) };

@@ -29,6 +29,7 @@ export * from "./especialidades-pasivas.js";
 export * from "./especialidades.js";
 export * from "./invocaciones.js";
 export * from "./unidades.js";
+export * from "./kikaichu.js";
 export * from "./turnos.js";
 export * from "./escenarios.js";
 export { ALTURA_OBSTACULO, apoyoDe, asentar, conCupulas, derribable, desnivel, encimaDe, finalDeRuta, huecoEn, recortarRuta, rutaEntre, type ElementoRuta, type Ruta } from "./combate/ruta.js";

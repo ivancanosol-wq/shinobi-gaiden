@@ -9,6 +9,7 @@
 import { esCuerpoACuerpo, distanciaEntre, noLlega, posicionEntre, type Punto } from "./posiciones.js";
 import { enCono, apuntar, MARGEN_PROYECTIL, variosProyectiles } from "./trayectoria.js";
 import { radioDeArea, vaEnRecta } from "./ataque.js";
+import { siguenALaReina } from "./reina.js";
 import type { Combate, Participante, Pendiente, TecnicaLanzada } from "./base.js";
 import { esIlusion } from "./ilusiones.js";
 import { delBandoPJ } from "./preparar.js";
@@ -100,7 +101,7 @@ const pideVerlo = (t: TecnicaLanzada) => esIlusion(t) || t.id.startsWith("NARA")
 /** Lanza algo contra quien no ha descubierto: por qué no le da, o null si se resuelve como siempre. */
 export function aCiegas(c: Combate, a: Participante, o: Participante, t: TecnicaLanzada | null | undefined, x?: Pendiente): string | null {
   const e = a !== o && t ? ocultoPara(a, o, x) : null;
-  if (!e || !t || !o.pos) return null;
+  if (!e || !t || !o.pos || siguenALaReina(c, a, o, t)) return null;
   if (esCuerpoACuerpo(t)) {
     return noLlega(c, a, o, t, posicionEntre(c, a, o)) ? `${a.nombre} no sabe dónde está ${o.nombre} y golpea a ciegas con ${t.nombre}: no lo tiene al alcance y falla.` : null;
   }

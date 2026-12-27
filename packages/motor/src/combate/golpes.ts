@@ -10,6 +10,7 @@
  * Decisiones de Claude: si el rival está lejos, el Golpe Rápido no hace nada; las
  * armas arrojadas no son un jutsu; atacar antes a otro pierde el sigilo del Golpe Fuerte.
  */
+import { loNotaDentro } from "./explorador.js";
 import { sigiloAnte, visionAnte } from "./rastro.js";
 import { resolverUltima, type Defensa, type ResultadoAtaque } from "./ataque.js";
 import { juntosCon } from "./segundos.js";
@@ -128,7 +129,7 @@ export function sigiloDeKawamawari(c: Combate, atq: Participante, obj: Participa
 function tirarSinVerse(c: Combate, atq: Participante, obj: Participante, como: string, deMas = 0): string {
   const r = tiradaSigilo(
     sigiloAnte(c, obj, atq, deMas + sigiloPorPosicion(c, atq, obj).valor + sigiloDelHumo(c, atq)),
-    reduccionDeteccion(obj, c.turno, atq),
+    reduccionDeteccion(obj, c.turno, atq) + loNotaDentro(obj),
     undefined,
     Math.max(0, obj.cuerpoActual.sigilo - visionAnte(c, obj, atq)) + ventajaAlDescubrir(obj, true, { c, o: atq }).valor,
   );

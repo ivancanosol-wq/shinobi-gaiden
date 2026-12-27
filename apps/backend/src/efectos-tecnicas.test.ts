@@ -79,6 +79,8 @@ describe('efectos de las técnicas y el motor (normas 14)', () => {
       if ('motivo' in t) continue;
       const efectos = [t.efecto, ...t.mejorasRama.map((m) => m.efecto)].flatMap(formasDe).flatMap((x) => efectosDe(x, atr, 1));
       for (const e of efectos) {
+        // Lo pone el motor por cada enjambre (kikaichu.ts).
+        if (e.tipo === 'de Reducción de Visión por Enjambre') continue;
         if (e.valor === null || !EFECTO_NORMAS_14.test(e.tipo) || quienAplica(e.tipo)) continue;
         const k = e.tipo.toLowerCase().trim();
         vistos.add(k);

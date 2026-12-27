@@ -1,4 +1,8 @@
 /** Combate: base (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import type { Vasija } from "./vasija.js";
+import type { Raza } from "../kikaichu.js";
+import type { Reina } from "./reina.js";
+import type { Explorador } from "./explorador.js";
 import { descubrir, type Oculto } from "./oculto.js";
 import type { Bola } from "./cielo.js";
 import type { Armadura } from "./armaduras.js";
@@ -90,6 +94,8 @@ export interface Dragon {
 }
 
 export interface TecnicaLanzada {
+  /** Insectos de una trampa: quiénes no los han visto venir (insectos-trampa.ts). */
+  noLaVen?: string[];
   /** Gatsūga: el Ninken que ataca con él (ninken.ts). */
   conNinken?: string[];
   /** Lo que añade el tercero de Garōga Kaidō yendo juntos; por líneas separadas, cada impacto es de dos. */
@@ -249,7 +255,7 @@ export interface TecnicaLanzada {
   forjadas?: number;
   /** Potenciada con Enjō Nōryoku: puede cegar (pactos.ts). */
   ciega?: boolean;
-  /** Enjambres Kamizuru que manda (si pierden un choque, mueren). */
+  /** Enjambres Kamizuru o Aburame que manda (si pierden un choque, mueren). */
   enjambres?: number;
   /** Hachi Hebi (sapos-serpientes.ts): el daño de cada serpiente, las que hay y las que aún puede mandar este turno. */
   manada?: { cada: number; hay: number; quedan: number };
@@ -364,6 +370,12 @@ export interface EfectoActivo {
   aguantado?: number;
   /** No se cura en toda la misión. */
   definitivo?: true;
+  /** Restricción de los Aburame: cuántos enjambres lleva pegados (kikaichu.ts). */
+  enjambres?: number;
+  /** El turno en que se pegaron los últimos: Yūdō Mushi repite desde el siguiente. */
+  pegadosEn?: number;
+  /** Rinkaichū: el último turno en que el Hōi le ha hecho Lesión (rinkaichu.ts). */
+  lesionEn?: number;
   /** Amputado: ni siquiera después (manos.ts). */
   amputado?: true;
   /** Bajo un control mental que no le hace obedecer: Futatsu (liberarse.ts). */
@@ -534,7 +546,15 @@ export interface Participante {
   /** Resistencia contra ninjutsu elemental: para ese daño antes que la Vida. */
   escudoElemental?: number;
   /** Medidores de clan (decisión de Ivan, 16-12-2026): Gordura (Akimichi), Hidratación (Hōzuki), Furor (Shijin). Las fuentes de agua de Mimesis, en manos.ts. */
-  recursos?: Partial<Record<NombreRecurso, { valor: number; max: number }>>;
+  recursos?: Partial<Record<NombreRecurso, { valor: number; max: number; /** Enjambres de los Aburame: cuántos manda a la vez, y los que tiene pegados a alguien (kikaichu.ts). */ aLaVez?: number; fuera?: number }>>;
+  /** Kikaichū No Tate apagado a voluntad (kikaichu.ts). */
+  tateApagado?: true;
+  /** Fukumimizu No Tsubo: lo que queda en la vasija, la raza que lleva en el cuerpo (sin ella, la normal) y si los está cambiando este turno (vasija.ts). */
+  vasija?: Vasija;
+  razaKikaichu?: Raza;
+  cambiaEnjambres?: true;
+  /** Lleva los Rinkaichū en vez de los insectos normales, todo el combate (rinkaichu.ts). */
+  rinkaichu?: true;
   /** El jutsu que mantiene con Mimesis: al terminar pierde sus fuentes de agua (manos.ts). */
   mimesis?: string;
   /** Daño de Taijutsu que su cuerpo de goma va a devolver tras el golpe (goma.ts). */
@@ -668,6 +688,15 @@ export interface Participante {
   atadas?: string[];
   /** Ha saltado una trampa suya: lo que lleva lo lanza sin gastar acción (trampas.ts). */
   trampaDisparada?: number;
+  /** Kogeki Mushi: los insectos que siguen atacando cada turno, y a quién (insectos-trampa.ts). */
+  picadores?: { tecnica: TecnicaLanzada; sobre: string[] };
+  /** El Insecto Explorador que ha mandado y aún no ha vuelto (explorador.ts). */
+  explorador?: Explorador;
+  /** Kōsatsu No Hime: lo lleva dentro del cuerpo. */
+  exploradorDentro?: true;
+  /** El Insecto Reina que tiene fuera, y si ya se le ha muerto en esta misión (reina.ts). */
+  reina?: Reina;
+  sinReina?: true;
   /** Kōrin lanzado: su Rango se suma al Kagemane de ese turno si empieza en una sombra. */
   korin?: { rango: number; turno: number };
   /** Voluntad de Fuego: lo que suma a su Daño y resta a cada golpe que recibe (medidores.ts). */

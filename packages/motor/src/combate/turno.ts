@@ -1,4 +1,6 @@
 /** Combate: turno (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { reinasAlFinal } from "./reina.js";
+import { informar, mirarConExplorador } from "./explorador.js";
 import { mirarElHumo } from "./en-el-humo.js";
 import { ocultoAlFinal, textoOculto } from "./oculto.js";
 import { contarAtrapados, ilusionesAlFinal } from "./ilusiones.js";
@@ -22,10 +24,14 @@ import { concentradosAlFinal, romperCadaTurno } from "./concentrado.js";
 import { aturdidosDelTurno, cuervosAlFinal } from "./aturdido.js";
 import { chakraDeAliado } from "./sueltas-npc.js";
 import { recogerSombras, soltarPorRango, unidosPorSombra } from "./sombras.js";
+import { RINKAICHU } from "../kikaichu.js";
+import { rinkaichuAlFinal } from "./rinkaichu.js";
+import { repetirPegados, soltarEnjambres } from "./kikaichu.js";
 import { trampasAlFinal } from "./trampas.js";
 import { giganteAlFinal } from "./gigante.js";
 import { gorduraAlFinal } from "./gordura.js";
 import { sinSuCausa } from "./sangre.js";
+import { ajustarVeneno } from "./insectos-trampa.js";
 import { gatosAlFinal } from "./cascabeles.js";
 import { gasesAlFinal } from "./gases.js";
 import { ILUSION, babasAlFinal, ilusionAlFinal, salirDeIlusion } from "./babas.js";
@@ -237,6 +243,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
       avisos.push(`${p.nombre} pierde ${inf.valor} PV por la Infección (${p.vida} / ${p.vidaMax} PV).`);
       inf.valor += 1;
     }
+    ajustarVeneno(p);
     // Analgésicos: su Infección controlada resta Vida igual, pero baja 1 cada turno (remedios.ts).
     const controlada = controladaAlFinal(p);
     if (controlada) {
@@ -280,13 +287,15 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   avisos.push(...cuerpoAjenoAlFinal(c), ...saludAlFinal(c), ...armadurasAlFinal(c));
   // La tirada de cada turno contra las ilusiones (ilusiones.ts; Ivan, 25-12-2026).
   avisos.push(...ilusionesAlFinal(c));
+  // Los enjambres pegados del Hōi, ya cobrado lo que se mantiene (kikaichu.ts).
+  avisos.push(...soltarEnjambres(c), ...repetirPegados(c), ...rinkaichuAlFinal(c));
   for (const p of c.participantes) {
     cargasDeConciencia(p);
     const seHunde = hundirseEnBarro(c, p);
     if (seHunde) avisos.push(seHunde);
     // Lo ligado a una técnica mantenida acaba cuando su usuario deja de mantenerla (normas 14).
     const acaba = (x: EfectoActivo) =>
-      (x.turnos !== null && x.turnos <= 0) || x.usos === 0 || sinSuCausa(p, x) || (!!x.de && !buscarParticipante(c, x.de)?.mantenidas.some((m) => m.id === x.origen));
+      (x.turnos !== null && x.turnos <= 0) || x.usos === 0 || sinSuCausa(p, x) || (!!x.de && x.origen !== RINKAICHU && !buscarParticipante(c, x.de)?.mantenidas.some((m) => m.id === x.origen));
     for (const e of p.efectos.filter(acaba)) {
       if (e.nombre === "Píldora") avisos.push(...finDePildora(p, e));
       quitarEfecto(p, e);
@@ -323,6 +332,10 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   avisos.push(...seresAlFinal(c));
   avisos.push(...ajustarNinken(c), ...retirarInvocaciones(c));
   avisos.push(...salirDelSello(c));
+  avisos.push(...informar(c));
+  mirarConExplorador(c);
+  avisos.push(...informar(c));
+  avisos.push(...reinasAlFinal(c));
   c.turno += 1;
   avisos.push(...agotadosDelTurno(c));
   dejarLibrarse(c);
@@ -370,6 +383,7 @@ export function estadoCombate(c: Combate, verRivales = true): string {
       partes.push(...textoArmaduras(p));
       if (p.recursos && (p.esPJ || verRivales))
         for (const [n, r] of Object.entries(p.recursos)) partes.push(n === "Furor" ? `Furor ${r!.valor}` : `${n} ${r!.valor}/${r!.max}`);
+      if (p.vasija && (p.esPJ || verRivales)) partes.push(`${p.razaKikaichu ? `insectos ${p.razaKikaichu.toLowerCase()} en el cuerpo, ` : ""}vasija con ${p.vasija.valor} ${p.vasija.raza ? p.vasija.raza.toLowerCase() : "normales"}`);
       const cd = Object.keys(p.cooldowns);
       if (cd.length) partes.push(`en cooldown: ${cd.join(", ")}`);
       if (p.efectos.length) partes.push(`efectos: ${p.efectos.map((e) => `${e.nombre} ${e.nivel ?? e.valor}`).join(", ")}`);

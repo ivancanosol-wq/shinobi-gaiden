@@ -175,6 +175,7 @@ export const ALCANCES: Record<string, Alcance | PorVariante> = {
   ICHI003R: { rango: 30 },
   ICHI302E: { rango: 30 },
   KAMI101B: { rango: 20 },
+  ABUR101B: { rango: 20 }, // como las abejas de los Kamizuru (27-12-2026)
   KAZA101E: { rango: 10 },
   KAZA201E: { rango: 25 },
   KAZA203E: { rango: 30 },

@@ -1,3 +1,6 @@
+import { KIKAICHU } from "./kikaichu.js";
+import { reinasEnMapa } from "./combate/reina.js";
+import { tateDe } from "./combate/kikaichu.js";
 import { arrancarTsuga, llegarConTsuga } from "./combate/tsuga.js";
 import { clavaODrena } from "./combate/efectos-texto.js";
 import type { Aspecto } from "./combate/terreno.js";
@@ -73,6 +76,7 @@ import {
   llamaradasDelTurno,
   dispararCargas,
   serpientesDelTurno,
+  picarOtraVez,
   murcielagosDelTurno,
   esOfensivaDeBabosa,
   nombreDeBaba,
@@ -138,6 +142,8 @@ const golpea = (t: TecnicaLanzada): boolean => t.efectos.some((e) => e.valor !==
 export function esOfensiva(t: TecnicaLanzada): boolean {
   if ([ID_ESQUIVA, ID_BLOQUEO, ID_POSTURA, ID_KAWARIMI, ID_CHOQUE].includes(t.id) || confundeAlGolpear(t)) return false;
   if (t.finta === "fuera" || esFormaInuzuka(t.id)) return false;
+  // El toque con los Rinkaichū no lleva nada más: lo que hacen, al entrar (rinkaichu.ts).
+  if (t.id === KIKAICHU && t.enjambres) return true;
   return golpea(t) || !!t.encadenado || !!t.finta || esIlusion(t) || cegadora(t) || interrumpe(t) || clavaODrena(t) || esOfensivaDeBabosa(t) || esControl(t) || sujeta(t) || efectosAlCuerpo(t.efectos, t.id).length > 0 || (t.golpes ?? 0) > 0;
 }
 
@@ -238,6 +244,8 @@ export function cerrarTurno(c: Combate, respuesta?: string): CierreTurno {
   avisos.push(...dispararCargas(c, respuesta));
   // Sen'Eijashu: las serpientes que se siguen manteniendo vuelven a morder.
   avisos.push(...serpientesDelTurno(c, respuesta));
+  // Kogeki Mushi: los insectos que saltaron de una trampa siguen encima.
+  avisos.push(...picarOtraVez(c, respuesta));
   // Suiryū No Haha: los dragones que siguen en pie.
   avisos.push(...dragonesDelTurno(c, respuesta));
   // Yogyuu: los murciélagos que quedan.
@@ -412,6 +420,9 @@ function areasDelMapa(c: Combate): MapaPanel["areas"] {
     const a = buscarParticipante(c, b.de);
     if (a) res.push({ nombre: nombreDeBaba(b), x: b.x, y: b.y, radio: b.radio, rival: !delBandoPJ(c, a), aspecto: "baba" });
   }
+  // A dónde ha ido su Insecto Explorador (explorador.ts): el de un rival no se ve.
+  for (const a of c.participantes) if (a.explorador && delBandoPJ(c, a)) for (const q of a.explorador.sitios) res.push({ nombre: "Insecto Explorador", x: q.x, y: q.y, radio: a.explorador.radio, rival: false, aspecto: "aura" });
+  for (const { de, en } of reinasEnMapa(c)) if (delBandoPJ(c, de)) res.push({ nombre: "Insecto Reina", x: en.x, y: en.y, radio: 1, rival: false, aspecto: "aura" });
   for (const g of c.gases ?? []) {
     const a = buscarParticipante(c, g.de);
     if (a) res.push({ nombre: g.tecnica, x: g.x, y: g.y, radio: g.radio, rival: !delBandoPJ(c, a), aspecto: aspectoDeGas(g) });
@@ -437,6 +448,8 @@ function areasDelMapa(c: Combate): MapaPanel["areas"] {
 export interface PanelCombate {
   turno: number;
   mapa?: MapaPanel;
+  /** Kikaichū No Tate: si le protege y con cuántos enjambres (kikaichu.ts). */
+  tate?: { activo: boolean; enjambres: number };
   luchadores: LuchadorPanel[];
   /** Lo que pasó al cerrar el turno anterior. */
   avisos: string[];
@@ -519,6 +532,7 @@ export function panelCombate(c: Combate): PanelCombate {
   const ataques = ataquesContraPJ(c);
   const contraTi = ataques.map((x) => textoALaVista(c, `${x.atacante}: ${x.tecnica.nombre}`));
   const pj = c.participantes.find((p) => p.esPJ);
+  const tate = tateDe(pj);
   const choques = (c.pendientes ?? []).flatMap((x) => (x.forcejeo ? [describirForcejeo(c, x, true)] : [])).filter((x) => x !== null);
   return {
     ...(choques.length ? { choques: choques.map((x) => textoALaVista(c, x)) } : {}),
@@ -535,6 +549,7 @@ export function panelCombate(c: Combate): PanelCombate {
     ...(pj && porSegundos(c) ? { orden: ordenAlDeclarar(c).map((p) => nombreALaVista(c, p)), despuesDeTi: ordenAlDeclarar(c).filter((p) => !delBandoPJ(c, p) && declaraDespues(c, p, pj)).map((p) => nombreALaVista(c, p)) } : {}),
     ...(pj ? { defensa: defensaDelPJ(pj) } : {}),
     ...(c.planPJ ? { plan: c.planPJ } : {}),
+    ...(tate ? { tate } : {}),
     ...(puedePreparar(c) ? { preparar: true as const } : {}),
     ...(pj?.atadas?.length ? { preparadas: pj.atadas } : {}),
     turno: c.turno, ...(c.mapa ? { mapa: mapaPanel(c) } : {}), luchadores, avisos: (c.ultimoCierre?.avisos ?? []).map((a) => textoALaVista(c, a)), contraTi };

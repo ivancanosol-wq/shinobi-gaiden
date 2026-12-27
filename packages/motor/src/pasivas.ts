@@ -8,6 +8,7 @@
  * su coste en los documentos y el motor aplica las pasivas (decisión del
  * usuario, 8-12-2026: «las técnicas pasivas, que vayan por motor»).
  */
+import { KIKAICHU, RINKAICHU, TSUBO } from "./kikaichu.js";
 import { efectosDeBubun, vecesBubun } from "./bubun.js";
 import { nivelesDeArbol } from "./unidades.js";
 import { conAlcance } from "./alcances.js";
@@ -130,8 +131,8 @@ export interface CosteCalculado {
   pasivas: PasivaAplicada[];
 }
 
-/** Especialidades «Sin coste indicado» que se lanzan: Kyōyū Kankaku con un Nara y un Akimichi (gigante.ts) Kage Shuriken, que cobra lo del primer lanzamiento (armas-turno.ts), el Kawarimi (defensas.ts), la presión de Kansetsu Dageki (maniobras.ts), Jihi y Ranhansha (liberarse.ts). */
-export const SE_LANZAN_GRATIS = ["YAMA303E", "BUKI202E", "DEFE101E", "TAIJ302E", "RESI103E", "RESI203E"];
+/** Especialidades «Sin coste indicado» que se lanzan: Kyōyū Kankaku con un Nara y un Akimichi (gigante.ts) Kage Shuriken, que cobra lo del primer lanzamiento (armas-turno.ts), el Kawarimi (defensas.ts), la presión de Kansetsu Dageki (maniobras.ts), Jihi y Ranhansha (liberarse.ts), la vasija y los Rinkaichū de los Aburame (vasija.ts, rinkaichu.ts). */
+export const SE_LANZAN_GRATIS = ["YAMA303E", "BUKI202E", "DEFE101E", "TAIJ302E", "RESI103E", "RESI203E", KIKAICHU, TSUBO, RINKAICHU];
 
 /**
  * Coste final de usar o mantener una técnica.

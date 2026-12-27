@@ -1,4 +1,9 @@
 /** Combate: tecnicas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { sacarReina } from "./reina.js";
+import { usarVasija } from "./vasija.js";
+import { lanzarRinkaichu } from "./rinkaichu.js";
+import { soltarExplorador } from "./explorador.js";
+import { matarConSuArea, prepararEnjambres } from "./kikaichu.js";
 import { motivoGirando, retomarTsuga } from "./tsuga.js";
 import { abrirCampo, declararIlusion, esGenjutsu, esIlusion, kaiAOtros, sumarALaIlusion } from "./ilusiones.js";
 import { apuntarCreada, reforzarArmas } from "./armas-creadas.js";
@@ -38,6 +43,7 @@ import { seRepara } from "./terreno.js";
 import { crearGases, esShikan, lanzarIdo } from "./gases.js";
 import { apuntarLimpieza, crearBaba } from "./babas.js";
 import { ponerCascabeles } from "./cascabeles.js";
+import { esDeTrampa, meterInsectos } from "./insectos-trampa.js";
 import { soltarMurcielagos } from "./murcielagos.js";
 import { invocarOsoFantasma } from "./oso-fantasma.js";
 import { prepararLlamaradas, sacudirBarreras } from "./aldea.js";
@@ -310,6 +316,9 @@ export function registrarTecnica(
   t: TecnicaLanzada,
   opciones: { porTurno?: number | null; mantener?: boolean; con?: string[]; combate?: Combate; aliados?: Participante[] } = {},
 ): string[] {
+  // Los insectos de una trampa no se mantienen: su coste por turno se paga al saltar (insectos-trampa.ts).
+  const alSaltar = esDeTrampa(t.id) ? (opciones.porTurno ?? 0) : 0;
+  if (alSaltar) opciones = { ...opciones, porTurno: null };
   if (opciones.mantener) return []; // pagar un turno más no cambia nada más
   if (t.id === ID_CHOQUE) return prepararChoque(p, t);
   if (opciones.combate && refuerzaCon(p, t.id)) return reforzarChoque(opciones.combate, p, t);
@@ -349,7 +358,10 @@ export function registrarTecnica(
     ...prepararYoshi(opciones.combate, p, t),
     ...prepararTsuga(opciones.combate, p, t),
     ...reforzarArmas(opciones.combate, p, t),
+    ...lanzarRinkaichu(opciones.combate, p, t),
+    ...prepararEnjambres(p, t),
     ...sumarBonos(p, t, opciones.combate),
+    ...matarConSuArea(opciones.combate, p, t),
     ...amputar(p, t, con, mantiene),
     ...aplicarMaterial(p, t, opciones.combate),
     ...evadirComoPapel(p, t),
@@ -387,6 +399,10 @@ export function registrarTecnica(
     ...kaiAOtros(opciones.combate, p, t, opciones.aliados),
     ...abrirCampo(opciones.combate, p, t),
     ...ponerCascabeles(opciones.combate, p, t),
+    ...meterInsectos(opciones.combate, p, t, alSaltar),
+    ...soltarExplorador(opciones.combate, p, t),
+    ...sacarReina(opciones.combate, p, t),
+    ...usarVasija(opciones.combate, p, t),
     ...invocarOsoFantasma(opciones.combate, p, t),
     ...crearSeres(opciones.combate, p, t, mantiene, opciones.aliados),
     ...usarNinken(opciones.combate, p, t, opciones.aliados),

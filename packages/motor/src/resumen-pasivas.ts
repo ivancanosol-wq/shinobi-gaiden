@@ -17,7 +17,7 @@ const RESUMENES: Record<string, string> = {
   YANG101B: 'Tus técnicas Yang cuestan menos Chakra (más descuento con cada nivel de rama, hasta 10).',
   YIN101B: 'Tus técnicas Yin cuestan menos Chakra (más descuento con cada nivel de rama, hasta 10).',
   // Clanes de Konoha
-  ABUR101B: 'Llevas enjambres de Kikaichū que atacan como armas y bloquean los tenketsu del rival.',
+  ABUR101B: 'Mandas enjambres de insectos que bloquean los tenketsu del rival y le quitan visión.',
   AKIM101B: 'Tienes puntos de Gordura que suben el Daño o la Resistencia de tus jutsus Akimichi y te hacen crecer; vuelven al acabar el jutsu, salvo que te lo superen.',
   SARU101B: 'Defendiendo Konoha ganas daño y resistencia (el doble si proteges algo); eliges Katon, Fuuton o Doton sin tirar.',
   SNJU101B: 'Acumulas chakra en el sello Byakugō; al liberarlo usas los efectos especiales de tus especialidades.',
