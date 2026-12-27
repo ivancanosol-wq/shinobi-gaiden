@@ -67,6 +67,8 @@ export function AsistenteCreacion() {
     navegacion.setOptions({ headerLeft: ({ tintColor }: { tintColor?: ColorValue }) => <BotonAtras color={tintColor} onPress={atras} /> });
     if (paso === 0) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      // Con Ajustes abierto encima, el botón atrás es de esa pantalla.
+      if (!navegacion.isFocused()) return false;
       setPaso(paso - 1);
       return true;
     });
@@ -370,6 +372,8 @@ export function AsistenteCreacion() {
         ) : (
           <Boton titulo="Volver (cerrar sesión)" variante="secundario" onPress={() => salir().then(() => router.replace('/entrar'))} />
         )}
+        {/* Sin ficha no hay menú: por aquí se ve el saldo y el administrador llega a Administración. Lo elegido se conserva. */}
+        <Boton titulo="Ajustes" variante="secundario" onPress={() => router.push('/ajustes')} />
       </View>
     </ScrollView>
   );
