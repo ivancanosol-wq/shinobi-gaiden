@@ -2,6 +2,7 @@
 import { esReina, ponerReina, portadorDeReina, siguenALaReina } from "./reina.js";
 import { mandarExplorador } from "./explorador.js";
 import { anteEl, apuntarLineas, atarASuDueno, chocarDeFrente, frenar, menosNivelDeTsuga, yaImpactado } from "./tsuga.js";
+import { curarRinkaichu, infectar } from "./rinkaichu.js";
 import { defenderEnjambres, adherir, matarPegados, motivoPegados, pararConTate } from "./kikaichu.js";
 import { dañoDeShuryo, guardarOlor } from "./rastro.js";
 import { aCiegas, descubrir, dondeLoCree } from "./oculto.js";
@@ -1506,6 +1507,8 @@ function resolverElGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: str
   const muertos = enjambresMuertos(atq, t, obj, defensa, r);
   const mata = matarPegados(c, obj, t, r.receptor === obj.nombre);
   const pega = r.receptor === obj.nombre ? adherir(c, atq, obj, t, r.efectos) : null;
+  // Rinkaichū: los suyos lo hieren y mueren, o entran con el golpe.
+  const rinkaichu = [curarRinkaichu(c, atq, obj, r), r.receptor === obj.nombre ? infectar(c, atq, obj, t, r.daño) : null].filter(Boolean).join(" ");
   const gordura = defensa !== "choque" || !/ gana el choque a /.test(r.resumen) ? null : r.receptor === obj.nombre ? gorduraTrasChoque(obj, conQue) : gorduraTrasChoque(atq, t);
   // Chi No Meiyaku y Kuroyuketsu (SPMU302E): lo que hace la sangre tras el golpe.
   guardarOlor(atq, obj, r.daño);
@@ -1554,7 +1557,7 @@ function resolverElGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: str
   const desconcentra = desconcentrarAlGolpear(c, atq, obj, t, r, perdida);
   const clon = [...relevarCuerpo(c), deshacerClon(c, obj, { a: atq, t }), deshacerClon(c, atq)].filter(Boolean).join(" ");
   const alterado = [...trasAlterar(c, obj), ...(atq === obj ? [] : trasAlterar(c, atq))].join(" ");
-  const extra = [fuerte, maniobra, muertos, mata, pega, gordura, sangre, veneno, aceite, pactos, virus, aturde, interrumpido, desconcentra, confunde, sapo, presa, ajeno, tenrou, marcado, roba, nekomata, clon, chupa, gatos, pican, goma, alterado].filter(Boolean).join(" ");
+  const extra = [fuerte, maniobra, muertos, mata, pega, rinkaichu, gordura, sangre, veneno, aceite, pactos, virus, aturde, interrumpido, desconcentra, confunde, sapo, presa, ajeno, tenrou, marcado, roba, nekomata, clon, chupa, gatos, pican, goma, alterado].filter(Boolean).join(" ");
   const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
   return contra ? { ...res, contraataque: contra } : res;
 }
@@ -1572,6 +1575,7 @@ export function atacarEnjambres(c: Combate, nombreAtacante: string, nombreObjeti
   const pegados = motivoPegados(obj);
   if (pegados) return { motivo: pegados };
   const vivos = obj.recursos?.Enjambres;
+  if (obj.rinkaichu) return { motivo: `Los Rinkaichū de ${obj.nombre} no salen de los cuerpos: no se los puede atacar.` };
   if (!vivos || vivos.valor <= 0) return { motivo: `${obj.nombre} no tiene enjambres en el combate.` };
   const salva = defenderEnjambres(obj, atq.ultima);
   if (salva) return { resumen: salva };

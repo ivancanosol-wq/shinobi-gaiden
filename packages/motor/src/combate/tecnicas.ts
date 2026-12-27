@@ -1,6 +1,7 @@
 /** Combate: tecnicas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
 import { sacarReina } from "./reina.js";
 import { usarVasija } from "./vasija.js";
+import { lanzarRinkaichu } from "./rinkaichu.js";
 import { soltarExplorador } from "./explorador.js";
 import { matarConSuArea, prepararEnjambres } from "./kikaichu.js";
 import { motivoGirando, retomarTsuga } from "./tsuga.js";
@@ -357,6 +358,7 @@ export function registrarTecnica(
     ...prepararYoshi(opciones.combate, p, t),
     ...prepararTsuga(opciones.combate, p, t),
     ...reforzarArmas(opciones.combate, p, t),
+    ...lanzarRinkaichu(opciones.combate, p, t),
     ...prepararEnjambres(p, t),
     ...sumarBonos(p, t, opciones.combate),
     ...matarConSuArea(opciones.combate, p, t),

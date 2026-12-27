@@ -23,6 +23,7 @@ import { contarPegados, motivoEnjambres } from "./kikaichu.js";
 import { dondeLoCree } from "./oculto.js";
 import { distanciaEntre, type Punto } from "./posiciones.js";
 import { buscarParticipante, delBandoPJ, normal, valorDe } from "./preparar.js";
+import { alcanceConRinkaichu } from "./rinkaichu.js";
 import { reduccionVision } from "./tecnicas.js";
 
 const MICHIBIKI = "ABUR003R";
@@ -67,7 +68,7 @@ export function sacarReina(c: Combate | undefined, p: Participante, t: TecnicaLa
   if (!c || !esReina(t) || !p.pos) return [];
   // «Turno extra», una mejora que se puede llevar hasta tres veces.
   const extra = t.efectos.reduce((s, e) => s + (/^(de )?turnos? extra$/.test(normal(e.tipo).trim()) ? (e.valor ?? 0) : 0), 0);
-  p.reina = { rango: valorDe(t.efectos, /^de rango( maximo)?$/), turnos: valorDe(t.efectos, /^de turnos fuera del cuerpo$/) + extra };
+  p.reina = { rango: alcanceConRinkaichu(p, valorDe(t.efectos, /^de rango( maximo)?$/)), turnos: valorDe(t.efectos, /^de turnos fuera del cuerpo$/) + extra };
   contarPegados(c);
   return [];
 }

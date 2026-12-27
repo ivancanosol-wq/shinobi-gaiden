@@ -30,6 +30,10 @@ import {
   motivoExplorador,
   formasDeVasija,
   motivoVasija,
+  motivoRinkaichu,
+  alcanceConRinkaichu,
+  TOQUE_RINKAICHU,
+  RINKAICHU,
   formasDeExplorador,
   motivoReina,
   llevaReinaDe,
@@ -423,6 +427,10 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       // Con la Reina puesta, los enjambres llegan a quien la lleva.
       const conReina = yo?.reina?.sobre && [KIKAICHU, HOI].includes(l.id) && c.participantes.some((o) => llevaReinaDe(c, yo, o)) ? yo.reina.rango : 0;
       const comoSiempre = comoVa(l, uso.chakra, herramientas, yo, mejoras.some((m) => /\bde daño/i.test(m.efecto)));
+      // Elegir los Rinkaichū, o la orden del Hōi con ellos, no va a ningún punto; el toque, a 2 m (rinkaichu.ts del motor).
+      if (l.id === RINKAICHU || (yo?.rinkaichu && l.id === HOI)) return { chakra: uso.chakra, apunta: false };
+      if (yo?.rinkaichu && l.id === KIKAICHU) return { ...comoSiempre, alcance: TOQUE_RINKAICHU };
+      if (yo?.rinkaichu && l.variante === 'Explorador') comoSiempre.alcance = alcanceConRinkaichu(yo, comoSiempre.alcance ?? 0);
       const f: FormaDeLanzar = {
         ...comoSiempre,
         ...(conReina > (comoSiempre.alcance ?? 0) ? { alcance: conReina } : {}),
@@ -496,6 +504,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     // Explorador y Reina: solo hay uno de cada (explorador.ts y reina.ts del motor).
     const insectos = !!yo && doc.id === 'ABUR003R';
     if (insectos) formas.push(...[...variantesDe(t.efecto), ...formasDeExplorador(doc.id, especialidades)].filter((v) => !motivoExplorador(yo, doc.id, v) && !motivoReina(yo, doc.id, v)));
+    if (doc.id === RINKAICHU && (!yo || motivoRinkaichu(c, yo, doc.id))) continue;
     // La vasija de los Aburame, si le queda el turno entero (vasija.ts del motor).
     const vasija = yo ? formasDeVasija(doc.id, especialidades, yo).filter((v) => !motivoVasija(yo, doc.id, v)) : [];
     if (doc.id === 'ABUR302E' && !vasija.length) continue;

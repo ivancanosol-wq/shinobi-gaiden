@@ -374,6 +374,8 @@ export interface EfectoActivo {
   enjambres?: number;
   /** El turno en que se pegaron los últimos: Yūdō Mushi repite desde el siguiente. */
   pegadosEn?: number;
+  /** Rinkaichū: el último turno en que el Hōi le ha hecho Lesión (rinkaichu.ts). */
+  lesionEn?: number;
   /** Amputado: ni siquiera después (manos.ts). */
   amputado?: true;
   /** Bajo un control mental que no le hace obedecer: Futatsu (liberarse.ts). */
@@ -551,6 +553,8 @@ export interface Participante {
   vasija?: Vasija;
   razaKikaichu?: Raza;
   cambiaEnjambres?: true;
+  /** Lleva los Rinkaichū en vez de los insectos normales, todo el combate (rinkaichu.ts). */
+  rinkaichu?: true;
   /** El jutsu que mantiene con Mimesis: al terminar pierde sus fuentes de agua (manos.ts). */
   mimesis?: string;
   /** Daño de Taijutsu que su cuerpo de goma va a devolver tras el golpe (goma.ts). */

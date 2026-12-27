@@ -15,7 +15,7 @@
  * escrito y el motor lo mueve: al esquivar, a donde dijo; lo demás, tras reaccionar o al cerrar
  * el turno.
  */
-import { accionesDeVasija } from "../kikaichu.js";
+import { accionesDeInsectos } from "../kikaichu.js";
 import { ID_MARCAR } from "./rastro.js";
 import { esquivarConLosSuyos, esquivarEnElSitioConLosSuyos } from "./imitar.js";
 import { esIlusion, motivoSoloResistir } from "./ilusiones.js";
@@ -142,7 +142,7 @@ const SIN_ACCION = ["DEFE101E", "DEFE202E", "TAIJ302E", "RESI103E", "RESI203E"];
  * El Bubun Baika solo lleva variante con Bubun Sōsa, que lo hace instantáneo (bubun.ts).
  */
 export const accionesDeLanza = (t: Pick<LanzaPlan, "id" | "variante" | "atar" | "sombra" | "expande" | "cantidad" | "clon">): number =>
-  t.clon || (t.id === BUBUN && t.variante) || t.id === CLONES_CONCENTRADOS || SIN_ACCION.includes(t.id) ? 0 : t.id === CONCENTRARSE ? (t.cantidad ?? 1) : (accionesDeRemedioId(t.id) ?? accionesDeVasija(t.id, t.variante) ?? 1 + (t.atar ?? 0) + (t.sombra ? 1 : 0) + (t.expande ? 1 : 0));
+  t.clon || (t.id === BUBUN && t.variante) || t.id === CLONES_CONCENTRADOS || SIN_ACCION.includes(t.id) ? 0 : t.id === CONCENTRARSE ? (t.cantidad ?? 1) : (accionesDeRemedioId(t.id) ?? accionesDeInsectos(t.id, t.variante) ?? 1 + (t.atar ?? 0) + (t.sombra ? 1 : 0) + (t.expande ? 1 : 0));
 /**
  * En qué segundos van, una detrás de otra (Ivan, 25 y 26-12-2026). `desde` y `segundo`, el primero y el último de los suyos;
  * `gasta`, sus acciones y las que deja pasar al esperar. En los segundos en que bloquea no cabe ninguna, y solo se

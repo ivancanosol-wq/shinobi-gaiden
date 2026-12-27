@@ -18,6 +18,7 @@ import { descubrir, dondeLoCree, ocultoPara } from "./oculto.js";
 import { distanciaEntre, type Punto } from "./posiciones.js";
 import { KOSATSU } from "../kikaichu.js";
 import { contarPegados, motivoEnjambres } from "./kikaichu.js";
+import { alcanceConRinkaichu } from "./rinkaichu.js";
 import { formulaDe } from "./tecnicas.js";
 import { buscarParticipante, delBandoPJ, normal, valorDe } from "./preparar.js";
 
@@ -69,7 +70,7 @@ export function soltarExplorador(c: Combate | undefined, p: Participante, t: Tec
     delete p.exploradorDentro;
     contarPegados(c);
   }
-  const rango = valorDe(t.efectos, /^de rango( maximo)?$/);
+  const rango = alcanceConRinkaichu(p, valorDe(t.efectos, /^de rango( maximo)?$/));
   const cerca = rivalesDe(c, p)
     .filter((q) => !estaInconsciente(q))
     .map((q) => ({ en: dondeLoCree(p, q)!, oculto: !!ocultoPara(p, q) }))

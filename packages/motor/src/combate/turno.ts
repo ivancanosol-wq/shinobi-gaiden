@@ -24,6 +24,8 @@ import { concentradosAlFinal, romperCadaTurno } from "./concentrado.js";
 import { aturdidosDelTurno, cuervosAlFinal } from "./aturdido.js";
 import { chakraDeAliado } from "./sueltas-npc.js";
 import { recogerSombras, soltarPorRango, unidosPorSombra } from "./sombras.js";
+import { RINKAICHU } from "../kikaichu.js";
+import { rinkaichuAlFinal } from "./rinkaichu.js";
 import { repetirPegados, soltarEnjambres } from "./kikaichu.js";
 import { trampasAlFinal } from "./trampas.js";
 import { giganteAlFinal } from "./gigante.js";
@@ -286,14 +288,14 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   // La tirada de cada turno contra las ilusiones (ilusiones.ts; Ivan, 25-12-2026).
   avisos.push(...ilusionesAlFinal(c));
   // Los enjambres pegados del Hōi, ya cobrado lo que se mantiene (kikaichu.ts).
-  avisos.push(...soltarEnjambres(c), ...repetirPegados(c));
+  avisos.push(...soltarEnjambres(c), ...repetirPegados(c), ...rinkaichuAlFinal(c));
   for (const p of c.participantes) {
     cargasDeConciencia(p);
     const seHunde = hundirseEnBarro(c, p);
     if (seHunde) avisos.push(seHunde);
     // Lo ligado a una técnica mantenida acaba cuando su usuario deja de mantenerla (normas 14).
     const acaba = (x: EfectoActivo) =>
-      (x.turnos !== null && x.turnos <= 0) || x.usos === 0 || sinSuCausa(p, x) || (!!x.de && !buscarParticipante(c, x.de)?.mantenidas.some((m) => m.id === x.origen));
+      (x.turnos !== null && x.turnos <= 0) || x.usos === 0 || sinSuCausa(p, x) || (!!x.de && x.origen !== RINKAICHU && !buscarParticipante(c, x.de)?.mantenidas.some((m) => m.id === x.origen));
     for (const e of p.efectos.filter(acaba)) {
       if (e.nombre === "Píldora") avisos.push(...finDePildora(p, e));
       quitarEfecto(p, e);

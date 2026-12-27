@@ -5,25 +5,25 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). El nivel 1 de una rama
 ### Jutsu base del árbol
 
 - **Kikaichu** (Pasiva · Nivel cero · Sin coste indicado · ABUR101B)
-  - Los Aburame llevan dentro del cuerpo a los Kikaichū, insectos simbióticos que salen y entran a voluntad y obedecen órdenes mentales sin iniciativa propia. Se mueven siempre en enjambres, no son un arma: cuentan como Ninjutsu y se mandan solo con las técnicas del clan. Dañan directamente los tenketsu del enemigo. El usuario puede tener activos tantos enjambres como su Tenketsu, y cuántos controla a la vez depende de su Destreza. Llegan hasta 20 metros. Muere el que pierde un choque o recibe un ataque; si empata, impacta, lo bloquean o lo esquivan, vuelve. Si un enjambre es destruido, puede sacrificar la regeneración natural de chakra de ese turno para crear otro. Por muchos enjambres que impacten en una misma técnica, solo se aplica un Bloqueo de tenketsu por técnica, aunque sea mantenida. Además se meten en los ojos: cada enjambre que impacta quita visión hasta el final del turno siguiente, o mientras siga pegado. No quitan Vida por sí solos.
+  - El Aburame lleva dentro del cuerpo enjambres de Kikaichū, tantos como su Tenketsu, y los manda contra sus rivales hasta 20 metros. Cuántos manda a la vez depende de su Destreza. Los que llegan bloquean los tenketsu del rival, con un solo Bloqueo por ataque, y le quitan visión hasta el final del turno siguiente. Por sí solos no quitan Vida. Mueren si pierden un choque o los atacan; si le falta alguno, puede crear otro en vez de regenerar Chakra ese turno.
   - **Efecto:** [MDESx1] de Enjambres Simultaneos - [MCCKx1] de Bloqueo - 2 de Reducción de Visión por Enjambre
 
 ### Rama 1
 
 - **Kikaichū No Hōi** (Yang · Nivel 1 · 45 de Chakra, 35 de Chakra por Turno · ABUR001R)
-  - El usuario envía a sus Kikaichū a colocarse dentro de un rango (rodear al enemigo, cortar rutas de escape, preparar emboscadas) antes de darles una orden directa. La orden básica: al impactar en un objetivo, se quedan sobre él y le aplican Restricción mientras sigan adheridos; lo persiguen si se mueve dentro del rango. Si sale del rango antes de que lleguen, no lo alcanzan; una vez pegados, da igual que salga. Se los quita un ataque de área que haga daño, que los mata, o 1 acción y su Fuerza contra el Control de Chakra del usuario, y entonces vuelven vivos. Al terminar la orden, pueden usarse otra vez como armas o recibir nuevas órdenes. Si la técnica se desactiva, los enjambres vuelven al cuerpo del usuario. Cuando se les ordena atacar tras esta técnica, sus ofensivas también aplican Restricción.
+  - Los enjambres que impactan se quedan pegados al rival y le dan Restricción mientras se mantenga la técnica, aunque se aleje. Mientras dura, los demás ataques con enjambres hacen lo mismo. Se los quita un ataque de área que haga daño, que los mata, o 1 acción y ganar con su Fuerza al Control de Chakra del Aburame: entonces vuelven vivos.
   - **Efecto:** [MDESx5] de Rango - [MCCKx1] de Restricción
 
 **Especialidades**
 
 - **Kikaichū No Gekido** (Especialidad · Nivel cero · Sin coste indicado · ABUR101E)
-  - El usuario aumenta la agresividad de sus insectos: todos los ataques y técnicas que usen enjambres de Kikaichū ganan daño base adicional, que se acumula por cada enjambre implicado. Vale también para hostigamientos y encierros.
+  - Los enjambres también quitan Vida: cada uno que impacta suma su Daño.
   - **Efecto:** [MCCKx1] de Daño por Enjambre
 - **Kikaichū No Tate** (Especialidad · Nivel cero · Sin coste indicado · ABUR102E)
-  - Los Kikaichū que siguen dentro del cuerpo del usuario, sin tareas fuera, se posan sobre su piel como defensa, que activa o desactiva a voluntad ante cualquier impacto. Primero van la esquiva, el bloqueo o el choque: solo actúa si el ataque le entra sin haberse defendido. Tiene un límite de daño por impacto: cada ofensiva recibida destruye un enjambre, o dos si el daño supera ese límite. Los insectos absorben todos los efectos secundarios de la técnica (venenos, maldiciones, parálisis, sellos), que no llegan al usuario aunque el daño físico los atraviese. Por cada enjambre perdido así, se bloquea un tenketsu del usuario; si se le bloquean todos, cae inconsciente.
+  - Los enjambres que siguen dentro del cuerpo paran solos los golpes que entran sin que el usuario se haya defendido, y también sus efectos. Cada golpe mata un enjambre y le bloquea 1 Tenketsu, o dos de cada si el daño supera su Resistencia; lo que sobre le llega. Lo apaga y lo enciende gratis.
   - **Efecto:** [CCKx1] de Resistencia
 - **Yūdō Mushi** (Especialidad · Nivel cero · Sin coste indicado · ABUR103E)
-  - El usuario guía a su enjambre en tiempo real: puede ordenarle esquivar, recolocarse o bloquear en mitad de una técnica, y usar con los insectos las técnicas del árbol Defensivo. Esas defensas valen solo para los enjambres: si un enjambre esquiva una ofensiva, el usuario debe esquivarla por su cuenta. Además, con los insectos ya posados sobre el objetivo, puede ordenar una segunda ofensiva sin retirarlos: los efectos del enjambre se reaplican cada turno mientras sigan adheridos y el oponente no se libre de la Restricción.
+  - Los enjambres pegados repiten sus efectos cada turno. Además, si un ataque fuera a matarlos, lo esquivan o lo bloquean con la Esquiva o el Bloqueo que el usuario tenga activos: le cuesta lo mismo que defenderse él, y a él no lo cubre.
 
 **Mejoras**
 
@@ -40,18 +40,18 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). El nivel 1 de una rama
 ### Rama 2
 
 - **Jumon No Kikai** (Yang · Nivel 1 · 45 de Chakra, 35 de Chakra por Turno · ABUR002R)
-  - El usuario carga de chakra insectos del entorno y los usa en trampas ya preparadas, que son sigilosas. Como activadores, se ocultan cerca y disparan la trampa cuando detectan al enemigo, sin hilos ni mecanismos; la trampa no requiere al usuario durante el turno en que se coloca y puede cambiarse de sitio una vez por turno sin reinstalarla. Como trampa, deben activarse por un medio convencional (hilo, presión, mecanismo) y atacan con picaduras que aplican Infección a todos los que estén en su radio. Mientras dure el veneno, reduce un valor a elección del usuario (Salud, Velocidad, Tenketsu o Sigilo) en una cantidad igual al nivel de Infección. La trampa debe estar dentro del rango de acción del usuario para activarse. El aspecto de los insectos es libre.
+  - El usuario mete insectos en una trampa suya ya puesta, con 1 acción: 45 de Chakra al meterlos y 35 al saltar. Al dispararse envenenan a todos los de su Radio menos a él: les dan Infección y les bajan Salud, Velocidad, Tenketsu o Sigilo, a elegir, tanto como esa Infección. También pueden servir solo para dispararla cuando un rival pase cerca. Una vez por turno puede cambiar la trampa de sitio.
   - **Efecto:** [MDESx1] de Infección (Salud) - [MDESx1] de Infección (Velocidad) - [MDESx1] de Infección (Tenketsu) - [MDESx1] de Infección (Sigilo) - [MCCKx1] de Radio de Detección (Activadores) - [MCCKx10] de Rango - [MCCKx1] de Radio
 
 **Especialidades**
 
 - **Kogeki Mushi** (Especialidad · Nivel 1 · 25 de Chakra, 15 de Chakra por Turno · ABUR201E)
-  - Las trampas del usuario llevan insectos agresivos. Al dispararse, todos los que estén en el área reciben un ataque con el daño base de la trampa; si no detectaron la trampa ni los insectos, no pueden evadirlo. Después los insectos siguen atacando: un ataque por turno, hasta que el oponente los supere con una acción ofensiva que iguale o supere el daño base de la trampa, o hasta que el usuario deje de pagar el coste.
+  - El usuario mete insectos agresivos en una trampa suya ya puesta. Cuando salta, atacan a todos los que estén en ella, y siguen atacando una vez por turno hasta que un ataque iguale o supere su Daño o el usuario deje de pagarlos.
   - **Efecto:** [CCK/2] de Daño
 - **Kikai Hyouji** (Especialidad · Nivel cero · Sin coste indicado · ABUR202E)
-  - El usuario mete sus propios Kikaichū en las trampas: con al menos un enjambre, este activa la trampa y además ejecuta la ofensiva, y los efectos de los insectos se suman a los de la trampa. Si el usuario está a rango para ver la activación, puede dar órdenes nuevas a los Kikaichū de inmediato. Si no la ve o no les da orden, vuelven con él, salvo que sean destruidos.
+  - Al poner una trampa, el usuario puede dejar dentro enjambres suyos sin gastar más. La disparan ellos cuando alguien entra en su zona y lo atacan, además de lo que lleve la trampa. Mientras esperan cuentan entre los que maneja a la vez.
 - **Jumon No Kansatsu** (Especialidad · Nivel cero · Sin coste indicado · ABUR203E)
-  - Tercera función de los insectos del Jumon No Kikai: exploración y rastreo dentro del área de la técnica. Dan información limitada del terreno (zonas inestables, elevaciones, obstáculos) y detectan seres vivos: dirección aproximada y cantidad, sin distinguir aliados de enemigos. Si el usuario supera una tirada de sigilo, distinguen si son personas, animales u otra cosa. Además, cuando se activa una trampa dentro del área, el usuario lo sabe al instante, con qué la activó y cuántos eran.
+  - Los insectos del Jumon No Kikai rastrean la zona de su trampa: el usuario sabe quién hay en ella aunque se esconda o no se vea nada, pero no distingue a los clones del verdadero. También sabe al momento quién ha hecho saltar la trampa.
 
 **Mejoras**
 
@@ -68,18 +68,18 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). El nivel 1 de una rama
 ### Rama 3
 
 - **Kikaichū: Kansen To Michibiki** (Yang · Nivel 1 · 30 de Chakra · ABUR003R)
-  - El usuario maneja dos insectos especiales, con los mismos requisitos que los Kikaichū normales. El Insecto Explorador va a una zona, la observa y vuelve con información visual detallada: la ida y la vuelta ocupan dos turnos distintos, y tarda unos 2 segundos en entregarla al volver. El Insecto Reina es inmóvil: el usuario lo coloca a mano sobre una superficie, un objeto o una persona, y sus feromonas guían a los demás insectos. Enjambres y Exploradores pueden localizarla, volver a ella y orientar hacia ella sus movimientos y ataques; el Explorador informa de la dirección exacta de la Reina sin acercarse. La Reina tiene un tiempo limitado fuera del cuerpo del usuario, y tras cualquier interacción al menos un enjambre prioriza devolverla. Si la Reina muere, no se reemplaza en el resto de la misión.
+  - El usuario tiene dos insectos especiales. El Explorador va a una zona, vuelve el turno siguiente y descubre a los rivales escondidos, las trampas y los hilos que había en ella. La Reina se la pone a un rival tocándolo, con una tirada de Sigilo: mientras la lleve encima lo sigue aunque haya humo, niebla o clones, y sus enjambres llegan mucho más lejos y no fallan porque se mueva. Si la Reina muere, no hay otra en toda la misión.
   - **Efecto:** [MCCKx1] de Radio (Explorador) - [MCCKx1] de Turnos Fuera del Cuerpo (Reina) - [MDESx10] de Rango Máximo
 
 **Especialidades**
 
 - **Kōsatsu No Hime** (Especialidad · Nivel cero · Sin coste indicado · ABUR301E)
-  - El Insecto Explorador hace la ida y la vuelta en un solo turno y transmite la información en 1 segundo. Si el usuario lo mantiene dentro de su cuerpo (pagando su coste y ocupando un enjambre), detecta las acciones sigilosas dirigidas contra él y reduce el sigilo de esas ofensivas. La Reina puede desplazarse por el área como cualquier Kikaichū, sin causar efectos ni recibir daño, siempre escoltada por un enjambre propio.
+  - El Explorador va y vuelve en el mismo turno. También puede quedarse dentro del usuario, por 30 de Chakra una sola vez y ocupando un enjambre, para restar Sigilo a lo que hagan a escondidas contra él. La Reina puede ir sola hasta 20 metros, escoltada por un enjambre, y los ataques de área no la matan.
   - **Efecto:** [MDESx1] de Reducción de Sigilo
 - **Fukumimizu No Tsubo** (Especialidad · Nivel cero · Sin coste indicado · ABUR302E)
-  - El usuario lleva una gran vasija sellada con Kikaichū dentro, tantos enjambres como su Tenketsu, como reserva externa. Mientras están en la vasija no se regeneran, pero se usan igual que los demás. Pueden ser de la misma raza que los de su cuerpo o de otra, definida antes en un Hide. Esta especialidad permite crear razas nuevas de Kikaichū con comportamiento propio: hay que describir cómo se comportan, en qué se distinguen y cómo cambian las técnicas del clan, y Claude debe aprobarlas. Para intercambiar las razas del cuerpo y de la vasija hace falta un turno completo, en el que los enjambres no pueden atacar ni defender.
+  - El usuario lleva una vasija con otros tantos enjambres como su Tenketsu, que no se regeneran. En cada combate elige qué guarda. Si son de la misma raza, reponen al acabar el turno los que mueren. Si son de otra, cambiarlos por los del cuerpo gasta el turno completo, y hasta que acaba no atacan ni defienden. En vez de Bloqueo, los Venenosos dan 1 de Infección por enjambre, los Chupadores quitan 5 de Chakra y los Pegajosos quitan 1 de Velocidad hasta el final del turno siguiente.
 - **Rinkaichū** (Especialidad · Nivel cero · Sin coste indicado · ABUR303E)
-  - Insectos rarísimos que sustituyen a los Kikaichū de la técnica base. No se mueven libres: pasan al cuerpo del enemigo por contacto físico o con golpes de Taijutsu. Dentro, otras técnicas pueden ordenarles moverse entre las extremidades del objetivo (no llegan a los órganos ni a la cabeza), y pueden pasar a otro enemigo infectado si hay contacto físico. Fuera de un huésped mueren enseguida. En vez de Bloqueo causan Sangrado, y en vez de Restricción causan Lesión, con los mismos valores del clan. Reducen a la mitad el rango máximo de las técnicas del Explorador y de la Reina, las únicas que los mantienen activos fuera del cuerpo. Para regenerarlos, el usuario sacrifica Salud. Un huésped que no tenga esta especialidad sufre Sangrado cada turno hasta que la zona infectada reciba Lesión o Sangrado para tratarla. Si el objetivo sale del rango máximo de las técnicas Aburame, los insectos intentan volver al usuario y mueren.
+  - Al empezar cada combate el usuario puede cambiar sus insectos por los Rinkaichū, que se meten en el cuerpo del rival con cada golpe de Taijutsu que llega o tocándolo con 1 acción, a 2 metros. Dentro le hacen un Sangrado cada turno, por muchos que lleve y aunque se aleje. Con el Kikaichū No Hōi activo, además, una Lesión cada turno en vez de la Restricción. Mueren cuando el rival recibe Sangrado o Lesión de un ataque suyo o de su bando. Crear uno cuesta 1 de Salud. Con ellos no hay enjambres a distancia, en la piel ni en las trampas, y el Explorador y la Reina llegan a la mitad.
   - **Efecto:** [MCCKx1] de Sangrado
 
 **Mejoras**

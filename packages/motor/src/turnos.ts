@@ -1,3 +1,4 @@
+import { KIKAICHU } from "./kikaichu.js";
 import { reinasEnMapa } from "./combate/reina.js";
 import { tateDe } from "./combate/kikaichu.js";
 import { arrancarTsuga, llegarConTsuga } from "./combate/tsuga.js";
@@ -141,6 +142,8 @@ const golpea = (t: TecnicaLanzada): boolean => t.efectos.some((e) => e.valor !==
 export function esOfensiva(t: TecnicaLanzada): boolean {
   if ([ID_ESQUIVA, ID_BLOQUEO, ID_POSTURA, ID_KAWARIMI, ID_CHOQUE].includes(t.id) || confundeAlGolpear(t)) return false;
   if (t.finta === "fuera" || esFormaInuzuka(t.id)) return false;
+  // El toque con los Rinkaichū no lleva nada más: lo que hacen, al entrar (rinkaichu.ts).
+  if (t.id === KIKAICHU && t.enjambres) return true;
   return golpea(t) || !!t.encadenado || !!t.finta || esIlusion(t) || cegadora(t) || interrumpe(t) || clavaODrena(t) || esOfensivaDeBabosa(t) || esControl(t) || sujeta(t) || efectosAlCuerpo(t.efectos, t.id).length > 0 || (t.golpes ?? 0) > 0;
 }
 

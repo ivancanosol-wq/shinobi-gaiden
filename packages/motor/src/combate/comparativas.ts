@@ -383,6 +383,8 @@ export function regenerarChakra(p: Participante, opciones: { extra?: number; dob
   if (opciones.enjambre) {
     const r = crearEnjambre(p);
     if ("motivo" in r) throw new RangeError(r.motivo);
+    // Los Rinkaichū cuestan Salud, y el Chakra lo regenera igual (rinkaichu.ts).
+    if (p.rinkaichu) return { ...regenerarChakra(p, { ...opciones, enjambre: false }), enjambres: r.enjambres };
     p.regenerado = true;
     return { base: 0, tecnicas: 0, ganado: 0, chakra: `${p.chakra} / ${p.chakraMax}`, enjambres: r.enjambres };
   }

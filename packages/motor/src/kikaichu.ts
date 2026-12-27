@@ -25,5 +25,7 @@ export type Raza = keyof typeof RAZAS;
 export const NORMALES = "Normales";
 /** La vasija con los mismos insectos que el cuerpo: solo de reserva. */
 export const MISMA_RAZA = "Misma raza";
-/** Acciones de usar la vasija: el turno completo para cambiarlos y ninguna si solo es la reserva. */
-export const accionesDeVasija = (id: string, variante?: string | null): number | null => (id !== TSUBO ? null : variante === MISMA_RAZA ? 0 : 3);
+/** Los que se meten en el cuerpo del rival (rinkaichu.ts). */
+export const RINKAICHU = "ABUR303E";
+/** Acciones de elegir los insectos: el turno completo para cambiarlos por los de la vasija; ninguna si solo es la reserva o si lleva los Rinkaichū. */
+export const accionesDeInsectos = (id: string, variante?: string | null): number | null => (id === RINKAICHU ? 0 : id !== TSUBO ? null : variante === MISMA_RAZA ? 0 : 3);

@@ -24,7 +24,7 @@
  * - Renunciando al Chakra que regenera ese turno, crea otro si le falta alguno (`crearEnjambre`).
  */
 import { matarReina } from "./reina.js";
-import { GEKIDO, HOI, HYOUJI, KIKAICHU, RAZAS, TATE, VISION_POR_ENJAMBRE, YUDO, type Raza } from "../kikaichu.js";
+import { GEKIDO, HOI, HYOUJI, KIKAICHU, RAZAS, RINKAICHU, TATE, VISION_POR_ENJAMBRE, YUDO, type Raza } from "../kikaichu.js";
 import type { Combate, EfectoActivo, Participante, TecnicaLanzada } from "./base.js";
 import { dañoDe, recuperarRecurso } from "./medidores.js";
 import { gastarAlBloquear, motivoSinAccionParaBloquear } from "./acciones.js";
@@ -53,6 +53,7 @@ export function motivoEnjambres(p: Participante, cuantos: number): string | null
 export function prepararEnjambres(p: Participante, t: TecnicaLanzada): string[] {
   if ((t.id !== KIKAICHU && t.id !== HOI) || !t.enjambres) return [];
   const notas: string[] = [];
+  if (p.rinkaichu) return notas;
   const raza = p.razaKikaichu && RAZAS[p.razaKikaichu];
   // Una raza de la vasija hace lo suyo en vez del Bloqueo (vasija.ts).
   if (raza) t.efectos = [...t.efectos.filter((e) => normal(e.tipo).trim() !== "de bloqueo"), { valor: raza.valor * t.enjambres, tipo: raza.tipo }];
@@ -92,7 +93,7 @@ export function contarPegados(c: Combate): void {
   for (const p of c.participantes) {
     const r = p.recursos?.Enjambres;
     if (r?.aLaVez === undefined) continue;
-    const fuera = c.participantes.flatMap(pegadosEn).reduce((s, e) => s + (e.de === p.nombre ? e.enjambres! : 0), 0) + (c.trampas ?? []).reduce((s, t) => s + (t.dueño === p.nombre ? (t.enjambres ?? 0) : 0), 0) + (p.exploradorDentro ? 1 : 0) + (p.reina?.escolta ? 1 : 0);
+    const fuera = c.participantes.flatMap(pegadosEn).reduce((s, e) => s + (e.de === p.nombre ? e.enjambres! : 0), 0) + c.participantes.filter((o) => o.efectos.some((e) => e.origen === RINKAICHU && e.de === p.nombre)).length + (c.trampas ?? []).reduce((s, t) => s + (t.dueño === p.nombre ? (t.enjambres ?? 0) : 0), 0) + (p.exploradorDentro ? 1 : 0) + (p.reina?.escolta ? 1 : 0);
     if (fuera) r.fuera = fuera;
     else delete r.fuera;
   }
@@ -100,7 +101,7 @@ export function contarPegados(c: Combate): void {
 
 /** Por qué no puede dejar tantos en la trampa que va a poner, o null. */
 export const motivoEnTrampa = (p: Participante, n: number): string | null =>
-  !n ? null : p.especialidades?.includes(HYOUJI) ? motivoEnjambres(p, n) : `${p.nombre} no tiene Kikai Hyouji (${HYOUJI}): no puede meter sus enjambres en una trampa.`;
+  !n ? null : p.rinkaichu ? `Los Rinkaichū de ${p.nombre} mueren fuera de un cuerpo: no esperan en una trampa.` : p.especialidades?.includes(HYOUJI) ? motivoEnjambres(p, n) : `${p.nombre} no tiene Kikai Hyouji (${HYOUJI}): no puede meter sus enjambres en una trampa.`;
 
 /** Salta la trampa: los que esperaban dentro atacan a quien la ha disparado. */
 export function saltanEnjambres(c: Combate, dueño: Participante | null | undefined, n: number | undefined, victima: string, vista: boolean, respuesta?: string): string[] {
@@ -184,7 +185,7 @@ export function repetirPegados(c: Combate): string[] {
  * lo cubre a él. Null si no puede: mueren.
  */
 export function defenderEnjambres(p: Participante, t: TecnicaLanzada): string | null {
-  if (p.cambiaEnjambres || !p.especialidades?.includes(YUDO) || p.recursos?.Enjambres?.aLaVez === undefined || movimientosLibres(p) < 1) return null;
+  if (p.cambiaEnjambres || p.rinkaichu || !p.especialidades?.includes(YUDO) || p.recursos?.Enjambres?.aLaVez === undefined || movimientosLibres(p) < 1) return null;
   if (p.esquiva) {
     const { nivel, coste } = alcanceDeEsquiva({ ...p, kawarimi: undefined }, t.nivel);
     if (t.nivel <= nivel && p.esquiva.potencial >= coste) {
@@ -255,7 +256,7 @@ export function sacudirse(c: Combate, a: Participante, o: Participante): { ataca
  */
 export function pararConTate(p: Participante, t: TecnicaLanzada, daño: number, conEfectos: boolean): { daño: number; frase: string } | null {
   const r = p.recursos?.Enjambres;
-  if (r?.aLaVez === undefined || !p.especialidades?.includes(TATE) || p.tateApagado || p.cambiaEnjambres || (daño <= 0 && !conEfectos)) return null;
+  if (r?.aLaVez === undefined || !p.especialidades?.includes(TATE) || p.tateApagado || p.cambiaEnjambres || p.rinkaichu || (daño <= 0 && !conEfectos)) return null;
   const dentro = r.valor - (r.fuera ?? 0);
   if (dentro <= 0) return null;
   const limite = formulaDe(p, "[CCKx1]");
@@ -278,13 +279,15 @@ export function ponerTate(p: Participante | undefined, activo: boolean): { motiv
 /** Para el panel del jugador; null si no lo tiene. */
 export function tateDe(p: Participante | undefined): { activo: boolean; enjambres: number } | null {
   const r = p?.recursos?.Enjambres;
-  return r?.aLaVez !== undefined && p!.especialidades?.includes(TATE) ? { activo: !p!.tateApagado, enjambres: Math.max(0, r.valor - (r.fuera ?? 0)) } : null;
+  return r?.aLaVez !== undefined && !p!.rinkaichu && p!.especialidades?.includes(TATE) ? { activo: !p!.tateApagado, enjambres: Math.max(0, r.valor - (r.fuera ?? 0)) } : null;
 }
 
-/** En vez de regenerar Chakra este turno. */
+/** En vez de regenerar Chakra este turno; los Rinkaichū, a cambio de 1 de Salud. */
 export function crearEnjambre(p: Participante): { motivo: string } | { enjambres: string } {
   const r = p.recursos?.Enjambres;
   if (r?.aLaVez === undefined) return { motivo: `${p.nombre} no tiene enjambres de Kikaichū.` };
+  if (p.rinkaichu && p.cuerpoActual.salud <= 1) return { motivo: `A ${p.nombre} solo le queda 1 de Salud: crear un enjambre de Rinkaichū la gastaría y caería inconsciente.` };
   if (!recuperarRecurso(p, "Enjambres", 1)) return { motivo: `${p.nombre} ya tiene todos sus enjambres (${r.max}).` };
+  if (p.rinkaichu) p.cuerpoActual.salud -= 1;
   return { enjambres: `${r.valor}/${r.max}` };
 }

@@ -6,9 +6,10 @@
  * - Misma raza: es la reserva. Sin gastar nada, al acabar cada turno repone los que hayan muerto (`reponerDeLaVasija`).
  * - Otra raza: cambiar los del cuerpo por los de la vasija gasta el turno completo (`cambiarRaza`). Los que estaban
  *   pegados vuelven, y hasta que acaba el turno ni atacan, ni defienden, ni los para Tate (`cambiaEnjambres`).
+ * - Con los Rinkaichū solo vale de reserva (rinkaichu.ts).
  * - Cada raza hace lo suyo en vez del Bloqueo (`RAZAS`, en ../kikaichu.ts) y todas quitan visión.
  */
-import { MISMA_RAZA, NORMALES, RAZAS, TSUBO, accionesDeVasija, type Raza } from "../kikaichu.js";
+import { MISMA_RAZA, NORMALES, RAZAS, TSUBO, accionesDeInsectos, type Raza } from "../kikaichu.js";
 import { accionesMaximas } from "./acciones.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { despegar } from "./kikaichu.js";
@@ -27,6 +28,7 @@ const nombreDe = (r: Raza | undefined): string => r ?? NORMALES;
 /** Lo que puede hacer ahora con ella; vacío si no la tiene o ya solo es la reserva. */
 export function formasDeVasija(id: string, especialidades: string[], p?: Participante | null): string[] {
   if (id !== TSUBO || !especialidades.includes(TSUBO)) return [];
+  if (p?.rinkaichu) return p.vasija ? [] : [MISMA_RAZA];
   if (!p?.vasija) return [...Object.keys(RAZAS), MISMA_RAZA];
   return p.vasija.reserva ? [] : [nombreDe(p.vasija.raza)];
 }
@@ -38,7 +40,7 @@ export function motivoVasija(p: Participante, id: string, variante?: string | nu
   const formas = formasDeVasija(id, p.especialidades, p);
   if (!formas.length) return `La vasija de ${p.nombre} lleva los mismos insectos que su cuerpo: repone sola los que mueren.`;
   if (!variante || !formas.includes(variante)) return p.vasija ? `En la vasija de ${p.nombre} hay ahora ${formas[0]!.toLowerCase()}: di variante «${formas[0]}».` : `Di qué lleva la vasija de ${p.nombre} en «variante»: ${formas.join(", ")}.`;
-  const cuesta = accionesDeVasija(id, variante)!;
+  const cuesta = accionesDeInsectos(id, variante)!;
   return accionesMaximas(p) - (p.acciones ?? 0) < cuesta ? `Cambiar los insectos del cuerpo por los de la vasija gasta el turno completo (${cuesta} acciones), y a ${p.nombre} no le quedan.` : null;
 }
 

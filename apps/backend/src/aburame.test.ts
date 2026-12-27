@@ -818,3 +818,127 @@ describe('Rama 3: Fukumimizu No Tsubo', () => {
     await expect(cambia(sin, 'Venenosos')).rejects.toThrow();
   });
 });
+
+describe('Rama 3: Rinkaichū', () => {
+  const RINKA = 'ABUR303E';
+  const con = async (lejos = 1, mas: string[] = [], rival = 'Yami') => {
+    const s = await sala(['Rinkaichū', ...mas], lejos, rival);
+    await s.usa(RINKA);
+    const golpe = (de: typeof s.yo, a: typeof s.yo, efectos = [{ valor: 20, tipo: 'de Daño' }], defensa: 'ninguna' | 'esquiva' | 'bloqueo' = 'ninguna') => {
+      s.c.pendientes = [];
+      registrarTecnica(de, { id: 'TAIJ002R', nombre: 'Golpe Fuerte', naturaleza: 'Taijutsu', nivel: 1, efectos }, { combate: s.c });
+      return (resolverAtaque(s.c, de.nombre, a.nombre, defensa) as { resumen: string }).resumen;
+    };
+    return { ...s, golpe, dentro: (p = s.yami) => p.efectos.some((e) => e.nombre === 'Rinkaichū'), cuerpo: () => [s.yami.cuerpoActual.salud, s.yami.cuerpoActual.velocidad] };
+  };
+
+  it('se eligen en el primer turno, sin acción ni Chakra; después ya no', async () => {
+    const s = await con();
+    expect([s.yo.rinkaichu, s.yo.acciones ?? 0, s.yo.chakra, (s.c.pendientes ?? []).length]).toEqual([true, 0, 5000, 0]);
+    await expect(s.usa(RINKA)).rejects.toThrow();
+    const tarde = await sala(['Rinkaichū']);
+    tarde.turno();
+    await expect(tarde.usa(RINKA)).rejects.toThrow(/primer turno/);
+    await expect((await sala([])).usa(RINKA)).rejects.toThrow();
+  });
+
+  it('un golpe que llega los mete: sangra al entrar y otra vez cada turno', async () => {
+    const s = await con();
+    expect(s.golpe(s.yo, s.yami)).toMatch(/entra en Yami/);
+    expect([s.cuerpo(), s.yo.recursos!.Enjambres!.fuera]).toEqual([[29, 10], 1]);
+    // Otro golpe no mete más.
+    expect(s.golpe(s.yo, s.yami)).not.toMatch(/Rinkaichū/);
+    s.turno();
+    expect(s.cuerpo()).toEqual([29, 10]);
+    s.turno();
+    expect(s.cuerpo()).toEqual([27, 10]);
+    // Da igual que se aleje.
+    s.yami.pos = { x: 0, y: 90, z: 0 };
+    s.turno();
+    expect(s.cuerpo()).toEqual([24, 10]);
+    expect(s.yami.cuerpoActual.tenketsu).toBe(60);
+  });
+
+  it('si bloquea el golpe no entran', async () => {
+    const s = await con();
+    s.yami.bloqueo = { resistencia: 500 } as never;
+    s.golpe(s.yo, s.yami, undefined, 'bloqueo');
+    expect(s.dentro()).toBe(false);
+  });
+
+  it('el Kikaichu es un toque a 2 m, con 1 acción y sin quitar visión', async () => {
+    const s = await con();
+    await s.usa(BASE);
+    expect(s.yo.acciones).toBe(1);
+    expect(s.pega().resumen).toMatch(/entra en Yami/);
+    expect([s.cuerpo(), s.yami.efectos.some((e) => e.nombre === 'Bloqueo' || e.nombre === 'Reducción de Visión')]).toEqual([[29, 10], false]);
+    const lejos = await con(5);
+    await lejos.usa(BASE);
+    lejos.pega();
+    expect(lejos.dentro()).toBe(false);
+  });
+
+  it('con el Hōi, además, una Lesión al activarlo y otra cada turno', async () => {
+    const s = await con();
+    s.golpe(s.yo, s.yami);
+    s.c.pendientes = [];
+    await s.usa(HOI);
+    expect([s.cuerpo(), s.yo.chakra, s.c.pendientes]).toEqual([[29, 9], 4955, []]);
+    s.turno();
+    expect(s.cuerpo()).toEqual([29, 9]);
+    s.turno();
+    s.turno();
+    expect(s.cuerpo()).toEqual([24, 7]);
+    expect(s.yami.efectos.some((e) => e.nombre === 'Restricción')).toBe(false);
+  });
+
+  it('los mata un ataque suyo que haga sangrar, no el del Aburame', async () => {
+    const s = await con();
+    s.golpe(s.yo, s.yami);
+    const corte = [{ valor: 5, tipo: 'de Daño' }, { valor: 4, tipo: 'de Sangrado' }];
+    s.golpe(s.yo, s.yami, corte);
+    expect(s.dentro()).toBe(true);
+    s.golpe(s.yami, s.yami);
+    expect(s.dentro()).toBe(true);
+    expect(s.golpe(s.yami, s.yami, corte)).toMatch(/mata a los Rinkaichū/);
+    expect([s.dentro(), s.quedan(), s.yo.recursos!.Enjambres!.fuera]).toEqual([false, 59, undefined]);
+  });
+
+  it('crear uno cuesta 1 de Salud y regenera el Chakra igual', async () => {
+    const s = await con();
+    s.yo.recursos!.Enjambres!.valor = 50;
+    await s.regenera(true);
+    expect([s.quedan(), s.yo.cuerpoActual.salud, s.yo.chakra]).toEqual([51, 29, 5240]);
+  });
+
+  it('ni Tate ni enjambres en las trampas; el Explorador llega a la mitad; la vasija solo es reserva', async () => {
+    const s = await con(5, ['Kikaichū No Tate', 'Kikai Hyouji', 'Fukumimizu No Tsubo']);
+    s.fuego(50);
+    expect((resolverAtaque(s.c, s.yami.nombre, s.yo.nombre, 'ninguna') as { daño: number }).daño).toBe(50);
+    expect(JSON.stringify(colocarTrampa(s.c, s.yo.nombre, { x: 1, y: 1, carga: 'kit', lleva: 'Kunai', activacion: 'pisar', preparada: true, enjambres: 1 }))).toMatch(/mueren fuera de un cuerpo/);
+    const o = await s.opciones();
+    const de = (id: string) => o.tecnicas.find((t) => t.id === id);
+    expect(de('ABUR003R')!.variantes!.find((v) => v.nombre === 'Explorador')!.alcance).toBe(20);
+    expect(de('ABUR302E')!.variantes!.map((v) => v.nombre)).toEqual(['Misma raza']);
+    expect(de(BASE)).toMatchObject({ alcance: 2 });
+    expect(de(BASE)!.unidad).toBeUndefined();
+    expect(de(HOI)!.apunta).toBe(false);
+    expect(de(RINKA)).toBeUndefined();
+    await s.usa('ABUR003R', { variante: 'Explorador', centro: '0, 5' });
+    expect(s.yo.explorador!.rango).toBe(20);
+  });
+
+  it('en las ventanas del primer turno se pueden elegir', async () => {
+    const s = await sala(['Rinkaichū']);
+    expect((await s.opciones()).tecnicas.find((t) => t.id === RINKA)).toMatchObject({ chakra: 0, apunta: false });
+    s.turno();
+    expect((await s.opciones()).tecnicas.some((t) => t.id === RINKA)).toBe(false);
+  });
+
+  it('un rival que también los domina es inmune', async () => {
+    const s = await con();
+    s.yami.especialidades = [RINKA];
+    expect(s.golpe(s.yo, s.yami)).toMatch(/también los domina/);
+    expect(s.dentro()).toBe(false);
+  });
+});
