@@ -100,7 +100,7 @@ function HiloMetalico({ desde, hasta, k }: { desde: Punto; hasta: Punto; k: numb
 /** Un arma con lo que lleve atado: «Kunai con Sello explosivo». */
 function Arma({ nombre, ...sitio }: { nombre: string; x: number; y: number; persona: number; giro?: number; vuela?: boolean }) {
   const { arma, lleva } = partesDeArma(nombre);
-  return <Herramienta nombre={arma} sello={lleva.some(esSello)} {...sitio} />;
+  return <Herramienta nombre={arma} sello={lleva.some(esSello)} resalta {...sitio} />;
 }
 
 /** A medio camino, con la punta hacia donde va. Quieta: solo su skin (Ivan, 23-12-2026). */
@@ -133,7 +133,7 @@ function aLaVista(clavadas: NonNullable<MapaPanel['clavadas']>, posiciones: Mapa
     const i = juntas.get(quien.nombre) ?? 0;
     juntas.set(quien.nombre, i + 1);
     const a = (A_LOS_LADOS[i % A_LOS_LADOS.length]! * Math.PI) / 180;
-    return { ...c, sitio: { x: quien.x + Math.cos(a) * persona * 0.75, y: quien.y + Math.sin(a) * persona * 0.75 } };
+    return { ...c, sitio: { x: quien.x + Math.cos(a) * persona * 0.95, y: quien.y + Math.sin(a) * persona * 0.95 } };
   });
 }
 
@@ -251,6 +251,13 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
     xs.push(s.hasta.x);
     ys.push(s.hasta.y);
   }
+  // Al apuntar, de cerca: lo que alcanza y quien esté por ahí; entero, a pantalla completa (Ivan, 27-12-2026).
+  if (tiro?.alcance && mapa.tu && !entero) {
+    const { x, y } = mapa.tu;
+    const cerca = [...mapa.posiciones, ...(destino ? [destino] : [])].filter((p) => Math.hypot(p.x - x, p.y - y) <= tiro.alcance! * 1.5);
+    xs.splice(0, xs.length, x - alcance, x + alcance, ...cerca.map((p) => p.x));
+    ys.splice(0, ys.length, y - alcance, y + alcance, ...cerca.map((p) => p.y));
+  }
   if (!xs.length) xs.push(0);
   if (!ys.length) ys.push(0);
   let minX = Math.min(...xs) - MARGEN;
@@ -285,6 +292,14 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
   /** Lo que ocupa la de cada uno: un Akimichi con la Gordura metida en su cuerpo o un Gigante, más (Ivan, 26-12-2026). */
   const anchoDe = (p: MapaPanel['posiciones'][number]) => persona + (p.crece ?? 0);
   const enPx = (p: MapaPanel['posiciones'][number]) => tamanoFicha + ((p.crece ?? 0) / vista.lado) * tamano;
+  /** De dónde le viene o hacia dónde le va algo: su nombre se pone al otro lado, para no taparlo (Ivan, 27-12-2026). */
+  const loQuePasa = (p: MapaPanel['posiciones'][number]): Punto | undefined =>
+    p.bando === 'pj'
+      ? (destino ?? mapa.posiciones.find((q) => atacantes?.includes(q.nombre)) ?? mapa.areas?.find((a) => a.hasta && a.rival))
+      : tiro || atacantes?.includes(p.nombre) || mapa.areas?.some((a) => a.hasta)
+        ? (mapa.tu ?? undefined)
+        : undefined;
+  const debajo = (p: MapaPanel['posiciones'][number]): boolean => (loQuePasa(p)?.y ?? -Infinity) > p.y + 0.5;
   const rejilla: number[] = [];
   for (let v = Math.ceil(minX / PASO_REJILLA) * PASO_REJILLA; v <= maxX; v += PASO_REJILLA) rejilla.push(v);
   const rejillaY: number[] = [];
@@ -482,7 +497,7 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
             {c.hilo ? <HiloMetalico desde={c.hilo} hasta={c.sitio} k={k} /> : null}
             {c.hilo && c.suelto ? <Circle cx={c.hilo.x} cy={Y(c.hilo.y)} r={k * 0.16} fill={HILO.base} stroke={skin.bordeFicha} strokeWidth={k * 0.06} /> : null}
             <Arma nombre={c.nombre} x={c.sitio.x} y={Y(c.sitio.y)} persona={persona} giro={205} />
-            <Letrero x={c.sitio.x + persona * 0.2} y={Y(c.sitio.y) - persona * 0.1} tamano={k * 1.1} color={skin.letra}>
+            <Letrero x={c.sitio.x + persona * 0.32} y={Y(c.sitio.y) - persona * 0.2} tamano={k * 1.1} color={skin.letra}>
               {String(c.id)}
             </Letrero>
           </G>
@@ -546,7 +561,7 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
                 </SvgText>}
               </G>
             )}
-            <Letrero x={p.x} y={Y(p.y) - persona / 2 - k * 0.4} tamano={k * 1.15} color={skin.letra} centrado>
+            <Letrero x={p.x} y={debajo(p) ? Y(p.y) + persona / 2 + k * 1.05 : Y(p.y) - persona / 2 - k * 0.15} tamano={k * 0.95} color={skin.letra} centrado>
               {`${p.bando === 'pj' ? 'Tú' : p.clon || p.falso ? p.nombre.replace(/ de .*/, '') : p.nombre.split(' ')[0]}${p.z ? ` (${p.z} m)` : ''}`}
             </Letrero>
           </G>

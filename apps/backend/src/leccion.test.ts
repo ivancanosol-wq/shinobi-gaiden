@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -159,10 +160,16 @@ describe('lección de Claude sensei, sin IA (Ivan, 26-12-2026)', () => {
     expect(await t.decir(BIEN[n - 1]!, toca(n))).not.toContain(PASOS[n - 1]!.insiste);
   });
 
+  it('un kunai llega a 10 metros con el modificador de Fuerza en 1 (BUKI002R; Ivan, 27-12-2026)', async () => {
+    const t = await enPaso(1);
+    expect(await t.decir(BIEN[0]!, (p) => void (p.pasos = [{ segundo: 1, hacia: { x: 0, y: -6 } }]))).toContain('Ya lo tienes a tiro');
+    expect(readFileSync(path.join(rutaDocs, 'tecnicas-academia.md'), 'utf8')).toMatch(/BUKI002R[\s\S]{0,1500}\[MFUEx10\] de Rango/);
+  });
+
   it('si en las ventanas cambia lo que se le pidió, también insiste', async () => {
     const cerca = await enPaso(1);
     expect(await cerca.decir(BIEN[0]!)).toContain('No te has movido');
-    expect(await cerca.decir(BIEN[0]!, (p) => void (p.pasos = [{ segundo: 1, hacia: { x: 0, y: -4 } }]))).toContain('a 8 metros');
+    expect(await cerca.decir(BIEN[0]!, (p) => void (p.pasos = [{ segundo: 1, hacia: { x: 0, y: -7.5 } }]))).toContain('a 12 metros');
     expect(cerca.combate().participantes[0]!.pos).toMatchObject({ x: 0, y: -8 });
     const t = await enPaso(7);
     expect(await t.decir(BIEN[6]!)).toContain('moverte en el segundo 2');

@@ -191,6 +191,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 25 de diciembre (interrumpir, de Ivan):** las técnicas que interrumpen cancelan el jutsu recién lanzado y rompen la concentración; los de 2 segundos o más de preparación se pueden cortar (normas 13.4).
 
+**Decisión del 27 de diciembre (alcance de las armas arrojadas, de Ivan):** el Ataque Arrojadizo y el Shuriken Kage Bunshin llegan a [MFUEx10] metros, el doble que antes.
+
 **Decisión del 26 de diciembre (examen de la academia, de Ivan):** la misión de academia es el examen y el tutorial, contra un muñeco de paja y con trampas. Claude sensei da la lección con frases fijas, sin IA; el narrador cuenta la presentación y el examen (normas 4.1 y «Guía: examen de la academia», `normas-jugador.md` 4.1 y `app.md` 4).
 
 **Decisión del 26 de diciembre (normas de combate, de Ivan):** bloquear gasta la acción y el movimiento de su segundo, y regenerar Chakra gasta 1 acción y ese segundo no se defiende uno; un arma en el cuello es narración, sin regla. La 13.11 de las normas se reparte en 13.11, 13.13, 13.14 y 13.15, la 14 lleva los mismos números que `normas-jugador.md` y las fechas de las decisiones están en la sección 20. En `normas-jugador.md`, la 13.1 empieza con el turno en tres pasos y tiene la tabla «Cómo defenderte».

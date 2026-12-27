@@ -7,7 +7,7 @@ import { claves, useLeerTurno, useMensajes, useOpcionesDeTurno, usePlanTurno, us
 import type { DudaTecnica, LanzaPlan, LecturaTurno, MapaPanel, ModoChat, PanelCombate, PlanTurno } from '@/api/tipos';
 import { Boton } from '@/components/boton';
 import type { MensajePreparado } from '@/components/chat';
-import { AvatarGuia, NOMBRE_SENSEI, VOZ_SENSEI } from '@/components/guia-ninja';
+import { AvatarGuia, VOZ_SENSEI } from '@/components/guia-ninja';
 import { EstadoDeOtros } from '@/components/estado-de-otros';
 import { Mapa } from '@/components/junto-al-mapa';
 import { MapaCombate, alcanceDe, avisoDeLava, rutaHasta, type Punto } from '@/components/mapa-combate';
@@ -15,6 +15,7 @@ import { AjustarTecnica, ApuntarTecnica, ElegirTecnica, seAjusta } from '@/compo
 import { Opcion } from '@/components/opcion';
 import { PrepararHerramientas, contarPreparadas, nombreDePreparada } from '@/components/preparar-herramientas';
 import { useTema } from '@/components/tema';
+import { TextoSensei } from '@/components/texto-sensei';
 import { Ventanita } from '@/components/ventanita';
 import { espacio, fuentes, radio } from '@/theme';
 
@@ -84,13 +85,12 @@ export function VentanasTurno({ combate, guia }: { combate: PanelCombate; guia: 
  * clavada con hilo, si lo suelta o lo lleva encima (Ivan, 23-12-2026).
  */
 function DiceElSensei({ children }: { children: string }) {
-  const { paleta, texto } = useTema();
+  const { paleta } = useTema();
   return (
-    <View style={styles.sensei}>
+    <View style={[styles.sensei, { borderColor: paleta.sello, backgroundColor: paleta.superficie }]}>
       <AvatarGuia tamano={44} traje="sensei" borde={paleta.acento} />
       <View style={{ flex: 1 }}>
-        <Text style={[texto.cuerpo, { fontFamily: fuentes.titulo, color: paleta.acentoTinta }]}>{NOMBRE_SENSEI}</Text>
-        <Text style={texto.cuerpo}>{children}</Text>
+        <TextoSensei>{children}</TextoSensei>
       </View>
     </View>
   );
@@ -517,6 +517,18 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
         ...suyas.map(({ t, sigue }) => `${t.clon ? '' : 'Tu acción: '}${describir({ ...t, hacia: undefined, segundo: undefined })}${sigue ? ' (la preparas, sale después)' : ''}.`),
     ];
   };
+  /** Lo mismo en dos o tres palabras, para la tira de los segundos. */
+  const breve = (segundo: number): string[] => {
+    const llegan = ataques.filter((a) => (a.segundo ?? 1) === segundo).map((a) => reacciones.get(a.id)?.defensa);
+    return [
+      ...new Set(llegan.map((d) => (!d ? '¿Te defiendes?' : d === 'ninguna' ? (enPostura ? 'Postura' : 'Lo recibes') : NOMBRE_BREVE[d]))),
+      ...acciones.flatMap((x, i) => (x.t && enSegundos[i]!.segundo === segundo ? [queLanza(x.t)] : [])),
+      ...pasosDados.flatMap((x) => (x.segundo === segundo ? [x.clon ? `Va ${x.clon}` : 'Te mueves'] : [])),
+    ];
+  };
+  /** El segundo del que es esta ventana, si es de uno. */
+  const segundoDe = (p: Paso): number | null =>
+    p.tipo === 'segundo' ? p.segundo : p.tipo === 'reaccion' || p.tipo === 'esquiva' ? (p.ataque.segundo ?? 1) : p.tipo === 'ajustar' || p.tipo === 'apuntar' ? (typeof p.de === 'number' ? enSegundos[p.de]!.segundo : (p.de.segundo ?? 1)) : null;
   const lanzaDe = (de: Ataque | number) => (typeof de === 'number' ? acciones[de]!.t! : reacciones.get(de.id)!.lanza!);
   const reaccionar = (a: Ataque, r: Reaccion) => setReacciones(new Map(susReacciones).set(a.id, r));
   const ponerAccion = (de: number, x: Accion) => setAcciones(susAcciones.map((y, i) => (i === de ? { ...y, t: x.t } : y)));
@@ -559,13 +571,13 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
       case 'mover':
         return '¿A dónde vas?';
       case 'segundo':
-        return `Segundo ${ahora.segundo}`;
+        return `Segundo ${ahora.segundo}: ${motivoSegundo(ahora.segundo) ? '¿se mueven los tuyos?' : '¿te mueves?'}`;
       case 'esquiva':
-        return `Esquivas ${ahora.ataque.tecnica}, de ${ahora.ataque.de}`;
+        return '¿Hacia dónde esquivas?';
       case 'ajustar':
-        return lanzaDe(ahora.de).nombre;
+        return `${lanzaDe(ahora.de).nombre}: ¿cómo lo haces?`;
       case 'apuntar':
-        return describir({ ...lanzaDe(ahora.de), hacia: undefined });
+        return `${queLanza(lanzaDe(ahora.de))}: ¿a dónde va?`;
     }
   };
   const contenido = (): ReactNode => {
@@ -582,7 +594,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
           );
         return (
           <>
-            <Text style={texto.cuerpo}>{leida?.duda ?? (ataque.ilusion ? 'Es una ilusión: no se esquiva ni se bloquea. ¿Qué haces?' : '¿Qué haces?')}</Text>
+            <Text style={texto.cuerpo}>{leida?.duda ?? (ataque.ilusion ? 'Es una ilusión: no se esquiva ni se bloquea. ¿Qué haces?' : '¿Cómo te defiendes?')}</Text>
             {leida?.parecidas.length ? <View style={styles.opciones}>{parecidas(leida.parecidas, ataque)}</View> : null}
             <Reaccionar
               ataque={ataque}
@@ -713,7 +725,13 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
       case 'apuntar': {
         const { de } = ahora;
         const ataque = typeof de === 'number' ? null : de;
-        return <ApuntarTecnica clave={clave} mapa={mapaPara(ataque, false, typeof de === 'number' ? enSegundos[de]!.segundo : 1)} atacante={ataque?.de} lanza={lanzaDe(de)} onApuntar={(hacia, haciaNinken) => ponerTecnica(de, { ...lanzaDe(de), hacia, haciaNinken })} />;
+        const entera = describir({ ...lanzaDe(de), hacia: undefined, segundo: undefined });
+        return (
+          <>
+            {entera === lanzaDe(de).nombre ? null : <Text style={texto.suave}>{entera}</Text>}
+            <ApuntarTecnica clave={clave} mapa={mapaPara(ataque, false, typeof de === 'number' ? enSegundos[de]!.segundo : 1)} atacante={ataque?.de} lanza={lanzaDe(de)} onApuntar={(hacia, haciaNinken) => ponerTecnica(de, { ...lanzaDe(de), hacia, haciaNinken })} />
+          </>
+        );
       }
     }
   };
@@ -721,12 +739,33 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
 
   return (
     <Ventanita key={`${ahora.clave}${eligiendo}`} titulo={titulo()} escrito={escrito} onAtras={ahora.tipo === 'aviso' && anterior < 0 ? undefined : atras} onCerrar={() => onAcabar(false)}>
+      {porSegundos && segundoDe(ahora) !== null ? <TiraDeSegundos ahora={segundoDe(ahora)!} hace={breve} /> : null}
       {contenido()}
       {/* Buscando técnica, la lista ya trae su «Volver»; el aviso no deja cambiar nada. */}
       {eligiendo || (ahora.tipo === 'aviso' && anterior < 0) ? null : <Boton titulo={anterior < 0 ? 'Cambiar el mensaje' : 'Volver'} variante="secundario" onPress={atras} />}
       {quedan > 1 ? <Text style={[texto.suave, { textAlign: 'center' }]}>{quedan === 2 ? 'Queda 1 cosa más' : `Quedan ${quedan - 1} cosas más`}</Text> : null}
       {eligiendo ? null : <EstadoDeOtros luchadores={combate.luchadores} />}
     </Ventanita>
+  );
+}
+
+/** Los segundos del turno con lo que ya va en cada uno, y resaltado el que se está decidiendo (Ivan, 27-12-2026). */
+function TiraDeSegundos({ ahora, hace }: { ahora: number; hace: (segundo: number) => string[] }) {
+  const { paleta, texto } = useTema();
+  return (
+    <View style={styles.fila}>
+      {Array.from({ length: SEGUNDOS }, (_, i) => i + 1).map((s) => {
+        const este = s === ahora;
+        return (
+          <View key={s} accessibilityLabel={`Segundo ${s}${este ? ', lo decides ahora' : ''}: ${hace(s).join(', ') || 'nada'}`} style={[styles.segundo, { borderColor: este ? paleta.acento : paleta.borde, backgroundColor: este ? paleta.superficie : 'transparent' }]}>
+            <Text style={[texto.suave, { textAlign: 'center' }, este && { color: paleta.acentoTinta, fontWeight: '700' }]}>{este ? `▸ Segundo ${s}` : `Segundo ${s}`}</Text>
+            <Text style={[texto.suave, { textAlign: 'center', color: paleta.texto }]} numberOfLines={3}>
+              {hace(s).join(' · ') || '—'}
+            </Text>
+          </View>
+        );
+      })}
+    </View>
   );
 }
 
@@ -782,6 +821,10 @@ const gastaDe = (t?: LanzaPlan) => (t ? accionesDeLanza(t) : 1);
 const describir = (t: LanzaPlan) =>
   `${t.nombre}${t.variante ? ` (${t.variante})` : ''}${t.clon ? `, con ${t.clon}` : ''}${t.mejoras?.length ? ` + ${t.mejoras.map((m) => m.nombre).join(' + ')}` : ''}${t.cantidad ? ` × ${t.cantidad}` : ''}${t.objetos?.length ? ` con ${[...new Set(t.objetos)].map((n) => { const k = t.objetos!.filter((x) => x === n).length; return k > 1 ? `${k} ${n}` : n; }).join(', ')}` : ''}${t.sello === 'clavado' ? ', para que quede clavado' : ''}${t.ventaja ? (t.ventaja === 'ninjutsu' ? ', cargada contra ninjutsu' : `, cargada para más ${t.ventaja}`) : ''}${t.sombra ? ', y otra vez en su sombra' : ''}${t.segundo ? `, en el segundo ${t.segundo}` : ''}${t.hacia ? ` hacia (${Math.round(t.hacia.x)}, ${Math.round(t.hacia.y)})` : ''}`;
 
+/** Lo que sale de su mano: el arma que arroja o, si no, la técnica. */
+const queLanza = (t: LanzaPlan) => (t.objetos?.length && t.apunta ? [...new Set(t.objetos)].map((n) => { const k = t.objetos!.filter((x) => x === n).length; return k > 1 ? `${n} × ${k}` : n; }).join(' y ') : t.nombre);
+const NOMBRE_BREVE: Record<Exclude<Defensa, 'ninguna'>, string> = { esquiva: 'Esquivas', bloqueo: 'Bloqueas', tecnica: 'Te defiendes' };
+
 /** Un ataque contra ti y cómo reaccionas: una sola defensa por ataque. */
 function Reaccionar({ ataque, defensa, quedan, gratis, elegida, onElegir }: { ataque: Ataque; defensa: PanelCombate['defensa']; quedan: { quedan: number; quedanMover: number; acciones: number; lanzas: number }; /** Ya se defiende así de otro que llega a la vez. */ gratis: (d: Defensa) => boolean; elegida?: Reaccion; onElegir: (d: Defensa) => void }) {
   const sinAcciones = quedan.acciones - quedan.lanzas < 1 ? 'No te quedan acciones.' : null;
@@ -814,7 +857,7 @@ function Esquivar({ ataque, mapa, elegido, onListo }: { ataque: Ataque; mapa: Ma
   const falta = faltaEsquiva(ataque, mapa.tu!, hacia ?? undefined);
   return (
     <>
-      <Text style={texto.cuerpo}>{ataque.enElSitio ? 'Puedes esquivar sin moverte o gastar 1 de movimiento y tocar hacia dónde vas.' : 'Toca hacia dónde esquivas.'}</Text>
+      <Text style={texto.cuerpo}>{`Te llega ${ataque.tecnica}, de ${ataque.de}.`} {ataque.enElSitio ? 'Puedes esquivar sin moverte o gastar 1 de movimiento y tocar hacia dónde vas.' : 'Toca hacia dónde esquivas.'}</Text>
       <MapaConRuta mapa={mapa} atacantes={[ataque.de]} destino={hacia} onDestino={setHacia} />
       <Boton titulo={hacia ? 'Esquivar ahí' : ataque.enElSitio ? 'Esquivar sin moverme' : 'Esquivar'} bloqueado={!!falta} motivoBloqueo={falta ?? undefined} onPress={() => onListo(hacia)} />
       {hacia && ataque.enElSitio ? <Boton titulo="Esquivar sin moverme" variante="secundario" onPress={() => onListo(null)} /> : null}
@@ -906,9 +949,10 @@ function MapaConRuta({ mapa, destino, atacantes, onDestino }: { mapa: MapaPanel;
 }
 
 const styles = StyleSheet.create({
-  sensei: { flexDirection: 'row', gap: espacio.s, alignItems: 'flex-start' },
+  sensei: { flexDirection: 'row', gap: espacio.s, alignItems: 'flex-start', padding: espacio.s, borderWidth: 2, borderRadius: radio.s },
   fila: { flexDirection: 'row', gap: espacio.s },
   contador: { flex: 1, alignItems: 'center', padding: espacio.s, borderWidth: 1, borderRadius: radio.s },
   numero: { fontFamily: fuentes.titulo, fontSize: 24 },
+  segundo: { flex: 1, padding: espacio.xs, borderWidth: 2, borderRadius: radio.s },
   opciones: { flexDirection: 'row', flexWrap: 'wrap', gap: espacio.s },
 });

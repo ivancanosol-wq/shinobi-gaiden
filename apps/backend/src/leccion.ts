@@ -19,7 +19,7 @@ import type { OpcionesDeTurno } from './tecnicas-combate.js';
  * 3. Examen: el servidor pone el campo con sus trampas; lo cuenta el narrador («Guía: examen de la academia»).
  *
  * Primero hay que acercarse (Ivan, 26-12-2026). Decisiones de Claude: empieza a 12 m y el resto de la lección va
- * a 4, porque un arma arrojada llega a 5 a nivel 1; los dos vuelven a su
+ * a 4, para que se vea de cerca (un arma arrojada llega a 10 a nivel 1); los dos vuelven a su
  * marca antes de cada paso; tras el turno sin defensa, el sensei venda la herida; los kunais son prestados.
  */
 
@@ -97,17 +97,17 @@ const alMuneco = (t: LanzaPlan | undefined, c: Combate): boolean => {
   const m = buscarParticipante(c, MUNECO);
   return !t?.hacia || !m?.pos || distanciaEntre(t.hacia, m.pos) <= 1;
 };
-/** Lo que alcanza un kunai suyo, en metros (normas 13.13, nivel 1). */
-const ALCANCE_KUNAI = 5;
+/** Lo que alcanza un kunai suyo, en metros: [MFUEx10] (BUKI002R; Ivan, 27-12-2026), con el modificador en 1 al salir de la academia. */
+const ALCANCE_KUNAI = 10;
 const motivoQuieto = (p: PlanPJ): string | null => (p.pasos?.length || p.mover ? 'En este ejercicio no te muevas de tu marca.' : null);
 
 export const PASOS: Paso[] = [
   {
     pide:
       'Ese de ahí es tu rival: un muñeco de paja con un brazo de madera que lanza kunais. No te rías, ha suspendido a más de uno.\n\n' +
-      'Te presto nueve kunais, pero desde aquí no le das: está a 12 metros y un kunai tuyo llega a 5. Mira el mapa, cada cuadro son 5 metros. Así que lo primero es acercarse. Escribe: «Me acerco al muñeco».\n\n' +
+      'Te presto nueve kunais, pero desde aquí no le das: está a 12 metros y un kunai tuyo llega a 10. Mira el mapa, cada cuadro son 5 metros. Así que lo primero es acercarse. Escribe: «Me acerco al muñeco».\n\n' +
       'Después sale una ventanita por cada segundo del turno. Toca en el mapa a dónde vas en ese segundo, dentro del círculo, y pulsa «Mover y seguir». Cuando ya estés cerca, pulsa «Seguir» sin moverte.',
-    insiste: 'Acércate al muñeco hasta quedarte a 5 metros o menos. Escribe «Me acerco al muñeco» y, en la ventana de cada segundo, toca en el mapa a dónde vas.',
+    insiste: 'Acércate al muñeco hasta quedarte a 10 metros o menos. Escribe «Me acerco al muñeco» y, en la ventana de cada segundo, toca en el mapa a dónde vas.',
     lanza: [],
     lee: (t) => (/acerc|aproxim|avanz|\b(corr|camin|muev|movi|and|voy|paso).*(munec|hacia|delante|cerca)/.test(t) && !NIEGA.test(t) && !LANZA.test(t) ? { acciones: [] } : null),
     falla: (p, c) => {
@@ -192,7 +192,7 @@ export const PASOS: Paso[] = [
   {
     pide:
       'Último ejercicio, y el más importante. Un turno dura 3 segundos. En cada segundo puedes hacer una acción y, a la vez, moverte.\n\n' +
-      'Tú decides en qué segundo va cada cosa. Escribe: «En el segundo 1 lanzo un kunai, en el segundo 2 me muevo y en el segundo 3 lanzo otro kunai». Luego sale una ventana por segundo: en la del 2, toca en el mapa hacia dónde vas. No te alejes mucho, que un kunai tuyo llega a 5 metros.',
+      'Tú decides en qué segundo va cada cosa. Escribe: «En el segundo 1 lanzo un kunai, en el segundo 2 me muevo y en el segundo 3 lanzo otro kunai». Luego sale una ventana por segundo: en la del 2, toca en el mapa hacia dónde vas. No te alejes mucho, que un kunai tuyo llega a 10 metros.',
     insiste: 'Dilo segundo a segundo: «En el segundo 1 lanzo un kunai, en el segundo 2 me muevo y en el segundo 3 lanzo otro kunai». Y en la ventana del segundo 2, toca en el mapa hacia dónde vas.',
     lanza: [],
     lee: (t) => (/segundo|\bseg\b|\bs ?[123]\b/.test(t) && cuantosKunais(t) === 2 && /muev|movi|move|corr|camin|despla|apart|avanz|retroce|\bpaso|\bvoy\b/.test(t) && !NIEGA.test(t) ? { acciones: [kunai(1), kunai(3, { segundo: 3 })] } : null),
