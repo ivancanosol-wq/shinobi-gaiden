@@ -230,9 +230,8 @@ type Paso = { clave: string } & (
  * El turno por ventanitas (idea de Ivan, 22-12-2026). El jugador manda en el chat TODO lo que quiere
  * hacer y aquí se resuelve cada cosa, una ventanita por cada una. Primero, lo que no está claro.
  * Luego, un aviso sin nada que elegir: lo que se queda fuera si no llegan las acciones (lo último que
- * ha escrito). Después, con qué mejoras, variante o armas usa cada técnica y una ventana por cada segundo
- * del turno (Ivan, 26-12-2026): lo que hace en él y a dónde se mueve, aunque no lo haya escrito;
- * detrás, hacia dónde esquiva o apunta en ese segundo. Ahí no se añaden acciones: solo lo que escribió. Si Haiku no contesta (`lectura` null), se
+ * ha escrito). Después, segundo a segundo (Ivan, 27-12-2026): con qué mejoras, variante o armas usa la técnica de ese
+ * segundo, a dónde se mueve en él, aunque no lo haya escrito, y hacia dónde esquiva o apunta. Ahí no se añaden acciones: solo lo que escribió. Si Haiku no contesta (`lectura` null), se
  * pregunta todo. Las reglas las comprueba el motor (combate/plan.ts).
  */
 function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { clave: string; combate: PanelCombate; escrito: string; lectura: LecturaTurno | null; motivo?: string; onAcabar: (enviar: boolean) => void }) {
@@ -408,13 +407,14 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
   };
   /** Los clones a los que les queda movimiento en ese segundo. */
   const clonesQueAndan = (segundo: number): string[] => (combate.mapa?.posiciones ?? []).filter((q) => (q.anda?.segundos ?? 0) > pasosDados.filter((x) => x.clon === q.nombre && x.segundo < segundo).length).map((q) => q.nombre);
-  /** Segundo a segundo (Ivan, 26-12-2026): primero con qué, que cambia lo que dura cada cosa, y luego cada segundo con lo suyo. */
+  /** Segundo a segundo (Ivan, 26 y 27-12-2026): todo lo de cada uno junto (con qué, a dónde se mueve y hacia dónde) antes de pasar al siguiente. */
   const pasosPorSegundo = (): Paso[] => [
-    ...ataques.flatMap(alDefenderse).filter(es('ajustar')),
-    ...acciones.flatMap(concretar).filter(es('ajustar')),
     ...Array.from({ length: SEGUNDOS }, (_, i) => i + 1).flatMap((segundo): Paso[] => {
       const llegan = ataques.filter((a) => (a.segundo ?? 1) === segundo);
       return [
+        ...llegan.flatMap(alDefenderse).filter(es('ajustar')),
+        // En el segundo en que empieza: si la alarga, lo que va detrás se corre.
+        ...acciones.flatMap((x, de) => (Math.min(SEGUNDOS, enSegundos[de]!.desde) === segundo ? concretar(x, de).filter(es('ajustar')) : [])),
         // Si en ese segundo no puede moverse nadie, no hay nada que elegir.
         ...(enMapa && (!motivoSegundo(segundo) || clonesQueAndan(segundo).length) ? [{ clave: `segundo${segundo}`, tipo: 'segundo' as const, segundo }] : []),
         ...llegan.flatMap((a) => [...alEsquivar(a), ...alDefenderse(a).filter(es('apuntar'))]),
@@ -521,7 +521,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
   const breve = (segundo: number): string[] => {
     const llegan = ataques.filter((a) => (a.segundo ?? 1) === segundo).map((a) => reacciones.get(a.id)?.defensa);
     return [
-      ...new Set(llegan.map((d) => (!d ? '¿Te defiendes?' : d === 'ninguna' ? (enPostura ? 'Postura' : 'Lo recibes') : NOMBRE_BREVE[d]))),
+      ...new Set(llegan.map((d) => (!d ? '¿Te defiendes?' : d === 'ninguna' ? (enPostura ? 'Te cubres' : 'Lo recibes') : NOMBRE_BREVE[d]))),
       ...acciones.flatMap((x, i) => (x.t && enSegundos[i]!.segundo === segundo ? [queLanza(x.t)] : [])),
       ...pasosDados.flatMap((x) => (x.segundo === segundo ? [x.clon ? `Va ${x.clon}` : 'Te mueves'] : [])),
     ];

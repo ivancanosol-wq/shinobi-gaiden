@@ -729,7 +729,7 @@ En tu primera misión, Claude sensei te lo enseña paso a paso con un muñeco de
 1. La app te enseña con cuántas acciones cuentas y el mapa. Cierra la ventana.
 2. Escribe en el chat, a tu manera, todo lo que quieres hacer: cómo reaccionas a cada ataque, qué técnicas lanzas y si esperas a algún segundo. A dónde te mueves lo eliges después en el mapa.
 3. Si algo no queda claro, la app te lo pregunta. También te avisa si no te llegan las acciones, y entonces se queda fuera lo último que hayas escrito, o si no dices cómo te defiendes de un ataque, y entonces lo recibes.
-4. Después sale una ventana pequeña por cada cosa que falte por concretar: con qué mejoras o armas usas cada técnica, hacia dónde esquivas y hacia dónde apuntas.
+4. Después sale una ventana pequeña por cada cosa que falte por concretar: con qué mejoras o armas usas cada técnica, a dónde te mueves, hacia dónde esquivas y hacia dónde apuntas. Van segundo a segundo: todo lo del 1, después lo del 2 y después lo del 3.
    - **Una ventana por segundo:** en cada segundo en que te quede movimiento, la app te enseña lo que haces en él y tocas en el mapa a dónde vas, aunque no hayas escrito que te mueves. Puedes seguir sin moverte. Tus clones también se mueven ahí.
    - **Cada segundo** empieza donde acabaste el anterior. Si en uno gastas tu movimiento en esquivar o bloquear, en ese no andas.
    - **Las acciones, por escrito:** en estas ventanas no puedes añadir ninguna que no hayas escrito.

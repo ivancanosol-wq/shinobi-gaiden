@@ -103,9 +103,16 @@ function Arma({ nombre, ...sitio }: { nombre: string; x: number; y: number; pers
   return <Herramienta nombre={arma} sello={lleva.some(esSello)} {...sitio} />;
 }
 
-/** A medio camino, con la punta hacia donde va. Quieta: solo su skin (Ivan, 23-12-2026). */
-function EnElAire({ objeto, desde, hasta, k, persona }: { objeto: string; desde: Punto; hasta: Punto; k: number; persona: number }) {
-  const q = { x: desde.x + (hasta.x - desde.x) * 0.45, y: desde.y + (hasta.y - desde.y) * 0.45 };
+/** A medio camino del primero que tiene delante (o de su alcance), con la punta hacia donde va: así no la tapa nadie. Quieta: solo su skin (Ivan, 23-12-2026). */
+function EnElAire({ objeto, desde, hasta, k, persona, delante }: { objeto: string; desde: Punto; hasta: Punto; k: number; persona: number; delante: MapaPanel['posiciones'] }) {
+  const largo = Math.hypot(hasta.x - desde.x, hasta.y - desde.y) || 1;
+  const [ux, uy] = [(hasta.x - desde.x) / largo, (hasta.y - desde.y) / largo];
+  const pasa = delante
+    .filter((p) => Math.abs((p.x - desde.x) * uy - (p.y - desde.y) * ux) <= 1)
+    .map((p) => (p.x - desde.x) * ux + (p.y - desde.y) * uy)
+    .filter((d) => d > 0.5 && d <= largo);
+  const va = pasa.length ? Math.min(...pasa) * 0.5 : largo * 0.45;
+  const q = { x: desde.x + ux * va, y: desde.y + uy * va };
   return (
     <G>
       {partesDeArma(objeto).lleva.some(esHilo) ? <HiloMetalico desde={desde} hasta={q} k={k} /> : null}
@@ -251,12 +258,14 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
     xs.push(s.hasta.x);
     ys.push(s.hasta.y);
   }
-  // Al apuntar, de cerca: lo que alcanza y quien esté por ahí; entero, a pantalla completa (Ivan, 27-12-2026).
+  // Al apuntar, de cerca: hasta los que tiene a su alcance, o todo su alcance si no hay nadie; entero, a pantalla completa (Ivan, 27-12-2026).
   if (tiro?.alcance && mapa.tu && !entero) {
     const { x, y } = mapa.tu;
-    const cerca = [...mapa.posiciones, ...(destino ? [destino] : [])].filter((p) => Math.hypot(p.x - x, p.y - y) <= tiro.alcance! * 1.5);
-    xs.splice(0, xs.length, x - alcance, x + alcance, ...cerca.map((p) => p.x));
-    ys.splice(0, ys.length, y - alcance, y + alcance, ...cerca.map((p) => p.y));
+    const lejos = (p: Punto) => Math.hypot(p.x - x, p.y - y);
+    const aTiro = mapa.posiciones.filter((p) => p.bando !== 'pj' && !p.fuera && lejos(p) <= alcance).map(lejos);
+    const r = Math.max(aTiro.length ? Math.max(Math.min(5, alcance), ...aTiro) : alcance, destino ? lejos(destino) : 0);
+    xs.splice(0, xs.length, x - r, x + r);
+    ys.splice(0, ys.length, y - r, y + r);
   }
   if (!xs.length) xs.push(0);
   if (!ys.length) ys.push(0);
@@ -469,7 +478,7 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
               ))
           : null}
         {/* El arma que va por el aire, con su hilo si es de los tuyos. */}
-        {(mapa.areas ?? []).map((a, i) => (a.hasta && a.objeto ? <EnElAire key={`o${i}`} objeto={a.objeto} desde={a} hasta={a.hasta} k={k} persona={persona} /> : null))}
+        {(mapa.areas ?? []).map((a, i) => (a.hasta && a.objeto ? <EnElAire key={`o${i}`} objeto={a.objeto} desde={a} hasta={a.hasta} k={k} persona={persona} delante={mapa.posiciones} /> : null))}
         {/* Hilo tendido de una trampa: salta al cruzarlo (Ivan, 22-12-2026). Las estacas dicen de quién es. */}
         {mapa.trampas.map((t, i) =>
           t.hilo ? (
@@ -534,7 +543,7 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
               </G>
             ))}
             {tiro?.recta && tiro.objetos?.length
-              ? lineasDeCono(mapa.tu, destino, tiro.proyectiles ?? 1).map((q, i) => <EnElAire key={`v${i}`} objeto={tiro.objetos![i] ?? tiro.objetos![0]!} desde={mapa.tu!} hasta={finRecto(mapa.tu!, q, tiro.alcance ?? lado)} k={k} persona={persona} />)
+              ? lineasDeCono(mapa.tu, destino, tiro.proyectiles ?? 1).map((q, i) => <EnElAire key={`v${i}`} objeto={tiro.objetos![i] ?? tiro.objetos![0]!} desde={mapa.tu!} hasta={finRecto(mapa.tu!, q, tiro.alcance ?? lado)} k={k} persona={persona} delante={mapa.posiciones} />)
               : null}
             {tiro?.radio ? <Circle cx={destino.x} cy={Y(destino.y)} r={tiro.radio} fill={skin.punteria.color} fillOpacity={skin.punteria.opacidad} stroke={skin.punteria.color} strokeWidth={k * 0.12} /> : null}
             <Circle cx={destino.x} cy={Y(destino.y)} r={k * 0.9} fill="none" stroke={skin.destino} strokeWidth={k * 0.2} />
