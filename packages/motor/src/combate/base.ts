@@ -1,4 +1,6 @@
 /** Combate: base (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import type { Vasija } from "./vasija.js";
+import type { Raza } from "../kikaichu.js";
 import type { Reina } from "./reina.js";
 import type { Explorador } from "./explorador.js";
 import { descubrir, type Oculto } from "./oculto.js";
@@ -545,6 +547,10 @@ export interface Participante {
   recursos?: Partial<Record<NombreRecurso, { valor: number; max: number; /** Enjambres de los Aburame: cuántos manda a la vez, y los que tiene pegados a alguien (kikaichu.ts). */ aLaVez?: number; fuera?: number }>>;
   /** Kikaichū No Tate apagado a voluntad (kikaichu.ts). */
   tateApagado?: true;
+  /** Fukumimizu No Tsubo: lo que queda en la vasija, la raza que lleva en el cuerpo (sin ella, la normal) y si los está cambiando este turno (vasija.ts). */
+  vasija?: Vasija;
+  razaKikaichu?: Raza;
+  cambiaEnjambres?: true;
   /** El jutsu que mantiene con Mimesis: al terminar pierde sus fuentes de agua (manos.ts). */
   mimesis?: string;
   /** Daño de Taijutsu que su cuerpo de goma va a devolver tras el golpe (goma.ts). */

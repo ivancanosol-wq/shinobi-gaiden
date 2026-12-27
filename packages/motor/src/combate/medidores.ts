@@ -22,6 +22,7 @@ import { elementoLanzada, modoArmaDe } from "./resistencias.js";
 import { nieblaExtrema } from "./clima.js";
 import { desactivarMantenida, enNube, formulaDe, visionDeEscena } from "./tecnicas.js";
 import { finDeTurno } from "./turno.js";
+import { vasijaAlFinal } from "./vasija.js";
 import { comer, maximoDeGordura } from "./shokuji.js";
 // ---------------------------------------------------------------------------
 // Medidores de clan: Gordura, Hidratación y Furor (decisión de Ivan, 16-12-2026)
@@ -437,6 +438,7 @@ export function recursosAlFinal(p: Participante): string[] {
     const n = p.mantenidas.reduce((s, m) => s + valorDe(m.efectos ?? [], /^de enjambres? regenerados? por turno$/), 0);
     const g = n ? recuperarRecurso(p, "Enjambres", n) : 0;
     if (g) avisos.push(`${p.nombre} regenera ${g} enjambre${g > 1 ? "s" : ""} (${r.Enjambres.valor}/${r.Enjambres.max}).`);
+    avisos.push(...vasijaAlFinal(p));
   }
   if (r.Hidratación) {
     for (const m of [...p.mantenidas]) {

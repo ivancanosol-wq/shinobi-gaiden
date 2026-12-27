@@ -113,6 +113,7 @@ export { BONO_NIEVE, motivoNieve, terrenoHumedo } from "./combate/hielo.js";
 export { YOGYUU, murcielagosDelTurno } from "./combate/murcielagos.js";
 export { puntoPedido } from "./combate/ataque.js";
 export { alcanceDeReina, esReina, llevaReinaDe, motivoReina, sitioDeReina } from "./combate/reina.js";
+export { formasDeVasija, motivoVasija } from "./combate/vasija.js";
 export { DENTRO, formasDeExplorador, loNotaDentro, motivoExplorador, zonasDe } from "./combate/explorador.js";
 export { ACTIVADORES, JUMON, KOGEKI_MUSHI, esDeTrampa, motivoInsectos, moverTrampa, picarOtraVez, soloInsectos } from "./combate/insectos-trampa.js";
 export { SHURYO, presaDeGatos } from "./combate/cascabeles.js";

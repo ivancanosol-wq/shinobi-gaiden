@@ -381,6 +381,7 @@ export function estadoCombate(c: Combate, verRivales = true): string {
       partes.push(...textoArmaduras(p));
       if (p.recursos && (p.esPJ || verRivales))
         for (const [n, r] of Object.entries(p.recursos)) partes.push(n === "Furor" ? `Furor ${r!.valor}` : `${n} ${r!.valor}/${r!.max}`);
+      if (p.vasija && (p.esPJ || verRivales)) partes.push(`${p.razaKikaichu ? `insectos ${p.razaKikaichu.toLowerCase()} en el cuerpo, ` : ""}vasija con ${p.vasija.valor} ${p.vasija.raza ? p.vasija.raza.toLowerCase() : "normales"}`);
       const cd = Object.keys(p.cooldowns);
       if (cd.length) partes.push(`en cooldown: ${cd.join(", ")}`);
       if (p.efectos.length) partes.push(`efectos: ${p.efectos.map((e) => `${e.nombre} ${e.nivel ?? e.valor}`).join(", ")}`);

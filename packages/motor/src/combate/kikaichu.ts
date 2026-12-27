@@ -24,7 +24,7 @@
  * - Renunciando al Chakra que regenera ese turno, crea otro si le falta alguno (`crearEnjambre`).
  */
 import { matarReina } from "./reina.js";
-import { GEKIDO, HOI, HYOUJI, KIKAICHU, TATE, VISION_POR_ENJAMBRE, YUDO } from "../kikaichu.js";
+import { GEKIDO, HOI, HYOUJI, KIKAICHU, RAZAS, TATE, VISION_POR_ENJAMBRE, YUDO, type Raza } from "../kikaichu.js";
 import type { Combate, EfectoActivo, Participante, TecnicaLanzada } from "./base.js";
 import { dañoDe, recuperarRecurso } from "./medidores.js";
 import { gastarAlBloquear, motivoSinAccionParaBloquear } from "./acciones.js";
@@ -39,12 +39,13 @@ import { formulaDe } from "./tecnicas.js";
 /** Cuántos puede mandar ahora; null si no es un Aburame. */
 export function enjambresListos(p: Participante | null | undefined): number | null {
   const r = p?.recursos?.Enjambres;
-  return r?.aLaVez === undefined ? null : Math.max(0, Math.min(r.valor, r.aLaVez) - (r.fuera ?? 0));
+  return r?.aLaVez === undefined ? null : p!.cambiaEnjambres ? 0 : Math.max(0, Math.min(r.valor, r.aLaVez) - (r.fuera ?? 0));
 }
 
 export function motivoEnjambres(p: Participante, cuantos: number): string | null {
   const listos = enjambresListos(p);
   if (!cuantos || (listos !== null && cuantos <= listos)) return null;
+  if (p.cambiaEnjambres) return `${p.nombre} está cambiando los insectos de su cuerpo por los de la vasija: no atacan ni defienden hasta el turno siguiente.`;
   return listos === null ? `${p.nombre} no tiene enjambres de Kikaichū.` : `${p.nombre} puede mandar ${listos} enjambre${listos === 1 ? "" : "s"} a la vez ([MDESx1], de los ${p.recursos!.Enjambres!.valor} que le quedan${p.recursos!.Enjambres!.fuera ? `; ${p.recursos!.Enjambres!.fuera} están ocupados` : ""}).`;
 }
 
@@ -52,7 +53,10 @@ export function motivoEnjambres(p: Participante, cuantos: number): string | null
 export function prepararEnjambres(p: Participante, t: TecnicaLanzada): string[] {
   if ((t.id !== KIKAICHU && t.id !== HOI) || !t.enjambres) return [];
   const notas: string[] = [];
-  if (!t.efectos.some((e) => normal(e.tipo).trim() === "de bloqueo")) t.efectos = [...t.efectos, { valor: formulaDe(p, "[MCCKx1]"), tipo: "de Bloqueo" }];
+  const raza = p.razaKikaichu && RAZAS[p.razaKikaichu];
+  // Una raza de la vasija hace lo suyo en vez del Bloqueo (vasija.ts).
+  if (raza) t.efectos = [...t.efectos.filter((e) => normal(e.tipo).trim() !== "de bloqueo"), { valor: raza.valor * t.enjambres, tipo: raza.tipo }];
+  else if (!t.efectos.some((e) => normal(e.tipo).trim() === "de bloqueo")) t.efectos = [...t.efectos, { valor: formulaDe(p, "[MCCKx1]"), tipo: "de Bloqueo" }];
   // Su ficha ya lo dice «por Enjambre»: aquí, el total.
   t.efectos = [...t.efectos.filter((e) => !/^de reduccion de vision por enjambre$/.test(normal(e.tipo).trim())), { valor: VISION_POR_ENJAMBRE * t.enjambres, tipo: "de Reducción de Visión (2 turnos)" }];
   const hoi = t.id === HOI ? undefined : p.mantenidas.find((m) => m.id === HOI);
@@ -69,6 +73,8 @@ export function prepararEnjambres(p: Participante, t: TecnicaLanzada): string[] 
   return notas;
 }
 const VISION = "Reducción de Visión";
+/** Cómo se llama en el combate lo que hace cada raza. */
+const NOMBRE_DE_RAZA: Record<Raza, string> = { Venenosos: "Infección", Chupadores: "Chakra drenado", Pegajosos: "Reducción de Velocidad" };
 const RESTRINGE = /^de restriccion$/;
 const cuantos = (n: number) => `${n} enjambre${n === 1 ? "" : "s"}`;
 const pegadosEn = (o: Participante): EfectoActivo[] => o.efectos.filter((e) => e.enjambres && e.origen === HOI);
@@ -140,6 +146,19 @@ export function soltarEnjambres(c: Combate): string[] {
   return avisos;
 }
 
+/** Vuelven con él todos los que tenga pegados a alguien. */
+export function despegar(c: Combate, p: Participante): string[] {
+  const avisos: string[] = [];
+  for (const o of c.participantes)
+    for (const e of pegadosEn(o)) {
+      if (e.de !== p.nombre) continue;
+      o.efectos = o.efectos.filter((x) => x !== e);
+      avisos.push(`${o.nombre} se libra de la Restricción: ${e.enjambres === 1 ? "el enjambre vuelve" : `los ${e.enjambres} enjambres vuelven`} con ${p.nombre}.`);
+    }
+  contarPegados(c);
+  return avisos;
+}
+
 /** Yūdō Mushi: los que siguen pegados repiten sus efectos cada turno, el Bloqueo y el daño del Gekido, desde el siguiente al que se pegaron. */
 export function repetirPegados(c: Combate): string[] {
   return c.participantes.flatMap((o) =>
@@ -148,10 +167,13 @@ export function repetirPegados(c: Combate): string[] {
       if (!p?.especialidades?.includes(YUDO) || (e.pegadosEn ?? 0) >= c.turno) return [];
       const bloqueo = formulaDe(p, "[MCCKx1]");
       const daño = p.especialidades.includes(GEKIDO) ? bloqueo * e.enjambres! : 0;
-      if (bloqueo <= 0) return [];
-      aplicarEfecto(o, { nombre: "Bloqueo", valor: bloqueo, nivel: null, turnos: null });
+      const raza = p.razaKikaichu && RAZAS[p.razaKikaichu];
+      if (bloqueo <= 0 && !raza) return [];
+      const hace = raza ? raza.valor * e.enjambres! : bloqueo;
+      const nombre = p.razaKikaichu ? NOMBRE_DE_RAZA[p.razaKikaichu] : "Bloqueo";
+      aplicarEfecto(o, { nombre, valor: hace, nivel: null, turnos: p.razaKikaichu === "Pegajosos" ? 2 : null, ...(raza ? { origen: KIKAICHU, tecnica: "Kikaichu" } : {}) });
       if (daño) perderVida(o, daño);
-      return [`Yūdō Mushi: ${cuantos(e.enjambres!)} de ${p.nombre} ${e.enjambres === 1 ? "vuelve" : "vuelven"} a atacar a ${o.nombre} sin despegarse: ${bloqueo} de Bloqueo${daño ? ` y ${daño} de daño` : ""}.`];
+      return [`Yūdō Mushi: ${cuantos(e.enjambres!)} de ${p.nombre} ${e.enjambres === 1 ? "vuelve" : "vuelven"} a atacar a ${o.nombre} sin despegarse: ${hace} de ${nombre}${daño ? ` y ${daño} de daño` : ""}.`];
     }),
   );
 }
@@ -162,7 +184,7 @@ export function repetirPegados(c: Combate): string[] {
  * lo cubre a él. Null si no puede: mueren.
  */
 export function defenderEnjambres(p: Participante, t: TecnicaLanzada): string | null {
-  if (!p.especialidades?.includes(YUDO) || p.recursos?.Enjambres?.aLaVez === undefined || movimientosLibres(p) < 1) return null;
+  if (p.cambiaEnjambres || !p.especialidades?.includes(YUDO) || p.recursos?.Enjambres?.aLaVez === undefined || movimientosLibres(p) < 1) return null;
   if (p.esquiva) {
     const { nivel, coste } = alcanceDeEsquiva({ ...p, kawarimi: undefined }, t.nivel);
     if (t.nivel <= nivel && p.esquiva.potencial >= coste) {
@@ -233,7 +255,7 @@ export function sacudirse(c: Combate, a: Participante, o: Participante): { ataca
  */
 export function pararConTate(p: Participante, t: TecnicaLanzada, daño: number, conEfectos: boolean): { daño: number; frase: string } | null {
   const r = p.recursos?.Enjambres;
-  if (r?.aLaVez === undefined || !p.especialidades?.includes(TATE) || p.tateApagado || (daño <= 0 && !conEfectos)) return null;
+  if (r?.aLaVez === undefined || !p.especialidades?.includes(TATE) || p.tateApagado || p.cambiaEnjambres || (daño <= 0 && !conEfectos)) return null;
   const dentro = r.valor - (r.fuera ?? 0);
   if (dentro <= 0) return null;
   const limite = formulaDe(p, "[CCKx1]");

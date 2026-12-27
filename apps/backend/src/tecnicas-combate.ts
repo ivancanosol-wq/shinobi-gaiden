@@ -28,6 +28,8 @@ import {
   enjambresListos,
   motivoInsectos,
   motivoExplorador,
+  formasDeVasija,
+  motivoVasija,
   formasDeExplorador,
   motivoReina,
   llevaReinaDe,
@@ -494,9 +496,13 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     // Explorador y Reina: solo hay uno de cada (explorador.ts y reina.ts del motor).
     const insectos = !!yo && doc.id === 'ABUR003R';
     if (insectos) formas.push(...[...variantesDe(t.efecto), ...formasDeExplorador(doc.id, especialidades)].filter((v) => !motivoExplorador(yo, doc.id, v) && !motivoReina(yo, doc.id, v)));
+    // La vasija de los Aburame, si le queda el turno entero (vasija.ts del motor).
+    const vasija = yo ? formasDeVasija(doc.id, especialidades, yo).filter((v) => !motivoVasija(yo, doc.id, v)) : [];
+    if (doc.id === 'ABUR302E' && !vasija.length) continue;
+    formas.push(...vasija);
     // Sin acciones o sin movimiento no puede rodar, pero sí expandirse.
     const caben = (nombre: string) => !yo || doc.id !== 'AKIM002R' || !motivoTsuga(c, yo, doc.id, nombre);
-    const variantes = (gira || pildoras.length || formas.length > 1 || (doc.id === 'INUZ003R' && formas.length) || posturas.length || insectos ? formas : variantesDe(t.efecto)).filter(caben).flatMap((nombre) => {
+    const variantes = (gira || pildoras.length || formas.length > 1 || (doc.id === 'INUZ003R' && formas.length) || posturas.length || insectos || vasija.length ? formas : variantesDe(t.efecto)).filter(caben).flatMap((nombre) => {
       const x = forma(conVariante(t, nombre, especialidades, vaFundido(c, yo)));
       return x ? [{ nombre, ...x }] : [];
     });

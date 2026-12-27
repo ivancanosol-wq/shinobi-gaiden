@@ -728,3 +728,93 @@ describe('Rama 3: Kōsatsu No Hime', () => {
     expect((await s.opciones()).tecnicas.find((t) => t.id === MICHIBIKI)!.variantes![1]).toMatchObject({ nombre: 'Reina', alcance: 20 });
   });
 });
+
+describe('Rama 3: Fukumimizu No Tsubo', () => {
+  const TSUBO = 'ABUR302E';
+  const VASIJA = 'Fukumimizu No Tsubo';
+  const cambia = (s: Awaited<ReturnType<typeof sala>>, variante: string) => s.usa(TSUBO, { variante });
+
+  it('cambiar la raza gasta el turno completo y hasta que acaba no atacan', async () => {
+    const s = await sala([VASIJA], 5);
+    expect(JSON.stringify(await cambia(s, 'Venenosos'))).toMatch(/ahora manda venenosos \(60\/60\)/);
+    expect([s.yo.acciones, s.yo.chakra, s.yo.razaKikaichu]).toEqual([3, 5000, 'Venenosos']);
+    s.yo.acciones = 0;
+    await expect(s.usa(BASE)).rejects.toThrow(/está cambiando los insectos/);
+    s.turno();
+    s.yo.cooldowns = {};
+    await s.usa(BASE, { cantidad: 4 });
+    expect(s.pega()).toMatchObject({ daño: 0, efectos: expect.arrayContaining([expect.objectContaining({ nombre: 'Infección', valor: 4 }), expect.objectContaining({ nombre: 'Reducción de Visión', valor: 8 })]) });
+    expect(s.yami.cuerpoActual.tenketsu).toBe(60);
+    await expect(cambia(s, 'Normales')).rejects.toThrow(/turno completo/);
+    s.turno();
+    await expect(cambia(s, 'Chupadores')).rejects.toThrow(/hay ahora normales/);
+    await cambia(s, 'Normales');
+    expect([s.yo.razaKikaichu, s.yo.vasija]).toEqual([undefined, { valor: 60, max: 60, raza: 'Venenosos' }]);
+  });
+
+  it.each([
+    ['Chupadores', (y: { chakra: number }) => y.chakra, 5000, 4980],
+    ['Pegajosos', (y: { cuerpoActual: { velocidad: number } }) => y.cuerpoActual.velocidad, 10, 6],
+  ] as const)('%s: su efecto por cada uno de los 4', async (raza, mira, antes, despues) => {
+    const s = await sala([VASIJA], 5);
+    await cambia(s, raza);
+    s.turno();
+    s.yami.chakra = 5000;
+    expect(mira(s.yami as never)).toBe(antes);
+    await s.usa(BASE, { cantidad: 4 });
+    s.pega();
+    expect(mira(s.yami as never)).toBe(despues);
+    expect(s.yami.cuerpoActual.tenketsu).toBe(60);
+  });
+
+  it('pegados con Yūdō Mushi repiten lo de su raza; al cambiar, vuelven', async () => {
+    const s = await sala([VASIJA, 'Yūdō Mushi'], 2);
+    await cambia(s, 'Venenosos');
+    s.turno();
+    s.yo.cooldowns = {};
+    await s.usa(HOI, { cantidad: 2 });
+    s.pega();
+    const infeccion = () => s.yami.efectos.find((e) => e.nombre === 'Infección')?.valor;
+    expect([infeccion(), s.yo.recursos!.Enjambres!.fuera]).toEqual([2, 2]);
+    s.turno();
+    const antes = infeccion()!;
+    expect(JSON.stringify(s.turno())).toMatch(/2 de Infección/);
+    expect(infeccion()).toBeGreaterThanOrEqual(antes + 2);
+    await cambia(s, 'Normales');
+    expect(s.yo.recursos!.Enjambres!.fuera).toBeUndefined();
+    expect(s.yami.efectos.some((e) => e.nombre === 'Restricción')).toBe(false);
+  });
+
+  it('con la misma raza no gasta acción y repone los muertos hasta vaciarse', async () => {
+    const s = await sala([VASIJA], 5);
+    await cambia(s, 'Misma raza');
+    expect(s.yo.acciones ?? 0).toBe(0);
+    s.yo.recursos!.Enjambres!.valor = 20;
+    s.turno();
+    expect([s.quedan(), s.yo.vasija!.valor]).toEqual([60, 20]);
+    s.yo.recursos!.Enjambres!.valor = 10;
+    s.turno();
+    expect([s.quedan(), s.yo.vasija!.valor]).toEqual([30, 0]);
+    await expect(cambia(s, 'Venenosos')).rejects.toThrow(/repone sola/);
+  });
+
+  it('mientras los cambia, Tate no para golpes', async () => {
+    const s = await sala([VASIJA, 'Kikaichū No Tate'], 5);
+    await cambia(s, 'Pegajosos');
+    s.fuego(50);
+    expect((resolverAtaque(s.c, s.yami.nombre, s.yo.nombre, 'ninguna') as { daño: number }).daño).toBe(50);
+  });
+
+  it('en las ventanas salen las razas y, sin acciones, solo la misma', async () => {
+    const s = await sala([VASIJA], 5);
+    const formas = async () => (await s.opciones()).tecnicas.find((t) => t.id === TSUBO)?.variantes?.map((v) => v.nombre);
+    expect(await formas()).toEqual(['Venenosos', 'Chupadores', 'Pegajosos', 'Misma raza']);
+    s.yo.acciones = 1;
+    expect(await formas()).toEqual(['Misma raza']);
+    s.yo.acciones = 0;
+    expect(lanzarDelPlan(await s.opciones(), { id: TSUBO, variante: 'Chupadores' })).toMatchObject({ id: TSUBO, variante: 'Chupadores' });
+    const sin = await sala([], 5);
+    expect((await sin.opciones()).tecnicas.some((t) => t.id === TSUBO)).toBe(false);
+    await expect(cambia(sin, 'Venenosos')).rejects.toThrow();
+  });
+});
