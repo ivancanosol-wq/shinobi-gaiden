@@ -1,5 +1,5 @@
 /** Combate: ataque (parte de combate.ts, dividido por mecánica el 19-12-2026). */
-import { esReina, ponerReina } from "./reina.js";
+import { esReina, ponerReina, portadorDeReina, siguenALaReina } from "./reina.js";
 import { mandarExplorador } from "./explorador.js";
 import { anteEl, apuntarLineas, atarASuDueno, chocarDeFrente, frenar, menosNivelDeTsuga, yaImpactado } from "./tsuga.js";
 import { defenderEnjambres, adherir, matarPegados, motivoPegados, pararConTate } from "./kikaichu.js";
@@ -1040,7 +1040,7 @@ function resolverConReaccion(
   if (p?.libra?.includes(o.nombre)) return conPendiente<ResultadoAtaque>(c, a, o, opciones, () => ({ resumen: `${o.nombre} copia el giro con el que esquiva ${imitaA(o) ?? "el Nara"}: ${p.tecnica.nombre} no le da.`, daño: 0, receptor: null, efectos: [], falla: true }));
   // Proyectiles (trayectoria.ts; Ivan, 22-12-2026): van a un punto y dan a quien esté en la línea.
   // Un choque lo intercepta también quien no está en ella (13.7).
-  if (p && vaEnRecta(p.tecnica) && defensa !== "choque" && defensa !== "fuera_de_alcance") {
+  if (p && vaEnRecta(p.tecnica) && !siguenALaReina(c, a, o, p.tecnica) && defensa !== "choque" && defensa !== "fuera_de_alcance") {
     const t = p.tecnica;
     if (!t.tiro && (enCono(t) || (!variosProyectiles(t) && t.arma !== "arrojadiza")) && o.pos && !p.resueltoContra.length) apuntar(a, t, o.pos, true);
     const x = motivoTrayectoria(c, p, o);
@@ -1313,6 +1313,11 @@ function fijarUno(c: Combate, p: Participante, centro: string): { resumen: strin
     const gas = puntos.length ? moverGases(c, p, t, puntos) : null;
     if (gas) return gas;
   }
+  const explora = mandarExplorador(p, t, centro, (x) => {
+    const { persona, punto } = puntoPedido(c, x);
+    return persona ? dondeLoCree(p, persona) : punto;
+  });
+  if (explora) return explora;
   // Varias a la vez (Tsuba Haki): un punto para cada una, separados por «;»; las que falten, al último.
   delete t.centros;
   if (centro.includes(";") && (t.golpes ?? 1) > 1 && radioDeArea(t) > 0) {
@@ -1339,7 +1344,7 @@ function fijarUno(c: Combate, p: Participante, centro: string): { resumen: strin
   const recta = rectaSiApunta(t);
   const puertas = t.id === PUERTAS;
   const terreno = ponTerreno(c, p, t);
-  if (radio <= 0 && !t.forma && !recta && !puertas && !terreno && !t.ola && !esChoetsu(t) && !metrosDeSalto(t) && !esDePolvo(t) && !esReina(t)) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
+  if (radio <= 0 && !t.forma && !recta && !puertas && !terreno && !t.ola && !esChoetsu(t) && !metrosDeSalto(t) && !esDePolvo(t) && !esReina(t) && !t.enjambres) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
   if (t.centroUsuario && !t.salvoCono && !t.ola) return { resumen: `${t.nombre} sale de ${p.nombre}: su área (${radio} m) va a su alrededor.` };
   const pedido = puntoPedido(c, centro);
   const q = pedido.persona;
@@ -1349,8 +1354,6 @@ function fijarUno(c: Combate, p: Participante, centro: string): { resumen: strin
   if (conInsectos) return conInsectos;
   const reina = ponerReina(c, p, t, punto);
   if (reina) return reina;
-  const explora = mandarExplorador(p, t, punto);
-  if (explora) return explora;
   if (t.ola) return moverOla(c, p, t, punto);
   if (esChoetsu(t)) return reaparecer(c, p, punto);
   if (metrosDeSalto(t)) return saltar(c, p, t, punto);
@@ -1361,6 +1364,12 @@ function fijarUno(c: Combate, p: Participante, centro: string): { resumen: strin
   if (polvo && !recta) return polvo;
   const ceniza = moverCeniza(c, p, t, punto);
   if (ceniza) return ceniza;
+  // Los enjambres van detrás de su Reina, no a un punto (reina.ts).
+  const portador = portadorDeReina(c, p, t, punto);
+  if (portador) {
+    delete t.tiro;
+    return { resumen: `${t.nombre}: los enjambres van detrás del Insecto Reina que lleva ${portador.nombre}, se mueva a donde se mueva.` };
+  }
   // Contra alguien que corre, donde ve que va a estar cuando le llegue (segundos.ts).
   const segundo = (c.pendientes ?? []).find((x) => x.tecnica === t)?.segundo;
   const donde = (x: Participante) => (segundo ? dondeLoEspera(c, p, x, segundo) : dondeLoCree(p, x));

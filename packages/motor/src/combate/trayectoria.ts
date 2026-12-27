@@ -16,6 +16,7 @@
  * - Quien atraviesa un área en línea recta que aún no se ha resuelto recibe su daño, aunque
  *   acabe fuera de ella.
  */
+import { siguenALaReina } from "./reina.js";
 import { estaInconsciente, metrosDelante, objetivoDe, RADIO_DE_AREA, vaEnRecta } from "./ataque.js";
 import type { ArmaClavada, Combate, LineaDeCono, Participante, Pendiente, TecnicaLanzada } from "./base.js";
 import { dentroDe, distanciaEntre, rangoDe, salioAntes, type ElementoMapa } from "./posiciones.js";
@@ -128,7 +129,8 @@ export function apuntarAlDeclarar(c: Combate, p: Participante, t: TecnicaLanzada
     const r = rival();
     if (r?.pos && !t.centro) t.centro = { ...dondeLoEspera(c, p, r)! };
   }
-  if (!o?.pos) return;
+  // Los enjambres que van detrás de su Reina no van en línea recta (reina.ts).
+  if (!o?.pos || siguenALaReina(c, p, o, t)) return;
   const sitio = dondeLoEspera(c, p, o)!;
   if (t.forma) t.centro = { ...sitio };
   else apuntar(p, t, sitio, true);

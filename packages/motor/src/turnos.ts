@@ -418,7 +418,7 @@ function areasDelMapa(c: Combate): MapaPanel["areas"] {
     if (a) res.push({ nombre: nombreDeBaba(b), x: b.x, y: b.y, radio: b.radio, rival: !delBandoPJ(c, a), aspecto: "baba" });
   }
   // A dónde ha ido su Insecto Explorador (explorador.ts): el de un rival no se ve.
-  for (const a of c.participantes) if (a.explorador && delBandoPJ(c, a)) res.push({ nombre: "Insecto Explorador", x: a.explorador.sitio.x, y: a.explorador.sitio.y, radio: a.explorador.radio, rival: false, aspecto: "aura" });
+  for (const a of c.participantes) if (a.explorador && delBandoPJ(c, a)) for (const q of a.explorador.sitios) res.push({ nombre: "Insecto Explorador", x: q.x, y: q.y, radio: a.explorador.radio, rival: false, aspecto: "aura" });
   for (const { de, en } of reinasEnMapa(c)) if (delBandoPJ(c, de)) res.push({ nombre: "Insecto Reina", x: en.x, y: en.y, radio: 1, rival: false, aspecto: "aura" });
   for (const g of c.gases ?? []) {
     const a = buscarParticipante(c, g.de);

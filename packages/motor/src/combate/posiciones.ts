@@ -40,6 +40,7 @@
  *   ventaja de Velocidad (RYOT101B).
  * - El Empuje aleja al golpeado esos metros; si lo echa a un agujero o de una altura, cae (huecos.ts).
  */
+import { siguenALaReina } from "./reina.js";
 import { loQueExploran } from "./insectos-trampa.js";
 import { motivoExpandido } from "../nikudan.js";
 import { dondeLoCree, moverseOculto } from "./oculto.js";
@@ -1013,6 +1014,7 @@ export function noLlega(c: Combate, atq: Participante, obj: Participante, t: Tec
   const pasa = noLePara(c, atq, t);
   const cupula = cupulaEntre(c, atq.pos, obj.pos, pasa);
   const tapa = (e: ElementoMapa | null) => (e ? `${t.nombre} no llega a ${obj.nombre}: ${e.nombre} se interpone en la línea.` : null);
+  if (siguenALaReina(c, atq, obj, t)) return tapa(cupula);
   // Raitoningu Sutorēto: con el Raiton Chakura Mōdo se desplaza desde 5 metros.
   const max = t.id === "YOTS201E" && atq.mantenidas.some((m) => m.id === "YOTS101B") ? 5 : DISTANCIA_MAXIMA[t.id];
   if (max !== undefined) return distancia > max ? `${t.nombre} solo llega a ${max} metros y ${obj.nombre} está a ${distancia}.` : tapa(cupula);

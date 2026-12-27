@@ -5,6 +5,8 @@
  *   si la gana, la lleva sin saberlo; si la pierde, se da cuenta y no se la pone.
  * - Lo que rastrea vale lo mismo que el rastro de un Ninken (Ivan, 27-12-2026; rastro.ts), y como va encima de él,
  *   también delata cuál es el verdadero entre sus clones. Mientras siga a su Rango ([MDESx10]).
+ * - Los enjambres que se manden contra quien la lleva llegan hasta ese Rango y lo siguen aunque se mueva, se cubra o se
+ *   esconda (`siguenALaReina`): solo le vale esquivar, bloquear o chocar. Una cúpula cerrada sí los para.
  * - Aguanta fuera [MCCKx1] turnos; después sus enjambres la devuelven (`reinasAlFinal`).
  * - La mata, como a los enjambres pegados, un ataque de área que haga daño y le dé a quien la lleva (`matarReina`): no
  *   hay otra en toda la misión (`Participante.sinReina`).
@@ -99,6 +101,15 @@ export function ponerReina(c: Combate, p: Participante, t: TecnicaLanzada, punto
 export function llevaReinaDe(c: Combate, a: Participante, o: Participante): Participante | undefined {
   const p = (a.invocador && buscarParticipante(c, a.invocador)) || a;
   return p.reina?.sobre === o.nombre && !p.escapado && !estaInconsciente(p) && (!p.pos || !o.pos || distanciaEntre(p.pos, o.pos) <= p.reina.rango + 0.05) ? p : undefined;
+}
+
+/** Los enjambres que `a` manda contra quien lleva su Reina van detrás de ella: ni moverse ni cubrirse le libra (Ivan, 27-12-2026). */
+export const siguenALaReina = (c: Combate, a: Participante, o: Participante, t: TecnicaLanzada): boolean => !!t.enjambres && !t.tiro && !!llevaReinaDe(c, a, o);
+
+/** Quien lleva la Reina de `p`, si es a él a quien manda los enjambres apuntando a `punto`. */
+export function portadorDeReina(c: Combate, p: Participante, t: TecnicaLanzada, punto: Punto): Participante | null {
+  const o = t.enjambres && p.reina?.sobre ? buscarParticipante(c, p.reina.sobre) : null;
+  return o?.pos && llevaReinaDe(c, p, o) && Math.min(distanciaEntre(o.pos, punto), distanciaEntre(dondeLoCree(p, o)!, punto)) <= 1 ? o : null;
 }
 
 /** Al cerrar el turno: las que ya no aguantan más fuera, vuelven. */

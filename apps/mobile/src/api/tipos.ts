@@ -150,6 +150,8 @@ export interface FormaDeLanzar {
   proyectiles?: number;
   /** Gatsūga con Sōretsu: los Ninken que pueden llevar su propia trayectoria. */
   ninkens?: { nombre: string; alcance: number }[];
+  /** Son más zonas para un mismo viaje (Insecto Explorador), no trayectorias. */
+  zonas?: true;
   /** También pueden ir todos juntos por una sola línea. */
   juntos?: true;
   /** Lo más que puede separarse un Ninken de su dueño. */

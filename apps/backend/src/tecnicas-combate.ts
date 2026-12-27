@@ -29,6 +29,8 @@ import {
   motivoInsectos,
   motivoExplorador,
   motivoReina,
+  llevaReinaDe,
+  zonasDe,
   esReina,
   A_MANO,
   objetoDeRemedio,
@@ -190,6 +192,8 @@ export interface FormaDeLanzar {
   proyectiles?: number;
   /** Gatsūga con Sōretsu: los Ninken que pueden llevar su propia trayectoria y los metros que avanzan. */
   ninkens?: { nombre: string; alcance: number }[];
+  /** Lo que se pide son más zonas para un mismo viaje (Insecto Explorador), no trayectorias. */
+  zonas?: true;
   /** También pueden ir todos juntos por una sola línea. */
   juntos?: true;
   /** Lo más que puede separarse un Ninken de su dueño. */
@@ -411,7 +415,16 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
           ...(son > 1 && ninkenLibres(c, yo)[0]?.invocacion?.hasta ? { separa: ninkenLibres(c, yo)[0]!.invocacion!.hasta! } : {}),
         };
       }
-      const f = comoVa(l, uso.chakra, herramientas, yo, mejoras.some((m) => /\bde daño/i.test(m.efecto)));
+      // Insecto Explorador con «Zona extra»: un punto por zona, o solo el primero.
+      const zonas = l.variante === 'Explorador' ? zonasDe(l) : 1;
+      // Con la Reina puesta, los enjambres llegan a quien la lleva.
+      const conReina = yo?.reina?.sobre && [KIKAICHU, HOI].includes(l.id) && c.participantes.some((o) => llevaReinaDe(c, yo, o)) ? yo.reina.rango : 0;
+      const comoSiempre = comoVa(l, uso.chakra, herramientas, yo, mejoras.some((m) => /\bde daño/i.test(m.efecto)));
+      const f: FormaDeLanzar = {
+        ...comoSiempre,
+        ...(conReina > (comoSiempre.alcance ?? 0) ? { alcance: conReina } : {}),
+        ...(zonas > 1 ? { zonas: true as const, juntos: true as const, ninkens: Array.from({ length: zonas - 1 }, (_, i) => ({ nombre: `Zona ${i + 2}`, alcance: comoSiempre.alcance ?? 0 })) } : {}),
+      };
       // La Gordura que invierte en un jutsu Akimichi, de 0 a lo que admite (gordura.ts del motor).
       const conSosa = (n: number) => (yo ? costeRedistribuido(yo, x.tecnica.id, n) : n);
       const base = l.efectos.find((e) => /^de gordura m[aá]xima/i.test(e.tipo))?.valor ?? 0;
@@ -690,7 +703,7 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
   const suya = v.clon ? deTodos.porClon?.[v.clon] : undefined;
   if (v.clon && deTodos.porClon && !suya) return { motivo: `${v.clon} no puede hacer ${variante?.nombre ?? t.nombre} ahora.` };
   const f = suya ? { ...deTodos, ninkens: undefined, juntos: undefined, ...suya } : deTodos;
-  if (f.ninkens && v.hacia && (v.haciaNinken ? v.haciaNinken.length !== f.ninkens.length : !f.juntos)) return { motivo: `Di hacia dónde va cada Ninken: ${f.ninkens.map((x) => x.nombre).join(', ')}.` };
+  if (f.ninkens && v.hacia && (v.haciaNinken ? v.haciaNinken.length !== f.ninkens.length : !f.juntos)) return { motivo: `${f.zonas ? 'Di un punto para cada zona, o uno solo' : 'Di hacia dónde va cada Ninken'}: ${f.ninkens.map((x) => x.nombre).join(', ')}.` };
   for (const n of new Set(v.objetos ?? [])) {
     const h = o.herramientas.find((x) => x.nombre === n);
     if (!h) return { motivo: `No llevas «${n}».` };

@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContextoSesion, DatosSesion } from './datos-sesion.js';
 import type { PartidaCargada } from './datos.js';
 import { herramientasSesion, type ContextoHerramientas } from './herramientas/sesion.js';
-import { lanzarDelPlan, opcionesDeTurno } from './tecnicas-combate.js';
+import { lanzarDelPlan, opcionesDeTurno, tecnicaConMejoras } from './tecnicas-combate.js';
 
 /** Las ramas del clan Aburame como las usa el narrador, entrando por empezar_combate (Ivan, 27-12-2026). */
 const rutaDocs = fileURLToPath(new URL('../../../docs', import.meta.url));
@@ -40,6 +40,7 @@ async function sala(especialidades: string[] = [], lejos = 1, rival = 'Yami') {
   }
   return {
     c,
+    ficha,
     yo,
     yami,
     h,
@@ -606,5 +607,61 @@ describe('Rama 3: el Insecto Reina', () => {
   it('en las ventanas se apunta a 2 m', async () => {
     const s = await sala([], 1);
     expect((await s.opciones()).tecnicas.find((t) => t.id === MICHIBIKI)!.variantes![1]).toMatchObject({ nombre: 'Reina', apunta: true, alcance: 2 });
+  });
+});
+
+describe('Rama 3: los enjambres van detrás de la Reina, y las zonas de más', () => {
+  const MICHIBIKI = 'ABUR003R';
+  /** Yami lleva la Reina y está a 30 m, detrás de una roca. */
+  const conReina = async (especialidades: string[] = []) => {
+    const s = await sala(especialidades, 1);
+    s.yami.cuerpoActual.sigilo = 5;
+    await s.usa(MICHIBIKI, { variante: 'Reina' });
+    s.turno();
+    s.yami.pos = { x: 0, y: 30 };
+    s.c.mapa!.elementos.push({ nombre: 'Roca', tipo: 'obstaculo', x: 0, y: 25, radio: 3, altura: 5 });
+    return s;
+  };
+
+  it.each([[[]], [[GEKIDO]]])('llegan a 30 m y por detrás de una roca, aunque se mueva (%j)', async (esp) => {
+    const s = await conReina(esp);
+    await s.usa(BASE, { cantidad: 2, centro: 'Yami' });
+    s.yami.pos = { x: 10, y: 30 };
+    expect(s.pega().efectos).toMatchObject([{ nombre: 'Bloqueo' }, { nombre: 'Reducción de Visión' }]);
+  });
+
+  it('sin la Reina no llegan, y con ella aún se pueden esquivar', async () => {
+    const s = await conReina();
+    await s.usa(BASE, { cantidad: 2 });
+    delete s.yo.reina;
+    expect(s.pega().efectos ?? []).toEqual([]);
+    const d = await conReina();
+    await d.usa(BASE, { cantidad: 2 });
+    d.yami.esquiva = { potencial: 50, nivel: 3 } as never;
+    expect(JSON.stringify(resolverAtaque(d.c, d.yo.nombre, d.yami.nombre, 'esquiva'))).toMatch(/esquiva/);
+    expect(d.yami.efectos).toEqual([]);
+  });
+
+  it('en las ventanas, los enjambres se apuntan hasta 40 m', async () => {
+    const s = await conReina();
+    expect((await s.opciones()).tecnicas.find((t) => t.id === BASE)!.alcance).toBe(40);
+  });
+
+  it('cada «Zona extra» deja mirar otra zona en el mismo viaje', async () => {
+    const s = await sala([], 20);
+    const lanza = (mejoras: number[], centro: string) => s.usa(MICHIBIKI, { variante: 'Explorador', mejoras, centro });
+    expect(JSON.stringify(await lanza([0], '0, 10; 0, 19'))).toMatch(/va a \(0, 10\) y a \(0, 19\)/);
+    s.yami.ocultoDe = { [s.yo.nombre]: { turno: 1, desde: 0, visto: { x: 0, y: 12 } } };
+    s.turno();
+    s.turno();
+    expect(ocultoPara(s.yo, s.yami)).toBeNull();
+    s.yo.cooldowns = {};
+    expect(JSON.stringify(await lanza([], '0, 10; 0, 19'))).toMatch(/2 zonas, y puede mirar 1/);
+  });
+
+  it('las ventanas piden un punto por zona, o uno solo', async () => {
+    const s = await sala([], 20);
+    const t = await tecnicaConMejoras(s.ficha as unknown as Parameters<typeof tecnicaConMejoras>[0], s.c, rutaDocs, { id: MICHIBIKI, mejoras: [0, 1], prestadas: [] });
+    expect((t as { variantes: object[] }).variantes[0]).toMatchObject({ zonas: true, juntos: true, ninkens: [{ nombre: 'Zona 2', alcance: 40 }, { nombre: 'Zona 3' }] });
   });
 });
