@@ -28,6 +28,9 @@ import {
   enjambresListos,
   motivoInsectos,
   motivoExplorador,
+  motivoReina,
+  esReina,
+  A_MANO,
   objetoDeRemedio,
   seArroja,
   USOS_DE_REMEDIO,
@@ -259,6 +262,8 @@ function comoVa(t: TecnicaLanzada, chakra: number, herramientas: boolean, yo?: C
   // Un agujero, una grieta o una montaña: dónde se abre o se levanta (huecos.ts del motor).
   const hueco = yo ? medidasDeHueco(yo, t) : null;
   if (hueco) return { chakra, apunta: true, alcance: hueco.alcance, ...(hueco.radio ? { radio: hueco.radio } : {}) };
+  // El Insecto Reina se pone a mano (reina.ts).
+  if (esReina(t)) return { chakra, apunta: true, alcance: A_MANO };
   if (t.variante === ELEVACION) return { chakra, apunta: true, alcance: 250 };
   const metros = (re: RegExp) => Math.max(0, ...t.efectos.filter((e) => re.test(normalizar(e.tipo))).map((e) => e.valor ?? 0));
   const alcance = metros(DE_DISTANCIA);
@@ -474,10 +479,11 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     }
     // El Explorador que aún no ha vuelto no se manda otra vez.
     const fuera = !!yo && !!motivoExplorador(yo, doc.id, 'Explorador');
-    if (fuera) formas.push(...variantesDe(t.efecto).filter((v) => !motivoExplorador(yo, doc.id, v)));
+    const sinReina = yo && motivoReina(yo, doc.id, 'Reina');
+    if (fuera || sinReina) formas.push(...variantesDe(t.efecto).filter((v) => !motivoExplorador(yo, doc.id, v) && !motivoReina(yo, doc.id, v)));
     // Sin acciones o sin movimiento no puede rodar, pero sí expandirse.
     const caben = (nombre: string) => !yo || doc.id !== 'AKIM002R' || !motivoTsuga(c, yo, doc.id, nombre);
-    const variantes = (gira || pildoras.length || formas.length > 1 || (doc.id === 'INUZ003R' && formas.length) || posturas.length || fuera ? formas : variantesDe(t.efecto)).filter(caben).flatMap((nombre) => {
+    const variantes = (gira || pildoras.length || formas.length > 1 || (doc.id === 'INUZ003R' && formas.length) || posturas.length || fuera || sinReina ? formas : variantesDe(t.efecto)).filter(caben).flatMap((nombre) => {
       const x = forma(conVariante(t, nombre, especialidades, vaFundido(c, yo)));
       return x ? [{ nombre, ...x }] : [];
     });

@@ -13,6 +13,7 @@
  * modificadores queda su Sigilo de siempre, y si lo tiene reducido, el reducido; una roca o una tormenta de arena lo tapan igual;
  * con el Ninken inconsciente no hay rastro.
  */
+import { llevaReinaDe } from "./reina.js";
 import { gastarAccion } from "./acciones.js";
 import { OLER_ALFA, tieneAlfa } from "./alfa.js";
 import { estaInconsciente } from "./ataque.js";
@@ -59,12 +60,13 @@ export function quienLoRastrea(c: Combate, a: Participante, o: Participante): Pa
 
 /**
  * Quién le dice a `a` dónde está `o`: su Ninken («Akamaru sigue») o los insectos del Jumon No Kansatsu
- * (insectos-trampa.ts). Para ver y para el Sigilo; al verdadero entre sus clones solo lo distingue el Ninken.
+ * (insectos-trampa.ts) o su Reina (reina.ts). Para ver y para el Sigilo; al verdadero entre sus clones lo distinguen el
+ * Ninken y la Reina, que va encima de él.
  */
 export function quienLoSigue(c: Combate, a: Participante, o: Participante): string | undefined {
   const ninken = quienLoRastrea(c, a, o);
   if (ninken) return `${ninken.nombre} sigue`;
-  const de = loDetectanInsectos(c, a, o);
+  const de = llevaReinaDe(c, a, o) ?? loDetectanInsectos(c, a, o);
   return de && `Los insectos de ${de.nombre} siguen`;
 }
 

@@ -111,6 +111,11 @@ import {
   motivoAbura,
   motivoInsectos,
   motivoExplorador,
+  motivoReina,
+  puntoPedido,
+  dondeLoCree,
+  sitioDeReina,
+  type Punto,
   motivoNieve,
   COSTE_TENSEI,
   BONO_BUBUN,
@@ -856,6 +861,14 @@ function fechaMundo(p: PartidaCargada): string {
   return `día ${p.diaMundo} de ${estaciones[p.estacionMundo] ?? p.estacionMundo}, año ${p.anioMundo}`;
 }
 
+/** El punto de «centro», si lo hay: donde cree que está alguien o «x, y». */
+function sitioPedido(c: Combate, p: Participante, e: unknown): Punto | undefined {
+  const centro = (e as { centro?: unknown } | undefined)?.centro;
+  if (typeof centro !== 'string') return undefined;
+  const { persona, punto } = puntoPedido(c, centro);
+  return persona ? dondeLoCree(p, persona) : punto;
+}
+
 const AVISO_SIN_COMBATE =
   'No hay combate. Si esta técnica va contra un personaje (ataque, control, ilusión, inmovilizar), no la resuelvas tú ni con tirar_dado: lo decide el motor con las estadísticas. Di que empieza el combate y llama a empezar_combate: el motor tira la iniciativa (1d20 + Velocidad) y te dice quién empieza y cómo seguir.';
 
@@ -1179,7 +1192,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = modo === 'activar' && TAI_ATARI.test(t.efecto) ? motivoTaiAtari(yo) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre) ?? (modo === 'activar' ? motivoReparar(combate!, yo, t.tecnica.id, t.variante) ?? motivoIdo(combate!, yo, t.tecnica.id) ?? motivoNinken(combate!, yo, t.tecnica.id, t.variante) ?? motivoTsuga(combate!, yo, t.tecnica.id, t.variante) ?? motivoVirus(combate!, yo, t.tecnica.id) ?? motivoSumar(combate!, yo, t.tecnica.id) ?? motivoAgua(combate!, yo, t.tecnica.id, fuentesQueGasta(con)) ?? motivoOla(combate!, yo, t.tecnica.id, t.variante, fuentesQueGasta(con)) ?? motivoDragones(combate!, yo, t.tecnica.id, t.variante) ?? motivoSatetsu(combate!, yo, t.tecnica.id, t.variante, (e as { cantidad?: number })?.cantidad ?? undefined) ?? motivoGigante(combate!, yo, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) ?? motivoSelloDeSangre(yo, t.efecto, t.tecnica.nombre) ?? motivoInsectos(combate!, yo, t.tecnica.id) ?? motivoExplorador(yo, t.tecnica.id, t.variante) ?? motivoAbura(combate!, yo, t.tecnica.id) ?? motivoNieve(combate!, yo, t.tecnica.id) ?? motivoClima(combate!, yo, t.tecnica.id) ?? motivoSer(combate!, yo, t.tecnica.id, t.variante) ?? motivoSellos(yo, { id: t.tecnica.id, naturaleza: t.datos.naturaleza, variante: t.variante }, con, combate!.turno) ?? motivoSanpo(combate!, yo, t.tecnica.id, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) ?? motivoNiji(combate!, yo, t.tecnica.id, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) : null);
+        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre) ?? (modo === 'activar' ? motivoReparar(combate!, yo, t.tecnica.id, t.variante) ?? motivoIdo(combate!, yo, t.tecnica.id) ?? motivoNinken(combate!, yo, t.tecnica.id, t.variante) ?? motivoTsuga(combate!, yo, t.tecnica.id, t.variante) ?? motivoVirus(combate!, yo, t.tecnica.id) ?? motivoSumar(combate!, yo, t.tecnica.id) ?? motivoAgua(combate!, yo, t.tecnica.id, fuentesQueGasta(con)) ?? motivoOla(combate!, yo, t.tecnica.id, t.variante, fuentesQueGasta(con)) ?? motivoDragones(combate!, yo, t.tecnica.id, t.variante) ?? motivoSatetsu(combate!, yo, t.tecnica.id, t.variante, (e as { cantidad?: number })?.cantidad ?? undefined) ?? motivoGigante(combate!, yo, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) ?? motivoSelloDeSangre(yo, t.efecto, t.tecnica.nombre) ?? motivoInsectos(combate!, yo, t.tecnica.id) ?? motivoExplorador(yo, t.tecnica.id, t.variante) ?? motivoReina(yo, t.tecnica.id, t.variante, sitioPedido(combate!, yo, e)) ?? motivoAbura(combate!, yo, t.tecnica.id) ?? motivoNieve(combate!, yo, t.tecnica.id) ?? motivoClima(combate!, yo, t.tecnica.id) ?? motivoSer(combate!, yo, t.tecnica.id, t.variante) ?? motivoSellos(yo, { id: t.tecnica.id, naturaleza: t.datos.naturaleza, variante: t.variante }, con, combate!.turno) ?? motivoSanpo(combate!, yo, t.tecnica.id, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) ?? motivoNiji(combate!, yo, t.tecnica.id, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) : null);
         if (req) throw new ErrorHerramienta(req);
       }
       const atrPJ = yo ? atributosEnCombate(yo) : leerAtributos(f.atributos);
@@ -1456,7 +1469,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = TAI_ATARI.test(t.efecto) ? motivoTaiAtari(p) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoReparar(combate!, p, t.tecnica.id, t.variante) ?? motivoIdo(combate!, p, t.tecnica.id) ?? motivoNinken(combate!, p, t.tecnica.id, t.variante) ?? motivoTsuga(combate!, p, t.tecnica.id, t.variante) ?? motivoVirus(combate!, p, t.tecnica.id) ?? motivoSumar(combate!, p, t.tecnica.id) ?? motivoAgua(combate!, p, t.tecnica.id, fuentesQueGasta(conN)) ?? motivoOla(combate!, p, t.tecnica.id, t.variante, fuentesQueGasta(conN)) ?? motivoDragones(combate!, p, t.tecnica.id, t.variante) ?? motivoSatetsu(combate!, p, t.tecnica.id, t.variante, typeof d.cantidad === 'number' ? d.cantidad : undefined) ?? motivoGigante(combate!, p, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, d.aliados)) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoInsectos(combate!, p, t.tecnica.id) ?? motivoExplorador(p, t.tecnica.id, t.variante) ?? motivoAbura(combate!, p, t.tecnica.id) ?? motivoNieve(combate!, p, t.tecnica.id) ?? motivoClima(combate!, p, t.tecnica.id) ?? motivoTerreno(p, t.tecnica.id, t.variante) ?? motivoSer(combate!, p, t.tecnica.id, t.variante) ?? motivoSellos(p, { id: t.tecnica.id, naturaleza: t.datos.naturaleza, variante: t.variante }, conN, combate!.turno) ?? motivoSanpo(combate!, p, t.tecnica.id, aliadosDe(combate, d.aliados)) ?? motivoNiji(combate!, p, t.tecnica.id, aliadosDe(combate, d.aliados)) ?? motivoTensei(p, t.tecnica.id, t.variante, aliadosDe(combate, d.aliados));
+        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoReparar(combate!, p, t.tecnica.id, t.variante) ?? motivoIdo(combate!, p, t.tecnica.id) ?? motivoNinken(combate!, p, t.tecnica.id, t.variante) ?? motivoTsuga(combate!, p, t.tecnica.id, t.variante) ?? motivoVirus(combate!, p, t.tecnica.id) ?? motivoSumar(combate!, p, t.tecnica.id) ?? motivoAgua(combate!, p, t.tecnica.id, fuentesQueGasta(conN)) ?? motivoOla(combate!, p, t.tecnica.id, t.variante, fuentesQueGasta(conN)) ?? motivoDragones(combate!, p, t.tecnica.id, t.variante) ?? motivoSatetsu(combate!, p, t.tecnica.id, t.variante, typeof d.cantidad === 'number' ? d.cantidad : undefined) ?? motivoGigante(combate!, p, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, d.aliados)) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoInsectos(combate!, p, t.tecnica.id) ?? motivoExplorador(p, t.tecnica.id, t.variante) ?? motivoReina(p, t.tecnica.id, t.variante, sitioPedido(combate!, p, d)) ?? motivoAbura(combate!, p, t.tecnica.id) ?? motivoNieve(combate!, p, t.tecnica.id) ?? motivoClima(combate!, p, t.tecnica.id) ?? motivoTerreno(p, t.tecnica.id, t.variante) ?? motivoSer(combate!, p, t.tecnica.id, t.variante) ?? motivoSellos(p, { id: t.tecnica.id, naturaleza: t.datos.naturaleza, variante: t.variante }, conN, combate!.turno) ?? motivoSanpo(combate!, p, t.tecnica.id, aliadosDe(combate, d.aliados)) ?? motivoNiji(combate!, p, t.tecnica.id, aliadosDe(combate, d.aliados)) ?? motivoTensei(p, t.tecnica.id, t.variante, aliadosDe(combate, d.aliados));
         if (req) throw new ErrorHerramienta(req);
       }
       const topeClon = deClon ? nivelMaxTecnica(nivelPorExp(deClon.exp)) : undefined;
@@ -2097,7 +2110,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const yo = c ? (c.participantes.find((x) => x.nombre === quien(d)) ?? null) : null;
         // El punto que tocó el jugador en las ventanas del turno manda (Ivan, 22-12-2026).
         const elegido = c && yo && (yo.esPJ || luchaConLoDeSuDueno(yo)) && typeof d.id === 'string' ? puntoDelPlan(c, d.id.trim().toUpperCase(), yo.esPJ ? undefined : yo.nombre) : null;
-        const pedido = elegido ?? (typeof d.centro === 'string' ? d.centro.trim() : '');
+        const pedido = (elegido ?? (typeof d.centro === 'string' ? d.centro.trim() : '')) || ((c && yo && sitioDeReina(c, yo)) ?? '');
         // Contra alguien con clones, el motor dice a cuál va (despiste.ts; Ivan, 24-12-2026).
         const { centro, nota } = c && yo && pedido ? blancoDelCentro(c, yo, pedido) : { centro: pedido, nota: undefined };
         const pendiente = c && yo ? (c.pendientes ?? []).find((x) => x.tecnica === yo.ultima) : undefined;

@@ -547,3 +547,64 @@ describe('Rama 3: el Insecto Explorador', () => {
     expect((await formas()).map((v) => v[0])).toEqual(['Reina']);
   });
 });
+
+describe('Rama 3: el Insecto Reina', () => {
+  const MICHIBIKI = 'ABUR003R';
+  const pon = (s: Awaited<ReturnType<typeof sala>>, centro?: string) => s.usa(MICHIBIKI, { variante: 'Reina', ...(centro ? { centro } : {}) });
+  /** Se la pone a Yami, que está a 1 m, ganando la tirada. */
+  const puesta = async () => {
+    const s = await sala([], 1);
+    s.yami.cuerpoActual.sigilo = 5;
+    expect(JSON.stringify(await pon(s))).toMatch(/le pone el Insecto Reina a Yami sin que lo note/);
+    return s;
+  };
+
+  it('a mano y con Sigilo; quien la lleva no se esconde, ni entre sus clones', async () => {
+    const s = await puesta();
+    expect([s.yo.chakra, s.yo.acciones]).toEqual([4970, 1]);
+    s.yami.pos = { x: 0, y: 12 };
+    s.yami.clones = { cantidad: 2 } as never;
+    expect([quienLoSigue(s.c, s.yo, s.yami), distinguir(s.c, s.yo, s.yami).ve]).toEqual(['Los insectos de Shin Aburame siguen', true]);
+    s.yami.pos = { x: 0, y: 41 };
+    expect(quienLoSigue(s.c, s.yo, s.yami)).toBeUndefined();
+  });
+
+  it('si se da cuenta, no se la pone; lejos, ni lo intenta', async () => {
+    const s = await sala([], 1);
+    s.yami.cuerpoActual.sigilo = 60;
+    expect(JSON.stringify(await pon(s, 'Yami'))).toMatch(/se da cuenta/);
+    expect(s.yo.reina).toBeUndefined();
+    const lejos = await sala([], 5);
+    await expect(pon(lejos, 'Yami')).rejects.toThrow(/a mano, a 2 m como mucho/);
+    expect(lejos.yo.chakra).toBe(5000);
+  });
+
+  it('sola en el suelo, dura 4 turnos y vuelve; solo tiene una', async () => {
+    const s = await sala([], 10);
+    expect(JSON.stringify(await pon(s))).toMatch(/deja el Insecto Reina en \(0, 0\), 4 turnos/);
+    s.yo.cooldowns = {};
+    await expect(pon(s)).rejects.toThrow(/ya está fuera/);
+    for (let i = 0; i < 3; i++) s.turno();
+    expect(s.yo.reina).toBeDefined();
+    expect(s.turno().avisos.join(' ')).toMatch(/Reina de Shin Aburame no aguanta más fuera/);
+    expect(s.yo.reina).toBeUndefined();
+  });
+
+  it('cada «Turno extra» la deja un turno más fuera', async () => {
+    const s = await sala([], 10);
+    expect(JSON.stringify(await s.usa(MICHIBIKI, { variante: 'Reina', mejoras: [3, 4, 5] }))).toMatch(/, 7 turnos/);
+  });
+
+  it('un área con daño que da a quien la lleva la mata, y no hay otra', async () => {
+    const s = await puesta();
+    registrarTecnica(s.yami, { id: 'KATO001R', nombre: 'Fuego', naturaleza: 'Katon', nivel: 1, centroUsuario: true, efectos: [{ valor: 50, tipo: 'de Daño' }, { valor: 5, tipo: 'de Radio' }] }, { combate: s.c });
+    expect(s.yo).toMatchObject({ sinReina: true });
+    s.yo.cooldowns = {};
+    await expect(pon(s)).rejects.toThrow(/ha muerto/);
+  });
+
+  it('en las ventanas se apunta a 2 m', async () => {
+    const s = await sala([], 1);
+    expect((await s.opciones()).tecnicas.find((t) => t.id === MICHIBIKI)!.variantes![1]).toMatchObject({ nombre: 'Reina', apunta: true, alcance: 2 });
+  });
+});

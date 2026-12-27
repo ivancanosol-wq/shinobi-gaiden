@@ -23,6 +23,7 @@
  * - Gekido suma por cada enjambre que ataca.
  * - Renunciando al Chakra que regenera ese turno, crea otro si le falta alguno (`crearEnjambre`).
  */
+import { matarReina } from "./reina.js";
 import { GEKIDO, HOI, HYOUJI, KIKAICHU, TATE, VISION_POR_ENJAMBRE, YUDO } from "../kikaichu.js";
 import type { Combate, EfectoActivo, Participante, TecnicaLanzada } from "./base.js";
 import { dañoDe, recuperarRecurso } from "./medidores.js";
@@ -199,11 +200,11 @@ function morir(c: Combate, o: Participante, t: TecnicaLanzada): string | null {
 }
 
 /** Un ataque de área que hace daño y le da, sea de quien sea. */
-export const matarPegados = (c: Combate, obj: Participante, t: TecnicaLanzada, impacta: boolean): string | null => (impacta && esAreaConDaño(t) ? morir(c, obj, t) : null);
+export const matarPegados = (c: Combate, obj: Participante, t: TecnicaLanzada, impacta: boolean): string | null => (impacta && esAreaConDaño(t) ? [morir(c, obj, t), matarReina(c, obj)].filter(Boolean).join(" ") || null : null);
 
 /** El área que él mismo lanza a su alrededor: a él no le da, pero a los que lleva encima sí. */
 export function matarConSuArea(c: Combate | undefined, p: Participante, t: TecnicaLanzada): string[] {
-  const m = c && t.centroUsuario && esAreaConDaño(t) ? morir(c, p, t) : null;
+  const m = c && t.centroUsuario && esAreaConDaño(t) ? [morir(c, p, t), matarReina(c, p)].filter(Boolean).join(" ") : null;
   return m ? [m] : [];
 }
 

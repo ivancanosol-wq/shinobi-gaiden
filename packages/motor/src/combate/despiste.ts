@@ -31,6 +31,7 @@
  * original, no hay duda; al sacar clones, un rival se cruza con uno cercano. Tapan el humo y la niebla densa con sitio
  * (no los que llenan todo el campo, de los que no se sale, ni la niebla clara), un obstáculo, la bruma y ocultarse.
  */
+import { llevaReinaDe } from "./reina.js";
 import { ocultoPara } from "./oculto.js";
 import { estaInconsciente, radioDeArea, rectaSiApunta } from "./ataque.js";
 import { ventajaAlDescubrir } from "./aturdido.js";
@@ -93,6 +94,8 @@ export interface Delatados {
 
 /** Yoshi No Ko: «el rastro marca cuál es el verdadero» (Ivan, 26-12-2026). */
 const porElRastro = (c: Combate, a: Participante, o: Participante): string | null => {
+  const reina = llevaReinaDe(c, a, o);
+  if (reina) return `El verdadero ${o.nombre} lleva encima el Insecto Reina de ${reina.nombre}: sus clones no engañan a ${a.nombre}.`;
   const x = quienLoRastrea(c, a, o);
   return x ? `${x.nombre} sigue el rastro del verdadero ${o.nombre}: sus clones no engañan a ${a.nombre}.` : null;
 };

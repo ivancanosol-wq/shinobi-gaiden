@@ -1,4 +1,5 @@
 /** Combate: base (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import type { Reina } from "./reina.js";
 import type { Explorador } from "./explorador.js";
 import { descubrir, type Oculto } from "./oculto.js";
 import type { Bola } from "./cielo.js";
@@ -681,6 +682,9 @@ export interface Participante {
   picadores?: { tecnica: TecnicaLanzada; sobre: string[] };
   /** El Insecto Explorador que ha mandado y aún no ha vuelto (explorador.ts). */
   explorador?: Explorador;
+  /** El Insecto Reina que tiene fuera, y si ya se le ha muerto en esta misión (reina.ts). */
+  reina?: Reina;
+  sinReina?: true;
   /** Kōrin lanzado: su Rango se suma al Kagemane de ese turno si empieza en una sombra. */
   korin?: { rango: number; turno: number };
   /** Voluntad de Fuego: lo que suma a su Daño y resta a cada golpe que recibe (medidores.ts). */

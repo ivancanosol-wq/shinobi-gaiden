@@ -1,4 +1,5 @@
 /** Combate: ataque (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { esReina, ponerReina } from "./reina.js";
 import { mandarExplorador } from "./explorador.js";
 import { anteEl, apuntarLineas, atarASuDueno, chocarDeFrente, frenar, menosNivelDeTsuga, yaImpactado } from "./tsuga.js";
 import { defenderEnjambres, adherir, matarPegados, motivoPegados, pararConTate } from "./kikaichu.js";
@@ -1338,7 +1339,7 @@ function fijarUno(c: Combate, p: Participante, centro: string): { resumen: strin
   const recta = rectaSiApunta(t);
   const puertas = t.id === PUERTAS;
   const terreno = ponTerreno(c, p, t);
-  if (radio <= 0 && !t.forma && !recta && !puertas && !terreno && !t.ola && !esChoetsu(t) && !metrosDeSalto(t) && !esDePolvo(t)) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
+  if (radio <= 0 && !t.forma && !recta && !puertas && !terreno && !t.ola && !esChoetsu(t) && !metrosDeSalto(t) && !esDePolvo(t) && !esReina(t)) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
   if (t.centroUsuario && !t.salvoCono && !t.ola) return { resumen: `${t.nombre} sale de ${p.nombre}: su área (${radio} m) va a su alrededor.` };
   const pedido = puntoPedido(c, centro);
   const q = pedido.persona;
@@ -1346,6 +1347,8 @@ function fijarUno(c: Combate, p: Participante, centro: string): { resumen: strin
   if (!punto) return { motivo: `No sé dónde está «${centro}»: di un personaje del combate o un punto «x, y».` };
   const conInsectos = cambiarDeTrampa(c, p, t, punto);
   if (conInsectos) return conInsectos;
+  const reina = ponerReina(c, p, t, punto);
+  if (reina) return reina;
   const explora = mandarExplorador(p, t, punto);
   if (explora) return explora;
   if (t.ola) return moverOla(c, p, t, punto);

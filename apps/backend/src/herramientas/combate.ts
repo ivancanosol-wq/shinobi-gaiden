@@ -429,11 +429,12 @@ export async function acabarCombate(ctx: ContextoHerramientas, c: Combate): Prom
   const { secuelasPJ: _antes, heridasNPC: previas, ...resto } = m.estado;
   const rastros = { ...((resto.rastros as Record<string, string> | undefined) ?? {}), ...rastrosDelCombate(c) };
   const marcas = { ...((resto.marcas as Record<string, string[]> | undefined) ?? {}), ...marcasDelCombate(c) };
+  const reinasMuertas = c.participantes.filter((p) => p.sinReina).map((p) => p.nombre);
   const heridasNPC = { ...((previas as Record<string, HeridasNPC> | undefined) ?? {}) };
   // Quien luchó ahora se guarda como ha quedado (sin heridas, se borra).
   for (const p of c.participantes.filter((x) => !x.esPJ)) delete heridasNPC[p.nombre.toLowerCase()];
   Object.assign(heridasNPC, rivales);
-  m.estado = { ...resto, ...(secuelas ? { secuelasPJ: secuelas } : {}), ...(Object.keys(heridasNPC).length ? { heridasNPC } : {}), ...(Object.keys(rastros).length ? { rastros } : {}), ...(Object.keys(marcas).length ? { marcas } : {}) };
+  m.estado = { ...resto, ...(secuelas ? { secuelasPJ: secuelas } : {}), ...(Object.keys(heridasNPC).length ? { heridasNPC } : {}), ...(Object.keys(rastros).length ? { rastros } : {}), ...(Object.keys(marcas).length ? { marcas } : {}), ...(reinasMuertas.length ? { reinasMuertas } : {}) };
   await ctx.sesion.actualizarMision(m.id, { estado: m.estado });
   return { estadoFinal: final, secuelasPJ: secuelas ? textoSecuelas(secuelas) : null, armas };
 }
@@ -691,6 +692,9 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         return esInuzukaNPC(p.nombre, ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === p.nombre.toLowerCase())?.ficha) ? sacarNinken(c, p, [`Ninken de ${p.nombre}`]) : [];
       });
       for (const p of ninken) aplicarHeridasNPC(p, heridos[p.nombre.toLowerCase()]);
+      // El Insecto Reina que murió «no se reemplaza en el resto de la misión» (Kansen To Michibiki).
+      const sinReina = (ctx.estado.mision.estado.reinasMuertas ?? []) as string[];
+      for (const p of c.participantes) if (sinReina.includes(p.nombre)) p.sinReina = true;
       // El rastro «dura la misión en que se obtuvo» (Yoshi No Ko).
       const rastros = (ctx.estado.mision.estado.rastros ?? {}) as Record<string, string>;
       for (const p of ninken) recuperarRastro(p, rastros[p.nombre], ((ctx.estado.mision.estado.marcas ?? {}) as Record<string, string[]>)[p.nombre]);

@@ -1,4 +1,5 @@
 /** Combate: tecnicas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { sacarReina } from "./reina.js";
 import { soltarExplorador } from "./explorador.js";
 import { matarConSuArea, prepararEnjambres } from "./kikaichu.js";
 import { motivoGirando, retomarTsuga } from "./tsuga.js";
@@ -397,6 +398,7 @@ export function registrarTecnica(
     ...ponerCascabeles(opciones.combate, p, t),
     ...meterInsectos(opciones.combate, p, t, alSaltar),
     ...soltarExplorador(opciones.combate, p, t),
+    ...sacarReina(opciones.combate, p, t),
     ...invocarOsoFantasma(opciones.combate, p, t),
     ...crearSeres(opciones.combate, p, t, mantiene, opciones.aliados),
     ...usarNinken(opciones.combate, p, t, opciones.aliados),
