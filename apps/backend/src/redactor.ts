@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 
-import { ErrorNarrador, ESFUERZO, MODELO_CONSULTAS, MODELO_CREACION, type Esfuerzo, type Modelo, type Uso } from './claude.js';
+import { ErrorNarrador, ESFUERZO, MODELO_CONSULTAS, MODELO_CREACION, MOTIVO_CLAVE, MOTIVO_SIN_CREDITO, type Esfuerzo, type Modelo, type Uso } from './claude.js';
 
 /**
  * Una sola llamada a Claude, sin chat, que devuelve JSON con un esquema fijo
@@ -51,10 +51,10 @@ export function crearRedactor(cliente: Anthropic): Redactor {
       );
     } catch (error) {
       if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
-        throw new ErrorNarrador(402, 'Tu clave de Anthropic no es válida. Cámbiala en Ajustes.');
+        throw new ErrorNarrador(402, MOTIVO_CLAVE);
       }
       if (error instanceof Anthropic.BadRequestError && /credit balance/i.test(error.message)) {
-        throw new ErrorNarrador(402, 'Tu cuenta de Anthropic no tiene saldo. Añádelo en console.anthropic.com.');
+        throw new ErrorNarrador(402, MOTIVO_SIN_CREDITO);
       }
       if (error instanceof Anthropic.RateLimitError) {
         throw new ErrorNarrador(503, 'Claude está saturado. Prueba de nuevo en un momento.');
