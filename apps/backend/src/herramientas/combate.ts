@@ -79,7 +79,7 @@ import {
   reduccionDeteccion,
   motivoNoLoVe,
   tapadoPorCeniza,
-  quienLoRastrea,
+  quienLoSigue,
   ID_MARCAR,
   idDeOlfatear,
   marcar,
@@ -90,12 +90,18 @@ import {
   recuperarRastro,
   sigiloAnte,
   visionAnte,
+  loNotaDentro,
   ventajaAlDescubrir,
   desactivarTecnica,
   esPosturaAnimal,
   POSTURA_HUMANA,
   cambiarRespiracion,
   gastarAccion,
+  llevaEnjambresDe,
+  presaDe,
+  ponerTate,
+  CONTROL_FISICO,
+  sacudirse,
   gastarHide,
   tirarEmboscada,
   tirarIniciativa,
@@ -179,6 +185,7 @@ import {
   type Escena,
   type MomentoEscena,
   atacarEnjambres,
+  moverTrampa,
   LIMITE_KEISHO,
   maximoDeUnidades,
   activarTrampa,
@@ -423,11 +430,12 @@ export async function acabarCombate(ctx: ContextoHerramientas, c: Combate): Prom
   const { secuelasPJ: _antes, heridasNPC: previas, ...resto } = m.estado;
   const rastros = { ...((resto.rastros as Record<string, string> | undefined) ?? {}), ...rastrosDelCombate(c) };
   const marcas = { ...((resto.marcas as Record<string, string[]> | undefined) ?? {}), ...marcasDelCombate(c) };
+  const reinasMuertas = c.participantes.filter((p) => p.sinReina).map((p) => p.nombre);
   const heridasNPC = { ...((previas as Record<string, HeridasNPC> | undefined) ?? {}) };
   // Quien luchó ahora se guarda como ha quedado (sin heridas, se borra).
   for (const p of c.participantes.filter((x) => !x.esPJ)) delete heridasNPC[p.nombre.toLowerCase()];
   Object.assign(heridasNPC, rivales);
-  m.estado = { ...resto, ...(secuelas ? { secuelasPJ: secuelas } : {}), ...(Object.keys(heridasNPC).length ? { heridasNPC } : {}), ...(Object.keys(rastros).length ? { rastros } : {}), ...(Object.keys(marcas).length ? { marcas } : {}) };
+  m.estado = { ...resto, ...(secuelas ? { secuelasPJ: secuelas } : {}), ...(Object.keys(heridasNPC).length ? { heridasNPC } : {}), ...(Object.keys(rastros).length ? { rastros } : {}), ...(Object.keys(marcas).length ? { marcas } : {}), ...(reinasMuertas.length ? { reinasMuertas } : {}) };
   await ctx.sesion.actualizarMision(m.id, { estado: m.estado });
   return { estadoFinal: final, secuelasPJ: secuelas ? textoSecuelas(secuelas) : null, armas };
 }
@@ -685,6 +693,9 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         return esInuzukaNPC(p.nombre, ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === p.nombre.toLowerCase())?.ficha) ? sacarNinken(c, p, [`Ninken de ${p.nombre}`]) : [];
       });
       for (const p of ninken) aplicarHeridasNPC(p, heridos[p.nombre.toLowerCase()]);
+      // El Insecto Reina que murió «no se reemplaza en el resto de la misión» (Kansen To Michibiki).
+      const sinReina = (ctx.estado.mision.estado.reinasMuertas ?? []) as string[];
+      for (const p of c.participantes) if (sinReina.includes(p.nombre)) p.sinReina = true;
       // El rastro «dura la misión en que se obtuvo» (Yoshi No Ko).
       const rastros = (ctx.estado.mision.estado.rastros ?? {}) as Record<string, string>;
       for (const p of ninken) recuperarRastro(p, rastros[p.nombre], ((ctx.estado.mision.estado.marcas ?? {}) as Record<string, string[]>)[p.nombre]);
@@ -912,12 +923,19 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       // Un genjutsu va siempre como ilusión; de uno que ya sufre, la marca dice que lo es (Ivan, 25-12-2026).
       const tipo: TipoResistencia = esIlusion(suya) || (liberandose && d.tipo === 'control_mental' && !o.efectos.some((x) => x.nombre === BAJO_CONTROL && x.lanzador === a.nombre) && marcaDe(o, a)) ? 'ilusion' : (d.tipo as TipoResistencia);
       const deIlusion = liberandose && tipo === 'ilusion';
+      const sacude = liberandose && tipo === 'control_fisico' && llevaEnjambresDe(o, a) && presaDe(o)?.lanzador !== a.nombre && !o.efectos.some((x) => x.nombre === CONTROL_FISICO && x.lanzador === a.nombre);
       // Normas 13.8: liberarse cuesta una de las 3 acciones.
       if (liberandose) {
-        const no = motivoLiberarse(a, o) ?? motivoAguantado(c, a, o) ?? (deIlusion ? motivoSinIlusion(a, o) : null);
+        const no = sacude ? null : motivoLiberarse(a, o) ?? motivoAguantado(c, a, o) ?? (deIlusion ? motivoSinIlusion(a, o) : null);
         if (no) throw new ErrorHerramienta(no);
         const m = gastarAccion(o);
         if (m) throw new ErrorHerramienta(m);
+      }
+      // Los enjambres pegados del Hōi (kikaichu.ts del motor; Ivan, 27-12-2026).
+      if (sacude) {
+        const r = sacudirse(c, a, o);
+        await guardarCombate(ctx, c);
+        return { ...r, comparan: `Fuerza de ${o.nombre} contra Control de Chakra de ${a.nombre}` };
       }
       if (deIlusion) {
         const r = intentarSalir(a, o);
@@ -1094,7 +1112,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         return { resultado: 'Detectada', motivo: astros };
       }
       // Normas 13.6: las técnicas mantenidas del buscador (dōjutsu, sensoriales) restan solas.
-      const auto = c ? reduccionDeteccion(participante(c, d.buscador, 'buscador'), c.turno, participante(c, d.personaje, 'personaje')) : 0;
+      const auto = c ? reduccionDeteccion(participante(c, d.buscador, 'buscador'), c.turno, participante(c, d.personaje, 'personaje')) + (sinTecnica ? 0 : loNotaDentro(participante(c, d.buscador, 'buscador'))) : 0;
       // Reducción de Visión del buscador: resta a su tirada para descubrir; al ocultarse él, no cuenta (Ivan, 16-12-2026).
       const vision = c ? visionAnte(c, participante(c, d.buscador, 'buscador'), participante(c, d.personaje, 'personaje')) : 0;
       // Gakki y Kumoryū Uragiri: lo que suma a descubrir (Ivan, 24-12-2026).
@@ -1113,12 +1131,12 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         porPosicion.valor += deHumo;
         porPosicion.notas.push(`+${deHumo} por el humo`);
       }
-      // Con su rastro, un Ninken quita todo lo que suba su Sigilo (Yoshi No Ko; Ivan, 26-12-2026).
-      const rastrea = c ? quienLoRastrea(c, participante(c, d.buscador, 'buscador'), participante(c, d.personaje, 'personaje')) : undefined;
+      // Con su rastro, un Ninken (o los insectos de Jumon No Kansatsu) quita todo lo que suba su Sigilo (Yoshi No Ko; Ivan, 26-12-2026).
+      const rastrea = c ? quienLoSigue(c, participante(c, d.buscador, 'buscador'), participante(c, d.personaje, 'personaje')) : undefined;
       if (c && rastrea) {
         oculto.valor = sigiloAnte(c, participante(c, d.buscador, 'buscador'), participante(c, d.personaje, 'personaje'));
         porPosicion.valor = 0;
-        porPosicion.notas = [`${rastrea.nombre} sigue su rastro: sin modificadores`];
+        porPosicion.notas = [`${rastrea} su rastro: sin modificadores`];
       }
       const r = tiradaSigilo(oculto.valor + porPosicion.valor, (typeof d.reduccion === 'number' ? d.reduccion : 0) + auto, undefined, Math.max(0, busca.valor - vision) + ventaja.valor);
       // Byakugan: si falla, gasta sus puntos de visión en búsquedas adicionales (una por punto y turno).
@@ -1153,7 +1171,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
   const desactivar: Herramienta = {
     definicion: {
       name: 'desactivar_tecnica',
-      description: 'Desactiva una técnica de un participante: la mantenida entra en cooldown 1 turno (normas 13.1); la que no se mantiene y sigue activa hasta el final del combate (Ressōshiki, Henjinshiki…) se quita.',
+      description: 'Desactiva una técnica de un participante: la mantenida entra en cooldown 1 turno (normas 13.1); la que no se mantiene y sigue activa hasta el final del combate (Ressōshiki, Henjinshiki…) se quita. Kikaichū No Tate (ABUR102E) la apaga y, si ya lo estaba, la enciende.',
       input_schema: esquema({ usuario: { type: 'string' }, id: { type: 'string' } }),
       strict: true,
     },
@@ -1162,6 +1180,12 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const d = (e ?? {}) as Record<string, unknown>;
       const p = participante(c, d.usuario, 'usuario');
       if (texto(d.id, 'id').toUpperCase() === 'INUZ001R' && p.mantenidas.some((m) => esPosturaAnimal(m.id, m.forma))) throw new ErrorHerramienta(`${p.nombre} está a cuatro patas por Kirisaku No Inuzuka: vuelve a la humana con su Shikyaku No Jutsu (INUZ001R), variante «${POSTURA_HUMANA}», que gasta 1 acción.`);
+      if (texto(d.id, 'id').toUpperCase() === 'ABUR102E') {
+        const r = ponerTate(p, !!p.tateApagado);
+        if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+        await guardarCombate(ctx, c);
+        return { resultado: r.resumen };
+      }
       if (!desactivarTecnica(p, texto(d.id, 'id').toUpperCase())) throw new ErrorHerramienta(`${p.nombre} no tiene activa esa técnica.`);
       const avisos = trasDesactivar(c);
       await guardarCombate(ctx, c);
@@ -1173,8 +1197,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'regenerar_chakra',
       description:
-        'Un participante regenera Chakra por Tenketsu (normas 14): 4 × su Tenketsu actual (el efecto Bloqueo lo reduce), una vez por turno. Gasta 1 acción, y en ese segundo no esquiva ni bloquea: el motor lo rechaza. Declárala con sus demás acciones, en su orden; segundo: 0 si va seguida, o el segundo al que espera (2 o 3). El motor suma solo las técnicas mantenidas con «Chakra Regenerado». tecnicas: IDs de otras técnicas que tenga y que sumen «Chakra Regenerado» al regenerar (por ejemplo el Oni Keitaigaku de los Onikuma, «ONIK101B»); el motor calcula su número con los atributos de quien regenera; [] si ninguna. doble: true solo si una técnica dice que ese turno regenera el doble y se cumple su condición (por ejemplo, comer con la Gordura al máximo, AKIM003R). fuente: true solo si un Terumi con el Dominio De La Forma Del Agua (TERU003R) renuncia a ese Chakra para recuperar 1 fuente de agua dentro del cuerpo; si no, false.',
-      input_schema: esquema({ participante: { type: 'string' }, tecnicas: { type: 'array', items: { type: 'string' } }, doble: { type: 'boolean' }, fuente: { type: 'boolean' }, segundo: { type: 'integer' } }),
+        'Un participante regenera Chakra por Tenketsu (normas 14): 4 × su Tenketsu actual (el efecto Bloqueo lo reduce), una vez por turno. Gasta 1 acción, y en ese segundo no esquiva ni bloquea: el motor lo rechaza. Declárala con sus demás acciones, en su orden; segundo: 0 si va seguida, o el segundo al que espera (2 o 3). El motor suma solo las técnicas mantenidas con «Chakra Regenerado». tecnicas: IDs de otras técnicas que tenga y que sumen «Chakra Regenerado» al regenerar (por ejemplo el Oni Keitaigaku de los Onikuma, «ONIK101B»); el motor calcula su número con los atributos de quien regenera; [] si ninguna. doble: true solo si una técnica dice que ese turno regenera el doble y se cumple su condición (por ejemplo, comer con la Gordura al máximo, AKIM003R). fuente: true solo si un Terumi con el Dominio De La Forma Del Agua (TERU003R) renuncia a ese Chakra para recuperar 1 fuente de agua dentro del cuerpo; si no, false. enjambre: true si un Aburame renuncia al Chakra de este turno para crear 1 enjambre de Kikaichū de los que ha perdido (con los Rinkaichū cuesta 1 de Salud y el Chakra lo regenera igual); si no, false.',
+      input_schema: esquema({ participante: { type: 'string' }, tecnicas: { type: 'array', items: { type: 'string' } }, doble: { type: 'boolean' }, fuente: { type: 'boolean' }, enjambre: { type: 'boolean' }, segundo: { type: 'integer' } }),
       strict: true,
     },
     async ejecutar(e) {
@@ -1196,7 +1220,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       }
       let r;
       try {
-        r = regenerarEnSuSegundo(c, p, { extra, doble: d.doble === true, fuente: d.fuente === true }, Number(d.segundo) || 0);
+        r = regenerarEnSuSegundo(c, p, { extra, doble: d.doble === true, fuente: d.fuente === true, enjambre: d.enjambre === true }, Number(d.segundo) || 0);
       } catch (err) {
         throw new ErrorHerramienta((err as Error).message);
       }
@@ -1426,16 +1450,17 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'trampa',
       description:
-        'Trampas en el combate (objetos.md: Kit de Trampas y Tetsubishi; Ivan, 19-12-2026). Necesita el escenario. «colocar»: quien la pone, en x, y; carga kit (con el Kit de Trampas: lleva el ataque Bukijutsu arrojadizo o empuñado, o un sello explosivo, que se lanzará al saltar), tetsubishi (esparcidos; radio [MDESx1]) o tecnica (una técnica que diga que se usa como trampa, en lleva); activacion pisar (salta al entrar un rival), distancia (la activa su dueño desde el turno siguiente) o hilo (un hilo metálico tendido de hilo_x, hilo_y a hilo_x2, hilo_y2, [MDESx5] m como mucho; gasta 1 Hilo metálico): el rival que lo cruza sin verlo (Sigilo, lo tira el motor al moverse) la hace saltar; si lo ve, lo atraviesa sin que salte; el bando de quien la puso lo cruza sin tirar. Si lleva solo «Sello explosivo» o «Bomba de humo», al saltar la aplica el motor donde está puesta, contra todos los de su Radio: no lances nada, resuelve lo que diga. Cuesta un turno completo (2 acciones con Senryaku No Ura); preparada: true solo para las que ya estaban puestas antes del combate (emboscada), justo tras escenario. Cuántas: tantas como munición tenga el Kit; los Tetsubishi gastan 1. «activar»: el dueño la hace saltar sobre victima (que esté en su zona). «quitar»: quien lleva Tetsubishi clavados se quita cuantos (1 acción cada uno). «descubierta»: un rival vio cómo se ponía (tirada_sigilo): se pierde. Al saltar, la víctima tira Sigilo contra la trampa: si la ve, no la pisa; si no, lo que lleva lo lanzas tú con usar_tecnica o tecnica_npc del dueño (no gasta acción) y lo resuelves con resolver_ataque: el golpe es inadvertido. Pisarlas lo hace mover solo.',
+        'Trampas en el combate (objetos.md: Kit de Trampas y Tetsubishi; Ivan, 19-12-2026). Necesita el escenario. «colocar»: quien la pone, en x, y; carga kit (con el Kit de Trampas: lleva el ataque Bukijutsu arrojadizo o empuñado, o un sello explosivo, que se lanzará al saltar), tetsubishi (esparcidos; radio [MDESx1]) o tecnica (una técnica que diga que se usa como trampa, en lleva); activacion pisar (salta al entrar un rival), distancia (la activa su dueño desde el turno siguiente) o hilo (un hilo metálico tendido de hilo_x, hilo_y a hilo_x2, hilo_y2, [MDESx5] m como mucho; gasta 1 Hilo metálico): el rival que lo cruza sin verlo (Sigilo, lo tira el motor al moverse) la hace saltar; si lo ve, lo atraviesa sin que salte; el bando de quien la puso lo cruza sin tirar. Si lleva solo «Sello explosivo» o «Bomba de humo», al saltar la aplica el motor donde está puesta, contra todos los de su Radio: no lances nada, resuelve lo que diga. Cuesta un turno completo (2 acciones con Senryaku No Ura); preparada: true solo para las que ya estaban puestas antes del combate (emboscada), justo tras escenario. Cuántas: tantas como munición tenga el Kit; los Tetsubishi gastan 1. «activar»: el dueño la hace saltar sobre victima (que esté en su zona). «quitar»: quien lleva Tetsubishi clavados se quita cuantos (1 acción cada uno). «mover»: solo la que lleve insectos del Jumon No Kikai de un Aburame, a x, y, una vez por turno y gratis; una trampa que solo vaya a llevar insectos se coloca con lleva «Insectos», y se meten después con usar_tecnica o tecnica_npc (ABUR002R, ABUR201E), con centro en la trampa. enjambres: con Kikai Hyouji (ABUR202E), cuántos de sus Kikaichū deja dentro al colocarla, sin coste. «descubierta»: un rival vio cómo se ponía (tirada_sigilo): se pierde. Al saltar, la víctima tira Sigilo contra la trampa: si la ve, no la pisa; si no, lo que lleva lo lanzas tú con usar_tecnica o tecnica_npc del dueño (no gasta acción) y lo resuelves con resolver_ataque: el golpe es inadvertido. Pisarlas lo hace mover solo.',
       input_schema: esquema(
         {
-          accion: { type: 'string', enum: ['colocar', 'activar', 'quitar', 'descubierta'] },
+          accion: { type: 'string', enum: ['colocar', 'activar', 'quitar', 'descubierta', 'mover'] },
           personaje: { type: 'string' },
           x: { type: 'number' },
           y: { type: 'number' },
           radio: { type: 'number' },
           carga: { type: 'string', enum: ['kit', 'tetsubishi', 'tecnica'] },
           lleva: { type: 'string' },
+          enjambres: { type: 'integer' },
           activacion: { type: 'string', enum: ['pisar', 'distancia', 'hilo'] },
           hilo_x: { type: 'number' },
           hilo_y: { type: 'number' },
@@ -1494,6 +1519,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
           ...(typeof d.radio === 'number' && d.radio > 0 ? { radio: d.radio } : {}),
           ...(typeof d.lleva === 'string' && d.lleva.trim() ? { lleva: d.lleva.trim() } : {}),
           ...(d.preparada === true ? { preparada: true } : {}),
+          ...(typeof d.enjambres === 'number' && d.enjambres > 0 ? { enjambres: Math.floor(d.enjambres) } : {}),
         });
         if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
         if (p.esPJ && inv) await guardarInventario(ctx, ficha(ctx), carga === 'tetsubishi' ? gastarUnidades(inv, 'Tetsubishi', 1) : inv);
@@ -1521,7 +1547,14 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         await guardarCombate(ctx, c);
         return { resumen: r };
       }
-      throw new ErrorHerramienta('«accion» es colocar, activar, quitar o descubierta.');
+      if (accion === 'mover') {
+        if (typeof d.numero !== 'number' || typeof d.x !== 'number' || typeof d.y !== 'number') throw new ErrorHerramienta('Pasa «numero», x e y: qué trampa y a dónde.');
+        const r = moverTrampa(c, p.nombre, d.numero, { x: d.x, y: d.y });
+        if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+        await guardarCombate(ctx, c);
+        return { resumen: r.resumen };
+      }
+      throw new ErrorHerramienta('«accion» es colocar, activar, quitar, descubierta o mover.');
     },
   };
 

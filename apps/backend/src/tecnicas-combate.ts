@@ -23,6 +23,23 @@ import {
   ventajasCon,
   ventajasDeArma,
   KAGE_SHURIKEN,
+  KIKAICHU,
+  HOI,
+  enjambresListos,
+  motivoInsectos,
+  motivoExplorador,
+  formasDeVasija,
+  motivoVasija,
+  motivoRinkaichu,
+  alcanceConRinkaichu,
+  TOQUE_RINKAICHU,
+  RINKAICHU,
+  formasDeExplorador,
+  motivoReina,
+  llevaReinaDe,
+  zonasDe,
+  esReina,
+  alcanceDeReina,
   objetoDeRemedio,
   seArroja,
   USOS_DE_REMEDIO,
@@ -182,6 +199,8 @@ export interface FormaDeLanzar {
   proyectiles?: number;
   /** Gatsūga con Sōretsu: los Ninken que pueden llevar su propia trayectoria y los metros que avanzan. */
   ninkens?: { nombre: string; alcance: number }[];
+  /** Lo que se pide son más zonas para un mismo viaje (Insecto Explorador), no trayectorias. */
+  zonas?: true;
   /** También pueden ir todos juntos por una sola línea. */
   juntos?: true;
   /** Lo más que puede separarse un Ninken de su dueño. */
@@ -254,6 +273,8 @@ function comoVa(t: TecnicaLanzada, chakra: number, herramientas: boolean, yo?: C
   // Un agujero, una grieta o una montaña: dónde se abre o se levanta (huecos.ts del motor).
   const hueco = yo ? medidasDeHueco(yo, t) : null;
   if (hueco) return { chakra, apunta: true, alcance: hueco.alcance, ...(hueco.radio ? { radio: hueco.radio } : {}) };
+  // El Insecto Reina se pone a mano (reina.ts).
+  if (yo && esReina(t)) return { chakra, apunta: true, alcance: alcanceDeReina(yo) };
   if (t.variante === ELEVACION) return { chakra, apunta: true, alcance: 250 };
   const metros = (re: RegExp) => Math.max(0, ...t.efectos.filter((e) => re.test(normalizar(e.tipo))).map((e) => e.valor ?? 0));
   const alcance = metros(DE_DISTANCIA);
@@ -401,7 +422,20 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
           ...(son > 1 && ninkenLibres(c, yo)[0]?.invocacion?.hasta ? { separa: ninkenLibres(c, yo)[0]!.invocacion!.hasta! } : {}),
         };
       }
-      const f = comoVa(l, uso.chakra, herramientas, yo, mejoras.some((m) => /\bde daño/i.test(m.efecto)));
+      // Insecto Explorador con «Zona extra»: un punto por zona, o solo el primero.
+      const zonas = l.variante === 'Explorador' ? zonasDe(l) : 1;
+      // Con la Reina puesta, los enjambres llegan a quien la lleva.
+      const conReina = yo?.reina?.sobre && [KIKAICHU, HOI].includes(l.id) && c.participantes.some((o) => llevaReinaDe(c, yo, o)) ? yo.reina.rango : 0;
+      const comoSiempre = comoVa(l, uso.chakra, herramientas, yo, mejoras.some((m) => /\bde daño/i.test(m.efecto)));
+      // Elegir los Rinkaichū, o la orden del Hōi con ellos, no va a ningún punto; el toque, a 2 m (rinkaichu.ts del motor).
+      if (l.id === RINKAICHU || (yo?.rinkaichu && l.id === HOI)) return { chakra: uso.chakra, apunta: false };
+      if (yo?.rinkaichu && l.id === KIKAICHU) return { ...comoSiempre, alcance: TOQUE_RINKAICHU };
+      if (yo?.rinkaichu && l.variante === 'Explorador') comoSiempre.alcance = alcanceConRinkaichu(yo, comoSiempre.alcance ?? 0);
+      const f: FormaDeLanzar = {
+        ...comoSiempre,
+        ...(conReina > (comoSiempre.alcance ?? 0) ? { alcance: conReina } : {}),
+        ...(zonas > 1 ? { zonas: true as const, juntos: true as const, ninkens: Array.from({ length: zonas - 1 }, (_, i) => ({ nombre: `Zona ${i + 2}`, alcance: comoSiempre.alcance ?? 0 })) } : {}),
+      };
       // La Gordura que invierte en un jutsu Akimichi, de 0 a lo que admite (gordura.ts del motor).
       const conSosa = (n: number) => (yo ? costeRedistribuido(yo, x.tecnica.id, n) : n);
       const base = l.efectos.find((e) => /^de gordura m[aá]xima/i.test(e.tipo))?.valor ?? 0;
@@ -434,6 +468,8 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       // Sabaku Kyū: cada Unidad de más la hace más difícil de romper.
       const arena = yo && x.tecnica.id === 'JIKI301E' && /ky[uū]$/i.test(x.variante ?? '') ? unidadesLibres(c, yo) : null;
       if (arena && arena.total > 1) return { ...f, unidad: { nombre: 'Unidades de Satetsu', chakra: 0, maximo: arena.total, cono: false } };
+      const listos = [KIKAICHU, HOI].includes(x.tecnica.id) ? enjambresListos(yo) : null;
+      if (listos !== null) return listos > 1 ? { ...f, unidad: { nombre: 'enjambres', chakra: 0, maximo: listos, cono: false } } : f;
       if (!cada || !nombre || !esOfensiva(l)) return f;
       const porNivel = maximoPorNivel(x.tecnica.texto, nivelesDeArbol(enFicha.arboles.find((a) => a.documento === x.documento)?.ramas ?? []));
       const suyo = MAXIMO_DE_LA_TECNICA[x.tecnica.id];
@@ -465,9 +501,17 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       const mas = Array.from({ length: Math.max(0, maximoDeGatsuga(yo) - 2) }, (_, i) => gatsugaDe(i + 3)).filter((v) => inician.some((n) => !motivoNinken(c, n, doc.id, v)));
       if (mas.length) formas.push(...variantesDe(t.efecto), ...mas);
     }
+    // Explorador y Reina: solo hay uno de cada (explorador.ts y reina.ts del motor).
+    const insectos = !!yo && doc.id === 'ABUR003R';
+    if (insectos) formas.push(...[...variantesDe(t.efecto), ...formasDeExplorador(doc.id, especialidades)].filter((v) => !motivoExplorador(yo, doc.id, v) && !motivoReina(yo, doc.id, v)));
+    if (doc.id === RINKAICHU && (!yo || motivoRinkaichu(c, yo, doc.id))) continue;
+    // La vasija de los Aburame, si le queda el turno entero (vasija.ts del motor).
+    const vasija = yo ? formasDeVasija(doc.id, especialidades, yo).filter((v) => !motivoVasija(yo, doc.id, v)) : [];
+    if (doc.id === 'ABUR302E' && !vasija.length) continue;
+    formas.push(...vasija);
     // Sin acciones o sin movimiento no puede rodar, pero sí expandirse.
     const caben = (nombre: string) => !yo || doc.id !== 'AKIM002R' || !motivoTsuga(c, yo, doc.id, nombre);
-    const variantes = (gira || pildoras.length || formas.length > 1 || (doc.id === 'INUZ003R' && formas.length) || posturas.length ? formas : variantesDe(t.efecto)).filter(caben).flatMap((nombre) => {
+    const variantes = (gira || pildoras.length || formas.length > 1 || (doc.id === 'INUZ003R' && formas.length) || posturas.length || insectos || vasija.length ? formas : variantesDe(t.efecto)).filter(caben).flatMap((nombre) => {
       const x = forma(conVariante(t, nombre, especialidades, vaFundido(c, yo)));
       return x ? [{ nombre, ...x }] : [];
     });
@@ -496,6 +540,8 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       ...(variantes.length ? { variantes } : {}),
       ...(mejoras.length && !esPildora(doc.id) && !sigueGirando(yo, doc.id) && !mismoNikudan(yo, doc.id, 'Nikudan Sensha') ? { mejoras } : {}),
       ...cooldown(doc.id, t.datos.naturaleza),
+      ...(doc.id === KIKAICHU && enjambresListos(yo) === 0 ? { motivo: 'No te quedan enjambres.' } : {}),
+      ...(yo && motivoInsectos(c, yo, doc.id) ? { motivo: motivoInsectos(c, yo, doc.id)! } : {}),
       ...(motivoDeForma ? { motivo: motivoDeForma } : {}),
     });
   }
@@ -557,7 +603,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
   const creadas = yo ? armasCreadasAhora(yo, c.turno, armas(lleva.flatMap((o) => comoSeUsa(o.nombre) ?? [])), armas(catalogo)) : [];
   return {
     tecnicas,
-    herramientas: [...creadas.map((o) => ({ ...o, arroja: false, arma: true as const })), ...[...new Map(lleva.map((o) => [o.nombre, o])).values()].map((o) => ({ nombre: o.nombre, cantidad: Math.max(1, unidadesDe(inventario, comoSeUsa(o.nombre)?.gasta ?? o.nombre)), arroja: o.categoria !== 'herramientas' && !!comoSeUsa(o.nombre) && seArroja(comoSeUsa(o.nombre)!, quien.clan === 'sarutobi'), ...(o.categoria === 'herramientas' ? {} : { arma: true as const, ...comoArma(o.nombre) }) }))],
+    herramientas: [...creadas.map((o) => ({ arroja: false, ...o, arma: true as const })), ...[...new Map(lleva.map((o) => [o.nombre, o])).values()].map((o) => ({ nombre: o.nombre, cantidad: Math.max(1, unidadesDe(inventario, comoSeUsa(o.nombre)?.gasta ?? o.nombre)), arroja: o.categoria !== 'herramientas' && !!comoSeUsa(o.nombre) && seArroja(comoSeUsa(o.nombre)!, quien.clan === 'sarutobi'), ...(o.categoria === 'herramientas' ? {} : { arma: true as const, ...comoArma(o.nombre) }) }))],
     ata,
   };
 }
@@ -672,7 +718,7 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
   const suya = v.clon ? deTodos.porClon?.[v.clon] : undefined;
   if (v.clon && deTodos.porClon && !suya) return { motivo: `${v.clon} no puede hacer ${variante?.nombre ?? t.nombre} ahora.` };
   const f = suya ? { ...deTodos, ninkens: undefined, juntos: undefined, ...suya } : deTodos;
-  if (f.ninkens && v.hacia && (v.haciaNinken ? v.haciaNinken.length !== f.ninkens.length : !f.juntos)) return { motivo: `Di hacia dónde va cada Ninken: ${f.ninkens.map((x) => x.nombre).join(', ')}.` };
+  if (f.ninkens && v.hacia && (v.haciaNinken ? v.haciaNinken.length !== f.ninkens.length : !f.juntos)) return { motivo: `${f.zonas ? 'Di un punto para cada zona, o uno solo' : 'Di hacia dónde va cada Ninken'}: ${f.ninkens.map((x) => x.nombre).join(', ')}.` };
   for (const n of new Set(v.objetos ?? [])) {
     const h = o.herramientas.find((x) => x.nombre === n);
     if (!h) return { motivo: `No llevas «${n}».` };

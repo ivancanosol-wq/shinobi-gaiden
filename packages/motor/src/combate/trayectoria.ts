@@ -16,6 +16,7 @@
  * - Quien atraviesa un área en línea recta que aún no se ha resuelto recibe su daño, aunque
  *   acabe fuera de ella.
  */
+import { siguenALaReina } from "./reina.js";
 import { estaInconsciente, metrosDelante, objetivoDe, RADIO_DE_AREA, vaEnRecta } from "./ataque.js";
 import type { ArmaClavada, Combate, LineaDeCono, Participante, Pendiente, TecnicaLanzada } from "./base.js";
 import { dentroDe, distanciaEntre, rangoDe, salioAntes, type ElementoMapa } from "./posiciones.js";
@@ -102,9 +103,11 @@ export function parteDelCono(t: TecnicaLanzada, k: number): TecnicaLanzada {
     if (e.valor === null) return e;
     // Hōenka: «la Quemadura se aplica y se acumula por cada proyectil que impacte».
     if (t.id === "KATO001R" && /quemadura/.test(normal(e.tipo))) return { ...e, valor: e.valor * k };
+    // Enjambres: la visión, por los que le llegan.
+    if (t.enjambres && /^de reduccion de vision/.test(normal(e.tipo))) return { ...e, valor: parte(e.valor) };
     return reparte.test(normal(e.tipo).trim()) ? { ...e, valor: parte(e.valor) } : e;
   });
-  return { ...t, efectos, ...(t.tamanos && Number.isInteger(k) ? { tamanos: [...t.tamanos].sort((x, y) => y - x).slice(0, k) } : {}), ...(t.dañoBase ? { dañoBase: parte(t.dañoBase) } : {}) };
+  return { ...t, efectos, ...(t.enjambres && Number.isInteger(k) ? { enjambres: Math.min(k, t.enjambres) } : {}), ...(t.tamanos && Number.isInteger(k) ? { tamanos: [...t.tamanos].sort((x, y) => y - x).slice(0, k) } : {}), ...(t.dañoBase ? { dañoBase: parte(t.dañoBase) } : {}) };
 }
 
 /** Fija hacia dónde va lo que acaba de lanzar en recta: un punto, no una persona. */
@@ -126,7 +129,8 @@ export function apuntarAlDeclarar(c: Combate, p: Participante, t: TecnicaLanzada
     const r = rival();
     if (r?.pos && !t.centro) t.centro = { ...dondeLoEspera(c, p, r)! };
   }
-  if (!o?.pos) return;
+  // Los enjambres que van detrás de su Reina no van en línea recta (reina.ts).
+  if (!o?.pos || siguenALaReina(c, p, o, t)) return;
   const sitio = dondeLoEspera(c, p, o)!;
   if (t.forma) t.centro = { ...sitio };
   else apuntar(p, t, sitio, true);

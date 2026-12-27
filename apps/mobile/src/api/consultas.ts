@@ -436,6 +436,15 @@ export function useSoltarHilo() {
   });
 }
 
+/** Kikaichū No Tate: encender o apagar los insectos que te protegen. No gasta nada. */
+export function usePonerTate() {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: (activo: boolean) => api<{ resumen: string; estado: EstadoPartida }>('/combate/tate', { method: 'POST', body: JSON.stringify({ activo }) }),
+    onSuccess: (r) => cliente.setQueryData(claves.estado, r.estado),
+  });
+}
+
 /** Lo que se puede repartir al subir de nivel (app.md 6, normas 8.1). */
 export function useOpcionesReparto() {
   return useQuery({

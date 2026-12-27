@@ -1,4 +1,5 @@
 /** Combate: comparativas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { crearEnjambre } from "./kikaichu.js";
 import { ocultarse } from "./oculto.js";
 import { BAJO_CONTROL, CONTROL_FISICO, caerEnLaIlusion, conDados, type Dados } from "./ilusiones.js";
 import { FUTATSU } from "./liberarse.js";
@@ -279,6 +280,7 @@ export function marcarSorpresa(c: Combate, oculto: string, buscador: string, mar
 
 /** No ha visto venir ese ataque: no puede chocar con él, desviarlo, bloquearlo ni esquivarlo (Ivan, 25-12-2026: «Si lo detecta lo desvía; si no, no puede», «Sin esquiva»). Solo lo esquiva quien tiene Mugen Hanshoku (defensas.ts). */
 export const noLoVeVenir = (o: Participante, x: Pick<Pendiente, "id" | "atacante" | "tecnica">): boolean =>
+  !!x.tecnica.noLaVen?.includes(o.nombre) ||
   o.sorpresa?.de === x.atacante && (o.sorpresa.ataque === undefined || o.sorpresa.ataque === x.id) && !noLoSorprende(o, x.tecnica);
 export const motivoNoLoVeVenir = (o: Participante, x: Pick<Pendiente, "atacante" | "tecnica">): string =>
   `${o.nombre} no ha visto venir ${x.tecnica.nombre} de ${x.atacante} (Sigilo, normas 13.6): no puede esquivarlo, bloquearlo, chocar con él ni desviarlo.`;
@@ -353,6 +355,8 @@ export interface ResultadoRegenerar {
   /** Lo que de verdad recupera, sin pasar del máximo. */
   ganado: number;
   chakra: string;
+  /** Los que le quedan, si ha creado un enjambre en vez de regenerar Chakra (kikaichu.ts). */
+  enjambres?: string;
   /** Si ha recuperado una fuente de agua en vez de Chakra (Mimesis). */
   fuentes?: string;
 }
@@ -364,7 +368,7 @@ export interface ResultadoRegenerar {
  * Regenerado» y el extra (pasivas, técnicas que el motor no lleva); «doble»,
  * cuando una técnica dice que ese turno regenera el doble (comer lleno lo pone solo: shokuji.ts).
  */
-export function regenerarChakra(p: Participante, opciones: { extra?: number; doble?: boolean; fuente?: boolean } = {}): ResultadoRegenerar {
+export function regenerarChakra(p: Participante, opciones: { extra?: number; doble?: boolean; fuente?: boolean; enjambre?: boolean } = {}): ResultadoRegenerar {
   if (estaInconsciente(p)) throw new RangeError(`${p.nombre} está inconsciente y no puede regenerar Chakra (normas 13.2).`);
   const sin = motivoClonNoRegenera(p) ?? motivoSinConcentracion(p) ?? motivoConcentrado(p);
   if (sin) throw new RangeError(sin);
@@ -375,6 +379,14 @@ export function regenerarChakra(p: Participante, opciones: { extra?: number; dob
     if ("motivo" in r) throw new RangeError(r.motivo);
     p.regenerado = true;
     return { base: 0, tecnicas: 0, ganado: 0, chakra: `${p.chakra} / ${p.chakraMax}`, fuentes: r.fuentes };
+  }
+  if (opciones.enjambre) {
+    const r = crearEnjambre(p);
+    if ("motivo" in r) throw new RangeError(r.motivo);
+    // Los Rinkaichū cuestan Salud, y el Chakra lo regenera igual (rinkaichu.ts).
+    if (p.rinkaichu) return { ...regenerarChakra(p, { ...opciones, enjambre: false }), enjambres: r.enjambres };
+    p.regenerado = true;
+    return { base: 0, tecnicas: 0, ganado: 0, chakra: `${p.chakra} / ${p.chakraMax}`, enjambres: r.enjambres };
   }
   const base = 4 * p.cuerpoActual.tenketsu * (opciones.doble || p.comioLleno ? 2 : 1);
   const deMantenidas = p.mantenidas.reduce((s, m) => s + chakraRegenerado(m.efectos ?? []).alRegenerar, 0);

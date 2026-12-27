@@ -1,5 +1,9 @@
 /** Combate: ataque (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { esReina, ponerReina, portadorDeReina, siguenALaReina } from "./reina.js";
+import { mandarExplorador } from "./explorador.js";
 import { anteEl, apuntarLineas, atarASuDueno, chocarDeFrente, frenar, menosNivelDeTsuga, yaImpactado } from "./tsuga.js";
+import { curarRinkaichu, infectar } from "./rinkaichu.js";
+import { defenderEnjambres, adherir, matarPegados, motivoPegados, pararConTate } from "./kikaichu.js";
 import { dañoDeShuryo, guardarOlor } from "./rastro.js";
 import { aCiegas, descubrir, dondeLoCree } from "./oculto.js";
 import { imitaA } from "./imitar.js";
@@ -52,6 +56,7 @@ import { trasInterrumpir } from "./interrumpir.js";
 import { dispersarGases, esDeGases, moverGases } from "./gases.js";
 import { desmayadoPorToxina, encenderBabas, moverBaba } from "./babas.js";
 import { atacarMurcielago, ataqueDeBandada, chuparSangre, objetivoMurcielago } from "./murcielagos.js";
+import { ajustarVeneno, cambiarDeTrampa, trasPicar } from "./insectos-trampa.js";
 import { atraparConGatos, moverCascabeles, SHURYO } from "./cascabeles.js";
 import { atraviesaAlFantasma } from "./oso-fantasma.js";
 import { babosaPara } from "./babosas.js";
@@ -511,7 +516,7 @@ export function perderVida(p: Participante, cantidad: number): void {
   if (p.vida < antes) despertar(p);
 }
 
-export function recibir(p: Participante, daño: number, efectos: EfectoActivo[], t?: TecnicaLanzada, espalda = false, golpe = !!t): Pick<ResultadoAtaque, "vidaReceptor" | "inconsciente" | "muerte" | "efectos" | "manta" | "dado" | "critico"> {
+export function recibir(p: Participante, daño: number, efectos: EfectoActivo[], t?: TecnicaLanzada, espalda = false, golpe = !!t, /** Se había defendido (Bloqueo o choque) y esto es lo que pasa. */ defendido = false): Pick<ResultadoAtaque, "vidaReceptor" | "inconsciente" | "muerte" | "efectos" | "manta" | "dado" | "critico"> {
   const yaA0 = p.vida <= 0;
   // Hadae (INTO003R): inmune a lo que corta o clava; el resto del daño baja un porcentaje (pactos.ts).
   const hadae = t ? conHadae(p, t, daño) : null;
@@ -615,6 +620,12 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
     if (puesta.inmune || (daño > 0 && puesta.daño === 0)) efectos = [];
     daño = puesta.daño;
   }
+  // Kikaichū No Tate: los insectos de la piel paran el daño y todos los efectos (kikaichu.ts).
+  const tate = t && golpe && !defendido ? pararConTate(p, t, daño, efectos.length > 0) : null;
+  if (tate) {
+    daño = tate.daño;
+    efectos = [];
+  }
   // Bendición (Miko Okage): una ofensiva de daño necesita superarla para aplicar sus efectos.
   const bendicion = Math.max(0, ...p.efectos.filter((e) => e.nombre === "Bendición").map((e) => e.valor));
   if (t && haceDaño && bendicion && daño <= bendicion) efectos = [];
@@ -670,7 +681,7 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
     ...(yaA0 && daño > 0 ? { muerte: true } : {}),
     ...(dado !== undefined ? { dado } : {}),
     ...(critico ? { critico } : {}),
-    ...(transito || manta || arena || puesta || amortiguado || babosa || lobo || yamata || fantasma || arroja || elemento || hadae?.frase ? { manta: [elemento ?? "", transito ? `${t!.nombre} atraviesa a ${p.nombre}, deshecho en arena: no le hace nada` : "", arroja ? `A ${p.nombre} no le hacen nada las armas arrojadizas sin chakra` : "", fantasma ? `${t!.nombre} atraviesa a ${p.nombre}, que es fantasmal: no le hace nada` : "", hadae?.frase, amortiguado, manta, arena?.frase, puesta?.frase, babosa, lobo, yamata].filter(Boolean).join("; ") } : {}),
+    ...(transito || manta || arena || puesta || tate || amortiguado || babosa || lobo || yamata || fantasma || arroja || elemento || hadae?.frase ? { manta: [elemento ?? "", transito ? `${t!.nombre} atraviesa a ${p.nombre}, deshecho en arena: no le hace nada` : "", arroja ? `A ${p.nombre} no le hacen nada las armas arrojadizas sin chakra` : "", fantasma ? `${t!.nombre} atraviesa a ${p.nombre}, que es fantasmal: no le hace nada` : "", hadae?.frase, amortiguado, manta, arena?.frase, puesta?.frase, tate?.frase, babosa, lobo, yamata].filter(Boolean).join("; ") } : {}),
   };
 }
 
@@ -1030,7 +1041,7 @@ function resolverConReaccion(
   if (p?.libra?.includes(o.nombre)) return conPendiente<ResultadoAtaque>(c, a, o, opciones, () => ({ resumen: `${o.nombre} copia el giro con el que esquiva ${imitaA(o) ?? "el Nara"}: ${p.tecnica.nombre} no le da.`, daño: 0, receptor: null, efectos: [], falla: true }));
   // Proyectiles (trayectoria.ts; Ivan, 22-12-2026): van a un punto y dan a quien esté en la línea.
   // Un choque lo intercepta también quien no está en ella (13.7).
-  if (p && vaEnRecta(p.tecnica) && defensa !== "choque" && defensa !== "fuera_de_alcance") {
+  if (p && vaEnRecta(p.tecnica) && !siguenALaReina(c, a, o, p.tecnica) && defensa !== "choque" && defensa !== "fuera_de_alcance") {
     const t = p.tecnica;
     if (!t.tiro && (enCono(t) || (!variosProyectiles(t) && t.arma !== "arrojadiza")) && o.pos && !p.resueltoContra.length) apuntar(a, t, o.pos, true);
     const x = motivoTrayectoria(c, p, o);
@@ -1303,6 +1314,11 @@ function fijarUno(c: Combate, p: Participante, centro: string): { resumen: strin
     const gas = puntos.length ? moverGases(c, p, t, puntos) : null;
     if (gas) return gas;
   }
+  const explora = mandarExplorador(p, t, centro, (x) => {
+    const { persona, punto } = puntoPedido(c, x);
+    return persona ? dondeLoCree(p, persona) : punto;
+  });
+  if (explora) return explora;
   // Varias a la vez (Tsuba Haki): un punto para cada una, separados por «;»; las que falten, al último.
   delete t.centros;
   if (centro.includes(";") && (t.golpes ?? 1) > 1 && radioDeArea(t) > 0) {
@@ -1329,12 +1345,16 @@ function fijarUno(c: Combate, p: Participante, centro: string): { resumen: strin
   const recta = rectaSiApunta(t);
   const puertas = t.id === PUERTAS;
   const terreno = ponTerreno(c, p, t);
-  if (radio <= 0 && !t.forma && !recta && !puertas && !terreno && !t.ola && !esChoetsu(t) && !metrosDeSalto(t) && !esDePolvo(t)) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
+  if (radio <= 0 && !t.forma && !recta && !puertas && !terreno && !t.ola && !esChoetsu(t) && !metrosDeSalto(t) && !esDePolvo(t) && !esReina(t) && !t.enjambres) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
   if (t.centroUsuario && !t.salvoCono && !t.ola) return { resumen: `${t.nombre} sale de ${p.nombre}: su área (${radio} m) va a su alrededor.` };
   const pedido = puntoPedido(c, centro);
   const q = pedido.persona;
   let punto = q ? dondeLoCree(p, q) : pedido.punto;
   if (!punto) return { motivo: `No sé dónde está «${centro}»: di un personaje del combate o un punto «x, y».` };
+  const conInsectos = cambiarDeTrampa(c, p, t, punto);
+  if (conInsectos) return conInsectos;
+  const reina = ponerReina(c, p, t, punto);
+  if (reina) return reina;
   if (t.ola) return moverOla(c, p, t, punto);
   if (esChoetsu(t)) return reaparecer(c, p, punto);
   if (metrosDeSalto(t)) return saltar(c, p, t, punto);
@@ -1345,6 +1365,12 @@ function fijarUno(c: Combate, p: Participante, centro: string): { resumen: strin
   if (polvo && !recta) return polvo;
   const ceniza = moverCeniza(c, p, t, punto);
   if (ceniza) return ceniza;
+  // Los enjambres van detrás de su Reina, no a un punto (reina.ts).
+  const portador = portadorDeReina(c, p, t, punto);
+  if (portador) {
+    delete t.tiro;
+    return { resumen: `${t.nombre}: los enjambres van detrás del Insecto Reina que lleva ${portador.nombre}, se mueva a donde se mueva.` };
+  }
   // Contra alguien que corre, donde ve que va a estar cuando le llegue (segundos.ts).
   const segundo = (c.pendientes ?? []).find((x) => x.tecnica === t)?.segundo;
   const donde = (x: Participante) => (segundo ? dondeLoEspera(c, p, x, segundo) : dondeLoCree(p, x));
@@ -1479,6 +1505,10 @@ function resolverElGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: str
   quitarMantaRota(atq);
   quitarMantaRota(obj);
   const muertos = enjambresMuertos(atq, t, obj, defensa, r);
+  const mata = matarPegados(c, obj, t, r.receptor === obj.nombre);
+  const pega = r.receptor === obj.nombre ? adherir(c, atq, obj, t, r.efectos) : null;
+  // Rinkaichū: los suyos lo hieren y mueren, o entran con el golpe.
+  const rinkaichu = [curarRinkaichu(c, atq, obj, r), r.receptor === obj.nombre ? infectar(c, atq, obj, t, r.daño) : null].filter(Boolean).join(" ");
   const gordura = defensa !== "choque" || !/ gana el choque a /.test(r.resumen) ? null : r.receptor === obj.nombre ? gorduraTrasChoque(obj, conQue) : gorduraTrasChoque(atq, t);
   // Chi No Meiyaku y Kuroyuketsu (SPMU302E): lo que hace la sangre tras el golpe.
   guardarOlor(atq, obj, r.daño);
@@ -1520,12 +1550,14 @@ function resolverElGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: str
   const arde = cae && !agotada ? golpeConFuego(c, atq, t, donde) : null;
   if (arde) r.resumen = `${r.resumen} ${arde}`;
   const gatos = atraparConGatos(atq, obj, t, defensa, r);
+  const pican = trasPicar(atq, obj, t, defensa, r);
+  ajustarVeneno(obj);
   // Lo último: ya se sabe si lo han dejado apresado o de piedra.
   const interrumpido = trasInterrumpir(c, atq, obj, t, r, perdida);
   const desconcentra = desconcentrarAlGolpear(c, atq, obj, t, r, perdida);
   const clon = [...relevarCuerpo(c), deshacerClon(c, obj, { a: atq, t }), deshacerClon(c, atq)].filter(Boolean).join(" ");
   const alterado = [...trasAlterar(c, obj), ...(atq === obj ? [] : trasAlterar(c, atq))].join(" ");
-  const extra = [fuerte, maniobra, muertos, gordura, sangre, veneno, aceite, pactos, virus, aturde, interrumpido, desconcentra, confunde, sapo, presa, ajeno, tenrou, marcado, roba, nekomata, clon, chupa, gatos, goma, alterado].filter(Boolean).join(" ");
+  const extra = [fuerte, maniobra, muertos, mata, pega, rinkaichu, gordura, sangre, veneno, aceite, pactos, virus, aturde, interrumpido, desconcentra, confunde, sapo, presa, ajeno, tenrou, marcado, roba, nekomata, clon, chupa, gatos, pican, goma, alterado].filter(Boolean).join(" ");
   const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
   return contra ? { ...res, contraataque: contra } : res;
 }
@@ -1540,8 +1572,13 @@ export function atacarEnjambres(c: Combate, nombreAtacante: string, nombreObjeti
   const obj = buscarParticipante(c, nombreObjetivo);
   if (!atq || !obj) return { motivo: `No está en el combate: ${!atq ? nombreAtacante : nombreObjetivo}.` };
   if (!atq.ultima) return { motivo: `${atq.nombre} no ha lanzado ninguna técnica con la que atacar: primero úsala.` };
+  const pegados = motivoPegados(obj);
+  if (pegados) return { motivo: pegados };
   const vivos = obj.recursos?.Enjambres;
+  if (obj.rinkaichu) return { motivo: `Los Rinkaichū de ${obj.nombre} no salen de los cuerpos: no se los puede atacar.` };
   if (!vivos || vivos.valor <= 0) return { motivo: `${obj.nombre} no tiene enjambres en el combate.` };
+  const salva = defenderEnjambres(obj, atq.ultima);
+  if (salva) return { resumen: salva };
   const n = Math.min(Math.max(1, cuantos), vivos.valor);
   vivos.valor -= n;
   return { resumen: `${atq.ultima.nombre} acaba con ${n === 1 ? "1 enjambre" : `${n} enjambres`} de ${obj.nombre} (le quedan ${vivos.valor}/${vivos.max}).` };
@@ -1556,6 +1593,8 @@ export function enjambresMuertos(atq: Participante, t: TecnicaLanzada, obj: Part
   const [pierde, suya] = r.receptor === obj.nombre ? [obj, obj.ultima] : [atq, t];
   const vivos = pierde.recursos?.Enjambres;
   if (!suya?.enjambres || !vivos) return null;
+  const salva = defenderEnjambres(pierde, pierde === obj ? t : (obj.reaccion ?? obj.ultima)!);
+  if (salva) return salva;
   const n = Math.min(suya.enjambres, vivos.valor);
   vivos.valor -= n;
   suya.enjambres = 0;
@@ -1705,7 +1744,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     // Lo que no ha visto venir no se esquiva (Ivan, 25-12-2026: «Sin esquiva»; sustituye a la resta del 18-12),
     // salvo con Mugen Hanshoku: si no le llega el potencial con la diferencia de las tiradas de menos, la paga.
     const sorpresa = obj.sorpresa?.de === atq.nombre ? obj.sorpresa.valor : 0;
-    if (sorpresa && !esquivaLoOculto(obj)) return { motivo: `${motivoNoLoVeVenir(obj, { atacante: atq.nombre, tecnica: t })} Resuélvelo con «ninguna».` };
+    if ((sorpresa || t.noLaVen?.includes(obj.nombre)) && !esquivaLoOculto(obj)) return { motivo: `${motivoNoLoVeVenir(obj, { atacante: atq.nombre, tecnica: t })} Resuélvelo con «ninguna».` };
     const menos = menosEsquiva(obj, t);
     const mugen = sorpresa && obj.esquiva.potencial - menos >= coste && obj.esquiva.potencial - sorpresa - menos < coste ? reaccionarAlSigilo(obj, sorpresa) : null;
     if (!mugen && obj.esquiva.potencial - sorpresa - menos < coste) {
@@ -1742,14 +1781,14 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
           : `${obj.nombre} bloquea ${t.nombre} entero (al Bloqueo le quedan ${obj.bloqueo.resistencia} de resistencia)${directo ? `; ${directo} de daño le llegan directos, sin gastarlo (Kōgeki No Kōtai)` : ""}.`,
       daño: excedente,
       receptor: obj.nombre,
-      ...recibir(obj, excedente, alCuerpo, t, espalda),
+      ...recibir(obj, excedente, alCuerpo, t, espalda, true, true),
     };
     // Si el Bloqueo se rompe, el golpe llega y empuja.
     if (roto > 0) Object.assign(golpe, conEmpuje(c, atq, obj, t, golpe, menosEmpuje(obj)));
     // Nikudan Sensha: «quien intente detener el giro debe bloquear el daño y aun así recibe un segundo impacto», la mitad (Ivan).
     if (esRodar(atq, t)) {
       const mitad = Math.floor(daño / 2);
-      Object.assign(golpe, { resumen: `${golpe.resumen} Aun así recibe el segundo impacto del giro: ${mitad} de daño.`, daño: golpe.daño + mitad, ...recibir(obj, mitad, roto > 0 ? [] : efectos, t, espalda) });
+      Object.assign(golpe, { resumen: `${golpe.resumen} Aun así recibe el segundo impacto del giro: ${mitad} de daño.`, daño: golpe.daño + mitad, ...recibir(obj, mitad, roto > 0 ? [] : efectos, t, espalda, true, true) });
       if (roto <= 0) {
         if (resisteElEmpuje(atq, obj)) golpe.resumen += ` Resiste el empuje con su Velocidad (${obj.cuerpoActual.velocidad} contra ${atq.cuerpoActual.velocidad}).`;
         else Object.assign(golpe, conEmpuje(c, atq, obj, t, golpe, menosEmpuje(obj)));
@@ -1821,7 +1860,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
         daño: resto,
         receptor: obj.nombre,
         ...fuerzas,
-        ...recibir(obj, resto, conArrastre, t, espalda),
+        ...recibir(obj, resto, conArrastre, t, espalda, true, true),
       });
     }
     const resto = d - a;
@@ -1835,7 +1874,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
       daño: resto,
       receptor: atq.nombre,
       ...fuerzas,
-      ...recibir(atq, resto, suyos, suya),
+      ...recibir(atq, resto, suyos, suya, false, true, true),
     });
   }
 
@@ -1882,7 +1921,7 @@ function enElAire(c: Combate, atq: Participante, obj: Participante, t: TecnicaLa
     daño,
     receptor: contra.nombre,
     desviadas,
-    ...recibir(contra, daño, efectosAlCuerpo(va.efectos, va.id), va, de === atq && espalda),
+    ...recibir(contra, daño, efectosAlCuerpo(va.efectos, va.id), va, de === atq && espalda, true, true),
   });
 }
 

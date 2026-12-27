@@ -31,6 +31,7 @@
  * original, no hay duda; al sacar clones, un rival se cruza con uno cercano. Tapan el humo y la niebla densa con sitio
  * (no los que llenan todo el campo, de los que no se sale, ni la niebla clara), un obstáculo, la bruma y ocultarse.
  */
+import { llevaReinaDe } from "./reina.js";
 import { ocultoPara } from "./oculto.js";
 import { estaInconsciente, radioDeArea, rectaSiApunta } from "./ataque.js";
 import { ventajaAlDescubrir } from "./aturdido.js";
@@ -40,7 +41,7 @@ import { BUNRETSU } from "./copias.js";
 import { motivoNoLoVe } from "./clima.js";
 import { tiradaSigilo } from "./comparativas.js";
 import { esOla } from "./ola.js";
-import { quienLoRastrea } from "./rastro.js";
+import { quienLoRastrea, quienLoSigue } from "./rastro.js";
 import { distanciaEntre, obstaculoEntre, rangoDe } from "./posiciones.js";
 import { dondeLoEspera, porSegundos } from "./segundos.js";
 import { DOJUTSU_VEN, enNube } from "./tecnicas.js";
@@ -93,6 +94,8 @@ export interface Delatados {
 
 /** Yoshi No Ko: «el rastro marca cuál es el verdadero» (Ivan, 26-12-2026). */
 const porElRastro = (c: Combate, a: Participante, o: Participante): string | null => {
+  const reina = llevaReinaDe(c, a, o);
+  if (reina) return `El verdadero ${o.nombre} lleva encima el Insecto Reina de ${reina.nombre}: sus clones no engañan a ${a.nombre}.`;
   const x = quienLoRastrea(c, a, o);
   return x ? `${x.nombre} sigue el rastro del verdadero ${o.nombre}: sus clones no engañan a ${a.nombre}.` : null;
 };
@@ -111,7 +114,7 @@ export function aLaVista(c: Combate, a: Participante, x: Participante): boolean 
 
 /** El humo o la niebla densa de un sitio, en medio o con uno de los dos dentro, si `a` no ve a través. */
 function nubeEntre(c: Combate, a: Participante, x: Participante): boolean {
-  if (!a.pos || !x.pos || quienLoRastrea(c, a, x)) return false;
+  if (!a.pos || !x.pos || quienLoSigue(c, a, x)) return false;
   const ve = new Set<string>([...(a.veEn ?? []), ...a.mantenidas.flatMap((m) => DOJUTSU_VEN[m.id.replace(/:.*$/, "")] ?? [])]);
   const nubes = (c.nubes ?? []).filter((n) => {
     const de = buscarParticipante(c, n.de);
