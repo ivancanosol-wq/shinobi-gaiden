@@ -5,18 +5,21 @@
  * - Tiene tantos como su Tenketsu y manda a la vez [MDESx1] (`recursos.Enjambres.aLaVez`, que solo
  *   llevan los Aburame). Mueren y vuelven como los Kamizuru (enjambresMuertos, atacarEnjambres).
  * - Por muchos que impacten, un solo Bloqueo por técnica.
+ * - Quitan visión: 2 de Reducción de Visión por cada uno que llega, hasta el final del turno siguiente o
+ *   mientras sigan pegados (`verMenos`; Ivan, 27-12-2026).
  * - Se arrojan como un arma pequeña con cualquier técnica de Bukijutsu (armas-creadas.ts).
  * - Kikaichū No Hōi: los que impactan se quedan sobre el objetivo y le dan Restricción hasta que el Aburame
  *   deja de mantenerla (`adherir`, `soltarEnjambres`); ya pegados, da igual que salga del Rango. Se los quita un
  *   ataque de área que haga daño, que los mata (`matarPegados`, `matarConSuArea`), o 1 acción y su Fuerza
  *   contra el Control de Chakra del Aburame, y vuelven vivos (`sacudirse`; Ivan, 27-12-2026). Con ella activa, los demás ataques con enjambres hacen lo mismo. Los pegados cuentan
  *   entre los que maneja a la vez.
- * - Tate: los que siguen dentro del cuerpo paran cada golpe (`pararConTate`).
+ * - Tate: los que siguen dentro del cuerpo paran cada golpe que entra sin defensa (`pararConTate`): antes van
+ *   la Esquiva, el Bloqueo y el choque, y lo que los atraviese ya no lo paran (Ivan, 27-12-2026).
  * - Yūdō Mushi: los pegados repiten sus efectos cada turno (`repetirPegados`).
  * - Gekido suma por cada enjambre que ataca.
  * - Renunciando al Chakra que regenera ese turno, crea otro si le falta alguno (`crearEnjambre`).
  */
-import { esEnjambre, GEKIDO, HOI, KIKAICHU, TATE, YUDO } from "../kikaichu.js";
+import { esEnjambre, GEKIDO, HOI, KIKAICHU, TATE, VISION_POR_ENJAMBRE, YUDO } from "../kikaichu.js";
 import type { Combate, EfectoActivo, Participante, TecnicaLanzada } from "./base.js";
 import { dañoDe, recuperarRecurso } from "./medidores.js";
 import { mejorasDeResistencia } from "./comparativas.js";
@@ -43,6 +46,8 @@ export function prepararEnjambres(p: Participante, t: TecnicaLanzada): string[] 
   if ((!arrojados && t.id !== KIKAICHU && t.id !== HOI) || !t.enjambres) return [];
   const notas: string[] = [];
   if (!t.efectos.some((e) => normal(e.tipo).trim() === "de bloqueo")) t.efectos = [...t.efectos, { valor: formulaDe(p, "[MCCKx1]"), tipo: "de Bloqueo" }];
+  // Su ficha ya lo dice «por Enjambre»: aquí, el total.
+  t.efectos = [...t.efectos.filter((e) => !/^de reduccion de vision por enjambre$/.test(normal(e.tipo).trim())), { valor: VISION_POR_ENJAMBRE * t.enjambres, tipo: "de Reducción de Visión (2 turnos)" }];
   const hoi = t.id === HOI ? undefined : p.mantenidas.find((m) => m.id === HOI);
   const restringe = valorDe(hoi?.efectos ?? [], RESTRINGE);
   if (restringe > 0) {
@@ -56,12 +61,21 @@ export function prepararEnjambres(p: Participante, t: TecnicaLanzada): string[] 
   }
   return notas;
 }
+const VISION = "Reducción de Visión";
 const RESTRINGE = /^de restriccion$/;
 const cuantos = (n: number) => `${n} enjambre${n === 1 ? "" : "s"}`;
 const pegadosEn = (o: Participante): EfectoActivo[] => o.efectos.filter((e) => e.enjambres && e.origen === HOI);
 
+/** Los que lleva encima no le dejan ver, mientras sigan ahí. */
+function verMenos(o: Participante): void {
+  const n = pegadosEn(o).reduce((s, e) => s + e.enjambres!, 0);
+  o.efectos = o.efectos.filter((e) => !(e.nombre === VISION && e.origen === HOI));
+  if (n) o.efectos.push({ nombre: VISION, valor: VISION_POR_ENJAMBRE * n, nivel: null, turnos: null, origen: HOI, tecnica: "Kikaichū No Hōi" });
+}
+
 /** Los pegados cuentan entre los que maneja a la vez. */
 function contarPegados(c: Combate): void {
+  c.participantes.forEach(verMenos);
   for (const p of c.participantes) {
     const r = p.recursos?.Enjambres;
     if (r?.aLaVez === undefined) continue;
@@ -72,16 +86,17 @@ function contarPegados(c: Combate): void {
 }
 
 /** Tras impactar con el Hōi, o con él activo: se quedan encima. Más enjambres no suman Restricción: vale la mayor. */
-export function adherir(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, impacta: boolean): string | null {
+export function adherir(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, efectos: EfectoActivo[]): string | null {
   const m = atq.mantenidas.find((x) => x.id === HOI);
-  if (!impacta || !t.enjambres || !m || atq === obj) return null;
-  const nueva = [...obj.efectos].reverse().find((e) => e.nombre === "Restricción" && !e.enjambres);
+  const cegado = efectos.find((e) => e.nombre === VISION);
+  if (!t.enjambres || !m || atq === obj) return null;
+  const nueva = efectos.find((e) => e.nombre === "Restricción");
   if (!nueva) return null;
   const antes = pegadosEn(obj).find((e) => e.de === atq.nombre);
   const n = t.enjambres;
   const valor = Math.max(nueva.valor, antes?.valor ?? 0);
   obj.efectos = [
-    ...obj.efectos.filter((e) => e !== nueva && e !== antes),
+    ...obj.efectos.filter((e) => e !== nueva && e !== antes && e !== cegado),
     { ...nueva, valor, nivel: nivelIntensidad(valor), turnos: null, origen: HOI, tecnica: m.nombre, de: atq.nombre, enjambres: n + (antes?.enjambres ?? 0), pegadosEn: c.turno },
   ];
   contarPegados(c);

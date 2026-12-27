@@ -4,6 +4,8 @@ export const KIKAICHU = "ABUR101B";
 export const HOI = "ABUR001R";
 export const TATE = "ABUR102E";
 export const YUDO = "ABUR103E";
+/** Reducción de Visión de cada enjambre que impacta (Ivan, 27-12-2026). */
+export const VISION_POR_ENJAMBRE = 2;
 export const GEKIDO = "ABUR101E";
 /** Como arma arrojadiza en una técnica de Bukijutsu: sale con el nombre de su jutsu (armas-creadas.ts). */
 export const ENJAMBRE_ARMA = "Kikaichū: Enjambre";

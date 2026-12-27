@@ -512,7 +512,7 @@ export function perderVida(p: Participante, cantidad: number): void {
   if (p.vida < antes) despertar(p);
 }
 
-export function recibir(p: Participante, daño: number, efectos: EfectoActivo[], t?: TecnicaLanzada, espalda = false, golpe = !!t): Pick<ResultadoAtaque, "vidaReceptor" | "inconsciente" | "muerte" | "efectos" | "manta" | "dado" | "critico"> {
+export function recibir(p: Participante, daño: number, efectos: EfectoActivo[], t?: TecnicaLanzada, espalda = false, golpe = !!t, /** Se había defendido (Bloqueo o choque) y esto es lo que pasa. */ defendido = false): Pick<ResultadoAtaque, "vidaReceptor" | "inconsciente" | "muerte" | "efectos" | "manta" | "dado" | "critico"> {
   const yaA0 = p.vida <= 0;
   // Hadae (INTO003R): inmune a lo que corta o clava; el resto del daño baja un porcentaje (pactos.ts).
   const hadae = t ? conHadae(p, t, daño) : null;
@@ -617,7 +617,7 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
     daño = puesta.daño;
   }
   // Kikaichū No Tate: los insectos de la piel paran el daño y todos los efectos (kikaichu.ts).
-  const tate = t && golpe ? pararConTate(p, t, daño, efectos.length > 0) : null;
+  const tate = t && golpe && !defendido ? pararConTate(p, t, daño, efectos.length > 0) : null;
   if (tate) {
     daño = tate.daño;
     efectos = [];
@@ -1487,7 +1487,7 @@ function resolverElGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: str
   quitarMantaRota(obj);
   const muertos = enjambresMuertos(atq, t, obj, defensa, r);
   const mata = matarPegados(c, obj, t, r.receptor === obj.nombre);
-  const pega = adherir(c, atq, obj, t, r.receptor === obj.nombre);
+  const pega = r.receptor === obj.nombre ? adherir(c, atq, obj, t, r.efectos) : null;
   const gordura = defensa !== "choque" || !/ gana el choque a /.test(r.resumen) ? null : r.receptor === obj.nombre ? gorduraTrasChoque(obj, conQue) : gorduraTrasChoque(atq, t);
   // Chi No Meiyaku y Kuroyuketsu (SPMU302E): lo que hace la sangre tras el golpe.
   guardarOlor(atq, obj, r.daño);
@@ -1753,14 +1753,14 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
           : `${obj.nombre} bloquea ${t.nombre} entero (al Bloqueo le quedan ${obj.bloqueo.resistencia} de resistencia)${directo ? `; ${directo} de daño le llegan directos, sin gastarlo (Kōgeki No Kōtai)` : ""}.`,
       daño: excedente,
       receptor: obj.nombre,
-      ...recibir(obj, excedente, alCuerpo, t, espalda),
+      ...recibir(obj, excedente, alCuerpo, t, espalda, true, true),
     };
     // Si el Bloqueo se rompe, el golpe llega y empuja.
     if (roto > 0) Object.assign(golpe, conEmpuje(c, atq, obj, t, golpe, menosEmpuje(obj)));
     // Nikudan Sensha: «quien intente detener el giro debe bloquear el daño y aun así recibe un segundo impacto», la mitad (Ivan).
     if (esRodar(atq, t)) {
       const mitad = Math.floor(daño / 2);
-      Object.assign(golpe, { resumen: `${golpe.resumen} Aun así recibe el segundo impacto del giro: ${mitad} de daño.`, daño: golpe.daño + mitad, ...recibir(obj, mitad, roto > 0 ? [] : efectos, t, espalda) });
+      Object.assign(golpe, { resumen: `${golpe.resumen} Aun así recibe el segundo impacto del giro: ${mitad} de daño.`, daño: golpe.daño + mitad, ...recibir(obj, mitad, roto > 0 ? [] : efectos, t, espalda, true, true) });
       if (roto <= 0) {
         if (resisteElEmpuje(atq, obj)) golpe.resumen += ` Resiste el empuje con su Velocidad (${obj.cuerpoActual.velocidad} contra ${atq.cuerpoActual.velocidad}).`;
         else Object.assign(golpe, conEmpuje(c, atq, obj, t, golpe, menosEmpuje(obj)));
@@ -1832,7 +1832,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
         daño: resto,
         receptor: obj.nombre,
         ...fuerzas,
-        ...recibir(obj, resto, conArrastre, t, espalda),
+        ...recibir(obj, resto, conArrastre, t, espalda, true, true),
       });
     }
     const resto = d - a;
@@ -1846,7 +1846,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
       daño: resto,
       receptor: atq.nombre,
       ...fuerzas,
-      ...recibir(atq, resto, suyos, suya),
+      ...recibir(atq, resto, suyos, suya, false, true, true),
     });
   }
 
@@ -1893,7 +1893,7 @@ function enElAire(c: Combate, atq: Participante, obj: Participante, t: TecnicaLa
     daño,
     receptor: contra.nombre,
     desviadas,
-    ...recibir(contra, daño, efectosAlCuerpo(va.efectos, va.id), va, de === atq && espalda),
+    ...recibir(contra, daño, efectosAlCuerpo(va.efectos, va.id), va, de === atq && espalda, true, true),
   });
 }
 

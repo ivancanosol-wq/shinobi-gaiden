@@ -103,6 +103,8 @@ export function parteDelCono(t: TecnicaLanzada, k: number): TecnicaLanzada {
     if (e.valor === null) return e;
     // Hōenka: «la Quemadura se aplica y se acumula por cada proyectil que impacte».
     if (t.id === "KATO001R" && /quemadura/.test(normal(e.tipo))) return { ...e, valor: e.valor * k };
+    // Enjambres: la visión, por los que le llegan.
+    if (t.enjambres && /^de reduccion de vision/.test(normal(e.tipo))) return { ...e, valor: parte(e.valor) };
     return reparte.test(normal(e.tipo).trim()) ? { ...e, valor: parte(e.valor) } : e;
   });
   return { ...t, efectos, ...(t.enjambres && Number.isInteger(k) ? { enjambres: Math.min(k, t.enjambres) } : {}), ...(t.tamanos && Number.isInteger(k) ? { tamanos: [...t.tamanos].sort((x, y) => y - x).slice(0, k) } : {}), ...(t.dañoBase ? { dañoBase: parte(t.dañoBase) } : {}) };

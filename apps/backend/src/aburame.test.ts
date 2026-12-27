@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { cerrarTurno, registrarTecnica, resolverAtaque, type Combate } from '@shinobi/motor';
+import { cerrarTurno, reduccionVision, registrarTecnica, resolverAtaque, type Combate } from '@shinobi/motor';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ContextoSesion, DatosSesion } from './datos-sesion.js';
@@ -69,7 +69,7 @@ describe('Kikaichu: los enjambres', () => {
     await usa(BASE, { cantidad: 4 });
     expect(yo.chakra).toBe(5000);
     // Por muchos que lleguen, un solo Bloqueo; sin Gekido no quitan Vida.
-    expect(pega()).toMatchObject({ daño: 0, efectos: [{ nombre: 'Bloqueo', valor: 4 }] });
+    expect(pega()).toMatchObject({ daño: 0, efectos: [{ nombre: 'Bloqueo', valor: 4 }, { nombre: 'Reducción de Visión', valor: 8 }] });
     expect([yami.cuerpoActual.tenketsu, quedan()]).toEqual([56, 60]);
   });
 
@@ -115,7 +115,7 @@ describe('Kikaichu: los enjambres', () => {
     const { c, yo, usa, pega, quedan, turno } = await sala([], 5);
     await usa('BUKI002R', { objetos: ['Enjambre', 'Kikaichū'], centro: 'Yami' });
     // Dos salen en cono y a Yami le llega uno: su parte del daño y un Bloqueo entero.
-    expect(pega()).toMatchObject({ daño: 16, efectos: [{ nombre: 'Bloqueo', valor: 4 }] });
+    expect(pega()).toMatchObject({ daño: 16, efectos: [{ nombre: 'Bloqueo', valor: 4 }, { nombre: 'Reducción de Visión', valor: 2 }] });
     turno();
     expect([c.clavadas ?? [], quedan()]).toEqual([[], 60]);
     // Uno solo: 25 del Ataque Arrojadizo y [MDESx1] de su tamaño.
@@ -252,6 +252,19 @@ describe('Rama 1: Kikaichū No Tate', () => {
     expect([x.quita, x.lesion, x.quedan(), x.tenketsu]).toEqual([25, false, 58, 58]);
   });
 
+  it('si se defiende, no actúa: ni al bloquear ni con lo que atraviesa el Bloqueo', async () => {
+    const s = await sala(['Kikaichū No Tate'], 5);
+    const bloquea = async (valor: number) => {
+      s.c.pendientes = [];
+      s.fuego(valor);
+      await s.usa('DEFE002R');
+      return resolverAtaque(s.c, s.yami.nombre, s.yo.nombre, 'bloqueo');
+    };
+    expect(await bloquea(400)).not.toHaveProperty('motivo');
+    expect(s.yo.vida).toBeLessThan(5000);
+    expect([s.quedan(), s.yo.cuerpoActual.tenketsu]).toEqual([60, 60]);
+  });
+
   it('apagado, o sin enjambres dentro, el golpe le llega entero', async () => {
     const x = await golpe(75, ({ h, yo }) => h('desactivar_tecnica', { usuario: yo.nombre, id: 'ABUR102E' }));
     expect([x.quita, x.lesion, x.quedan()]).toEqual([75, true, 60]);
@@ -284,5 +297,30 @@ describe('Rama 1: Yūdō Mushi', () => {
     turno();
     turno();
     expect([yami.cuerpoActual.tenketsu, yami.vida, restriccion(yami)]).toEqual([56, 4988, expect.objectContaining({ enjambres: 3 })]);
+  });
+});
+
+describe('Quitan visión', () => {
+  it('2 por enjambre hasta el final del turno siguiente; pegados, mientras sigan ahí', async () => {
+    const { yami, usa, pega, turno } = await sala([], 5);
+    await usa(BASE, { cantidad: 3 });
+    pega();
+    expect(reduccionVision(yami)).toBe(6);
+    turno();
+    expect(reduccionVision(yami)).toBe(6);
+    turno();
+    expect(reduccionVision(yami)).toBe(0);
+    const x = await sala([], 5);
+    await x.usa(HOI, { cantidad: 2 });
+    x.pega();
+    for (let i = 0; i < 3; i++) x.turno();
+    expect(reduccionVision(x.yami)).toBe(4);
+    // Otro más que se queda suma; al quitárselos, vuelve a ver.
+    await x.usa(BASE, { cantidad: 1 });
+    x.pega();
+    expect(reduccionVision(x.yami)).toBe(6);
+    await x.h('desactivar_tecnica', { usuario: x.yo.nombre, id: HOI });
+    x.turno();
+    expect(reduccionVision(x.yami)).toBe(0);
   });
 });
