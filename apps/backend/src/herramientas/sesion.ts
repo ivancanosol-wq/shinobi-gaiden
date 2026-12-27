@@ -294,6 +294,7 @@ import { fichaDeJefe } from '../jefes.js';
 import { sueltaEnFicha, tecnicaSuelta, type TecnicaSueltaLeida } from '../tecnicas-sueltas.js';
 import { catalogoDeUso, compradorDe } from '../tienda.js';
 import { inventarioDe } from '../ficha-datos.js';
+import { motivoSinVasija } from '../vasija.js';
 import { academiaDe, devolverKunais } from '../leccion.js';
 import { esPildora, leerPildora, SIN_MEJORAS } from '../pildoras.js';
 import { antesDeDeclarar, combateDe, despuesDeDeclarar, ESQUEMA_NUMEROS, guardarCombate, herramientasCombate, numerosDe, vaPorSegundos } from './combate.js';
@@ -1211,6 +1212,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = modo === 'activar' && TAI_ATARI.test(t.efecto) ? motivoTaiAtari(yo) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
+        const sinVasija = t.tecnica.id === 'ABUR302E' && ctx.rutaDocs ? await motivoSinVasija(f.datos, ctx.rutaDocs) : null;
+        if (sinVasija) throw new ErrorHerramienta(sinVasija);
         const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre) ?? (modo === 'activar' ? motivoReparar(combate!, yo, t.tecnica.id, t.variante) ?? motivoIdo(combate!, yo, t.tecnica.id) ?? motivoNinken(combate!, yo, t.tecnica.id, t.variante) ?? motivoTsuga(combate!, yo, t.tecnica.id, t.variante) ?? motivoVirus(combate!, yo, t.tecnica.id) ?? motivoSumar(combate!, yo, t.tecnica.id) ?? motivoAgua(combate!, yo, t.tecnica.id, fuentesQueGasta(con)) ?? motivoOla(combate!, yo, t.tecnica.id, t.variante, fuentesQueGasta(con)) ?? motivoDragones(combate!, yo, t.tecnica.id, t.variante) ?? motivoSatetsu(combate!, yo, t.tecnica.id, t.variante, (e as { cantidad?: number })?.cantidad ?? undefined) ?? motivoGigante(combate!, yo, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) ?? motivoSelloDeSangre(yo, t.efecto, t.tecnica.nombre) ?? motivoInsectos(combate!, yo, t.tecnica.id) ?? motivoExplorador(yo, t.tecnica.id, t.variante) ?? motivoVasija(yo, t.tecnica.id, t.variante) ?? motivoRinkaichu(combate!, yo, t.tecnica.id) ?? motivoReina(yo, t.tecnica.id, t.variante, sitioPedido(combate!, yo, e)) ?? motivoAbura(combate!, yo, t.tecnica.id) ?? motivoNieve(combate!, yo, t.tecnica.id) ?? motivoClima(combate!, yo, t.tecnica.id) ?? motivoSer(combate!, yo, t.tecnica.id, t.variante) ?? motivoSellos(yo, { id: t.tecnica.id, naturaleza: t.datos.naturaleza, variante: t.variante }, con, combate!.turno) ?? motivoSanpo(combate!, yo, t.tecnica.id, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) ?? motivoNiji(combate!, yo, t.tecnica.id, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) : null);
         if (req) throw new ErrorHerramienta(req);
       }
@@ -1246,7 +1249,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         }
       }
       // Armas y herramientas que usa (decisión de Ivan, 14-12-2026): efectos, nivel y munición por el motor.
-      const nombresObj = modo === 'activar' ? nombresDeObjetos((e as { objetos?: unknown })?.objetos) : [];
+      // La vasija no se gasta al usarla: va aparte (vasija.ts).
+      const nombresObj = modo === 'activar' ? nombresDeObjetos((e as { objetos?: unknown })?.objetos).filter((n) => !/^vasija/i.test(n)) : [];
       let armasPJ: ArmasDeUso | null = null;
       let repite: ReturnType<typeof segundoLanzamiento> = null;
       let llevaPJ: ((h: string) => number) | undefined;
