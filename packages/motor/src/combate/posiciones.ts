@@ -40,6 +40,7 @@
  *   ventaja de Velocidad (RYOT101B).
  * - El Empuje aleja al golpeado esos metros; si lo echa a un agujero o de una altura, cae (huecos.ts).
  */
+import { loQueExploran } from "./insectos-trampa.js";
 import { motivoExpandido } from "../nikudan.js";
 import { dondeLoCree, moverseOculto } from "./oculto.js";
 import { imitarPasos } from "./imitar.js";
@@ -528,6 +529,7 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
     ...(c.mapa.lugar ? [`Lugar: ${c.mapa.lugar}${breve ? " (su terreno lo tiene el motor)" : ""}.`] : []),
     ...(c.mapa.helado ? [`Kōri No Ryōiki de ${c.mapa.helado.join(", ")}: todo el suelo es de hielo (las Velocidades las aplica el motor).`] : []),
     ...(c.mapa.suelo === "arena" ? ["Suelo de arena: a quien no es de Suna le frena (lo aplica el motor)."] : []),
+    ...loQueExploran(c),
     ...(kanji.length ? [`${kanji.length} muros con kanji de 10 m de alto, a 90 m alrededor de quien lanzó Tenkkenro.`] : []),
     ...(breve && c.mapa.sol ? [`Sol al ${c.mapa.sol}: las sombras las mide el motor.`] : []),
     ...(c.mapa.derribados?.length ? [`Destruido: ${c.mapa.derribados.join(", ")}.`] : []),

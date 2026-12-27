@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { cerrarTurno, colocarTrampa, mover, reduccionVision, registrarTecnica, resolverAtaque, type Combate } from '@shinobi/motor';
+import { cerrarTurno, colocarTrampa, describirEscenario, distinguir, mover, ocultoPara, ponerNube, quienLoSigue, reduccionVision, registrarTecnica, resolverAtaque, type Combate } from '@shinobi/motor';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ContextoSesion, DatosSesion } from './datos-sesion.js';
@@ -457,5 +457,44 @@ describe('Rama 2: Kikai Hyouji', () => {
 
   it('sin la especialidad no puede', async () => {
     expect(pon(await sala([], 12), 'pisar', 1)).toMatchObject({ motivo: expect.stringMatching(/no tiene Kikai Hyouji/) });
+  });
+});
+
+describe('Rama 2: Jumon No Kansatsu', () => {
+  const humo = (s: Awaited<ReturnType<typeof sala>>) => ponerNube(s.c, s.yami, { tipo: 'humo', tecnica: 'Humo', origen: 'HUMO', turnos: 5, centro: { x: 0, y: 12 }, radio: 2, puesta: { turno: s.c.turno - 1, segundo: 1 } });
+  /** Yami, en el humo a 12 m, con la trampa a `y`. */
+  const enElHumo = async (especialidades: string[], y = 9) => {
+    const s = await sala(especialidades, 12);
+    colocarTrampa(s.c, s.yo.nombre, { x: 0, y, carga: 'kit', lleva: 'Insectos', activacion: 'distancia', preparada: true });
+    await s.usa(JUMON, { variante: 'Salud' });
+    s.yami.cuerpoActual.sigilo = 100;
+    s.c.iniciativas = { [s.yo.nombre]: 10, [s.yami.nombre]: 5 };
+    humo(s);
+    cerrarTurno(s.c);
+    return s;
+  };
+
+  it('lo sigue en el humo si está a 4 m de la trampa, y sus bonos de Sigilo no cuentan', async () => {
+    const s = await enElHumo(['Jumon No Kansatsu']);
+    expect([ocultoPara(s.yo, s.yami), quienLoSigue(s.c, s.yo, s.yami)]).toEqual([null, 'Los insectos de Shin Aburame siguen']);
+    expect(JSON.stringify(describirEscenario(s.c))).toMatch(/a 4 m de Trampa de Insectos.*nota 1 ser vivo/);
+    const r = await s.h('tirada_sigilo', { personaje: s.yami.nombre, buscador: s.yo.nombre });
+    expect(r.oculto).toMatch(/Sigilo 20 \(Los insectos de Shin Aburame siguen su rastro: sin modificadores\)/);
+  });
+
+  it('sin la especialidad o fuera de esa zona, no', async () => {
+    for (const s of [await enElHumo([]), await enElHumo(['Jumon No Kansatsu'], 5)]) expect(ocultoPara(s.yo, s.yami)).toMatchObject({ humo: true });
+  });
+
+  it('no distingue al verdadero entre sus clones', async () => {
+    const s = await enElHumo(['Jumon No Kansatsu']);
+    s.yami.clones = { cantidad: 2 } as never;
+    expect(distinguir(s.c, s.yo, s.yami).ve).toBe(false);
+  });
+
+  it('avisa al instante de la trampa que salta en su zona', async () => {
+    const s = await conTrampa(['Jumon No Kansatsu']);
+    await s.usa(JUMON, { variante: 'Salud' });
+    expect(s.entra()).toMatch(/Kansatsu: Shin Aburame sabe al instante que ha saltado Trampa de Insectos por Yami/);
   });
 });

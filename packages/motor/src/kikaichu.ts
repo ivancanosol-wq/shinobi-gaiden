@@ -9,3 +9,5 @@ export const VISION_POR_ENJAMBRE = 2;
 export const GEKIDO = "ABUR101E";
 /** Kikai Hyouji: mete enjambres suyos en las trampas al ponerlas. */
 export const HYOUJI = "ABUR202E";
+/** Jumon No Kansatsu: los insectos del Jumon No Kikai exploran y rastrean alrededor de su trampa. */
+export const KANSATSU = "ABUR203E";

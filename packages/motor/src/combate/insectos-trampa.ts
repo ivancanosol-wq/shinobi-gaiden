@@ -10,6 +10,9 @@
  * - La trampa que los lleva se cambia de sitio una vez por turno, gratis (`moverTrampa`).
  * - Kogeki Mushi (ABUR201E): 25 al meterlos. Al saltar atacan a todos los de la trampa y siguen con ellos, un ataque
  *   por turno, mientras se paguen 15; se acaban si les ganan o les empatan un choque (`picarOtraVez`, `trasPicar`).
+ * - Jumon No Kansatsu (ABUR203E): los del Jumon, además, exploran su Radio alrededor de la trampa, sin coste. A quien esté
+ *   ahí el Aburame lo sigue como un Ninken su rastro (rastro.ts), salvo que no distingue al verdadero de sus clones (Ivan,
+ *   27-12-2026), y sabe al instante qué trampa salta en esa zona y por quién (`avisoDeTrampa`).
  * - Si al saltar el Aburame no está a su Rango, ha caído o no puede pagar, los insectos no actúan.
  */
 import { declararSinAccion } from "./aldea.js";
@@ -20,6 +23,7 @@ import { encimaDe } from "./ruta.js";
 import { buscarParticipante, normal, valorDe } from "./preparar.js";
 import type { Trampa } from "./trampas.js";
 import { formulaDe } from "./tecnicas.js";
+import { KANSATSU } from "../kikaichu.js";
 
 export const JUMON = "ABUR002R";
 export const KOGEKI_MUSHI = "ABUR201E";
@@ -115,6 +119,39 @@ function motivoQuietos(dueño: Participante, t: Punto, i: InsectosDeTrampa): str
   if (dueño.escapado || estaInconsciente(dueño)) return `${dueño.nombre} no puede darles la orden`;
   if (!llega(dueño, i.rango, t)) return `la trampa queda a más de ${i.rango} m de ${dueño.nombre}`;
   return i.tecnica.id === JUMON && dueño.chakra <= i.porTurno ? `a ${dueño.nombre} no le llega el Chakra (${i.porTurno})` : null;
+}
+
+/** Jumon No Kansatsu: las trampas desde las que exploran los insectos de `p`, y a cuántos metros. */
+export const zonasDeKansatsu = (c: Combate, p: Participante): { trampa: Trampa; radio: number }[] =>
+  !p.especialidades?.includes(KANSATSU) || p.escapado || estaInconsciente(p)
+    ? []
+    : (c.trampas ?? []).flatMap((trampa) => {
+        const i = trampa.dueño === p.nombre && trampa.insectos?.find((x) => x.tecnica.id === JUMON);
+        return i && llega(p, i.rango, trampa) ? [{ trampa, radio: i.radio }] : [];
+      });
+
+/** Los insectos de `a`, o los de su dueño si es un clon suyo, tienen localizado a `o`. */
+export function loDetectanInsectos(c: Combate, a: Participante, o: Participante): Participante | undefined {
+  const p = (a.invocador && buscarParticipante(c, a.invocador)) || a;
+  return o.pos && zonasDeKansatsu(c, p).some((z) => distanciaEntre(z.trampa, o.pos!) <= z.radio + 0.05) ? p : undefined;
+}
+
+/** Para el narrador: lo que detectan ahora mismo en cada zona. */
+export const loQueExploran = (c: Combate): string[] =>
+  c.participantes.flatMap((p) =>
+    zonasDeKansatsu(c, p).map(({ trampa, radio }) => {
+      const hay = c.participantes.filter((q) => q !== p && q.pos && !q.escapado && distanciaEntre(trampa, q.pos) <= radio + 0.05).length;
+      return `Jumon No Kansatsu de ${p.nombre}, a ${radio} m de ${trampa.nombre} (n.º ${trampa.id}): conoce el terreno (desniveles, obstáculos, suelo inestable) y nota ${hay ? `${hay} ser${hay > 1 ? "es" : ""} vivo${hay > 1 ? "s" : ""}, por dónde y cuántos, sin saber si son amigos` : "que no hay nadie"}.`;
+    }),
+  );
+
+/** Salta una trampa, de quien sea: lo que saben al instante los Aburame que tienen insectos alrededor. */
+export function avisoDeTrampa(c: Combate, t: Trampa, victima: string): string[] {
+  return c.participantes.flatMap((p) => {
+    if (!zonasDeKansatsu(c, p).some((z) => distanciaEntre(z.trampa, t) <= z.radio + 0.05)) return [];
+    const n = c.participantes.filter((q) => q !== p && q.pos && !q.escapado && distanciaEntre(q.pos, t) <= t.radio + 0.05).length;
+    return [`Jumon No Kansatsu: ${p.nombre} sabe al instante que ha saltado ${t.nombre} por ${victima}${n > 1 ? ` y que son ${n}` : ""}.`];
+  });
 }
 
 /** Los activadores, si pueden dispararla: con lo que cuesta. */

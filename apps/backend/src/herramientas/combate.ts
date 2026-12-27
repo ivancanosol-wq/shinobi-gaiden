@@ -79,7 +79,7 @@ import {
   reduccionDeteccion,
   motivoNoLoVe,
   tapadoPorCeniza,
-  quienLoRastrea,
+  quienLoSigue,
   ID_MARCAR,
   idDeOlfatear,
   marcar,
@@ -1126,12 +1126,12 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         porPosicion.valor += deHumo;
         porPosicion.notas.push(`+${deHumo} por el humo`);
       }
-      // Con su rastro, un Ninken quita todo lo que suba su Sigilo (Yoshi No Ko; Ivan, 26-12-2026).
-      const rastrea = c ? quienLoRastrea(c, participante(c, d.buscador, 'buscador'), participante(c, d.personaje, 'personaje')) : undefined;
+      // Con su rastro, un Ninken (o los insectos de Jumon No Kansatsu) quita todo lo que suba su Sigilo (Yoshi No Ko; Ivan, 26-12-2026).
+      const rastrea = c ? quienLoSigue(c, participante(c, d.buscador, 'buscador'), participante(c, d.personaje, 'personaje')) : undefined;
       if (c && rastrea) {
         oculto.valor = sigiloAnte(c, participante(c, d.buscador, 'buscador'), participante(c, d.personaje, 'personaje'));
         porPosicion.valor = 0;
-        porPosicion.notas = [`${rastrea.nombre} sigue su rastro: sin modificadores`];
+        porPosicion.notas = [`${rastrea} su rastro: sin modificadores`];
       }
       const r = tiradaSigilo(oculto.valor + porPosicion.valor, (typeof d.reduccion === 'number' ? d.reduccion : 0) + auto, undefined, Math.max(0, busca.valor - vision) + ventaja.valor);
       // Byakugan: si falla, gasta sus puntos de visión en búsquedas adicionales (una por punto y turno).

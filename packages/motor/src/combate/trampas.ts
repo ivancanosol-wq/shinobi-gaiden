@@ -41,7 +41,7 @@ import { formulaDe } from "./tecnicas.js";
 import { bajoTierra, enVuelo } from "./vuelo.js";
 import { encadenar } from "./cadena.js";
 import { contarPegados, motivoEnTrampa, saltanEnjambres } from "./kikaichu.js";
-import { dispararConInsectos, radioQueVigilan, saltanInsectos, soloInsectos, type InsectosDeTrampa } from "./insectos-trampa.js";
+import { avisoDeTrampa, dispararConInsectos, radioQueVigilan, saltanInsectos, soloInsectos, type InsectosDeTrampa } from "./insectos-trampa.js";
 
 export type CargaTrampa = "kit" | "tetsubishi" | "tecnica" | "gatos";
 export type ActivacionTrampa = "pisar" | "distancia" | "hilo";
@@ -182,8 +182,9 @@ function saltar(c: Combate, t: Trampa, v: Participante, rng?: Aleatorio, alPisar
     else if (sola) partes.push(`Salta. ${sola}${v.sorpresa ? ` ${v.nombre} no lo vio venir y no puede defenderse.` : ""}`);
     else if (gatos) partes.push(`Saltan los gatos sobre ${v.nombre}: resuélvelo con resolver_ataque (atacante ${t.dueño}, tecnica «${t.tecnica!.id}»)${v.sorpresa ? `; no lo vio venir y no puede defenderse` : ""}.`);
     else partes.push(`Salta: lanza ${t.lleva} de ${t.dueño} contra ${v.nombre} (usar_tecnica o tecnica_npc; no gasta acción) y resuélvelo con resolver_ataque${vista ? "" : `; no lo vio venir y no puede defenderse${seisOjos(v) ? " (sí puede si es de nivel 3 o menos: Shūhenshiryoku)" : ""}`}.`);
+    const avisan = avisoDeTrampa(c, t, v.nombre);
     c.trampas = (c.trampas ?? []).filter((x) => x !== t);
-    partes.push(...saltanInsectos(c, t, vista ? undefined : v.nombre, respuesta), ...saltanEnjambres(c, dueño, t.enjambres, v.nombre, vista, respuesta));
+    partes.push(...saltanInsectos(c, t, vista ? undefined : v.nombre, respuesta), ...saltanEnjambres(c, dueño, t.enjambres, v.nombre, vista, respuesta), ...avisan);
     // Sus sellos encienden los que tengan al alcance (cadena.ts).
     const sellos = sola && dueño ? cosasDeTrampa(t) : [];
     if (dueño && sellos.some(esSello)) {
