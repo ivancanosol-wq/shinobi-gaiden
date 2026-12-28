@@ -232,9 +232,14 @@ function casillaTras(c: Combate, p: Participante, lista: MovimientoDeclarado[]):
   }
   return q.pos!;
 }
-/** Dónde estará al empezar a resolverse ese segundo, si nada lo impide: desde ahí sale lo que lance en él. */
+/** Dónde estará al acabar ese segundo, si nada lo impide. */
 export const sitioPrevisto = (c: Combate, p: Participante, segundo: number): Punto | undefined =>
   p.pos && casillaTras(c, p, (c.movimientos ?? []).filter((m) => m.quien === p.nombre && m.segundo <= segundo));
+/**
+ * Moverse es lo último de cada segundo (Ivan, 27-12-2026): lo que lanza en él sale de donde lo dejó el segundo anterior.
+ * El golpe cuerpo a cuerpo se mira al resolverlo, ya con el paso dado: acercarse y golpear cabe en el mismo segundo.
+ */
+export const sitioAlLanzar = (c: Combate, p: Participante, segundo: number): Punto | undefined => sitioPrevisto(c, p, segundo - 1);
 /**
  * Dónde apunta quien va contra alguien sin elegir un punto: donde está o, si ha declarado después que él
  * y le ha visto declarar su carrera, donde estará en el segundo en que le llega.
@@ -247,7 +252,7 @@ export function dondeLoEspera(c: Combate, p: Participante, o: Participante, segu
 /** Lo pone ahí mientras declara, para lo que mira distancias. Devuelve cómo dejarlo otra vez donde está. */
 export function ponerEnSuSitio(c: Combate, p: Participante, segundo: number): () => void {
   const antes = p.pos;
-  const luego = porSegundos(c) ? sitioPrevisto(c, p, segundo) : antes;
+  const luego = porSegundos(c) ? sitioAlLanzar(c, p, segundo) : antes;
   if (!antes || !luego || distanciaEntre(antes, luego) < 0.05) return () => {};
   p.pos = luego;
   // Una técnica que lo lleva a otro sitio (un salto) manda.

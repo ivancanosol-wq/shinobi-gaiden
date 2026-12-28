@@ -116,6 +116,7 @@ const FORMAS = {
   marioneta: [f('M12 17H28L30 32H10Z', C.madera), bola(20, 9, 7, C.madera), l('M12 19L5 28M28 19L35 28M15 32L14 39M25 32L26 39', C.tinta, 3.4), l('M12 19L5 28M28 19L35 28M15 32L14 39M25 32L26 39', C.madera, 1.8), l('M17.4 8h0M22.6 8h0', C.tinta, 2.2), l('M17 12H23M18 12V15.4M22 12V15.4', C.tinta, 1), l('M20 18V31', C.vetas, 1)],
   ninken: [f('M8 14L10 3L17 8H23L30 3L32 14Q33 25 26 30L20 35L14 30Q7 25 8 14Z', '#B98A58'), cara('M14 21Q20 17 26 21Q26 28 20 33Q14 28 14 21Z', C.venda), l('M14.6 16h0M25.4 16h0', C.tinta, 2.8), cara('M17.6 22H22.4L20 25.4Z', C.tinta), f('M12 10.6L28 10.6V14L12 14Z', C.azul, 0.9)],
   porta: [f('M9 14H31V36Q20 40 9 36Z', C.cuero), l('M9 19H31', C.vetas, 1.2), ...[14, 20, 26].flatMap((x) => [...mango(x, 7, 2.6, 7), ...aro(x, 4.6, 1.5, C.acero, 1)]), l('M12 26H28', C.venda, 1.6)],
+  vasija: [f('M14 11Q15.4 14 11 16.4Q4 21 5 28.6Q7 38 20 38Q33 38 35 28.6Q36 21 29 16.4Q24.6 14 26 11Z', C.cuero), cara('M12.6 17.6Q6.4 22 7.6 29Q9 33.6 12.4 35Q9.6 27 14.6 18Z', '#93663D'), f('M12.6 7.4H27.4V11.6H12.6Z', C.venda, 1.2), f('M16 2.4H24V7.4H16Z', C.madera, 1.2), l('M7 24Q20 29.6 33 24', C.venda, 2), l('M17.4 32.6h0M23 33.4h0M20 30.6h0', C.tinta, 2.6)],
 } satisfies Record<string, ReactNode>;
 type Forma = keyof typeof FORMAS;
 
@@ -127,7 +128,7 @@ const MEDIDAS: Record<Forma, number> = {
   kunai: 0.42, granada: 0.44, shuriken: 0.3, fuma: 0.75, chakram: 0.4, boomerang: 0.45, senbon: 0.36, senbonsDiminutas: 0.22,
   flecha: 0.5, arco: 0.9, bo: 1.1, espadasKunai: 0.55, hoz: 0.6, kanabo: 0.95, katana: 0.85, tanto: 0.45, nudillera: 0.3, oishi: 0.8, chakuraTo: 0.4,
   bombaHumo: 0.2, botiquin: 0.4, hilo: 0.22, analgesicos: 0.2, trampas: 0.45, manta: 0.7, sello: 0.28, tetsubishi: 0.2, bandana: 0.35, bolsa: 0.4,
-  escudo: 0.75, marioneta: 1, ninken: 0.7, porta: 0.35,
+  escudo: 0.75, marioneta: 1, ninken: 0.7, porta: 0.35, vasija: 0.45,
 };
 
 // Con el nombre sin tildes y en minúsculas; el primero que encaja.
@@ -165,6 +166,7 @@ const POR_NOMBRE: [RegExp, Forma][] = [
   [/tate$/, 'escudo'],
   [/marioneta/, 'marioneta'],
   [/ninken/, 'ninken'],
+  [/^vasija/, 'vasija'],
 ];
 
 const POR_CATEGORIA: Record<CategoriaTienda, Forma> = {

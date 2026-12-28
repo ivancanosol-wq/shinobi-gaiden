@@ -26,6 +26,7 @@ import type { NpcSesion } from './datos-sesion.js';
 import { normalizar, seccionesDe } from './documentos.js';
 import { ARBOLES_ACADEMIA } from './herramientas/ficha.js';
 import { arbolesLeidos, detalleRama } from './reparto.js';
+import { conVasija } from './vasija.js';
 import { leerRasgos } from './estado.js';
 import { tecnicasSueltas } from './tecnicas-sueltas.js';
 
@@ -276,14 +277,14 @@ export async function datosTrasAprender(datos: unknown, objetivo: ObjetivoAprend
   // El árbol guardado lleva «arbol» (los de academia) o «nombre»: el motor busca por «arbol».
   ficha.arboles = ficha.arboles.map((a) => ({ ...a, arbol: cadena(a.arbol) || cadena((a as Objeto).nombre) }));
   const r = aplicarAprendizaje(ficha, objetivo, nombres);
-  return {
+  return conVasija({
     ...d,
     arboles: r.arboles,
     elementos: r.elementos,
     tecnicasAldea: r.tecnicasAldea,
     tecnicasGenerales: r.tecnicasGenerales,
     elementoPendiente: r.elementoPendiente ?? null,
-  };
+  });
 }
 
 export { textoObjetivo };

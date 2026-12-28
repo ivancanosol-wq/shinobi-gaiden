@@ -70,6 +70,15 @@ const suAgarre = (a: Participante, o: Participante): EfectoActivo | undefined =>
 /** A quién tiene agarrado ahora. */
 export const agarrados = (c: Combate, a: Participante): Participante[] => (a.mantenidas.some((m) => m.id === AGARRE) ? c.participantes.filter((o) => suAgarre(a, o)) : []);
 
+/** El Agarre que no tiene a nadie (lo han resistido o se han soltado) se acaba y deja de cobrarse (Ivan, 27-12-2026). */
+export function soltarVacio(c: Combate, a: Participante): string | null {
+  if (!a.mantenidas.some((m) => m.id === AGARRE) || agarrados(c, a).length) return null;
+  if ((c.pendientes ?? []).some((x) => x.atacante === a.nombre && x.tecnica.id === AGARRE && !x.pasado && !x.resueltoContra.length)) return null;
+  desactivarMantenida(a, AGARRE);
+  return `${a.nombre} no tiene a nadie agarrado: el Agarre se acaba.`;
+}
+export const soltarVacios = (c: Combate): string[] => c.participantes.flatMap((a) => soltarVacio(c, a) ?? []);
+
 /** Kansetsu Dageki, al coger a alguien: hace daño desde que se ejecuta. */
 export function dañoAlAgarrar(a: Participante, o: Participante): string | null {
   const e = suAgarre(a, o);

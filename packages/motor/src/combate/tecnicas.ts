@@ -4,10 +4,10 @@ import { usarVasija } from "./vasija.js";
 import { lanzarRinkaichu } from "./rinkaichu.js";
 import { soltarExplorador } from "./explorador.js";
 import { matarConSuArea, prepararEnjambres } from "./kikaichu.js";
-import { motivoGirando, retomarTsuga } from "./tsuga.js";
+import { motivoGirando, puedeDejarDeGirar, retomarTsuga } from "./tsuga.js";
 import { abrirCampo, declararIlusion, esGenjutsu, esIlusion, kaiAOtros, sumarALaIlusion } from "./ilusiones.js";
 import { apuntarCreada, reforzarArmas } from "./armas-creadas.js";
-import { enfriarShikyaku, esPosturaAnimal, morder, POSTURA_HUMANA, SHIKYAKU, motivoCuatroPatas, prepararShikyaku, prepararSotoro, prepararTsuga, prepararYoshi, usarNinken, vaFundido } from "./ninken.js";
+import { TSUGA, enfriarShikyaku, esPosturaAnimal, morder, POSTURA_HUMANA, SHIKYAKU, motivoCuatroPatas, prepararShikyaku, prepararSotoro, prepararTsuga, prepararYoshi, usarNinken, vaFundido } from "./ninken.js";
 import { esArmadura, ponerArmadura } from "./armaduras.js";
 import { masEsquiva, prepararZigzag, sumarEsquiva, quemarseConCadenas, sumarBrazos } from "./efectos-texto.js";
 import { motivoSinVoz } from "./alterados.js";
@@ -85,21 +85,21 @@ import { comeSinEsperar } from "./shokuji.js";
 
 /**
  * Normas 13.1: todo jutsu tiene 1 turno de cooldown; un mantenido entra en
- * cooldown al desactivarlo. Devuelve el motivo si no se puede usar.
+ * cooldown al desactivarlo. Devuelve el motivo si no se puede usar. Con el combate (`c`), el Tsūga que se puede dejar no estorba.
  */
-export function motivoCooldown(p: Participante, id: string): string | null {
+export function motivoCooldown(p: Participante, id: string, c?: Combate): string | null {
   const olvidada = motivoOlvidada(p, id);
   if (olvidada) return olvidada;
   const sinVoz = motivoSinVoz(p, id);
   if (sinVoz) return sinVoz;
   const soloSuyas = motivoSoloArbol(p, id);
   if (soloSuyas) return soloSuyas;
-  const cuatroPatas = motivoCuatroPatas(p, id) ?? motivoGirando(p, id) ?? motivoSinCuerpo(p, id);
+  const cuatroPatas = motivoCuatroPatas(p, id) ?? (c && puedeDejarDeGirar(c, p) ? null : motivoGirando(p, id)) ?? motivoSinCuerpo(p, id);
   if (cuatroPatas) return cuatroPatas;
   // Quien va perdiendo un choque lo refuerza sin esperar (choque.ts).
   if (refuerzaCon(p, id) || comeSinEsperar(p, id)) return null;
-  const c = p.cooldowns[id] ?? 0;
-  return c > 0 ? `${p.nombre} tiene esa técnica en cooldown (${c} turno${c > 1 ? "s" : ""}, normas 13.1).` : null;
+  const n = p.cooldowns[id] ?? 0;
+  return n > 0 ? `${p.nombre} tiene esa técnica en cooldown (${n} turno${n > 1 ? "s" : ""}, normas 13.1).` : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -323,6 +323,8 @@ export function registrarTecnica(
   if (t.id === ID_CHOQUE) return prepararChoque(p, t);
   if (opciones.combate && refuerzaCon(p, t.id)) return reforzarChoque(opciones.combate, p, t);
   const con = opciones.con ?? [];
+  // Usar algo que no es del clan es dejar de girar (tsuga.ts).
+  const deja = opciones.combate && motivoGirando(p, t.id) && puedeDejarDeGirar(opciones.combate, p) && desactivarMantenida(p, TSUGA);
   const giro = retomarTsuga(p, t);
   // La postura de Kirisaku se mantiene sin pagar.
   const mantiene = !!opciones.porTurno || esPosturaAnimal(t.id, t.variante);
@@ -334,6 +336,7 @@ export function registrarTecnica(
     return da;
   }
   const notas = [
+    ...(deja ? [`${p.nombre} deja de girar para usar ${t.nombre}: el Tsūga se acaba`] : []),
     ...avisoDeTenrou(p),
     ...lanzarDeClanNPC(opciones.combate, p, t),
     ...prepararLlamaradas(p, t),

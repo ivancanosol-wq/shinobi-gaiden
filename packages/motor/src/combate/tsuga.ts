@@ -322,6 +322,11 @@ export function llegarConTsuga(c: Combate, x: Pendiente): string[] {
 /** Lo gasta mientras lo mantiene: «no puede usar jutsus que no sean del clan». */
 export const motivoGirando = (p: Participante, id: string): string | null =>
   p.mantenidas.some((m) => m.id === TSUGA) && !id.startsWith("INUZ") ? `${p.nombre} gira en pleno Tsūga: mientras lo mantenga solo puede usar jutsus del clan Inuzuka. Para otro, antes tiene que dejarlo.` : null;
+/** Gira desde un turno anterior y en este aún no ha embestido: usar otro jutsu es dejarlo, sin pedirlo aparte (Ivan, 27-12-2026). */
+export const puedeDejarDeGirar = (c: Combate, p: Participante): boolean => {
+  const m = girando(p);
+  return !!m && (m.desde ?? 0) < c.turno && !(c.pendientes ?? []).some((x) => x.tecnica.id === TSUGA && (x.atacante === p.nombre || x.tecnica.conNinken?.includes(p.nombre)));
+};
 
 /** «Si no, el nivel del jutsu se reduce según la Destreza (mínimo nivel 1), solo a efectos de que el oponente la esquive.» */
 export function menosNivelDeTsuga(c: Combate, a: Participante, o: Participante, t: TecnicaLanzada): number {
