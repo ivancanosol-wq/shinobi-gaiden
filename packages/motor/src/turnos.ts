@@ -14,6 +14,7 @@ import { hayTormenta } from "./combate/arena.js";
 import { bolasDe } from "./combate/cielo.js";
 import { prisionesDe, unidadesLibres } from "./combate/satetsu.js";
 import { declararDragones, dragonesDe, dragonesDelTurno } from "./combate/dragones.js";
+import { originalDe } from "./combate/despiste.js";
 import { olasAlFinal, olasDelTurno, zonaDeOla } from "./combate/ola.js";
 import { burbujasDe, esferaEn } from "./combate/agua.js";
 import { arrasa } from "./combate/gigante.js";
@@ -326,7 +327,7 @@ export interface MapaPanel {
   sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number; /** Rectangular: sus esquinas. */ puntos?: { x: number; y: number }[] }[];
   /** Dónde está cada uno (menos los rivales que se han movido con un Hide sin que se les vea). */
   /** z: metros sobre el suelo, subido a algo; apoyo: a qué. */
-  posiciones: { nombre: string; bando: "pj" | "aliado" | "rival"; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean; /** Un clon o Ninken del PJ con movimiento: cuánto anda (ventanas de cada segundo). */ anda?: { porSegundo: number; segundos: number; salto: number; vuela?: true }; /** Clon del PJ: su avatar con los ojos en X. */ clon?: true; /** Clon de un rival que el PJ ha distinguido. */ falso?: true; /** Con alas en el mapa (Ivan, 24-12-2026). */ vuela?: true; /** Metros más ancha que es su ficha, y hasta dónde llega el brazo del Bubun Baika (gordura.ts; Ivan, 26-12-2026). */ crece?: number; brazo?: { x: number; y: number }; /** Lo que se le ve encima, para dibujarlo en su ficha: `chapas`, todos en orden; `estados`, los que conocen las apps sin actualizar. */ estados?: EstadoVisible[]; chapas?: Estado[] }[];
+  posiciones: { nombre: string; bando: "pj" | "aliado" | "rival"; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean; /** Un clon o Ninken del PJ con movimiento: cuánto anda (ventanas de cada segundo). */ anda?: { porSegundo: number; segundos: number; salto: number; vuela?: true }; /** Clon del PJ: su avatar con los ojos en X. */ clon?: true; /** Clon de un rival que el PJ ha distinguido. */ falso?: true; /** Con alas en el mapa (Ivan, 24-12-2026). */ vuela?: true; /** Metros más ancha que es su ficha, y hasta dónde llega el brazo del Bubun Baika (gordura.ts; Ivan, 26-12-2026). */ crece?: number; brazo?: { x: number; y: number }; /** Su rango shinobi, para el marco de su ficha (Ivan, 27-12-2026); `aldea`, solo con un Kage: el color de su sombrero. */ rango?: string; aldea?: string; /** Lo que se le ve encima, para dibujarlo en su ficha: `chapas`, todos en orden; `estados`, los que conocen las apps sin actualizar. */ estados?: EstadoVisible[]; chapas?: Estado[] }[];
   /** Trampas de tu bando y las de los rivales que ya se han visto. */
   /** hilo: tendido, salta al cruzarlo. */
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean; /** Lo que lleva, para dibujarlo. */ objeto?: string; hilo?: { desde: { x: number; y: number }; hasta: { x: number; y: number } } }[];
@@ -444,6 +445,10 @@ function areasDelMapa(c: Combate): MapaPanel["areas"] {
   }
   return res;
 }
+
+/** El marco de su rango. Un clon lleva el de su original: si no, el mapa lo delataría. */
+const marcoDe = (p: Participante): { rango?: string; aldea?: string } =>
+  p.rango ? { rango: p.rango.toUpperCase(), ...(p.rango === "kage" && p.aldea ? { aldea: p.aldea.toUpperCase() } : {}) } : {};
 
 export interface PanelCombate {
   turno: number;
@@ -635,6 +640,7 @@ function mapaPanel(c: Combate): MapaPanel {
         ...(p.sumergido || esferaEn(c, p.pos) ? { sumergido: true } : {}),
         ...(enVuelo(p) && !estaInconsciente(p) ? { vuela: true as const } : {}),
         ...tamanoEnElMapa(c, p),
+        ...marcoDe(originalDe(c, p)),
         ...(estadosVisibles(p).length ? { estados: estadosVisibles(p) } : {}),
         ...(estadosDe(p).length ? { chapas: estadosDe(p) } : {}),
       })),

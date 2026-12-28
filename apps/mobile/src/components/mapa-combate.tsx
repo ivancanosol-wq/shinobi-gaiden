@@ -6,6 +6,7 @@ import Svg, { Circle, G, Line, Path, Polygon, Polyline, Rect, Text as SvgText } 
 import { useEstadoPartida } from '@/api/consultas';
 import type { MapaPanel } from '@/api/tipos';
 import { entraEnLava, apoyoDe, conCupulas, derribable, encimaDe, esHilo, esSello, finalDeRuta, huecoEn, lineasDeCono, partesDeArma, recortarRuta, rutaEntre, type Ruta } from '@shinobi/motor';
+import { MarcoDeRango, ROJO, sobresaleElMarco } from '@/components/adorno-rango';
 import { Avatar } from '@/components/avatar';
 import { Boton } from '@/components/boton';
 import { BotonAtras } from '@/components/boton-atras';
@@ -16,6 +17,7 @@ import { AlasDeFicha, Efecto, EfectosDeCupula, EstadosDeFicha, Remolino } from '
 import { COLOR_PUNO, DIBUJO, estiloTerreno, leyendaDeJutsus, nombreDelVelo, skinMapa } from '@/components/mapa-skin';
 import { BotonDelMapa, limitar, MapaQuieto, VentanaMapa, zonaDibujada, type Vista } from '@/components/mapa-zoom';
 import { useTema } from '@/components/tema';
+import { adornoDe, SOMBRERO } from '@/rangos';
 import { espacio, fuentes, radio } from '@/theme';
 
 /**
@@ -203,7 +205,7 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
   const [tamano, setTamano] = useState(0);
   /** El trozo del mapa que se ve; null, entero. */
   const [zoom, setZoom] = useState<Vista | null>(null);
-  const { paleta, texto } = useTema();
+  const { paleta, texto, renegado } = useTema();
   // Tu ficha en el mapa es tu avatar (Ivan, 20-12-2026).
   const avatarUrl = useEstadoPartida().data?.avatarUrl;
   // Límites: todo lo que hay en el plano, con un margen.
@@ -546,7 +548,7 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
                 </SvgText>}
               </G>
             )}
-            <Letrero x={p.x} y={Y(p.y) - persona / 2 - k * 0.4} tamano={k * 1.15} color={skin.letra} centrado>
+            <Letrero x={p.x} y={Y(p.y) - (persona / 2) * (1 + sobresaleElMarco(p.rango)) - k * 0.4} tamano={k * 1.15} color={skin.letra} centrado>
               {`${p.bando === 'pj' ? 'Tú' : p.clon || p.falso ? p.nombre.replace(/ de .*/, '') : p.nombre.split(' ')[0]}${p.z ? ` (${p.z} m)` : ''}`}
             </Letrero>
           </G>
@@ -568,11 +570,24 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
                   pointerEvents="none"
                   style={{ position: 'absolute', left: pxX(p.x) - t / 2, top: pxY(p.y) - t / 2, opacity: p.fuera ? 0.45 : 1 }}
                 >
-                  {p.falso ? <View style={{ width: t, height: t }} /> : <Avatar url={avatarUrl} tamano={t} placa={false} />}
+                  {p.falso ? <View style={{ width: t, height: t }} /> : <Avatar url={avatarUrl} tamano={t} placa={false} aro={adornoDe(p.rango ?? null)?.metal[2]} />}
                   {p.clon || p.falso ? <OjosEnX tamano={t} tinta={skin.letra} borde={skin.bordeFicha} arriba={p.falso} /> : null}
                 </View>
               );
             })
+        : null}
+      {/* El marco de su rango (Ivan, 27-12-2026); por dentro sigue el color de su bando. Un renegado no lleva el sombrero de su aldea. */}
+      {tamano
+        ? mapa.posiciones.map((p, i) => {
+            if (!p.rango) return null;
+            const t = enPx(p);
+            const mio = p.bando === 'pj' || p.clon;
+            return (
+              <View key={`${p.nombre}${i}`} pointerEvents="none" style={{ position: 'absolute', left: pxX(p.x) - t / 2, top: pxY(p.y) - t / 2, width: t, height: t, opacity: p.fuera ? 0.45 : p.sumergido ? 0.7 : 1 }}>
+                <MarcoDeRango rango={p.rango} tamano={t} sombrero={mio && renegado ? null : ((p.aldea && SOMBRERO[p.aldea]) ?? ROJO)} />
+              </View>
+            );
+          })
         : null}
       {tamano
         ? mapa.posiciones
