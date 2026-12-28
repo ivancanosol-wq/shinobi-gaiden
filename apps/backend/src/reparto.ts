@@ -20,6 +20,7 @@ import type { CambiosFicha } from './datos-sesion.js';
 import { normalizar, seccionesDe } from './documentos.js';
 import { leerAtributos, leerCuerpo } from './estado.js';
 import { mejorasDeTexto, type Mejora } from './mejoras.js';
+import { conVasija } from './vasija.js';
 
 /**
  * Reparto al subir de nivel desde la pantalla de Ficha (app.md 6), con un
@@ -320,7 +321,7 @@ export async function aplicarReparto(
       pendientes: { ...r.pendientes },
       vidaActual: ficha.vidaActual + subeVida,
       chakraActual: ficha.chakraActual + subeChakra,
-      ...(datosNuevos ? { datos: datosNuevos } : {}),
+      ...(datosNuevos ? { datos: conVasija(datosNuevos) } : {}),
     },
   };
 }

@@ -734,6 +734,19 @@ describe('Rama 3: Fukumimizu No Tsubo', () => {
   const VASIJA = 'Fukumimizu No Tsubo';
   const cambia = (s: Awaited<ReturnType<typeof sala>>, variante: string) => s.usa(TSUBO, { variante });
 
+  it('es un objeto: al empezar el combate la lleva, no se gasta al usarla y sin ella no se puede', async () => {
+    const s = await sala([VASIJA], 10);
+    const herramientas = () => JSON.stringify(s.ficha.datos.inventario);
+    expect(herramientas()).toContain('Vasija Aburame');
+    expect((await s.opciones()).herramientas.some((o) => /vasija/i.test(o.nombre))).toBe(false);
+    await s.usa(TSUBO, { variante: 'Misma raza', objetos: ['Vasija Aburame'] });
+    expect(herramientas()).toContain('Vasija Aburame');
+    const otra = await sala([VASIJA], 10);
+    await otra.h('cambiar_inventario', { accion: 'perder', objeto: 'Vasija Aburame', cantidad: 1, motivo: 'se la quitan' });
+    expect((await otra.opciones()).tecnicas.some((t) => t.id === TSUBO)).toBe(false);
+    await expect(otra.usa(TSUBO, { variante: 'Misma raza' })).rejects.toThrow(/no lleva su vasija/);
+  });
+
   it('cambiar la raza gasta el turno completo y hasta que acaba no atacan', async () => {
     const s = await sala([VASIJA], 5);
     expect(JSON.stringify(await cambia(s, 'Venenosos'))).toMatch(/ahora manda venenosos \(60\/60\)/);

@@ -190,6 +190,13 @@ Los Tetsubishi nacieron como el resultado de estrellas ninja mal forjadas, defor
 
 **Efectos:** [MINTx1] de Lesión · [MDESx1] de Radio · Daño de Lesión por Turno
 
+### Vasija Aburame
+Mediano · Precio: 0 ryos · No se vende en tienda
+
+Vasija de barro sellada en la que un Aburame lleva una segunda colonia de insectos. Se recibe al aprender Fukumimizu No Tsubo, y sin ella encima esa especialidad no se puede usar. No se gasta. Si se pierde, hay que recuperarla.
+
+**Efectos:** Guarda los enjambres de Fukumimizu No Tsubo
+
 
 ## Otros
 

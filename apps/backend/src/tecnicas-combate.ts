@@ -171,6 +171,7 @@ import {
 import { especialidadesDelPJ, prestamoDeMejoras } from './especialidades.js';
 import { leerAtributos } from './estado.js';
 import { inventarioDe } from './ficha-datos.js';
+import { VASIJA, motivoSinVasija } from './vasija.js';
 import { conVariante, lanzada, lanzadaSuelta, seCanaliza } from './herramientas/sesion.js';
 import { catalogoDeUso } from './tienda.js';
 import { normalizar, tecnicasPJ } from './documentos.js';
@@ -507,7 +508,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     if (doc.id === RINKAICHU && (!yo || motivoRinkaichu(c, yo, doc.id))) continue;
     // La vasija de los Aburame, si le queda el turno entero (vasija.ts del motor).
     const vasija = yo ? formasDeVasija(doc.id, especialidades, yo).filter((v) => !motivoVasija(yo, doc.id, v)) : [];
-    if (doc.id === 'ABUR302E' && !vasija.length) continue;
+    if (doc.id === 'ABUR302E' && (!vasija.length || (await motivoSinVasija(datos, rutaDocs)))) continue;
     formas.push(...vasija);
     // Sin acciones o sin movimiento no puede rodar, pero sí expandirse.
     const caben = (nombre: string) => !yo || doc.id !== 'AKIM002R' || !motivoTsuga(c, yo, doc.id, nombre);
@@ -585,7 +586,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     tecnicas.push(...deConcentrarse(c, yo));
   }
   const { inventario } = await inventarioDe(datos.inventario, rutaDocs);
-  const lleva = Object.entries(inventario).flatMap(([categoria, l]) => l.map((o) => ({ nombre: o.nombre, categoria })));
+  const lleva = Object.entries(inventario).flatMap(([categoria, l]) => l.map((o) => ({ nombre: o.nombre, categoria }))).filter((o) => o.nombre !== VASIJA);
   const catalogo = await catalogoDeUso(rutaDocs);
   const quien = { clan: clanDe(f.nombre ?? yo?.nombre ?? ''), especialidades };
   const comoSeUsa = (nombre: string) => buscarArma(catalogo, nombre, quien);

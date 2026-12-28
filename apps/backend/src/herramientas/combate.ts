@@ -249,6 +249,7 @@ import { aldeaDeNPC, usaTenkkenro, enjambresDeNPC, basesDeNPC, basesDelPJ, efect
 import { sueltaEnFicha } from '../tecnicas-sueltas.js';
 import { ficha, guardarInventario, type ContextoHerramientas } from './sesion.js';
 import { inventarioDe } from '../ficha-datos.js';
+import { conVasija } from '../vasija.js';
 import { catalogoDeUso, catalogoTienda, compradorDe } from '../tienda.js';
 
 /**
@@ -637,6 +638,12 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         }));
         // Pasivas que suben siempre una estadística (Jinsoku: Velocidad).
         aplicarPasivasPermanentes(pj, pasivas);
+        // Quien aprendió Fukumimizu No Tsubo antes de que la vasija fuera un objeto la recibe ahora (Ivan, 27-12-2026).
+        const datos = conVasija((f.datos as Record<string, unknown> | null) ?? {});
+        if (datos.vasijaEntregada && datos !== f.datos) {
+          await ctx.sesion.actualizarFicha(ctx.partida.id, { datos });
+          f.datos = datos as typeof f.datos;
+        }
         // Bonos de Daño de sus pasivas (Kyodai Sensu: +Daño a sus Fuuton), todo el combate.
         pj.efectos.push(...bonosDeFicha(pasivas));
         // Contraataques de su jutsu base (Origami: quien le golpea cuerpo a cuerpo se hiere), todo el combate.
