@@ -1,4 +1,4 @@
-import { ALCANCE_RECOGER, ID_CHOQUE, ID_USO_HERRAMIENTAS, MARGEN_PROYECTIL, accionDeEmpunar, accionesDeAtar, encimaDe, enLinea, esSello, extraDe, lineasDeCono, motivoCosas, motivoSinArma, motivoSombra, partesDeArma, porElArma, seCopia, soloColoca, ventajasCon, COSTE_CHAKURA_TO } from '@shinobi/motor';
+import { ALCANCE_RECOGER, ID_CHOQUE, ID_USO_HERRAMIENTAS, MARGEN_PROYECTIL, accionDeEmpunar, accionesDeAtar, encimaDe, enLinea, esSello, extraDe, lineasDeCono, motivoCosas, motivoSinArma, motivoSombra, obstaculoEntre, partesDeArma, porElArma, seCopia, soloColoca, ventajasCon, COSTE_CHAKURA_TO, type Combate } from '@shinobi/motor';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -332,12 +332,11 @@ export function ApuntarTecnica({ clave, mapa, atacante, lanza, segundo = 1, onAp
   const lineas = hacia && forma.recta ? lineasDeCono(tu, conAltura(hacia), proyectiles) : [];
   /** Los que pasan por alguien; quién se lleva cada uno lo decide su reacción. */
   const pasan = (q: Punto) => lineas.filter((l) => enLinea(tu, l, q, forma.alcance, forma.ancho ? forma.ancho + 0.05 : undefined)).length;
-  const pillaA =
-    hacia && (forma.recta || forma.radio)
-      ? mapa.posiciones
-          .filter((q) => q.bando !== 'pj' && !q.fuera && (forma.recta ? pasan(q) > 0 : Math.hypot(q.x - hacia.x, q.y - hacia.y) <= forma.radio!))
-          .map((q) => (proyectiles > 1 ? `${q.nombre} (${pasan(q)} de ${proyectiles})` : q.nombre))
-      : null;
+  /** Los rivales a los que les llega tal como está ahora el mapa, y a los que se lo tapa algo (Ivan, 29-12-2026: confirmar que le da). */
+  const rivales = hacia && !coloca && (forma.recta || forma.radio) ? mapa.posiciones.filter((q) => q.bando === 'rival' && !q.fuera && (forma.recta ? pasan(q) > 0 : Math.hypot(q.x - hacia.x, q.y - hacia.y) <= forma.radio!)) : null;
+  const tapa = (q: Punto) => (forma.recta ? obstaculoEntre({ mapa: { elementos: mapa.elementos } } as unknown as Combate, tu, q)?.nombre : undefined);
+  const leLlega = (rivales ?? []).filter((q) => !tapa(q)).map((q) => (proyectiles > 1 ? `${q.nombre} (${pasan(q)} de ${proyectiles})` : q.nombre));
+  const tapado = (rivales ?? []).find((q) => tapa(q));
   return (
     <>
       <Text style={texto.cuerpo}>
@@ -355,7 +354,11 @@ export function ApuntarTecnica({ clave, mapa, atacante, lanza, segundo = 1, onAp
         />
         </MarcoDeClase>
       </Mapa>
-      {pillaA ? <Text style={[texto.cuerpo, { textAlign: 'center' }]}>{pillaA.length ? `Ahora mismo pilla a ${pillaA.join(' y a ')}.` : 'Ahora mismo no pilla a nadie.'}</Text> : null}
+      {rivales ? (
+        <Text accessibilityLiveRegion="polite" style={[texto.cuerpo, styles.leDa, { color: leLlega.length ? paleta.texto : paleta.textoSuave }]}>
+          {leLlega.length ? `✓ Le das a ${leLlega.join(' y a ')} si no se aparta ni se defiende` : tapado ? `${tapado.nombre} está detrás de ${tapa(tapado)}: primero da ahí` : 'Desde aquí no le das a ningún rival'}
+        </Text>
+      ) : null}
       <Boton
         titulo={coloca ? 'Colocarlo ahí' : siguiente ? `Ahora, ${siguiente.nombre}` : turno && !forma.zonas ? 'Lanzaros así' : 'Lanzarla ahí'}
         bloqueado={!!falta}
@@ -393,6 +396,7 @@ function Contador({ titulo, valor, minimo = 1, maximo, onCambio }: { titulo: str
 }
 
 const styles = StyleSheet.create({
+  leDa: { textAlign: 'center', fontWeight: '700' },
   contador: { flexDirection: 'row', alignItems: 'center', gap: espacio.s },
   boton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: radio.s },
   buscar: { borderWidth: 1, borderRadius: radio.s, padding: espacio.m },

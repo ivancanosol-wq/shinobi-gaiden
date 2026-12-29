@@ -199,15 +199,18 @@ export function declararMovimiento(c: Combate, nombre: string, datos: Omit<Movim
   const primero = Math.max(desde ?? 1, Math.max(c.segundo ?? 0, p.segundosMovidos ?? 0, ...suyos.map((m) => m.segundo)) + 1);
   if (primero + seg - 1 > SEGUNDOS) return { motivo: `${p.nombre} empezaría a moverse en el segundo ${primero} y el turno acaba en el ${SEGUNDOS}: no le da para ${seg} s.` };
   const paso = metrosPorSegundo(p, c);
+  let corto = "";
   if (a.punto) {
     const q = casillaTras(c, p, suyos);
     const max = seg * paso;
     const m = rutaDe(c, { ...p, pos: q }, a.punto).metros;
-    if (m > max + 0.05) return { motivo: `${p.nombre} llega a ${Math.round(max * 10) / 10} m en ${seg} s y ese punto está a ${Math.round(m * 10) / 10}.` };
+    // A los que lleva el narrador no se les rechaza: van hacia ahí hasta donde les da (partida del 27-12-2026).
+    if (m > max + 0.05 && !p.esPJ) corto = ` No le da para llegar: se queda en ${Math.round(max * 10) / 10} de los ${Math.round(m * 10) / 10} m.`;
+    else if (m > max + 0.05) return { motivo: `${p.nombre} llega a ${Math.round(max * 10) / 10} m en ${seg} s y ese punto está a ${Math.round(m * 10) / 10}.` };
   }
   c.movimientos = [...(c.movimientos ?? []), ...Array.from({ length: seg }, (_, i): MovimientoDeclarado => ({ ...a, quien: p.nombre, segundo: primero + i, ...(metros !== undefined ? { metros: Math.max(0, Math.min(paso, metros - i * paso)) } : {}), ...(sumergirse !== undefined && i === seg - 1 ? { sumergirse } : {}) }))];
   const donde = a.punto ? `a (${a.punto.x}, ${a.punto.y})` : a.hacia ? `hacia ${a.hacia}` : `lejos de ${a.alejarse_de}`;
-  return { resumen: `${p.nombre} se moverá ${donde} en ${seg > 1 ? `los segundos ${primero} a ${primero + seg - 1}` : `el segundo ${primero}`}. Lo mueve el motor al llegar a ese segundo: no lo repitas.` };
+  return { resumen: `${p.nombre} se moverá ${donde} en ${seg > 1 ? `los segundos ${primero} a ${primero + seg - 1}` : `el segundo ${primero}`}.${corto} Lo mueve el motor al llegar a ese segundo: no lo repitas.` };
 }
 
 /** Dónde deja a quien se mueve un segundo de ese camino. */
