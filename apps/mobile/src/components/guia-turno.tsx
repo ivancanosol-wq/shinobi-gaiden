@@ -703,7 +703,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, segundo: parada, 
   const parecidas = ({ parecidas: ids, clon }: DudaTecnica, de: Ataque | number) =>
     (opciones.data?.tecnicas ?? [])
       .filter((t) => ids.includes(t.id))
-      .map((t) => <Opcion key={t.id} titulo={t.nombre} detalle={/^(CONCENTRARSE|REMEDIO|OLFATEAR)/.test(t.id) ? t.arbol : `${t.arbol} · ${t.chakra} de Chakra`} motivo={clon ? undefined : t.motivo} elegida={false} onPress={() => ponerTecnica(de, { id: t.id, nombre: t.nombre, apunta: t.apunta, ...(t.choca ? { choca: true } : {}), ...(clon ? { clon } : {}) })} />);
+      .map((t) => <Opcion key={t.id} titulo={t.nombre} detalle={/^(CONCENTRARSE|OCULTARSE|REMEDIO|OLFATEAR)/.test(t.id) ? t.arbol : `${t.arbol} · ${t.chakra} de Chakra`} motivo={clon ? undefined : t.motivo} elegida={false} onPress={() => ponerTecnica(de, { id: t.id, nombre: t.nombre, apunta: t.apunta, ...(t.choca ? { choca: true } : {}), ...(clon ? { clon } : {}) })} />);
   const buscar = (onElegir: (t: LanzaPlan) => void, contra?: Ataque) => <ElegirTecnica clave={clave} contra={contra} quedan={contra && cuenta(ataques.filter((x) => x !== contra)).acciones - lanzadas} onCancelar={() => setEligiendo(false)} onElegir={onElegir} />;
 
   if (!ahora)
@@ -1008,7 +1008,7 @@ function faltaEsquiva(ataque: Ataque, desde: Punto, hacia?: Punto): string | nul
 const gastaDe = (t?: LanzaPlan) => (t ? accionesDeLanza(t) : 1);
 
 const describir = (t: LanzaPlan) =>
-  `${t.nombre}${t.variante ? ` (${t.variante})` : ''}${t.clon ? `, con ${t.clon}` : ''}${t.mejoras?.length ? ` + ${t.mejoras.map((m) => m.nombre).join(' + ')}` : ''}${t.cantidad ? ` × ${t.cantidad}` : ''}${t.objetos?.length ? ` con ${[...new Set(t.objetos)].map((n) => { const k = t.objetos!.filter((x) => x === n).length; return k > 1 ? `${k} ${n}` : n; }).join(', ')}` : ''}${t.sello === 'clavado' ? ', para que quede clavado' : ''}${t.ventaja ? (t.ventaja === 'ninjutsu' ? ', cargada contra ninjutsu' : `, cargada para más ${t.ventaja}`) : ''}${t.sombra ? ', y otra vez en su sombra' : ''}${t.segundo ? `, en el segundo ${t.segundo}` : ''}${t.hacia ? ` hacia (${Math.round(t.hacia.x)}, ${Math.round(t.hacia.y)})` : ''}`;
+  `${t.nombre}${t.variante ? ` (${t.variante})` : ''}${t.clon ? `, con ${t.clon}` : ''}${t.mejoras?.length ? ` + ${t.mejoras.map((m) => m.nombre).join(' + ')}` : ''}${t.cantidad ? ` × ${t.cantidad}` : ''}${t.objetos?.length ? ` con ${[...new Set(t.objetos)].map((n) => { const k = t.objetos!.filter((x) => x === n).length; return k > 1 ? `${k} ${n}` : n; }).join(', ')}` : ''}${t.sello === 'clavado' ? ', para que quede clavado' : ''}${t.ventaja ? (t.ventaja === 'ninjutsu' ? ', cargada contra ninjutsu' : `, cargada para más ${t.ventaja}`) : ''}${t.sombra ? ', y otra vez en su sombra' : ''}${t.oculta ? ', a escondidas (Hide)' : ''}${t.segundo ? `, en el segundo ${t.segundo}` : ''}${t.hacia ? ` hacia (${Math.round(t.hacia.x)}, ${Math.round(t.hacia.y)})` : ''}`;
 
 /** Lo que sale de su mano: el arma que arroja o, si no, la técnica. */
 const queLanza = (t: LanzaPlan) => (t.objetos?.length && t.apunta ? [...new Set(t.objetos)].map((n) => { const k = t.objetos!.filter((x) => x === n).length; return k > 1 ? `${n} × ${k}` : n; }).join(' y ') : t.nombre);

@@ -25,6 +25,10 @@ import {
   ID_CHOQUE,
   ID_ESQUIVA,
   ID_MARCAR,
+  contraQuienes,
+  esperarHasta,
+  MANIOBRAS,
+  OCULTARSE,
   interrumpe,
   loDelSegundo,
   mapaPanel,
@@ -67,7 +71,7 @@ export function declaranDespues(c: Combate): Participante[] {
 // Lo que declaran los rivales
 // ---------------------------------------------------------------------------
 
-const DE_NPC = ['tecnica_npc', 'mover', 'herramienta', 'regenerar_chakra', 'concentrarse', 'invocacion', 'senjutsu'];
+const DE_NPC = ['tecnica_npc', 'mover', 'herramienta', 'regenerar_chakra', 'concentrarse', 'invocacion', 'senjutsu', 'tirada_sigilo'];
 const DEFENSAS = ['esquiva', 'bloqueo', 'choque', 'reflejo', 'ninguna'];
 
 /** Quién hace esa acción: para comprobar que un NPC solo mueve a los suyos. */
@@ -155,7 +159,7 @@ export function herramientaDeclararRivales(ctx: ContextoHerramientas, toca: { de
     definicion: {
       name: 'declarar_rivales',
       description:
-        'Solo cuando te lo pida el contexto (<declarar>): los que declaran después que el jugador deciden de una vez sus tres segundos y el motor los juega uno a uno, sin volver a preguntarte. acciones: qué hace en cada segundo, con la misma herramienta y la misma entrada que usarías (tecnica_npc, mover, herramienta, regenerar_chakra, concentrarse, invocacion o senjutsu), sin «segundo» ni «desde» dentro: el segundo va fuera. Una acción por segundo y, aparte, un movimiento por segundo (mover con segundos 1, una entrada para cada uno). objetivo: contra quién va, si es un golpe cuerpo a cuerpo. Una técnica con la que se defiende va con reaccion true en su entrada y en el segundo del ataque. defensas: cómo se defiende en cada segundo, por orden de preferencia (esquiva, bloqueo, choque, reflejo, ninguna): el motor usa la primera que pueda, elige hacia dónde se aparta y activa solo la Esquiva o el Bloqueo; choque y reflejo piden su técnica en acciones. En el segundo en que bloquea no actúa, y en el que esquiva no anda.',
+        'Solo cuando te lo pida el contexto (<declarar>): los que declaran después que el jugador deciden de una vez sus tres segundos y el motor los juega uno a uno, sin volver a preguntarte. acciones: qué hace en cada segundo, con la misma herramienta y la misma entrada que usarías (tecnica_npc, mover, herramienta, regenerar_chakra, concentrarse, invocacion, senjutsu o tirada_sigilo), sin «segundo» ni «desde» dentro: el segundo va fuera. Una acción por segundo y, aparte, un movimiento por segundo (mover con segundos 1, una entrada para cada uno). objetivo: contra quién va, si es un golpe cuerpo a cuerpo. Si algo lo hace oculto (Hide, uno por turno), pon además tirada_sigilo en ese mismo segundo, justo detrás de la técnica o, con moverse true, antes de mover y gastando su acción: el motor tira y el jugador no lo ve si pasa inadvertido. Una técnica con la que se defiende va con reaccion true en su entrada y en el segundo del ataque. defensas: cómo se defiende en cada segundo, por orden de preferencia (esquiva, bloqueo, choque, reflejo, ninguna): el motor usa la primera que pueda, elige hacia dónde se aparta y activa solo la Esquiva o el Bloqueo; choque y reflejo piden su técnica en acciones. En el segundo en que bloquea no actúa, y en el que esquiva no anda.',
       input_schema: {
         type: 'object',
         properties: {
@@ -212,10 +216,11 @@ export function herramientaDeclararRivales(ctx: ContextoHerramientas, toca: { de
 export function textoDeclarar(c: Combate): string {
   const e = c.enCurso!;
   const nombres = declaranDespues(c).map((p) => p.nombre).join(', ');
-  const suyas = e.acciones.map((a) => `segundo ${a.cae}, ${a.lanza.nombre}${a.lanza.clon ? ` (${a.lanza.clon})` : ''}`);
+  // Lo que hace con su Hide no existe para ellos (13.6).
+  const suyas = e.acciones.filter((a) => !a.lanza.oculta && a.lanza.id !== OCULTARSE).map((a) => `segundo ${a.cae}, ${MANIOBRAS.includes(a.lanza.id) ? 'un golpe de Taijutsu (no saben cuál: 13.5)' : a.lanza.nombre}${a.lanza.clon ? ` (${a.lanza.clon})` : ''}`);
   return `<declarar>
 Ahora no narras ni resuelves nada. El jugador ya ha declarado y les toca a ${nombres}, que declaran después que él: ven lo que hace, salvo lo sigiloso. Decide sus tres segundos con una sola llamada a declarar_rivales y no escribas nada más. Cada uno actúa según su ficha, lo que sabe y lo que ve; no uses lo que solo sabes tú.
-Lo que ha declarado el jugador: ${suyas.join('; ') || 'ninguna técnica'}. Hacia dónde apunta y a dónde se mueve lo elige en cada segundo.
+Lo que ha declarado el jugador: ${suyas.join('; ') || 'ninguna técnica'}. Hacia dónde apunta y a dónde se mueve lo elige en cada segundo.${e.acciones.length > suyas.length ? ' Lo que haya escrito como oculto ([HIDE]) no lo saben: que no cambie nada de lo que hacen.' : ''}
 </declarar>`;
 }
 
@@ -254,6 +259,7 @@ function herramientaDe(t: LanzaPlan, pj: string, reaccion: boolean): { nombre: s
   if (t.id === CLONES_CONCENTRADOS) return { nombre: 'concentrarse', entrada: { participante: pj, clones: t.cantidad ?? 1 } };
   if (t.id === TOQUE_DE_CLON) return { nombre: 'invocacion', entrada: { accion: 'atacar', nombre: t.clon } };
   if (t.id === ID_MARCAR) return { nombre: 'herramienta', entrada: { accion: 'marcar', personaje: t.clon, ...segundo } };
+  if (t.id === OCULTARSE) return { nombre: 'tirada_sigilo', entrada: { personaje: pj, reduccion: 0, moverse: true } };
   const [clase, uso, dato] = t.id.split(':');
   if (clase === 'OLFATEAR') return { nombre: 'herramienta', entrada: { accion: 'olfatear', personaje: t.clon, objetivo: t.id.slice('OLFATEAR:'.length), ...segundo } };
   if (clase === 'REMEDIO') return { nombre: 'herramienta', entrada: { accion: uso, personaje: pj, para: dato, ...segundo } };
@@ -314,7 +320,9 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
     const i = quedan.findIndex((a) => a.lanza.id === t.id && a.lanza.clon === t.clon);
     if (i < 0) throw new ErrorHerramienta(`${t.nombre} no la has declarado para el segundo ${s}.`);
     const [a] = quedan.splice(i, 1);
-    const { segundo: _, ...resto } = t;
+    const { segundo: _, ...suya } = t;
+    // Con su Hide, como lo declaró.
+    const resto: LanzaPlan = a!.lanza.oculta ? { ...suya, oculta: true } : suya;
     // Si ha dejado pasar algún segundo, el motor tiene que esperar al suyo.
     return a!.desde > (pj.acciones ?? 0) + 1 && !t.clon && t.id !== ID_CHOQUE ? { ...resto, segundo: a!.desde } : resto;
   });
@@ -344,9 +352,21 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
 
   // 1. Lo que lanza cada uno en este segundo.
   const chocaCon = limpio.reacciones.some((x) => x.lanza?.choca && x.con === undefined);
+  /** El rival en pie de más Sigilo, entre esos si alguno lo es. */
+  const masAtento = (entre?: string[]): Participante | undefined => {
+    const rivales = c.participantes.filter((p) => !delBandoPJ(c, p) && !p.escapado && !estaInconsciente(p));
+    const suyos = rivales.filter((p) => entre?.includes(p.nombre));
+    return (suyos.length ? suyos : rivales).sort((a, b) => b.cuerpoActual.sigilo - a.cuerpoActual.sigilo)[0];
+  };
   const lanzarSuya = async (t: LanzaPlan, reaccion: boolean): Promise<boolean> => {
     const refuerza = refuerzaCon(pj, t.id);
     const { nombre, entrada } = herramientaDe(t, pj.nombre, reaccion || refuerza);
+    if (t.id === OCULTARSE) {
+      const busca = masAtento();
+      if (!busca) return false;
+      entrada.buscador = busca.nombre;
+      if (t.segundo) esperarHasta(c, pj, t.segundo);
+    }
     const antes = c.ultimoAtaque;
     const quien = t.clon ? (buscarParticipante(c, t.clon) ?? pj) : pj;
     const salio = await usar(nombre, entrada, `${quien.nombre} lanza ${t.nombre} (${t.id}${t.variante ? `, ${t.variante}` : ''})${reaccion ? ' como reacción' : ''}`);
@@ -354,14 +374,34 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
       sucesos.push(`${t.nombre} no sale: ${textoALaVista(c, salio.motivo)}`);
       return false;
     }
-    sucesos.push(`${t.clon ? `${quien.nombre} usa` : 'Usas'} ${t.nombre}.`);
+    sucesos.push(t.id === OCULTARSE ? (salio.r.resultado === 'Detectada' ? 'Intentas moverte oculto, pero te ven.' : 'Te mueves oculto: no saben dónde estás.') : `${t.clon ? `${quien.nombre} usa` : 'Usas'} ${t.nombre}.`);
     if (t.contra && c.ultimoAtaque !== antes) ultimoDe(quien.nombre)!.contra = t.contra;
     // Una cura que no dice a quién es para él.
     if (!t.clon && pj.ultima?.id === t.id && tieneCuracion(pj.ultima.efectos)) await usar('aplicar_curacion', { usuario: pj.nombre, objetivo: pj.nombre }, `${pj.nombre} se cura`, true);
-    if (t.sombra) await usar('usar_tecnica', entradaDe({ ...t, id: 'BUKI202E', variante: undefined, mejoras: [] }, false), `${pj.nombre} lo repite en su sombra (Kage Shuriken)`);
+    if (t.sombra) e.sombra = { segundo: s + 1, lanza: t };
+    if (t.oculta) {
+      // Tira Sigilo aquel contra quien va; si pueden notarla varios, el más atento (13.6).
+      const x = c.ultimoAtaque !== antes ? ultimoDe(quien.nombre) : undefined;
+      const busca = masAtento(x && contraQuienes(c, x));
+      const tira = busca && (await usar('tirada_sigilo', { personaje: quien.nombre, buscador: busca.nombre, reduccion: 0 }, `${quien.nombre} lo hace oculto`));
+      if (tira) sucesos.push(!tira.ok ? `No puedes ocultarlo: ${textoALaVista(c, tira.motivo)}` : tira.r.resultado === 'Detectada' ? `${nombreALaVista(c, busca)} lo ve venir.` : `${nombreALaVista(c, busca)} no lo ve venir.`);
+    }
     return true;
   };
+  const repite = e.sombra?.segundo === s ? e.sombra.lanza : undefined;
+  if (repite) {
+    delete e.sombra;
+    const seDefiende = limpio.reacciones.some((x) => x.con === undefined && (x.defensa === 'bloqueo' || (x.defensa === 'tecnica' && !x.lanza?.clon)));
+    const no = seDefiende ? 'en este segundo te defiendes.' : pj.aturdido ? 'estás aturdido.' : null;
+    const salio = no ? null : await usar('usar_tecnica', entradaDe({ ...repite, id: 'BUKI202E', variante: undefined, mejoras: [] }, false), `${pj.nombre} lo repite en su sombra (Kage Shuriken)`);
+    if (salio?.ok) sucesos.push('Usas Kage Shuriken: otro igual en su sombra.');
+    else {
+      if (no) e.fallos.push(`Segundo ${s}. Kage Shuriken: ${no}`);
+      sucesos.push(`Kage Shuriken no sale: ${no ?? textoALaVista(c, (salio as { motivo: string }).motivo)}`);
+    }
+  }
   for (const t of limpio.acciones ?? []) if (!(chocaCon && t.id === ID_CHOQUE && !t.clon)) await lanzarSuya(t, false);
+  const lanzado: { autor: Participante; t: NonNullable<Participante['ultima']> }[] = [];
   const deNpc = async (a: AccionDeNpc, npc: string): Promise<void> => {
     const antes = c.ultimoAtaque;
     const autor = buscarParticipante(c, String(autorDe(a) ?? npc)) ?? buscarParticipante(c, npc)!;
@@ -370,10 +410,15 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
     if (!salio.ok) return;
     if (a.objetivo && c.ultimoAtaque !== antes) ultimoDe(autor.nombre)!.contra = a.objetivo;
     const t = esReaccion(a) ? autor.reaccion : autor.ultima;
-    if (a.herramienta === 'tecnica_npc' && t && !autor.inadvertido?.tecnicas?.includes(t.id)) visto(autor, `${autor.nombre} usa ${t.nombre}.`);
+    if (a.herramienta === 'tecnica_npc' && t) lanzado.push({ autor, t });
+  };
+  /** Lo que se cuenta de lo que lanzan, cuando ya han tirado su Sigilo. */
+  const contarLanzado = () => {
+    for (const { autor, t } of lanzado.splice(0)) if (!autor.inadvertido?.tecnicas?.includes(t.id)) visto(autor, `${autor.nombre} usa ${t.nombre}.`);
   };
   const deEllos = e.rivales.flatMap((p) => p.acciones.filter((a) => a.segundo === s).map((a) => ({ a, npc: p.npc })));
   for (const { a, npc } of deEllos) if (!esReaccion(a)) await deNpc(a, npc);
+  contarLanzado();
 
   // 2. Se mueven todos y sale lo de este segundo.
   const aplaza = plan.dejaDeGirar ? quedan.filter((a) => !a.lanza.id.startsWith('INUZ')).map((a) => a.lanza) : [];
@@ -397,6 +442,7 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
     conQue.set(x.ataque, (await lanzarSuya(x.lanza, true)) ? x.lanza : null);
   }
   for (const { a, npc } of deEllos) if (esReaccion(a)) await deNpc(a, npc);
+  contarLanzado();
 
   // 4. Se resuelve todo lo del segundo, en su orden.
   const mias = e.acciones.filter((a) => a.cae > s);
@@ -448,6 +494,20 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
     if (!x.forcejeo && (esIlusion(x.tecnica) || seResiste(x.tecnica))) {
       const r = await usar('resistir_control', { atacante: x.atacante, objetivo: contra, tipo: tipoDeControl(x), liberandose: false, tecnica: x.tecnica.id }, que, true);
       return r.ok ? { ok: true, frase: `${cuenta}: ${nombre} ${r.r.gana === 'atacante' ? 'cae' : 'resiste'}.` } : r;
+    }
+    // Golpe contra golpe en el mismo segundo es Entablar (13.5 y 13.7).
+    if (o && x.tecnica === buscarParticipante(c!, x.atacante)?.ultima && MANIOBRAS.includes(x.tecnica.id)) {
+      const y = (c!.pendientes ?? []).find((z) => z.atacante === o.nombre && z.tecnica === o.ultima && (z.segundo ?? 1) === s && MANIOBRAS.includes(z.tecnica.id) && !z.resueltoContra.length);
+      const a = buscarParticipante(c!, x.atacante)!;
+      if (y && contraQuienes(c!, y)[0] === a.nombre) {
+        const antes = [a.vida, o.vida];
+        const r = await usar('entablar_taijutsu', { accion: 'resolver', a: a.nombre, b: o.nombre, tecnicasA: [], tecnicasB: [] }, `${a.nombre} y ${o.nombre} entablan Taijutsu`, true);
+        if (r.ok) {
+          const [pierde, quita] = a.vida < antes[0]! ? [a, antes[0]! - a.vida] : [o, antes[1]! - o.vida];
+          const como = quita <= 0 ? 'ninguno hace daño al otro' : pierde.esPJ ? `te gana y te quita ${quita} de Vida` : `le da a ${nombreALaVista(c!, pierde)}`;
+          return { ok: true, frase: `${x.tecnica.nombre} de ${nombreALaVista(c!, a)} contra ${y.tecnica.nombre} de ${nombre}, Taijutsu entablado: ${como}.` };
+        }
+      }
     }
     let motivo = '';
     for (const defensa of x.forcejeo ? ['choque'] : defensasDe(x, contra)) {

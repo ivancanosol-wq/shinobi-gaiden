@@ -820,7 +820,7 @@ Es una pelea cuerpo a cuerpo a piedra, papel o tijera. Es opcional y no se puede
 
 1. **Llegas a tu rival:** tiene que estar a lo que avanzas en un segundo, la mitad de tu Velocidad en metros. Se mira después de que reaccione: si se aleja a tiempo, fallas.
 2. **Cada uno elige un golpe sin que el otro lo sepa.** No gasta tu Hide del turno.
-3. **Se enseñan los dos y se comparan.** Quien gana aplica el suyo.
+3. **Se enseñan los dos y se comparan,** si os golpeáis el uno al otro en el mismo segundo. Quien gana aplica el suyo.
 
 <!-- dibujo: taijutsu -->
 
@@ -840,7 +840,7 @@ Es una pelea cuerpo a cuerpo a piedra, papel o tijera. Es opcional y no se puede
 
 - **Acción sigilosa:** quien se oculta tira 1d20 + su Sigilo, y el rival, 1d20 + el suyo. Si el rival saca **menos**, no se entera; si **iguala o supera**, lo descubre. En combate todos están atentos: tira aquel contra quien va la acción, sin que tenga que buscar.
 - **Golpe que no se ve venir:** si el rival no lo descubre, no puede esquivarlo, bloquearlo, chocar con él ni desviarlo, ni siquiera en Postura Defensiva. Solo Mugen Hanshoku deja esquivarlo. A ti te pasa lo mismo. Vale para un golpe y hasta el final del turno.
-- **Tu Hide:** declaras que tienes una acción oculta y la escribes marcada como [HIDE]. Claude juega a sus NPC como si no la conocieran hasta que se revele. Puedes hacer uno por turno, cuenta como una de tus 3 acciones y su Chakra se paga al declararlo. Si fallas la tirada, se revela.
+- **Tu Hide:** declaras que tienes una acción oculta y la escribes marcada como [HIDE]. Claude juega a sus NPC como si no la conocieran hasta que se revele. Puedes hacer uno por turno, cuenta como una de tus 3 acciones y su Chakra se paga al declararlo. La app tira tu Sigilo en el segundo en que lo haces. Si fallas la tirada, se revela.
 - **Hide de un NPC:** Claude te cuenta todo lo que hacen los NPC, menos lo que hagan con un Hide que supere tu tirada: eso lo descubres cuando se resuelve.
 - **Buscar:** al final de su turno, quien sospeche que hay alguien oculto hace la misma tirada; si iguala o supera, lo descubre.
 - **Lo que cambia la tirada:** los dōjutsu, las técnicas sensoriales y la Postura Defensiva del rival restan Sigilo a quien se oculta. Algunas técnicas cuentan si te ven de frente o por la espalda: Uso De Herramientas y Kaze No Kage restan de frente, y Reikyori Mizudeppō suma de cerca contra quien te da la espalda.

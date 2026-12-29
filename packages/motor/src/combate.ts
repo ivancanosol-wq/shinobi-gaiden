@@ -29,12 +29,12 @@ export { SEGUNDOS, avanzar, cortarFila, declaraDespues, declararMovimiento, espe
 export { acabarSegundo, contraQuienes, empezarEnCurso, enSuPreferencia, loDelSegundo, pasarAlSiguiente, siguientePendiente } from "./combate/parada.js";
 export type { AccionDelPJ, AccionDeNpc, PlanDeNpc, TurnoEnCurso } from "./combate/parada.js";
 export { dondeSeAparta, enGuardia } from "./combate/postura.js";
-export { accionesDeLanza, enSuSegundo, clonesDeLanza, trasConcentrarse, idDeClavada, idDeRemedio, loQueNoLlega, motivoEsquivaHacia, puntoDelPlan, segundoDelPlan, selloDelPlan, ventajaDelPlan, ataquesContraPJ, esquivaEnElSitio, ID_KAWAMAWARI, describirPlan, motivoFueraDelPlan, MOVIMIENTOS, movimientosMaximos, motivoSinDefensa, movimientosLibres, movimientosSinGastar, planearPJ, seguirPlan } from "./combate/plan.js";
+export { OCULTARSE, accionesDeLanza, enSuSegundo, clonesDeLanza, trasConcentrarse, idDeClavada, idDeRemedio, loQueNoLlega, motivoEsquivaHacia, puntoDelPlan, segundoDelPlan, selloDelPlan, ventajaDelPlan, ataquesContraPJ, esquivaEnElSitio, ID_KAWAMAWARI, describirPlan, motivoFueraDelPlan, MOVIMIENTOS, movimientosMaximos, motivoSinDefensa, movimientosLibres, movimientosSinGastar, planearPJ, seguirPlan } from "./combate/plan.js";
 export type { DefensaActiva, GastoDeclarado, LanzaPlan, PlanPJ, ReaccionPlan } from "./combate/plan.js";
 export { PREPARAN, interrumpe, perderPreparacion, ponerAlas, sePrepara } from "./combate/interrumpir.js";
 export { ID_CHOQUE, chocaComoNinjutsu, describirForcejeo, necesitaChoque, motivoReaccion, motivoRefuerzo, refuerzaCon } from "./combate/choque.js";
 export { estadoCombate, finDeTurno } from "./combate/turno.js";
-export { entablarTaijutsu, romperEntablado } from "./combate/entablar.js";
+export { MANIOBRAS, entablarTaijutsu, romperEntablado } from "./combate/entablar.js";
 export { aguantarAgarre, dañoAlAgarrar, motivoAguantado, motivoManiobra, sigueEnLoSuyo, sinAccion, soltarVacio, vaConOtra } from "./combate/maniobras.js";
 export { CURA_TRATAMIENTO, aplicarCuracion, aplicarHeridasNPC, aplicarSecuelas, cambiarRecursos, curacionDe, curarSecuelas, heridasDeRivales, nocheParaNPC, quienAplica, secuelasDelCombate, textoSecuelas, tieneCuracion, tratarSecuelas } from "./combate/despues.js";
 export type { Curacion, HeridasNPC, Secuelas, Tratamiento } from "./combate/despues.js";

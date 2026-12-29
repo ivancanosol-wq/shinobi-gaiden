@@ -9,7 +9,8 @@
  * Decisiones de Claude: cada acción tiene su segundo desde que se declara, y defenderse con una técnica ocupa el segundo del
  * ataque; Choque va en otro que quede libre, mejor antes; la Postura Defensiva, en el primero, porque protege todo el
  * turno. Un golpe cuerpo a cuerpo sin objetivo dicho va contra el rival más cercano. Deshacer el Tsūga pasa al segundo siguiente lo
- * que tenía declarado y no podía lanzar girando.
+ * que tenía declarado y no podía lanzar girando. Kage Shuriken sale en dos segundos seguidos, uno por lanzamiento; si en el
+ * segundo se defiende gastando su acción, ese ya no sale.
  */
 import { accionesLibres } from "./acciones.js";
 import { estaInconsciente, fueraDelArea, radioDeArea } from "./ataque.js";
@@ -53,6 +54,8 @@ export interface TurnoEnCurso {
   acciones: AccionDelPJ[];
   /** Lo de quienes declaran después que el jugador. Secreto: no sale en el panel. */
   rivales: PlanDeNpc[];
+  /** Kage Shuriken: el segundo lanzamiento, que sale solo en el segundo siguiente al primero. */
+  sombra?: { segundo: number; lanza: LanzaPlan };
   hecho: string[];
   fallos: string[];
   /** Lo que se ha visto en el último segundo, para la app. */
@@ -87,7 +90,7 @@ function repartir(c: Combate, p: Participante, reacciones: ReaccionPlan[], accio
   lista.forEach((lanza, i) => {
     const { desde, segundo, gasta } = lugares[i]!;
     gasto += gasta;
-    sale.push({ lanza, desde, cae: Math.min(SEGUNDOS, Math.max(1, lanza.id === "CONCENTRARSE" ? desde : segundo)) });
+    sale.push({ lanza, desde, cae: Math.min(SEGUNDOS, Math.max(1, lanza.id === "CONCENTRARSE" || lanza.sombra ? desde : segundo)) });
   });
   return { acciones: sale.sort((a, b) => a.cae - b.cae), gasto };
 }

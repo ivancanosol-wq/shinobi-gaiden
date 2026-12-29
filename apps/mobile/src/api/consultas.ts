@@ -400,7 +400,7 @@ export function useTecnicaConMejoras(clave: string, id: string, mejoras: LanzaPl
 }
 
 /** Lo que no cambia el mapa: golpes, defensas básicas, armas y lo que no es una técnica. */
-const NO_CAMBIA_EL_MAPA = /^(TAIJ|DEFE|BUKI|CLAVADA|REMEDIO|CONCENTRARSE|OLFATEAR|MARCAR|TOQUE)/;
+const NO_CAMBIA_EL_MAPA = /^(TAIJ|DEFE|BUKI|CLAVADA|REMEDIO|CONCENTRARSE|OCULTARSE|OLFATEAR|MARCAR|TOQUE)/;
 /**
  * Cómo queda el mapa en cada segundo con lo que ya has decidido (Ivan, 28-12-2026): el muro que levantas en el 1 ya está
  * al elegir lo del 2, y el Tsūga te lleva. Lo calcula el motor, sin guardar nada; si falla, se sigue con el mapa de ahora.

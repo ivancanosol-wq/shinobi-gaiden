@@ -1006,11 +1006,12 @@ function leerDeclarado(cuerpo: unknown, o: OpcionesDeTurno): { reacciones: PlanP
       ...(clon ? { clon } : {}),
       ...(typeof x.segundo === 'number' ? { segundo: x.segundo } : {}),
     });
-    if (!('motivo' in entera)) return entera;
+    const oculta = x.oculta === true ? { oculta: true as const } : {};
+    if (!('motivo' in entera)) return { ...entera, ...oculta };
     // Le falta algo por elegir: se elige en su segundo.
     const segundo = typeof x.segundo === 'number' && Number.isInteger(x.segundo) && x.segundo >= 1 && x.segundo <= SEGUNDOS ? { segundo: x.segundo } : {};
     const cantidad = typeof x.cantidad === 'number' && Number.isInteger(x.cantidad) && x.cantidad >= 0 && x.cantidad < 100 ? { cantidad: x.cantidad } : {};
-    return { id: t.id, nombre: t.nombre, apunta: t.apunta, ...(t.choca ? { choca: true as const } : {}), ...(objetos.length ? { objetos } : {}), ...(clon ? { clon } : {}), ...segundo, ...cantidad };
+    return { id: t.id, nombre: t.nombre, apunta: t.apunta, ...(t.choca ? { choca: true as const } : {}), ...(objetos.length ? { objetos } : {}), ...(clon ? { clon } : {}), ...segundo, ...cantidad, ...oculta };
   };
   const reacciones = (Array.isArray(d.reacciones) ? d.reacciones.slice(0, 50) : []).map((v) => {
     const r = (v ?? {}) as { ataque?: unknown; defensa?: unknown; lanza?: unknown; con?: unknown };

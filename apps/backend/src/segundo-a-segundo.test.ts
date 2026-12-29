@@ -1,12 +1,12 @@
 import { fileURLToPath } from 'node:url';
-import { CONGELADO, dejarElTsuga, DORMIDO, panelCombate, perderPreparacion, resolverAtaque, type Combate, type LanzaPlan, type PlanDeNpc } from '@shinobi/motor';
+import { CONGELADO, dejarElTsuga, DORMIDO, OCULTARSE, panelCombate, perderPreparacion, resolverAtaque, type Combate, type LanzaPlan, type PlanDeNpc } from '@shinobi/motor';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { textoCombateParaNarrador } from './chat.js';
 import type { ContextoSesion, DatosSesion } from './datos-sesion.js';
 import type { PartidaCargada } from './datos.js';
 import { herramientasSesion, type ContextoHerramientas } from './herramientas/sesion.js';
-import { declararTurno, guardandoAlFinal, herramientaDeclararRivales, jugarSegundo } from './segundo-a-segundo.js';
+import { declararTurno, guardandoAlFinal, herramientaDeclararRivales, jugarSegundo, textoDeclarar } from './segundo-a-segundo.js';
 
 /** El turno se para en cada segundo (Ivan, 29-12-2026). */
 const rutaDocs = fileURLToPath(new URL('../../../docs', import.meta.url));
@@ -99,6 +99,80 @@ describe('el turno se para en cada segundo', () => {
     expect(dos.sucesos.join(' ')).toMatch(/esquiva/);
     expect(yo().vida).toBe(vida);
     expect(yo().pos).toMatchObject({ x: 3, y: 0 });
+  });
+
+  it('Kage Shuriken da las dos veces, cada una en su segundo', async () => {
+    const { ctx, c } = await sala({ antes: true });
+    const buki = (ctx.partida.ficha!.datos as unknown as { arboles: { arbol: string; especialidades: string[] }[] }).arboles.find((x) => x.arbol === 'Bukijutsu')!;
+    buki.especialidades = ['Kage Shuriken No Jutsu'];
+    await declararTurno(ctx, { texto: 'Kunai y otro en su sombra', reacciones: [], acciones: [{ ...KUNAI, sombra: true }] }, nada);
+    const hacia = { x: 0, y: 8 };
+    const uno = await jugarSegundo(ctx, { reacciones: [], acciones: [{ ...KUNAI, sombra: true, hacia }] });
+    expect(uno.sucesos.join(' ')).toMatch(/le da a Yami/);
+    const dos = await jugarSegundo(ctx, { reacciones: [] });
+    expect(dos.sucesos.join(' ')).toMatch(/Kage Shuriken: otro igual.*le da a Yami/);
+    expect(c().enCurso!.fallos).toEqual([]);
+    expect(c().pendientes!.map((x) => [x.segundo, x.resueltoContra])).toEqual([[1, ['Yami']], [2, ['Yami']]]);
+  });
+
+  it('golpe contra golpe en el mismo segundo se entabla una vez, y el narrador no lo repite', async () => {
+    const { ctx, h, c, yo, yami, PJ } = await sala({ antes: true, y: 1 });
+    await h('tecnica_npc', { npc: 'Yami', id: 'TAIJ001R', mejoras: [], objetos: [] });
+    const ataque = c().pendientes![0]!.id!;
+    const [mia, suya] = [yo().vida, yami().vida];
+    await declararTurno(ctx, { texto: 'Golpe Fuerte', reacciones: [{ ataque, defensa: 'ninguna' }], acciones: [FUERTE] }, nada);
+    const uno = await jugarSegundo(ctx, { reacciones: [{ ataque, defensa: 'ninguna' }], acciones: [FUERTE] });
+    expect(uno.sucesos.join(' ')).toMatch(/Taijutsu entablado: le da a Yami/);
+    expect(yo()).toMatchObject({ vida: mia, entablado: 'Yami' });
+    expect(yami().vida).toBeLessThan(suya);
+    await jugarSegundo(ctx, { reacciones: [] });
+    await jugarSegundo(ctx, { reacciones: [] });
+    const vida = yami().vida;
+    await expect(h('entablar_taijutsu', { accion: 'resolver', a: PJ, b: 'Yami', tecnicasA: [], tecnicasB: [] })).rejects.toThrow(/ya se ha jugado/);
+    expect(yami().vida).toBe(vida);
+  });
+
+  describe('Hide (13.6)', () => {
+    const DEFIENDE = [{ npc: 'Yami', acciones: [], defensas: [{ segundo: 1, defensa: ['esquiva'] }] }];
+    it.each([[60, true], [1, false]])('con Sigilo %i, el rival no lo ve venir: %s', async (sigilo, pasa) => {
+      const { ctx, c, yo, yami, rivales } = await sala();
+      yo().cuerpoActual.sigilo = sigilo;
+      const vida = yami().vida;
+      await declararTurno(ctx, { texto: '[HIDE] kunai', reacciones: [], acciones: [{ ...KUNAI, oculta: true }] }, async () => {
+        // Quien declara después no sabe nada de él.
+        expect(textoDeclarar(c())).not.toMatch(/Arrojadizo/);
+        return rivales(DEFIENDE)();
+      });
+      const uno = await jugarSegundo(ctx, { reacciones: [], acciones: [{ ...KUNAI, hacia: { x: 0, y: 8 } }] });
+      expect(uno.sucesos.join(' ')).toMatch(pasa ? /Yami no lo ve venir/ : /Yami lo ve venir/);
+      expect(yami().vida < vida).toBe(pasa);
+    });
+
+    it('un rival que declara después también puede: no se cuenta hasta que da', async () => {
+      const { ctx, yo, yami, rivales, PJ } = await sala();
+      yami().cuerpoActual.sigilo = 60;
+      await declararTurno(ctx, { texto: 'Espero', reacciones: [], acciones: [] }, rivales([{ npc: 'Yami', acciones: [
+        { segundo: 1, herramienta: 'tecnica_npc', entrada: { npc: 'Yami', id: 'BUKI002R', mejoras: [], objetos: ['Kunai'], centro: PJ } },
+        { segundo: 1, herramienta: 'tirada_sigilo', entrada: { personaje: 'Yami', buscador: PJ, reduccion: 0 } },
+      ], defensas: [] }]));
+      const vida = yo().vida;
+      const uno = await jugarSegundo(ctx, { reacciones: [] });
+      expect(uno.sucesos.join(' ')).not.toMatch(/Yami usa/);
+      expect(uno.sucesos.join(' ')).toMatch(/te quita/);
+      expect(yo().vida).toBeLessThan(vida);
+    });
+
+    it('moverse oculto gasta 1 acción en su segundo y deja sin saber dónde está', async () => {
+      const { ctx, c, yo } = await sala({ antes: true });
+      yo().cuerpoActual.sigilo = 60;
+      const OCULTO: LanzaPlan = { id: OCULTARSE, nombre: 'Moverte oculto (Hide)', apunta: false };
+      await declararTurno(ctx, { texto: 'En el 2 me muevo oculto', reacciones: [], acciones: [{ ...OCULTO, segundo: 2 }] }, nada);
+      await jugarSegundo(ctx, { reacciones: [] });
+      const dos = await jugarSegundo(ctx, { reacciones: [], acciones: [OCULTO], pasos: [{ segundo: 2, hacia: { x: 3, y: 0 } }] });
+      expect(dos.sucesos.join(' ')).toMatch(/no saben dónde estás/);
+      expect(c().enCurso!.fallos).toEqual([]);
+      expect(yo()).toMatchObject({ acciones: 2, pos: { x: 3, y: 0 }, ocultoDe: { Yami: { visto: { x: 0, y: 0 } } } });
+    });
   });
 
   it('solo vale lo que había escrito, en su segundo', async () => {

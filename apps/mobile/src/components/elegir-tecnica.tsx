@@ -57,7 +57,7 @@ export function ElegirTecnica({ clave, contra, quedan = 3, onElegir, onCancelar 
   const [busca, setBusca] = useState('');
   const lista = (opciones.data?.tecnicas ?? []).filter((t) => !(contra && t.id === ID_CHOQUE) && sinTildes(`${t.nombre} ${t.arbol}`).includes(sinTildes(busca.trim())));
   const conChoque = (t: TecnicaCombate) => !!contra && !!t.choca && !contra.conChoque && !contra.noChoca;
-  const detalle = (t: TecnicaCombate) => (/^(CONCENTRARSE|TOQUE|REMEDIO|OLFATEAR)/.test(t.id) ? t.arbol : `${t.arbol} · ${t.chakra} de Chakra${conChoque(t) ? ' · antes, Choque: 2 acciones' : ''}`);
+  const detalle = (t: TecnicaCombate) => (/^(CONCENTRARSE|OCULTARSE|TOQUE|REMEDIO|OLFATEAR)/.test(t.id) ? t.arbol : `${t.arbol} · ${t.chakra} de Chakra${conChoque(t) ? ' · antes, Choque: 2 acciones' : ''}`);
   const motivo = (t: TecnicaCombate) => (contra && t.choca && contra.noChoca ? contra.noChoca : conChoque(t) && quedan < 2 ? 'Antes hay que lanzar Choque y solo te queda 1 acción.' : t.clones ? undefined : t.motivo);
   return (
     <>
@@ -156,7 +156,7 @@ export function AjustarTecnica({ clave, base, lanza, segundo = 1, libres, onList
   return (
     <>
       <Text style={[texto.cuerpo, { fontWeight: '700' }]}>
-        {/^(CONCENTRARSE|TOQUE|REMEDIO|OLFATEAR)/.test(base.id) ? base.nombre : `${(forma.chakra + (forma.unidad?.chakra ?? 0) * manda + (forma.unidad?.deMas && manda > forma.unidad.deMas.desde ? forma.unidad.deMas.chakra : 0) + (ventaja ? COSTE_CHAKURA_TO : 0)) * (sombra ? 2 : 1)} de Chakra`}
+        {/^(CONCENTRARSE|OCULTARSE|TOQUE|REMEDIO|OLFATEAR)/.test(base.id) ? base.nombre : `${(forma.chakra + (forma.unidad?.chakra ?? 0) * manda + (forma.unidad?.deMas && manda > forma.unidad.deMas.desde ? forma.unidad.deMas.chakra : 0) + (ventaja ? COSTE_CHAKURA_TO : 0)) * (sombra ? 2 : 1)} de Chakra`}
       </Text>
       {forma.alcance || forma.radio ? (
         <Text style={texto.suave}>
@@ -289,6 +289,7 @@ export function AjustarTecnica({ clave, base, lanza, segundo = 1, libres, onList
             ...(atar ? { atar } : {}),
             ...(conSello ? { sello } : {}),
             ...(sombra ? { sombra: true as const } : {}),
+            ...(lanza.oculta ? { oculta: true as const } : {}),
             ...(ventaja ? { ventaja } : {}),
             ...(clon ? { clon } : {}),
             ...(forma.unidad && manda > (forma.unidad.minimo === 0 ? 0 : 1) ? { cantidad: manda } : {}),

@@ -127,6 +127,8 @@ export interface LanzaPlan {
   atar?: number;
   /** Lo repites en su sombra (Kage Shuriken): 1 acción más y otra vez su Chakra y sus armas. */
   sombra?: true;
+  /** Con tu Hide: al lanzarla se tira Sigilo. */
+  oculta?: true;
   /** La ventaja de tu Chakura Tō, por 20 de Chakra: el efecto que sube o «ninjutsu». */
   ventaja?: string;
   /** Espera a ese segundo del turno: las acciones que deja pasar se pierden. */

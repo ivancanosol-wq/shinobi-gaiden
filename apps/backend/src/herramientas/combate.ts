@@ -1744,6 +1744,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         }
         return suma;
       };
+      // El turno por segundos ya las ha resuelto: entablarlas otra vez repetiría el golpe.
+      if (c.enCurso && !c.enCurso.atascado && c.planPJ?.jugado) throw new ErrorHerramienta('Este turno ya se ha jugado, golpes incluidos: cuéntalo como dice <combate>. Si se entabla, es con las maniobras del turno siguiente.');
       const suma = { a: await extra(a, d.tecnicasA), b: await extra(b, d.tecnicasB) };
       if (!c.pendientes?.some((x) => esperaAlJugador(c, x, ctx.respuesta?.id))) avanzar(c);
       const r = entablarTaijutsu(c, a.nombre, b.nombre, suma);
