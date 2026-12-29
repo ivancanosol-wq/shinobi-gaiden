@@ -171,7 +171,7 @@ describe('Rama 1: Kikaichū No Hōi', () => {
     turno();
     expect(restriccion(yami)).toMatchObject({ enjambres: 2 });
     // Al dejar de mantenerla, vuelven.
-    await h('desactivar_tecnica', { usuario: yo.nombre, id: HOI });
+    await h('desactivar_tecnica', { usuario: yo.nombre, id: yo.mantenidas.find((m) => m.id === HOI)!.nombre });
     expect(JSON.stringify(turno())).toMatch(/se libra de la Restricción/);
     expect([restriccion(yami), yo.recursos!.Enjambres]).toEqual([undefined, { valor: 60, max: 60, aLaVez: 4 }]);
   });

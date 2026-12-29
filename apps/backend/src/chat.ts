@@ -15,6 +15,7 @@ import { comprobarBorrador, guardarFicha } from './herramientas/ficha.js';
 import { buscarSeccion, seccionesDe } from './documentos.js';
 import type { DatosSesion, EntradaDiario, NpcSesion } from './datos-sesion.js';
 import { diarioParaNarrador, hechosParaNarrador, pedidoAntecedentes, tocaRehacerAntecedentes, type Antecedentes, type MisionDiario } from './memoria.js';
+import { sinIngles } from './sin-ingles.js';
 import { guardarNotas, herramientasSesion, RANGO_MOTOR, type RespuestaEnCurso } from './herramientas/sesion.js';
 import { cerrarAlTerminar } from './herramientas/combate.js';
 import { jugarTurnoDelPJ, textoTurnoDelPJ } from './turno-pj.js';
@@ -669,7 +670,7 @@ async function turnoSinBloqueo(
     }
   }
   const detras = peticion.detras?.() ?? null;
-  const texto = (peticion.limpiarTexto ? await peticion.limpiarTexto(respuesta.texto) : respuesta.texto) || (detras ? 'Claude sensei cruza el patio de la Academia y se para delante de ti.' : '');
+  const texto = sinIngles(peticion.limpiarTexto ? await peticion.limpiarTexto(respuesta.texto) : respuesta.texto) || (detras ? 'Claude sensei cruza el patio de la Academia y se para delante de ti.' : '');
   const guardados = await ctx.datos.guardarMensajes(ctx.partida.id, modo, [
     ...(inicio ? [] : [{ autor: 'JUGADOR' as const, contenido }]),
     {
