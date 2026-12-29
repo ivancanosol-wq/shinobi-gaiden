@@ -19,6 +19,7 @@ import {
   empezarEnCurso,
   enSuPreferencia,
   esIlusion,
+  formaDeGiro,
   estaInconsciente,
   ID_BLOQUEO,
   ID_CHOQUE,
@@ -377,6 +378,7 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
   // 2. Se mueven todos y sale lo de este segundo.
   const aplaza = plan.dejaDeGirar ? quedan.filter((a) => !a.lanza.id.startsWith('INUZ')).map((a) => a.lanza) : [];
   const donde = new Map(c.participantes.map((p) => [p.nombre, p.pos && { ...p.pos }]));
+  const giraban = new Set(c.participantes.filter((p) => formaDeGiro(p)).map((p) => p.nombre));
   const pasa = pasarAlSiguiente(c, aplaza);
   e.hecho.push(...pasa);
   for (const p of c.participantes) {
@@ -430,10 +432,11 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
     const suyo = x.segundo === s && buscarParticipante(c, x.atacante);
     if (suyo && delBandoPJ(c, suyo) && !x.opcional && !x.forcejeo && x !== salta.at(-1) && !(x.resueltoContra ?? []).length) visto(suyo, `${suyo.esPJ ? `Tu ${x.tecnica.nombre}` : `${x.tecnica.nombre} de ${suyo.nombre}`} no le da a nadie.`);
   }
-  for (const a of mias) if (!e.acciones.includes(a)) sucesos.push(`Pierdes ${a.lanza.nombre}: aún lo estabas preparando.`);
+  for (const a of mias) if (!e.acciones.includes(a)) sucesos.push(`Pierdes ${a.lanza.nombre}: te han interrumpido.`);
   // Se ve a quién han dejado sin lo que le quedaba (Ivan, 29-12-2026).
   const antesAturdido = new Set(c.participantes.filter((p) => p.aturdido).map((p) => p.nombre));
   e.hecho.push(...acabarSegundo(c));
+  if (!plan.dejaDeGirar) for (const p of c.participantes) if (giraban.has(p.nombre) && !formaDeGiro(p)) visto(p, p.esPJ ? 'Te interrumpen el Tsūga: dejas de girar.' : `${p.nombre} deja de girar.`);
   if (s < SEGUNDOS) for (const p of c.participantes) if (p.aturdido && !antesAturdido.has(p.nombre)) visto(p, p.esPJ ? 'Estás aturdido: no haces nada más este turno.' : `${p.nombre} está aturdido: no hace nada más este turno.`);
 
   async function resolver(x: Pendiente, contra: string): Promise<{ ok: true; frase: string } | { ok: false; motivo: string }> {

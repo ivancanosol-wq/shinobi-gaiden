@@ -20,6 +20,7 @@ import { segundosQuePierde } from "./aldea.js";
 import { clonesCaidos } from "./clones.js";
 import { avisoDeClones, despisteDelTurno, perderDeVista } from "./despiste.js";
 import { alasAlFinal } from "./interrumpir.js";
+import { girosCortados } from "./tsuga.js";
 import { concentradosAlFinal, romperCadaTurno } from "./concentrado.js";
 import { aturdidosDelTurno, cuervosAlFinal } from "./aturdido.js";
 import { chakraDeAliado } from "./sueltas-npc.js";
@@ -78,7 +79,7 @@ import { hundirseEnBarro } from "./barro.js";
  * Confusión que se recupera y efectos con duración.
  */
 export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
-  const avisos: string[] = [...concentradosAlFinal(c), ...alasAlFinal(c)];
+  const avisos: string[] = [...girosCortados(c), ...concentradosAlFinal(c), ...alasAlFinal(c)];
   // Enryūka: quien sigue dentro de una zona en llamas recibe solo la Quemadura (Lesión por Quemadura).
   // Sin lista, los que el motor tiene dentro de cada zona.
   // La lava, la del lugar y la de los jutsus, y el hielo que la toca (lava.ts).

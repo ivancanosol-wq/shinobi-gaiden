@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { CONGELADO, dejarElTsuga, DORMIDO, panelCombate, perderPreparacion, type Combate, type LanzaPlan, type PlanDeNpc } from '@shinobi/motor';
+import { CONGELADO, dejarElTsuga, DORMIDO, panelCombate, perderPreparacion, resolverAtaque, type Combate, type LanzaPlan, type PlanDeNpc } from '@shinobi/motor';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { textoCombateParaNarrador } from './chat.js';
@@ -130,7 +130,7 @@ describe('el turno se para en cada segundo', () => {
 
   it('deshacer el Tsūga en el segundo 1 deja el 2 libre para otra cosa (Ivan, 29-12-2026)', async () => {
     const { ctx, c, yo } = await sala({ antes: true, clan: 'Inuzuka', y: 20 });
-    yo().mantenidas.push({ id: 'INUZ003R', nombre: 'Tsūga', porTurno: 10, desde: 0, efectos: [] } as never);
+    yo().mantenidas.push({ id: 'INUZ003R', nombre: 'Tsūga', forma: 'Tsūga', porTurno: 10, desde: 0, efectos: [] } as never);
     await declararTurno(ctx, { texto: 'Lanzo un kunai', reacciones: [], acciones: [KUNAI] }, nada);
     // Girando no puede; al deshacerlo, lo escrito pasa al segundo siguiente.
     await expect(jugarSegundo(ctx, { reacciones: [], acciones: [{ ...KUNAI, hacia: { x: 0, y: 9 } }] })).rejects.toThrow(/gira en pleno Tsūga/);
@@ -145,7 +145,7 @@ describe('el turno se para en cada segundo', () => {
 
   it('mientras gira puede usar las técnicas de su clan sin deshacer el Tsūga (Ivan, 29-12-2026)', async () => {
     const { ctx, c, yo } = await sala({ antes: true, clan: 'Inuzuka', y: 20 });
-    yo().mantenidas.push({ id: 'INUZ003R', nombre: 'Tsūga', porTurno: 10, desde: 0, efectos: [] } as never);
+    yo().mantenidas.push({ id: 'INUZ003R', nombre: 'Tsūga', forma: 'Tsūga', porTurno: 10, desde: 0, efectos: [] } as never);
     const clan: LanzaPlan = { id: 'INUZ002R', nombre: 'Del clan', apunta: false };
     await declararTurno(ctx, { texto: 'Uso la del clan', reacciones: [], acciones: [{ ...clan, segundo: 2 }] }, nada);
     await jugarSegundo(ctx, { reacciones: [] });
@@ -224,6 +224,38 @@ describe('el turno se para en cada segundo', () => {
       expect(perderPreparacion(c(), yami())).toMatch(/pierde Doku Outsu y YOIC103E/);
       expect(c().enCurso!.rivales[0]!.acciones.map((a) => a.segundo)).toEqual([3]);
       expect(yami().carga).toBeUndefined();
+    });
+
+    const gira = (p: { mantenidas: unknown[] }) => p.mantenidas.push({ id: 'INUZ003R', nombre: 'Tsūga', forma: 'Tsūga', porTurno: 10, desde: 0, efectos: [] });
+    const girando = (p: { mantenidas: { id: string }[] }) => p.mantenidas.some((m) => m.id === 'INUZ003R');
+    it('el Tsūga dura varios segundos: aturdido o inmovilizado en el 1, deja de girar y no embiste en el 2', async () => {
+      for (const estado of ['Aturdido', 'Inmovilización']) {
+        const { ctx, c, yo } = await sala({ antes: true, clan: 'Inuzuka', y: 20 });
+        gira(yo());
+        await declararTurno(ctx, { texto: 'Embisto', reacciones: [], acciones: [{ id: 'INUZ003R', nombre: 'Tsūga', apunta: true, segundo: 2 }] }, nada);
+        yo().efectos.push(efecto(estado));
+        const uno = await jugarSegundo(ctx, { reacciones: [] });
+        expect(girando(yo())).toBe(false);
+        expect(c().enCurso!.acciones).toEqual([]);
+        expect(uno.sucesos).toContain('Te interrumpen el Tsūga: dejas de girar.');
+      }
+    });
+
+    it('una técnica que interrumpe para el Tsūga si le da, aunque girara de antes; un golpe normal, no', async () => {
+      for (const [id, sigue] of [['MAKI202E', false], ['KATO001R', true]] as const) {
+        const { c, yo, yami } = await sala({ antes: true, clan: 'Inuzuka', y: 3 });
+        gira(yo());
+        const t = { id, nombre: id, naturaleza: 'Ninjutsu', nivel: 1, efectos: [{ valor: 5, tipo: 'de Daño' }] } as never;
+        yami().ultima = t;
+        c().pendientes = [
+          { id: 90, atacante: 'Yami', tecnica: t, segundo: 1, resueltoContra: [] },
+          { id: 91, atacante: yo().nombre, tecnica: { id: 'INUZ003R', nombre: 'Tsūga', naturaleza: 'Taijutsu', nivel: 1, efectos: [], taladro: { segundos: 1, largo: 5 } }, segundo: 2, resueltoContra: [] },
+        ] as never;
+        const r = resolverAtaque(c(), 'Yami', yo().nombre, 'ninguna', { tecnica: id });
+        expect(r).not.toHaveProperty('motivo');
+        expect(girando(yo())).toBe(sigue);
+        expect(c().pendientes!.some((x) => x.id === 91)).toBe(sigue);
+      }
     });
   });
 });

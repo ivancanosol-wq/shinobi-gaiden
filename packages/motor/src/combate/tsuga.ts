@@ -35,7 +35,7 @@ import { embestirMuros } from "./terreno.js";
 import { conAccion, esNinken, llevarAlLado, motivoUnido, ninkenDe, maximoJuntos, radioDeGaroga, SORETSU, TSUGA } from "./ninken.js";
 import { movimientosLibres } from "./plan.js";
 import { distanciaEntre, metrosPorSegundo, motivoNoSeMueve, mover } from "./posiciones.js";
-import { buscarParticipante, delBandoPJ, modDe, normal } from "./preparar.js";
+import { buscarParticipante, delBandoPJ, modDe, motivoInmovilizado, normal } from "./preparar.js";
 import { quienLoRastrea } from "./rastro.js";
 import { porSegundos, SEGUNDOS, segundoDe } from "./segundos.js";
 import { desactivarMantenida } from "./tecnicas.js";
@@ -342,6 +342,31 @@ export function dejarElTsuga(c: Combate, s: number): string[] {
     return desactivarMantenida(p, TSUGA) ? [`${p.nombre} deshace el Tsūga: ya no gira.`] : [];
   });
 }
+
+/**
+ * Interrumpirlo lo para (Ivan, 29-12-2026): una técnica que interrumpe y le da, o quedar aturdido, inmovilizado o sin poder
+ * actuar. Pierde lo que aún no ha golpeado y las embestidas de los segundos siguientes, y queda en cooldown. Con `ya`, también
+ * la de este segundo; sin él, esa sale igual, como todo lo del mismo segundo. El Nikudan Sensha vuelve al Baika.
+ */
+export function cortarGiro(c: Combate, p: Participante, ya = false): string | null {
+  const m = girando(p);
+  if (!m && !rodando(p)) return null;
+  const id = m ? TSUGA : NIKUDAN;
+  const lista = c.pendientes ?? [];
+  const pierde = (x: Pendiente) => !!x.tecnica.taladro && x.tecnica.id === id && !x.pasado && !x.resueltoContra.length && (ya || (x.segundo ?? 1) > (c.segundo ?? 0));
+  const suyas = lista.filter((x) => x.atacante === p.nombre && pierde(x));
+  const lineas = new Set([...suyas, ...suyas.flatMap((x) => otrasLineas(c, x).filter(pierde))]);
+  c.pendientes = lista.filter((x) => !lineas.has(x));
+  const e = c.enCurso;
+  if (e) e.acciones = e.acciones.filter((a) => a.cae <= e.segundo || a.lanza.id !== id || (p.esPJ ? !!a.lanza.clon : a.lanza.clon !== p.nombre));
+  if (!m) return volverAlBaika(p);
+  delete p.dejaDeGirar;
+  desactivarMantenida(p, TSUGA);
+  return `Interrumpen el ${m.forma ?? "Tsūga"} de ${p.nombre}: deja de girar.`;
+}
+/** A quién le han dejado sin poder seguir girando. */
+export const girosCortados = (c: Combate): string[] =>
+  c.participantes.flatMap((p) => ((girando(p) || rodando(p)) && (estaInconsciente(p) || motivoInmovilizado(p) || (!p.aturdido && p.efectos.some((e) => e.nombre === "Aturdido"))) ? (cortarGiro(c, p) ?? []) : []));
 
 /** «Si no, el nivel del jutsu se reduce según la Destreza (mínimo nivel 1), solo a efectos de que el oponente la esquive.» */
 export function menosNivelDeTsuga(c: Combate, a: Participante, o: Participante, t: TecnicaLanzada): number {

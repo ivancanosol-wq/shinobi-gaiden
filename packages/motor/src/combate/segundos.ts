@@ -21,7 +21,7 @@
  * va en el orden en que se declara.
  */
 import { informar } from "./explorador.js";
-import { dejarElTsuga, llegarConTsuga } from "./tsuga.js";
+import { dejarElTsuga, girosCortados, llegarConTsuga } from "./tsuga.js";
 import { cortar } from "./cortar.js";
 import { dondeLoCree, ocultoPara } from "./oculto.js";
 import type { Aleatorio } from "../dados.js";
@@ -305,6 +305,9 @@ export function pasarAlSegundo(c: Combate, s: number, rng?: Aleatorio): void {
   // Los hilos cortados y los sellos anulados en los segundos de antes.
   const cortados = cortar(c, s);
   if (cortados.length) c.hecho = [...(c.hecho ?? []), ...cortados];
+  // Antes de marcar a los aturdidos: quien aturden deja de girar.
+  const paran = girosCortados(c);
+  if (paran.length) c.hecho = [...(c.hecho ?? []), ...paran];
   if (s > 1) cortarAturdidos(c);
   const lista = c.pendientes ?? [];
   // El Tsūga que ya ha golpeado está al final de su línea (tsuga.ts).
