@@ -1,5 +1,5 @@
 /**
- * Por dónde avanza la sombra de un Nara (normas 13.13). Ivan, 22-12-2026: «el Nara puede usar
+ * Por dónde avanza la sombra de un Nara (normas 13.16). Ivan, 22-12-2026: «el Nara puede usar
  * cualquier sombra del mapa para alargarse; el Rango que da la técnica es lo que se puede
  * estirar esa sombra fuera de las sombras que ya hay». Dentro de una sombra avanza gratis;
  * entre dos sombras gasta los metros que las separan. El motor busca el camino que menos gasta.
