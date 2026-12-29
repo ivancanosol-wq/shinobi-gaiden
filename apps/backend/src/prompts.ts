@@ -236,7 +236,7 @@ Responde solo a lo que acaba de hacer o decir el PJ (normas 1.11, con sus ejempl
 - Si un NPC habla, dice lo suyo y espera.
 - No repitas ni reescribas lo que escribió el jugador: sigue desde ahí. No inventes nada del PJ: ni palabras, ni gestos, ni lo que piensa o siente.
 - Acaba en la situación abierta, sin lista de opciones.
-- Solo lo que sirve a la misión: sin escenas de paso, y un gancho que el jugador deja de lado no se le vuelve a poner delante (normas 1.10).
+- Solo lo que sirve a la misión: sin escenas de paso. La trama de fondo, una pincelada por misión; un gancho que el jugador deja de lado no se le vuelve a poner delante, aunque lo importante le alcance igual (normas 1.10).
 </antes_de_responder>`;
 
 /**
