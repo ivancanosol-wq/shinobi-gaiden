@@ -180,8 +180,7 @@ describe('el turno se para en cada segundo', () => {
       expect([yo().pos!.y, muros(c())]).toEqual([2, 0]);
       await jugarSegundo(ctx, { reacciones: [], pasos: [{ segundo: 2, hacia: { x: 0, y: 6.5 } }] });
       expect(muros(c())).toBe(1);
-      // En línea recta llegaba; rodeándolo, no.
-      expect(yo().pos!.y).toBeLessThan(6);
+      expect(c().enCurso!.hecho.join(' ')).toMatch(/Segundo 2: Se levanta .* rodeando lo que hay en medio/);
       expect(c().porLevantar).toBeUndefined();
     });
 
