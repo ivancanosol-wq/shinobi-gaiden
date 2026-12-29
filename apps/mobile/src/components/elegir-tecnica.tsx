@@ -262,7 +262,8 @@ export function AjustarTecnica({ clave, base, lanza, segundo = 1, libres, onList
         <>
           <Text style={texto.cuerpo}>{/^OLFATEAR:/.test(base.id) ? '¿Qué Ninken lo hace?' : '¿Quién la lanza?'}</Text>
           <View style={styles.fila}>
-            {soloClones(base) ? null : <Opcion titulo="Tú" detalle="Gasta tu acción" elegida={!clon} onPress={() => setClon(undefined)} />}
+            {/* Si tú no puedes, se dice por qué, en vez de salir solo tu clon o tu Ninken (Ivan, 29-12-2026). */}
+            {base.motivo ? <Opcion titulo="Tú" motivo={base.motivo} elegida={false} onPress={() => {}} /> : soloClones(base) ? null : <Opcion titulo="Tú" detalle="Gasta tu acción" elegida={!clon} onPress={() => setClon(undefined)} />}
             {base.clones.map((n) => (
               <Opcion key={n} titulo={n} detalle={/^OLFATEAR:/.test(base.id) ? 'Gasta su acción' : 'Gasta su acción y su Chakra'} elegida={clon === n} onPress={() => setClon(n)} />
             ))}
