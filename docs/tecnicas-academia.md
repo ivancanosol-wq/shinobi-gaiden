@@ -240,13 +240,13 @@ Los cuatro árboles con los que empiezan todos los personajes: Taijutsu, Defensi
 
 - **Ataque Arrojadizo** (Bukijutsu · Nivel cero · 0 de Chakra · BUKI002R · Arrojadiza)
   - El usuario lanza a la vez tantas armas como cubra su Modificador de Destreza, pagando el Valor de Tamaño de cada una (1 pequeña, 2 mediana, 3 grande). Si dos armas arrojadizas del mismo Valor de Tamaño chocan en el aire, ambas se desvían. Para desviar un arma mayor con armas más pequeñas, estas deben superar entre todas su Valor de Tamaño. Cada arma adicional del lanzamiento sube +1 el nivel del jutsu base, como si fuera una mejora, y suma sus efectos y propiedades; gasta la munición de cada arma. A cambio, al lanzar varias armas no se pueden usar las mejoras del Ataque Arrojadizo.
-  - **Efecto:** [FUE/2] de Daño - [MFUEx5] de Rango - [MDESx1] de Destreza para Valor de Tamaño
+  - **Efecto:** [FUE/2] de Daño - [MFUEx10] de Rango - [MDESx1] de Destreza para Valor de Tamaño
 
 **Especialidades**
 
 - **Shuriken Kage Bunshin No Jutsu** (Especialidad · Nivel 1 · 30 de Chakra · BUKI201E · Arrojadiza)
   - Los shurikens lanzados se multiplican en el aire y el lanzamiento se convierte en un ataque de área con varios impactos sobre uno o más objetivos. Solo copia shurikens (también el Fūma Shuriken), no otras armas. Duplica el Valor de Tamaño de los shurikens usados (más bono de daño por tamaño) sin cambiar sus efectos. Las herramientas unidas a ellos (hilos, sellos explosivos) no se duplican, pero se aplican en toda el área. De forma pasiva, las armas pequeñas valen la mitad de su Valor de Tamaño al arrojarlas: el usuario lanza el doble por cada punto de Modificador de Destreza. Pueden impactar por separado, cada una con sus efectos, o chocar entre sí en vuelo para tomar trayectorias impredecibles, lo que hace sigiloso el ataque.
-  - **Efecto:** [FUE/2] de Daño - [MFUEx5] de Rango - [MDESx1] de Radio
+  - **Efecto:** [FUE/2] de Daño - [MFUEx10] de Rango - [MDESx1] de Radio
 - **Kage Shuriken No Jutsu** (Especialidad · Nivel cero · Sin coste indicado · BUKI202E · Arrojadiza)
   - El usuario hace un segundo lanzamiento idéntico al primero, 1 segundo después, oculto en la sombra del primer proyectil. Es una ofensiva sigilosa que llega tras la reacción del oponente al primer ataque. Las armas de ambos lanzamientos deben ser iguales y caber en el límite del Modificador de Destreza. El segundo cuesta lo mismo que el primero y no sube el nivel del jutsu: es una ofensiva aparte. De forma pasiva, las armas medianas ganan +1 a su Valor de Tamaño al ser arrojadas; no cuesta más lanzarlas, pero cuenta para choques, efectos e interacciones.
 - **Kōshoku No Sōjutsu** (Especialidad · Nivel cero · Sin coste indicado · BUKI203E)

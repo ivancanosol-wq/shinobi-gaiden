@@ -218,7 +218,7 @@ export function crearDatosSesionPrisma(prisma: PrismaClient): DatosSesion {
       return aNpc(
         existente
           ? await prisma.npcImportante.update({ where: { id: existente.id }, data })
-          : await prisma.npcImportante.create({ data: { ...data, partidaId, vinculo: npc.vinculo } }),
+          : await prisma.npcImportante.create({ data: { ...data, partidaId, vinculo: npc.vinculo, estado: npc.estado as never } }),
       );
     },
 

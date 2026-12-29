@@ -48,12 +48,22 @@ describe("un destino por segundo", () => {
     // Sin el paso del 1, desde el centro no llega a esquivar tan lejos.
     expect(planearPJ(d.c, { reacciones, pasos: [{ segundo: 3, hacia: { x: 5, y: 9 } }] })).toHaveProperty("motivo");
   });
-  it("lo que lanza sale de donde está en su segundo", () => {
+  it("moverse es lo último del segundo: lo que lanza sale de donde acabó el anterior (Ivan, 27-12-2026)", () => {
     const { c } = duelo();
-    const kunai: LanzaPlan = { id: "BUKI002R", nombre: "Kunai", apunta: true, alcance: 10, hacia: { x: 0, y: 20 }, segundo: 2 };
+    const kunai: LanzaPlan = { id: "BUKI002R", nombre: "Kunai", apunta: true, alcance: 10, hacia: { x: 0, y: 15 }, segundo: 2 };
     const pasos = [{ segundo: 1, hacia: { x: 0, y: 5 } }, { segundo: 2, hacia: { x: 0, y: 10 } }];
     expect(planearPJ(c, { reacciones: [], pasos, acciones: [kunai] })).toHaveProperty("resumen");
     expect(planearPJ(c, { reacciones: [], pasos, acciones: [{ ...kunai, segundo: 1 }] })).toEqual({ motivo: expect.stringContaining("llega a 10 m") });
+  });
+  it("con el Tsūga, desde su segundo ni anda ni se defiende, y lo que no es de su clan va antes (28-12-2026)", () => {
+    const d = duelo();
+    const tsuga: LanzaPlan = { id: "INUZ003R", nombre: "Tsūga", apunta: true, alcance: 10, hacia: { x: 0, y: 9 }, segundo: 2 };
+    const kunai: LanzaPlan = { id: "BUKI002R", nombre: "Kunai", apunta: true, alcance: 10, hacia: { x: 0, y: 9 } };
+    expect(planearPJ(d.c, { reacciones: [], pasos: [{ segundo: 1, hacia: { x: 3, y: 0 } }], acciones: [kunai, tsuga] })).toHaveProperty("resumen");
+    expect(planearPJ(d.c, { reacciones: [], pasos: [{ segundo: 3, hacia: { x: 3, y: 0 } }], acciones: [tsuga] })).toEqual({ motivo: expect.stringContaining("corre todo lo que te queda de turno desde el segundo 2") });
+    expect(planearPJ(d.c, { reacciones: [], acciones: [{ ...tsuga, segundo: undefined }, kunai] })).toEqual({ motivo: expect.stringContaining("Kunai va antes de Tsūga") });
+    const id = ataque(d, 3);
+    expect(planearPJ(d.c, { reacciones: [{ ataque: id, defensa: "bloqueo" }], acciones: [tsuga] })).toEqual({ motivo: expect.stringContaining("no te queda movimiento para defenderte") });
   });
 });
 

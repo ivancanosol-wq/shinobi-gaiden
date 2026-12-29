@@ -610,7 +610,7 @@ function olasDelMapa(c: Combate): Pick<MapaPanel, "olas"> {
   return olas.length ? { olas } : {};
 }
 
-function mapaPanel(c: Combate): MapaPanel {
+export function mapaPanel(c: Combate): MapaPanel {
   const m = c.mapa!;
   const pj = c.participantes.find((p) => p.esPJ);
   llevarPegados(c);

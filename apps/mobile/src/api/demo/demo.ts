@@ -788,6 +788,8 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
     };
     return { datos: lectura };
   }
+  // En la app de verdad lo calcula el motor (servidor, previa.ts).
+  if (ruta === '/combate/previa' && metodo === 'POST') return { datos: { segundos: [] } };
   if (ruta === '/combate/preparar' && metodo === 'POST') {
     // En la app de verdad lo comprueba el motor (prepararAntes).
     s.preparadas = (cuerpo.armas as { arma: string; lleva: string[] }[]).map((x) => conLoAtado(x.arma, x.lleva));

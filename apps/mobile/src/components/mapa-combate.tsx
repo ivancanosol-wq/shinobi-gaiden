@@ -105,9 +105,16 @@ function Arma({ nombre, ...sitio }: { nombre: string; x: number; y: number; pers
   return <Herramienta nombre={arma} sello={lleva.some(esSello)} {...sitio} />;
 }
 
-/** A medio camino, con la punta hacia donde va. Quieta: solo su skin (Ivan, 23-12-2026). */
-function EnElAire({ objeto, desde, hasta, k, persona }: { objeto: string; desde: Punto; hasta: Punto; k: number; persona: number }) {
-  const q = { x: desde.x + (hasta.x - desde.x) * 0.45, y: desde.y + (hasta.y - desde.y) * 0.45 };
+/** A medio camino del primero que tiene delante (o de su alcance), con la punta hacia donde va: así no la tapa nadie. Quieta: solo su skin (Ivan, 23-12-2026). */
+function EnElAire({ objeto, desde, hasta, k, persona, delante }: { objeto: string; desde: Punto; hasta: Punto; k: number; persona: number; delante: MapaPanel['posiciones'] }) {
+  const largo = Math.hypot(hasta.x - desde.x, hasta.y - desde.y) || 1;
+  const [ux, uy] = [(hasta.x - desde.x) / largo, (hasta.y - desde.y) / largo];
+  const pasa = delante
+    .filter((p) => Math.abs((p.x - desde.x) * uy - (p.y - desde.y) * ux) <= 1)
+    .map((p) => (p.x - desde.x) * ux + (p.y - desde.y) * uy)
+    .filter((d) => d > 0.5 && d <= largo);
+  const va = pasa.length ? Math.min(...pasa) * 0.5 : largo * 0.45;
+  const q = { x: desde.x + ux * va, y: desde.y + uy * va };
   return (
     <G>
       {partesDeArma(objeto).lleva.some(esHilo) ? <HiloMetalico desde={desde} hasta={q} k={k} /> : null}
@@ -253,6 +260,15 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
     xs.push(s.hasta.x);
     ys.push(s.hasta.y);
   }
+  // Al apuntar, de cerca: hasta los que tiene a su alcance, o todo su alcance si no hay nadie; entero, a pantalla completa (Ivan, 27-12-2026).
+  if (tiro?.alcance && mapa.tu && !entero) {
+    const { x, y } = mapa.tu;
+    const lejos = (p: Punto) => Math.hypot(p.x - x, p.y - y);
+    const aTiro = mapa.posiciones.filter((p) => p.bando !== 'pj' && !p.fuera && lejos(p) <= alcance).map(lejos);
+    const r = Math.max(aTiro.length ? Math.max(Math.min(5, alcance), ...aTiro) : alcance, destino ? lejos(destino) : 0);
+    xs.splice(0, xs.length, x - r, x + r);
+    ys.splice(0, ys.length, y - r, y + r);
+  }
   if (!xs.length) xs.push(0);
   if (!ys.length) ys.push(0);
   let minX = Math.min(...xs) - MARGEN;
@@ -287,6 +303,14 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
   /** Lo que ocupa la de cada uno: un Akimichi con la Gordura metida en su cuerpo o un Gigante, más (Ivan, 26-12-2026). */
   const anchoDe = (p: MapaPanel['posiciones'][number]) => persona + (p.crece ?? 0);
   const enPx = (p: MapaPanel['posiciones'][number]) => tamanoFicha + ((p.crece ?? 0) / vista.lado) * tamano;
+  /** De dónde le viene o hacia dónde le va algo: su nombre se pone al otro lado, para no taparlo (Ivan, 27-12-2026). */
+  const loQuePasa = (p: MapaPanel['posiciones'][number]): Punto | undefined =>
+    p.bando === 'pj'
+      ? (destino ?? mapa.posiciones.find((q) => atacantes?.includes(q.nombre)) ?? mapa.areas?.find((a) => a.hasta && a.rival))
+      : tiro || atacantes?.includes(p.nombre) || mapa.areas?.some((a) => a.hasta)
+        ? (mapa.tu ?? undefined)
+        : undefined;
+  const debajo = (p: MapaPanel['posiciones'][number]): boolean => (loQuePasa(p)?.y ?? -Infinity) > p.y + 0.5;
   const rejilla: number[] = [];
   for (let v = Math.ceil(minX / PASO_REJILLA) * PASO_REJILLA; v <= maxX; v += PASO_REJILLA) rejilla.push(v);
   const rejillaY: number[] = [];
@@ -456,7 +480,7 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
               ))
           : null}
         {/* El arma que va por el aire, con su hilo si es de los tuyos. */}
-        {(mapa.areas ?? []).map((a, i) => (a.hasta && a.objeto ? <EnElAire key={`o${i}`} objeto={a.objeto} desde={a} hasta={a.hasta} k={k} persona={persona} /> : null))}
+        {(mapa.areas ?? []).map((a, i) => (a.hasta && a.objeto ? <EnElAire key={`o${i}`} objeto={a.objeto} desde={a} hasta={a.hasta} k={k} persona={persona} delante={mapa.posiciones} /> : null))}
         {/* Hilo tendido de una trampa: salta al cruzarlo (Ivan, 22-12-2026). Las estacas dicen de quién es. */}
         {mapa.trampas.map((t, i) =>
           t.hilo ? (
@@ -521,7 +545,7 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
               </G>
             ))}
             {tiro?.recta && tiro.objetos?.length
-              ? lineasDeCono(mapa.tu, destino, tiro.proyectiles ?? 1).map((q, i) => <EnElAire key={`v${i}`} objeto={tiro.objetos![i] ?? tiro.objetos![0]!} desde={mapa.tu!} hasta={finRecto(mapa.tu!, q, tiro.alcance ?? lado)} k={k} persona={persona} />)
+              ? lineasDeCono(mapa.tu, destino, tiro.proyectiles ?? 1).map((q, i) => <EnElAire key={`v${i}`} objeto={tiro.objetos![i] ?? tiro.objetos![0]!} desde={mapa.tu!} hasta={finRecto(mapa.tu!, q, tiro.alcance ?? lado)} k={k} persona={persona} delante={mapa.posiciones} />)
               : null}
             {tiro?.radio ? <Circle cx={destino.x} cy={Y(destino.y)} r={tiro.radio} fill={skin.punteria.color} fillOpacity={skin.punteria.opacidad} stroke={skin.punteria.color} strokeWidth={k * 0.12} /> : null}
             <Circle cx={destino.x} cy={Y(destino.y)} r={k * 0.9} fill="none" stroke={skin.destino} strokeWidth={k * 0.2} />
@@ -548,7 +572,7 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
                 </SvgText>}
               </G>
             )}
-            <Letrero x={p.x} y={Y(p.y) - (persona / 2) * (1 + sobresaleElMarco(p.rango)) - k * 0.4} tamano={k * 1.15} color={skin.letra} centrado>
+            <Letrero x={p.x} y={debajo(p) ? Y(p.y) + (persona / 2) * (1 + sobresaleElMarco(p.rango)) + k * 1.05 : Y(p.y) - (persona / 2) * (1 + sobresaleElMarco(p.rango)) - k * 0.15} tamano={k * 0.95} color={skin.letra} centrado>
               {`${p.bando === 'pj' ? 'Tú' : p.clon || p.falso ? p.nombre.replace(/ de .*/, '') : p.nombre.split(' ')[0]}${p.z ? ` (${p.z} m)` : ''}`}
             </Letrero>
           </G>

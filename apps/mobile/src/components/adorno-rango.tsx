@@ -237,7 +237,7 @@ function DibujoHalo({ adorno, kage }: { adorno: AdornoRango; kage: boolean }) {
   );
 }
 
-/** Lo que sobresale el marco por arriba, en radios de la ficha: el nombre va encima. */
+/** Lo que sobresale el marco por arriba y por abajo, en radios de la ficha: el nombre va fuera. */
 const SOBRESALE: Record<Rango, number> = { ACADEMIA: 0.18, GENIN: 0.18, CHUNIN: 0.36, TOKUBETSU_JONIN: 0.4, JONIN: 0.58, ANBU: 0.42, SANNIN: 0.52, KAGE: 0.58 };
 export const sobresaleElMarco = (rango: Rango | undefined): number => (rango ? (SOBRESALE[rango] ?? 0) : 0);
 

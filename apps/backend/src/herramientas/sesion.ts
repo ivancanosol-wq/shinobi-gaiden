@@ -1105,7 +1105,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (conS.length && !yoS) throw new ErrorHerramienta('Las especialidades que se declaran («con») solo cuentan en combate.');
         if (yoS) {
           if (modo === 'mantener') throw new ErrorHerramienta('En combate las técnicas mantenidas se cobran solas al cerrar el turno.');
-          const cd = motivoDeclaradas(yoS, { id: suelta.id, naturaleza: naturalezaDeSuelta(suelta) }, conS) ?? motivoCooldown(yoS, suelta.id) ?? motivoSer(combateS!, yoS, suelta.id, String(d.variante ?? '')) ?? motivoSellos(yoS, { id: suelta.id, naturaleza: suelta.naturaleza }, [], combateS!.turno) ?? motivoCopias(yoS, suelta.id, String(d.variante ?? ''));
+          const cd = motivoDeclaradas(yoS, { id: suelta.id, naturaleza: naturalezaDeSuelta(suelta) }, conS) ?? motivoCooldown(yoS, suelta.id, combateS!) ?? motivoSer(combateS!, yoS, suelta.id, String(d.variante ?? '')) ?? motivoSellos(yoS, { id: suelta.id, naturaleza: suelta.naturaleza }, [], combateS!.turno) ?? motivoCopias(yoS, suelta.id, String(d.variante ?? ''));
           if (cd) throw new ErrorHerramienta(cd);
         }
         const usoS = usoTecnicaSuelta(
@@ -1206,7 +1206,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (modo === 'mantener') throw new ErrorHerramienta('En combate las técnicas mantenidas se cobran solas al cerrar el turno.');
         const mal = motivoDeclaradas(yo, { id: t.tecnica.id, naturaleza: t.datos.naturaleza }, con) ?? motivoManiobra(combate!, yo, t.tecnica.id, con);
         if (mal) throw new ErrorHerramienta(mal);
-        const cd = declaradaIgnoraCooldown(yo, t.tecnica.id, con) || (esTaiso(t.tecnica.id, t.variante) && puedeTaiso(combate!, yo)) ? null : motivoCooldown(yo, t.tecnica.id);
+        const cd = declaradaIgnoraCooldown(yo, t.tecnica.id, con) || (esTaiso(t.tecnica.id, t.variante) && puedeTaiso(combate!, yo)) ? null : motivoCooldown(yo, t.tecnica.id, combate!);
         if (cd) throw new ErrorHerramienta(cd);
         const kw = t.tecnica.id === ID_KAWARIMI ? motivoKawarimi(yo, combate!.turno) : null;
         if (kw) throw new ErrorHerramienta(kw);
@@ -1391,7 +1391,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const conS = declaradas(d.con);
         if (conS.length && !pS) throw new ErrorHerramienta('Las especialidades que se declaran («con») solo cuentan en combate.');
         if (pS) {
-          const cd = motivoDeclaradas(pS, { id: suelta.id, naturaleza: naturalezaDeSuelta(suelta) }, conS) ?? motivoCooldown(pS, suelta.id) ?? motivoSer(combateS!, pS, suelta.id, String(d.variante ?? '')) ?? motivoSellos(pS, { id: suelta.id, naturaleza: suelta.naturaleza }, [], combateS!.turno) ?? motivoCopias(pS, suelta.id, String(d.variante ?? ''));
+          const cd = motivoDeclaradas(pS, { id: suelta.id, naturaleza: naturalezaDeSuelta(suelta) }, conS) ?? motivoCooldown(pS, suelta.id, combateS!) ?? motivoSer(combateS!, pS, suelta.id, String(d.variante ?? '')) ?? motivoSellos(pS, { id: suelta.id, naturaleza: suelta.naturaleza }, [], combateS!.turno) ?? motivoCopias(pS, suelta.id, String(d.variante ?? ''));
           if (cd) throw new ErrorHerramienta(cd);
         }
         const usoS = usoTecnicaSuelta(
@@ -1487,7 +1487,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if (p) {
         const mal = motivoDeclaradas(p, { id: t.tecnica.id, naturaleza: t.datos.naturaleza }, conN) ?? motivoManiobra(combate!, p, t.tecnica.id, conN);
         if (mal) throw new ErrorHerramienta(mal);
-        const cd = declaradaIgnoraCooldown(p, t.tecnica.id, conN) || (esTaiso(t.tecnica.id, t.variante) && puedeTaiso(combate!, p)) ? null : motivoCooldown(p, t.tecnica.id);
+        const cd = declaradaIgnoraCooldown(p, t.tecnica.id, conN) || (esTaiso(t.tecnica.id, t.variante) && puedeTaiso(combate!, p)) ? null : motivoCooldown(p, t.tecnica.id, combate!);
         if (cd) throw new ErrorHerramienta(cd);
         const kw = t.tecnica.id === ID_KAWARIMI ? motivoKawarimi(p, combate!.turno) : null;
         if (kw) throw new ErrorHerramienta(kw);

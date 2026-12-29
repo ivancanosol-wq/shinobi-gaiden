@@ -17,6 +17,7 @@ import type {
   HistoriaPJ,
   OpcionesDeTurno,
   PlanTurno,
+  PreviaTurno,
   EstadoTienda,
   FichaPJ,
   InfoClave,
@@ -394,6 +395,29 @@ export function useTecnicaConMejoras(clave: string, id: string, mejoras: LanzaPl
     placeholderData: keepPreviousData,
     retry: false,
   });
+}
+
+/** Lo que no cambia el mapa: golpes, defensas básicas, armas y lo que no es una técnica. */
+const NO_CAMBIA_EL_MAPA = /^(TAIJ|DEFE|BUKI|CLAVADA|REMEDIO|CONCENTRARSE|OLFATEAR|MARCAR|TOQUE)/;
+/**
+ * Cómo queda el mapa en cada segundo con lo que ya has decidido (Ivan, 28-12-2026): el muro que levantas en el 1 ya está
+ * al elegir lo del 2, y el Tsūga te lleva. Lo calcula el motor, sin guardar nada; si falla, se sigue con el mapa de ahora.
+ */
+export function usePrevia(clave: string, acciones: { t: LanzaPlan; segundo: number }[], pasos: NonNullable<PlanTurno['pasos']>, activa: boolean) {
+  const suyas = acciones.filter(({ t }) => !NO_CAMBIA_EL_MAPA.test(t.id) && (!t.apunta || t.hacia));
+  const cuerpo = {
+    acciones: suyas.map(({ t, segundo }) => ({ id: t.id, segundo, variante: t.variante, mejoras: posiciones(t.mejoras).mejoras, clon: t.clon, hacia: t.hacia, haciaNinken: t.haciaNinken })),
+    pasos,
+  };
+  const hace = activa && suyas.length > 0;
+  const { data, isLoading } = useQuery({
+    queryKey: ['combate', 'previa', clave, cuerpo],
+    queryFn: () => api<PreviaTurno>('/combate/previa', { method: 'POST', body: JSON.stringify(cuerpo) }),
+    enabled: hace,
+    retry: false,
+    staleTime: Infinity,
+  });
+  return { segundos: hace ? (data?.segundos ?? []) : [], calculando: hace && isLoading };
 }
 
 /** Declarar el turno escribiendo (Ivan, 22-12-2026): Haiku rellena el formulario; no guarda nada. */

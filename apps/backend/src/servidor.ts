@@ -16,6 +16,7 @@ import { leerTurno } from './leer-turno.js';
 import { enLeccion, leerLeccion } from './leccion.js';
 import { ErrorNarrador, type Narrador } from './claude.js';
 import { MODOS, type Datos, type DatosJugador } from './datos.js';
+import { leerPrevia, previaDelTurno } from './previa.js';
 import { lanzarDelPlan, loQueLleva, opcionesDeTurno, tecnicaConMejoras, type ConMejoras, type OpcionesDeTurno, type TecnicaCombate } from './tecnicas-combate.js';
 import { especialidadesDelPJ } from './especialidades.js';
 import { leerNinken, ninkenDeFicha } from './ninken.js';
@@ -764,6 +765,13 @@ export function construirServidor(depsRecibidas: Dependencias) {
       const t = await tecnicaConMejoras(ficha, c, deps.rutaDocs, con);
       if (!('id' in t)) throw new ErrorConMotivo(400, t.motivo ?? 'Esa técnica no vale.');
       return t;
+    });
+
+    /** Cómo queda el mapa en cada segundo con lo que lleva decidido en las ventanas (previa.ts; Ivan, 28-12-2026). No guarda nada. */
+    privado.post<{ Body: unknown }>('/combate/previa', async (req) => {
+      const { c, ficha } = await combateDelJugador(req.jugadorId);
+      if (!ficha || !c.mapa) throw new ErrorConMotivo(409, 'No estás en combate.');
+      return previaDelTurno(ficha, c, deps.rutaDocs, leerPrevia(req.body));
     });
 
     /**

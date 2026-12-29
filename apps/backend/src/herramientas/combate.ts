@@ -207,6 +207,7 @@ import {
   loHecho,
   ponerDondeLePilla,
   ponerEnSuSitio,
+  soltarVacio,
   porSegundos,
   declaraDespues,
   declararMovimiento,
@@ -1029,6 +1030,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         }
       } else {
         ajeno = cansar(a, o, lanzada); // Senritsu: Morpheo
+        // El Agarre resistido no sigue activo ni se cobra (Ivan, 27-12-2026).
+        ajeno = [ajeno, soltarVacio(c, a)].filter(Boolean).join(' ') || null;
       }
       // Lo que el narrador resuelve como ilusión sin que lo sea para el motor (Mugon No Namekuji: Ivan, 22-12-2026).
       const ilusion = tipo !== 'ilusion' || (lanzada && esIlusion(lanzada)) ? null : r.gana === 'atacante' ? (liberandose ? null : caerEnIlusion(a, o, lanzada)) : liberandose ? salirDeIlusion(o) : null;
