@@ -425,6 +425,18 @@ describe('Tsūga y Gatsūga', () => {
     expect([chapas(solo), panelCombate(solo.c).giro]).toEqual([[YO], { nombre: 'Tsūga', chakra: 15 }]);
   });
 
+  it('mientras gira puede usar las técnicas de su clan, ese turno y los siguientes, sin dejar de girar', async () => {
+    for (const luego of [false, true]) {
+      const x = await linea();
+      x.perro.pos = { x: 0, y: 2 };
+      await x.usa('INUZ003R', { variante: 'Gatsūga', centro: '0, 20' });
+      if (luego) x.turno();
+      for (const id of ['INUZ001R', 'INUZ002R']) expect((await x.formas(id)).motivo).toBeUndefined();
+      await x.usa('INUZ002R');
+      expect(panelCombate(x.c).giro?.nombre).toBe('Gatsūga');
+    }
+  });
+
   it('el Gatsūga no golpea a su Ninken, que acaba a su lado', async () => {
     const { yo, perro, usa, turno, h, c } = await linea();
     perro.pos = { x: 0, y: 2 };
