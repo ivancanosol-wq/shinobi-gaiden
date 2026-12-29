@@ -236,6 +236,14 @@ Responde solo a lo que acaba de hacer o decir el PJ (normas 1.11, con sus ejempl
 - Acaba en la situación abierta, sin lista de opciones.
 </antes_de_responder>`;
 
+/**
+ * Con misión en curso (y sin combate), detrás del de ritmo: el final de la misión lo
+ * decide el narrador, no el jugador (normas 1.7 y 4; decisión de Ivan, 29-12-2026).
+ */
+export const RECORDATORIO_CIERRE = `<cierre_de_la_mision>
+Si con esta respuesta se llega al final de la misión («Termina cuando» en <mision>), o la historia ya no da para más, ciérrala ahora: un epílogo corto y terminar_mision. No esperes a que el jugador lo pida.
+</cierre_de_la_mision>`;
+
 export async function sistemaSesion(ctx: ContextoNarrador): Promise<Anthropic.TextBlockParam[]> {
   const secciones = await seccionesDe(ctx.rutaDocs, 'normas-juego-shinobi.md');
   const texto = (id: string) => secciones.find((s) => s.id === id)?.texto ?? '';

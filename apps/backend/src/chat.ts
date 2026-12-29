@@ -18,7 +18,7 @@ import { diarioParaNarrador, hechosParaNarrador, pedidoAntecedentes, tocaRehacer
 import { guardarNotas, herramientasSesion, RANGO_MOTOR, type RespuestaEnCurso } from './herramientas/sesion.js';
 import { cerrarAlTerminar } from './herramientas/combate.js';
 import { academiaDe, enLeccion, faseParaNarrador, herramientaEmpezarExamen, responderLeccion } from './leccion.js';
-import { aperturaCreacion, partesSesion, RECORDATORIO_RITMO, sistemaCreacion, sistemaFicha, sistemaNormas, sistemaSesion } from './prompts.js';
+import { aperturaCreacion, partesSesion, RECORDATORIO_RITMO, RECORDATORIO_CIERRE, sistemaCreacion, sistemaFicha, sistemaNormas, sistemaSesion } from './prompts.js';
 import { calcularEstado } from './estado.js';
 import {
   cerrarConversacion,
@@ -345,6 +345,17 @@ export function guiasDelMomento(
   return guias;
 }
 
+/** Objetivo y final de la misión (empezar_mision, 29-12-2026). */
+export function textoHistoria(h: unknown): string {
+  const x = h as { objetivo?: string; final?: string } | undefined;
+  return x?.objetivo && x.final ? `\nObjetivo: ${x.objetivo}\nTermina cuando: ${x.final}` : '';
+}
+
+/** Recordatorio del final de cada turno: ritmo y, con misión en curso, su cierre. */
+export function recordatorio(m: { estado: Record<string, unknown> } | null | undefined): string {
+  return m && !m.estado.combate ? `${RECORDATORIO_RITMO}\n\n${RECORDATORIO_CIERRE}` : RECORDATORIO_RITMO;
+}
+
 async function peticionSesion(
   ctx: ContextoTurno,
   previos: MensajeChat[],
@@ -406,6 +417,7 @@ async function peticionSesion(
           ? textoAprendizaje(m)
           : `En curso: ${m.tipo === 'ACADEMIA' ? 'misión de academia' : 'misión normal'}, rango ${m.rangoFinal ?? m.rangoInicial}.`) +
         faseParaNarrador(m) +
+        textoHistoria(m.estado.historia) +
         (combate ? '\nCombate en curso: su estado va aparte, en <combate>.' : '') +
         (!combate && m.estado.secuelasPJ ? `\nEl PJ sigue con ${textoSecuelas(m.estado.secuelasPJ as Secuelas)} de un combate anterior (normas 13.10).` : '')
       : `No hay misión en curso. El PJ es de rango ${RANGO_MOTOR[(f as { rango: keyof typeof RANGO_MOTOR }).rango]}.`,
@@ -433,7 +445,7 @@ async function peticionSesion(
   // Marcas <vinculo> de la respuesta anterior que el motor rechazó (se dicen una vez).
   const avisos = Array.isArray(m?.estado.avisosMarcas) ? (m!.estado.avisosMarcas as string[]) : [];
   const textoAvisos = avisos.length ? `<avisos_marcas>\n${avisos.join('\n')}\n</avisos_marcas>` : '';
-  const contexto = [nuevo?.texto, textoCombate, terminada ? notaParaNarrador(terminada) : '', textoAvisos, RECORDATORIO_RITMO].filter(Boolean).join('\n\n');
+  const contexto = [nuevo?.texto, textoCombate, terminada ? notaParaNarrador(terminada) : '', textoAvisos, recordatorio(m)].filter(Boolean).join('\n\n');
   // Turnos por el motor (Ivan, 18-12-2026): si ya había combate, en esta respuesta se cierra un turno.
   const respuesta: RespuestaEnCurso = { id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, cerrar: Boolean(combate), cerrado: false };
   const ctxHerramientas = { sesion: ctx.sesion, partida: ctx.partida, estado, rutaDocs: ctx.rutaDocs, respuesta };
