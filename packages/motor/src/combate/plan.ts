@@ -30,7 +30,7 @@ import { motivoControlado, motivoNoAtaca, piernasPerdidas, soloTecnicas } from "
 import type { Aleatorio } from "../dados.js";
 import { buscarParticipante, delBandoPJ, motivoInmovilizado, motivoNoActua } from "./preparar.js";
 import { centroDelArea, estaInconsciente, radioDeArea, type Defensa } from "./ataque.js";
-import { type Combate, type MovimientoDeclarado, type Participante, type Pendiente, type TecnicaLanzada } from "./base.js";
+import { ID_BLOQUEO, ID_ESQUIVA, type Combate, type MovimientoDeclarado, type Participante, type Pendiente, type TecnicaLanzada } from "./base.js";
 import { motivoHuracan } from "./clima.js";
 import { distanciaEntre, metrosPorSegundo, mover, motivoNoSeMueve, rutaDe, type ElementoMapa } from "./posiciones.js";
 import { BUBUN } from "../bubun.js";
@@ -189,6 +189,8 @@ export interface PlanPJ {
   pasos?: PasoPlan[];
   /** Lo que lanza este turno, en orden. */
   acciones?: LanzaPlan[];
+  /** Ya lo ha jugado el motor al enviar el mensaje (turno-pj.ts del backend; Ivan, 29-12-2026): lo que salió y lo que no, para el narrador. */
+  jugado?: { hecho: string[]; fallos: string[] };
 }
 export interface PasoPlan {
   segundo: number;
@@ -574,6 +576,22 @@ export function puntoDelPlan(c: Combate, id: string, clon?: string): string | nu
   return t.hacia ? `${t.hacia.x}, ${t.hacia.y}${(t.haciaNinken ?? []).map((q) => `; ${q.x}, ${q.y}`).join("")}` : null;
 }
 
+/**
+ * Ya jugado el plan (turno-pj.ts del backend), el PJ no lanza nada que no eligiera el jugador (Ivan,
+ * 29-12-2026: «lo que pones no se cumple»). Sí lo que falte por lanzar del plan, la Esquiva o el Bloqueo
+ * de una defensa elegida y reforzar un choque.
+ */
+export function motivoFueraDelPlan(c: Combate, id: string): string | null {
+  const plan = c.planPJ;
+  const p = c.participantes.find((x) => x.esPJ);
+  if (!plan?.jugado || !p) return null;
+  if (refuerzaCon(p, id)) return null;
+  if (id === ID_ESQUIVA && plan.reacciones.some((r) => r.defensa === "esquiva")) return null;
+  if (id === ID_BLOQUEO && plan.reacciones.some((r) => r.defensa === "bloqueo")) return null;
+  const queda = [...plan.reacciones.map((r) => r.lanza), ...(plan.acciones ?? [])].some((x) => x?.id === id && !x.clon && !x.lanzada);
+  return queda ? null : "Lo que hace el PJ este turno lo eligió el jugador en las ventanas y ya lo ha lanzado el motor (lo tienes en <combate>): no lances nada más por él.";
+}
+
 /** En qué segundo dijo en las ventanas que la lanza, si esperaba. */
 export function segundoDelPlan(c: Combate, id: string, clon?: string): number | undefined {
   const plan = c.planPJ;
@@ -609,7 +627,7 @@ export function describirPlan(c: Combate): string[] {
     if (!x) return [];
     const otro = r.con === undefined ? undefined : (c.pendientes ?? []).find((y) => y.id === r.con);
     if (otro) return [`Contra ${x.tecnica.nombre} (${x.tecnica.id}) de ${x.atacante}: la misma defensa que contra ${otro.tecnica.nombre} de ${otro.atacante} (${r.defensa === "tecnica" ? "la misma técnica" : r.defensa}), porque llegan a la vez; no gasta nada más.`];
-    const que = r.defensa === "ninguna" ? (esIlusion(x.tecnica) ? "la resiste, sin gastar nada (resistir_control, ilusion)" : "no se defiende") : r.defensa === "tecnica" ? `${antesDe(r.lanza!)}se defiende con ${como(r.lanza!)}${r.lanza!.choca ? " (reaccion y «choque»)" : ""}${r.lanza!.id === "TAIJ001R" ? " (reaccion y «choque»: si le alcanza y es un jutsu a distancia, lo cancela)" : ""}` : COMO[r.defensa] + (r.hacia ? ` hacia ${punto(r.hacia)}` : "");
+    const que = r.defensa === "ninguna" ? (esIlusion(x.tecnica) ? "la resiste, sin gastar nada (resistir_control, ilusion)" : "no se defiende") : r.defensa === "tecnica" && r.lanza!.lanzada ? `se defiende con ${r.lanza!.nombre} (${r.lanza!.id}), que ya ha lanzado el motor: resuélvelo con la defensa que toque${r.lanza!.choca || r.lanza!.id === "TAIJ001R" ? " («choque»)" : ""}` : r.defensa === "tecnica" ? `${antesDe(r.lanza!)}se defiende con ${como(r.lanza!)}${r.lanza!.choca ? " (reaccion y «choque»)" : ""}${r.lanza!.id === "TAIJ001R" ? " (reaccion y «choque»: si le alcanza y es un jutsu a distancia, lo cancela)" : ""}` : COMO[r.defensa] + (r.hacia ? ` hacia ${punto(r.hacia)}` : "");
     return [`Contra ${x.tecnica.nombre} (${x.tecnica.id}) de ${x.atacante}: ${que}.`];
   });
   const suyos = (c.movimientos ?? []).filter((m) => m.quien === c.participantes.find((x) => x.esPJ)?.nombre).map((m) => m.segundo);
@@ -618,7 +636,8 @@ export function describirPlan(c: Combate): string[] {
   if (plan.mover && porSegundos(c)) lineas.push(`Se mueve a ${punto(plan.mover)}${suyos.length ? ` en ${suyos.length > 1 ? `los segundos ${suyos.join(", ")}` : `el segundo ${suyos[0]}`}` : ""}, a la vez que actúa: lo mueve el motor, no uses mover.`);
   else if (plan.mover) lineas.push(`Se mueve a ${punto(plan.mover)} ${plan.cuando === "despues" ? "al final del turno" : "después de reaccionar y antes de actuar"}.`);
   const pj = c.participantes.find((x) => x.esPJ);
-  plan.acciones?.filter((t) => t !== choque).forEach((t, i) => lineas.push(`Acción ${i + 1}: ${/^(CLAVADA|CONCENTRARSE|TOQUE|REMEDIO|OLFATEAR)/.test(t.id) ? "" : "lanza "}${como(t)}${t.segundo ? `, en el segundo ${t.segundo} (espera: «segundo» ${t.segundo})` : ""}${pj && refuerzaCon(pj, t.id) ? " (con reaccion: refuerza el choque en el que está)" : ""}.`));
+  // Lo que ya lanzó el motor al enviar el jugador su mensaje no se repite (turno-pj.ts).
+  plan.acciones?.filter((t) => t !== choque && !(plan.jugado && t.lanzada)).forEach((t, i) => lineas.push(`Acción ${i + 1}: ${/^(CLAVADA|CONCENTRARSE|TOQUE|REMEDIO|OLFATEAR)/.test(t.id) ? "" : "lanza "}${como(t)}${t.segundo ? `, en el segundo ${t.segundo} (espera: «segundo» ${t.segundo})` : ""}${pj && refuerzaCon(pj, t.id) ? " (con reaccion: refuerza el choque en el que está)" : ""}.`));
   return lineas;
 }
 

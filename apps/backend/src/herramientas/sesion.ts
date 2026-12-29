@@ -76,6 +76,7 @@ import {
   golpesFijos,
   proyectilesFijos,
   puntoDelPlan,
+  motivoFueraDelPlan,
   selloDelPlan,
   ventajaDelPlan,
   colocarSellos,
@@ -1086,6 +1087,10 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const f = ficha(ctx);
       const { id, modo, mejoras, extra, motivo } = (e ?? {}) as Record<string, unknown>;
       if (modo !== 'activar' && modo !== 'mantener') throw new ErrorHerramienta('«modo» debe ser «activar» o «mantener»');
+      // Lo del jugador ya lo jugó el motor con lo que eligió en las ventanas (turno-pj.ts; Ivan, 29-12-2026).
+      const enPlan = combateDe(ctx);
+      const fueraDelPlan = enPlan && typeof id === 'string' ? motivoFueraDelPlan(enPlan, id.trim().toUpperCase()) : null;
+      if (fueraDelPlan) throw new ErrorHerramienta(fueraDelPlan);
       const indices = enteros(mejoras, 'mejoras');
       const masChakra = entero(extra, 'extra');
       if (masChakra < 0) throw new ErrorHerramienta('«extra» no puede ser negativo');
