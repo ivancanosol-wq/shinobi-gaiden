@@ -1615,13 +1615,20 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'empezar_mision',
       description:
-        'Empieza una misión (normas 4). Solo puede haber una a la vez. Un PJ de rango Academia solo puede hacer la misión de academia (tipo ACADEMIA, rango E, normas 4.1). Para el resto, tipo NORMAL y el rango que decidas antes de empezar.',
-      input_schema: esquema({ tipo: { type: 'string', enum: ['ACADEMIA', 'NORMAL'] }, rango: { type: 'string', enum: ['E', 'D', 'C', 'B', 'A', 'A+', 'S'] } }),
+        'Empieza una misión (normas 4). Solo puede haber una a la vez. Un PJ de rango Academia solo puede hacer la misión de academia (tipo ACADEMIA, rango E, normas 4.1). Para el resto, tipo NORMAL y el rango que decidas antes de empezar. objetivo: de qué va la historia («pasar la prueba del sobre de Naoki»). final: cuándo termina, sea éxito o fracaso («cuando el equipo consiga el sobre o se acabe el plazo al anochecer»). Los verás en <mision> cada turno: cuando se llegue a ese final, cierra la misión en esa misma respuesta (normas 1.7).',
+      input_schema: esquema({
+        tipo: { type: 'string', enum: ['ACADEMIA', 'NORMAL'] },
+        rango: { type: 'string', enum: ['E', 'D', 'C', 'B', 'A', 'A+', 'S'] },
+        objetivo: { type: 'string' },
+        final: { type: 'string' },
+      }),
       strict: true,
     },
     async ejecutar(e) {
       const f = ficha(ctx);
-      const { tipo, rango } = (e ?? {}) as { tipo?: string; rango?: string };
+      const { tipo, rango, objetivo, final } = (e ?? {}) as { tipo?: string; rango?: string; objetivo?: unknown; final?: unknown };
+      // Objetivo y final de la historia (decisión de Ivan, 29-12-2026): para que el narrador sepa cuándo cerrarla.
+      const historia = typeof objetivo === 'string' && typeof final === 'string' && objetivo.trim() && final.trim() ? { objetivo: objetivo.trim(), final: final.trim() } : undefined;
       if (ctx.estado.mision) throw new ErrorHerramienta('Ya hay una misión en curso: solo se puede hacer una a la vez (normas 4.2)');
       const r = MISION_PRISMA[rango ?? ''];
       if (!r || (tipo !== 'ACADEMIA' && tipo !== 'NORMAL')) throw new ErrorHerramienta('Tipo o rango no válidos');
@@ -1631,6 +1638,10 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if (f.rango !== 'ACADEMIA' && tipo === 'ACADEMIA') throw new ErrorHerramienta('La misión de academia solo se hace una vez (normas 4.1)');
       ctx.estado.mision = await ctx.sesion.empezarMision(ctx.partida.id, tipo as TipoMision, r);
       ctx.partida.misionActiva = { enPausaExamen: false };
+      if (historia) {
+        ctx.estado.mision.estado = { ...ctx.estado.mision.estado, historia };
+        await ctx.sesion.actualizarMision(ctx.estado.mision.id, { estado: ctx.estado.mision.estado });
+      }
       if (tipo === 'ACADEMIA') {
         // Presentación, lección de Claude sensei y examen (leccion.ts; Ivan, 26-12-2026).
         ctx.estado.mision.estado = { ...ctx.estado.mision.estado, academia: { fase: 'presentacion' } };
