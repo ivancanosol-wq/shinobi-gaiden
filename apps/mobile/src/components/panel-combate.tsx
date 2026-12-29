@@ -6,6 +6,7 @@ import { Barras, SinDistinguir } from '@/components/estado-de-otros';
 import { Mapa } from '@/components/junto-al-mapa';
 import { MapaCombate } from '@/components/mapa-combate';
 import { MoverPJ } from '@/components/mover-pj';
+import { AvisoDeGiro } from '@/components/aviso-de-giro';
 import { Boton } from '@/components/boton';
 import { useTema } from '@/components/tema';
 import { Ventanita } from '@/components/ventanita';
@@ -33,6 +34,7 @@ export function PanelCombate({ combate }: { combate: Datos }) {
         <Text style={[styles.titulo, { color: paleta.texto }]}>Estado del combate</Text>
         {acciones !== null ? <Text style={texto.cuerpo}>{acciones === 1 ? 'Tienes 1 acción' : `Tienes ${acciones} acciones`}</Text> : null}
         {movimiento !== null ? <Text style={texto.cuerpo}>Puntos de movimiento: {movimiento}</Text> : null}
+        {combate.giro ? <Text style={[texto.cuerpo, { color: paleta.acentoTinta }]}>Sigues en el {combate.giro.nombre}</Text> : null}
       </View>
       <Boton titulo="Ver mapa" onPress={() => setAbierto(true)} />
       {abierto ? (
@@ -44,6 +46,7 @@ export function PanelCombate({ combate }: { combate: Datos }) {
           ) : (
             <Text style={texto.suave}>El narrador todavía no ha colocado a cada uno en el mapa.</Text>
           )}
+          <AvisoDeGiro giro={combate.giro} />
           {atrapado ? (
             <Boton
               titulo="A dónde ir si te liberas"

@@ -1150,6 +1150,7 @@ Si un estado ya dice lo mismo que otro, solo sale el que manda. Los que llevan i
 - <!-- estado: controlado --> **Bajo control:** otro decide lo que hace tu cuerpo. No puedes atacar a quien te controla, salvo que la técnica diga otra cosa, y nunca te puede obligar a quitarte la vida.
 - <!-- estado: sordo --> **Sordo:** no oyes, y a cambio no te afectan los genjutsus que entran por el oído. También te libras de los que ya sufrías.
 - <!-- estado: silencio --> **En silencio:** no puedes usar ni mantener técnicas que necesiten la voz. El resto, igual que siempre.
+- <!-- estado: girando --> **Girando:** sigues en el Tsūga o en el Gatsūga, aunque no te muevas. Hasta que lo deshagas pagas su Chakra cada turno, puedes volver a embestir con 1 acción y solo puedes usar jutsus de tu clan. Al deshacerlo queda 1 turno en cooldown.
 - <!-- estado: concentrado --> **Concentrado:** puedes concentrarte en cualquier turno tuyo. Cada segundo gasta 1 acción; el primero te da la regeneración normal del turno (4 × Tenketsu), sin pagarla aparte, y cada uno más, 2 × Tenketsu si nada te rompe la concentración. Mientras tanto no usas técnicas ni te mueves, y no puedes esquivar ni bloquear los ataques que te lleguen justo después. Se rompe si quedas aturdido, inmovilizado, inconsciente o cayendo, con un golpe que te quite el 20 % de tu Vida máxima o con técnicas como Horobi No Uta y Hauringuurufu. Lo mismo corta los genjutsus que mantengas y las técnicas mantenidas que piden concentración.
 
 ### 14.7 Cómo te libras y qué se anula

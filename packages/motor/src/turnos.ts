@@ -1,6 +1,7 @@
 import { KIKAICHU } from "./kikaichu.js";
 import { reinasEnMapa } from "./combate/reina.js";
 import { tateDe } from "./combate/kikaichu.js";
+import { parteDelGatsuga } from "./combate/ninken.js";
 import { arrancarTsuga, llegarConTsuga } from "./combate/tsuga.js";
 import { clavaODrena } from "./combate/efectos-texto.js";
 import type { Aspecto } from "./combate/terreno.js";
@@ -9,7 +10,7 @@ import { METROS_POR_TURNO, textoCayendo } from "./combate/huecos.js";
 import { textoArmaduras } from "./combate/armaduras.js";
 import { aspectoDeGas } from "./combate/gases.js";
 import { cegadora, soltarCuervos } from "./combate/aturdido.js";
-import { estadosDe, estadosVisibles, type Estado, type EstadoVisible } from "./combate/estados.js";
+import { estadosDe, estadosVisibles, giroDe, type Estado, type EstadoVisible } from "./combate/estados.js";
 import { hayTormenta } from "./combate/arena.js";
 import { bolasDe } from "./combate/cielo.js";
 import { prisionesDe, unidadesLibres } from "./combate/satetsu.js";
@@ -450,6 +451,8 @@ export interface PanelCombate {
   mapa?: MapaPanel;
   /** Kikaichū No Tate: si le protege y con cuántos enjambres (kikaichu.ts). */
   tate?: { activo: boolean; enjambres: number };
+  /** El PJ sigue en el Tsūga o en el Gatsūga: solo jutsus del clan hasta que lo deje (Ivan, 29-12-2026). */
+  giro?: { nombre: string; chakra: number };
   luchadores: LuchadorPanel[];
   /** Lo que pasó al cerrar el turno anterior. */
   avisos: string[];
@@ -533,6 +536,7 @@ export function panelCombate(c: Combate): PanelCombate {
   const contraTi = ataques.map((x) => textoALaVista(c, `${x.atacante}: ${x.tecnica.nombre}`));
   const pj = c.participantes.find((p) => p.esPJ);
   const tate = tateDe(pj);
+  const giro = pj && giroDe(pj);
   const choques = (c.pendientes ?? []).flatMap((x) => (x.forcejeo ? [describirForcejeo(c, x, true)] : [])).filter((x) => x !== null);
   return {
     ...(choques.length ? { choques: choques.map((x) => textoALaVista(c, x)) } : {}),
@@ -550,6 +554,7 @@ export function panelCombate(c: Combate): PanelCombate {
     ...(pj ? { defensa: defensaDelPJ(pj) } : {}),
     ...(c.planPJ ? { plan: c.planPJ } : {}),
     ...(tate ? { tate } : {}),
+    ...(giro ? { giro: { nombre: giro.medias?.length || /gats/i.test(giro.forma ?? "") ? "Gatsūga" : "Tsūga", chakra: giro.porTurno - parteDelGatsuga(giro.porTurno, giro.medias?.length ?? 0) * (giro.medias?.length ?? 0) } } : {}),
     ...(puedePreparar(c) ? { preparar: true as const } : {}),
     ...(pj?.atadas?.length ? { preparadas: pj.atadas } : {}),
     turno: c.turno, ...(c.mapa ? { mapa: mapaPanel(c) } : {}), luchadores, avisos: (c.ultimoCierre?.avisos ?? []).map((a) => textoALaVista(c, a)), contraTi };
@@ -636,7 +641,7 @@ export function mapaPanel(c: Combate): MapaPanel {
         ...(enVuelo(p) && !estaInconsciente(p) ? { vuela: true as const } : {}),
         ...tamanoEnElMapa(c, p),
         ...(estadosVisibles(p).length ? { estados: estadosVisibles(p) } : {}),
-        ...(estadosDe(p).length ? { chapas: estadosDe(p) } : {}),
+        ...(estadosDe(p, c).length ? { chapas: estadosDe(p, c) } : {}),
       })),
     trampas: (c.trampas ?? [])
       .map((t) => ({ t, dueño: buscarParticipante(c, t.dueño) }))
