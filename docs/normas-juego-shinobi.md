@@ -1523,6 +1523,8 @@ La historia es larga y Claude puede perder el hilo. Para mantener la coherencia 
 
 Normas completas y revisadas, y todos los documentos de técnicas resumidos. Tarea abierta: **blindar las normas** cuando el usuario las dé por cerradas: añadir entonces la norma de que las normas no se pueden cambiar, en `normas-juego-shinobi.md` y en `normas-jugador.md`. `normas-jugador.md` es la versión de este documento que la app muestra en «Normas del juego»: cada cambio de una norma que el jugador ve se copia también allí. Las tareas nuevas se anotan aquí y en el punto 7 de `indice.md`.
 
+Decisión del 29 de diciembre (ventanas del turno, de Ivan: «Opcion no accion»): si el jugador no dice cómo se defiende de un ataque, la app se lo pregunta, y no defenderse es una opción más que no gasta nada; sustituye a la decisión de Claude del 22 de diciembre de que se recibe sin preguntar.
+
 Decisión del 29 de diciembre (guía de combate, de Ivan: «buscaría una manera para que puedas elegir en el motor todo»): lo que el jugador elige en las ventanas lo juega el motor al llegar su mensaje, antes que Claude, y Claude ya no lanza nada más por el PJ. De Claude: el motor lanza las técnicas y resuelve los ataques contra el PJ que se paran con Esquiva, Bloqueo o sin defenderse; lo que se para con una técnica, las herramientas, concentrarse y las órdenes al Ninken siguen siendo de Claude.
 
 Decisión del 28 de diciembre (13.1, de Ivan: «Moverse lo ultimo siempre del segundo»): moverse es lo último de cada segundo, y lo que se lanza en él sale de donde se estaba antes. De Claude: acercarse y golpear cuerpo a cuerpo en el mismo segundo sigue valiendo; lanzar algo que no es del clan deja el Tsūga; un Agarre que no sujeta a nadie se acaba solo y no cobra más Chakra.
