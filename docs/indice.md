@@ -13,6 +13,7 @@ Todos están en la carpeta `docs/` del repositorio `shinobi-gaiden` (fuente com�
 | Documento | Qué contiene | Cuándo leerlo |
 |---|---|---|
 | `normas-juego-shinobi.md` | **Todas las reglas** (20 secciones, ver punto 3). Fuente de verdad. | Ante cualquier duda de regla; antes de editar otro documento |
+| `reglas-motor.md` | Las mecánicas de combate de la sección 13 (desde la 13.2) con todo su detalle, con los mismos números: lo que aplica el motor. Es parte de las normas | Al tocar el motor o una regla de combate; el narrador, solo si duda (`leer_documento`) |
 | `lore.md` | Canon de Naruto, aldeas, clanes y sus especialidades, y la época del juego (Kage actuales, organizaciones) | Ambientación, clanes, aldeas, policía de cada aldea |
 | `personajes-del-mundo.md` | Situación del mundo, 5 Kage, 12 Sannin, 3 organizaciones con 12 fichas, 6 villanos preparados, 13 fichas de sabios y jefes invocados | Crear historias; fichas de personajes del mundo y bosses |
 | `resumen-clanes.md` | Los 45 clanes: afinidad elemental, jutsu base y 3 ramas | Consulta rápida antes de abrir un archivo de clan |
@@ -197,7 +198,7 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 26 de diciembre (normas de combate, de Ivan):** bloquear gasta la acción y el movimiento de su segundo, y regenerar Chakra gasta 1 acción y ese segundo no se defiende uno; un arma en el cuello es narración, sin regla. La 13.11 de las normas se reparte en 13.11, 13.13, 13.14 y 13.15, la 14 lleva los mismos números que `normas-jugador.md` y las fechas de las decisiones están en la sección 20. En `normas-jugador.md`, la 13.1 empieza con el turno en tres pasos y tiene la tabla «Cómo defenderte».
 
-**Decisión del 29 de diciembre (orden de la sección 13, de Ivan):** las dos normas ordenadas sin cambiar reglas: lo que vale solo para algunas técnicas pasa a 13.16 (Nara), 13.17 (Aburame), 13.18 y 13.19 (jutsus del terreno); cancelar un jutsu sin Choque, de 13.4 a 13.7. En las del jugador, esas cuatro van al final, en «Técnicas con reglas propias». Las decisiones anteriores citan los números de antes.
+**Decisión del 29 de diciembre (sección 13 partida, de Ivan: «lo que consideres más óptimo teniendo en cuenta rendimiento y saldo»):** desde la 13.2, las normas solo llevan lo que decide Claude y cómo se lo dice al motor; el detalle de las mecánicas, con los mismos números, pasa a `reglas-motor.md`, que el narrador lee con `leer_documento` si lo necesita. Antes, las dos normas ordenadas sin cambiar reglas: lo que vale solo para algunas técnicas pasa a 13.16 (Nara), 13.17 (Aburame), 13.18 y 13.19 (jutsus del terreno); cancelar un jutsu sin Choque, de 13.4 a 13.7. En las del jugador, esas cuatro van al final, en «Técnicas con reglas propias». Las decisiones anteriores citan los números de antes.
 
 **Decisión del 26 de diciembre (sellos explosivos, de Ivan):** cada uno hace [CCKx0,75] de Daño, el 75 % que antes; Lesión y Radio, igual (`objetos.md`).
 
