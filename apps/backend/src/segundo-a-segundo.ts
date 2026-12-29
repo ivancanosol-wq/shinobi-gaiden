@@ -397,6 +397,7 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
   for (const { a, npc } of deEllos) if (esReaccion(a)) await deNpc(a, npc);
 
   // 4. Se resuelve todo lo del segundo, en su orden.
+  const mias = e.acciones.filter((a) => a.cae > s);
   const salta: Pendiente[] = [];
   let sigue: string | null = null;
   for (let i = 0; i < 60; i++) {
@@ -429,7 +430,11 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
     const suyo = x.segundo === s && buscarParticipante(c, x.atacante);
     if (suyo && delBandoPJ(c, suyo) && !x.opcional && !x.forcejeo && x !== salta.at(-1) && !(x.resueltoContra ?? []).length) visto(suyo, `${suyo.esPJ ? `Tu ${x.tecnica.nombre}` : `${x.tecnica.nombre} de ${suyo.nombre}`} no le da a nadie.`);
   }
+  for (const a of mias) if (!e.acciones.includes(a)) sucesos.push(`Pierdes ${a.lanza.nombre}: aún lo estabas preparando.`);
+  // Se ve a quién han dejado sin lo que le quedaba (Ivan, 29-12-2026).
+  const antesAturdido = new Set(c.participantes.filter((p) => p.aturdido).map((p) => p.nombre));
   e.hecho.push(...acabarSegundo(c));
+  if (s < SEGUNDOS) for (const p of c.participantes) if (p.aturdido && !antesAturdido.has(p.nombre)) visto(p, p.esPJ ? 'Estás aturdido: no haces nada más este turno.' : `${p.nombre} está aturdido: no hace nada más este turno.`);
 
   async function resolver(x: Pendiente, contra: string): Promise<{ ok: true; frase: string } | { ok: false; motivo: string }> {
     const o = buscarParticipante(c!, contra);

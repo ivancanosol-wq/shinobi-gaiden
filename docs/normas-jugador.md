@@ -1130,7 +1130,7 @@ Si un estado ya dice lo mismo que otro, solo sale el que manda. Los que llevan i
 - <!-- estado: dormido --> **Dormido:** no puedes moverte ni actuar los turnos que diga la técnica. Cualquier daño te despierta, también el del veneno.
 - <!-- estado: piedra --> **Petrificación:** tu cuerpo se vuelve de piedra. Primero las piernas: no te mueves ni esquivas. Después el torso: solo lanzas técnicas que no sean de Taijutsu ni de armas. Al final, todo: no puedes hacer nada. Si es una ilusión, puedes liberarte. La espuma que se endurece te petrifica entero de golpe.
 - <!-- estado: cayendo --> **Cayendo:** estás en el aire sin volar, porque te han lanzado, empujado o te has quedado sin suelo. Pasas un turno entero con 1 sola acción y 0 de movimiento, para usar una técnica que te libre o lo que quieras. Si después aún no has llegado abajo y hay pared, te agarras con 1 de movimiento. Si llegas abajo, recibes 1 de Daño por cada metro (sección 13.11). El estado dice cuántos te quedan.
-- <!-- estado: aturdido --> **Aturdido:** 1 acción y 1 de movimiento por turno, desde el turno siguiente al golpe. Si te aturden dos veces, cuenta lo que más dure.
+- <!-- estado: aturdido --> **Aturdido:** en el turno del golpe no haces nada más en los segundos que quedan; después, 1 acción y 1 de movimiento por turno. Si te aturden dos veces, cuenta lo que más dure.
 - <!-- estado: desarmado --> **Desarmado:** tu arma sale volando. Para atacar con un arma empuñada gastas antes 1 acción en volver a empuñar. Las armas que son parte de tu cuerpo no te las pueden quitar.
 
 ### 14.5 Los que te debilitan

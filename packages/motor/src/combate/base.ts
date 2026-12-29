@@ -10,7 +10,7 @@ import type { Blanco, Delatados } from "./despiste.js";
 import type { Suelo } from "./suelos.js";
 import type { Baba } from "./babas.js";
 import type { Gas } from "./gases.js";
-import type { Mapa, Punto } from "./posiciones.js";
+import type { ElementoMapa, Mapa, Punto } from "./posiciones.js";
 import type { Trampa } from "./trampas.js";
 import type { PlanPJ } from "./plan.js";
 import type { TurnoEnCurso } from "./parada.js";
@@ -816,6 +816,8 @@ export interface Combate {
   bolas?: Bola[];
   /** El escenario: terreno y sol (posiciones.ts, Ivan 19-12-2026). */
   mapa?: Mapa;
+  /** Muros de jutsu ya declarados que aún no están: salen al llegar su segundo (terreno.ts; Ivan, 29-12-2026). */
+  porLevantar?: { segundo: number; elemento: ElementoMapa }[];
   /** Lo que el jugador ha movido a su PJ desde el mapa este turno (el narrador lo recibe hecho). */
   movidoPJ?: string[];
   /** A dónde quiere ir el PJ si se libera este turno (lo elige en el mapa estando atrapado; Ivan, 20-12-2026). */

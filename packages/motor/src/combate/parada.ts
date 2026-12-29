@@ -20,7 +20,7 @@ import { esIlusion } from "./ilusiones.js";
 import { accionesDeLanza, enSuSegundo, type LanzaPlan, type ReaccionPlan } from "./plan.js";
 import { distanciaEntre } from "./posiciones.js";
 import { buscarParticipante, delBandoPJ } from "./preparar.js";
-import { loHecho, pasarAlSegundo, SEGUNDOS } from "./segundos.js";
+import { cortarAturdidos, loHecho, pasarAlSegundo, SEGUNDOS } from "./segundos.js";
 import { cubre, enSuCamino, faltanEnCamino } from "./trayectoria.js";
 import { dejarElTsuga, llegarConTsuga } from "./tsuga.js";
 
@@ -136,6 +136,10 @@ export function pasarAlSiguiente(c: Combate, aplaza: LanzaPlan[] = []): string[]
 export function acabarSegundo(c: Combate): string[] {
   const e = c.enCurso!;
   const s = e.segundo;
+  for (const p of cortarAturdidos(c)) {
+    const suyas = e.acciones.filter((a) => a.cae > s && (p.esPJ ? !a.lanza.clon : a.lanza.clon === p.nombre));
+    e.acciones = e.acciones.filter((a) => !suyas.includes(a));
+  }
   const frases = [...(c.pendientes ?? []).filter((x) => (x.segundo ?? 1) === s).flatMap((x) => llegarConTsuga(c, x)), ...dejarElTsuga(c, s + 1)];
   return [...loHecho(c), ...frases];
 }

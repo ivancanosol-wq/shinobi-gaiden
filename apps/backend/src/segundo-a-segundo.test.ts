@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { dejarElTsuga, panelCombate, type Combate, type LanzaPlan, type PlanDeNpc } from '@shinobi/motor';
+import { CONGELADO, dejarElTsuga, DORMIDO, panelCombate, perderPreparacion, type Combate, type LanzaPlan, type PlanDeNpc } from '@shinobi/motor';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { textoCombateParaNarrador } from './chat.js';
@@ -153,5 +153,78 @@ describe('el turno se para en cada segundo', () => {
     expect(c().enCurso!.fallos).toEqual([]);
     expect(dos.sucesos[0]).toMatch(/^Usas/);
     expect(yo().mantenidas.some((m) => m.id === 'INUZ003R')).toBe(true);
+  });
+
+  describe('un muro corta el paso desde su segundo (Ivan, 29-12-2026)', () => {
+    const MURO = { npc: 'Yami', id: 'DOTO001R', mejoras: [], centro: '0, 5' };
+    const muros = (c: Combate) => c.mapa!.elementos.filter((e) => e.jutsu).length;
+
+    it('el de quien declara después no está hasta el segundo 3', async () => {
+      const { ctx, c, yo, rivales } = await sala({ y: 12 });
+      await declararTurno(ctx, { texto: 'Avanzo', reacciones: [], acciones: [] }, rivales([{ npc: 'Yami', acciones: [{ segundo: 3, herramienta: 'tecnica_npc', entrada: MURO }], defensas: [] }]));
+      await jugarSegundo(ctx, { reacciones: [], pasos: [{ segundo: 1, hacia: { x: 0, y: 4 } }] });
+      await jugarSegundo(ctx, { reacciones: [], pasos: [{ segundo: 2, hacia: { x: 0, y: 8 } }] });
+      expect([yo().pos!.y, muros(c())]).toEqual([8, 0]);
+      await jugarSegundo(ctx, { reacciones: [] });
+      expect(c().enCurso!.fallos).toEqual([]);
+      expect(muros(c())).toBe(1);
+    });
+
+    it('el de quien declaró antes tampoco, y en su segundo ya estorba', async () => {
+      const { ctx, h, c, yo } = await sala({ antes: true, y: 5 });
+      const r = await h('tecnica_npc', { ...MURO, segundo: 2 });
+      expect(r.muro).toMatch(/segundo 2/);
+      expect(muros(c())).toBe(0);
+      await declararTurno(ctx, { texto: 'Avanzo', reacciones: [], acciones: [] }, nada);
+      await jugarSegundo(ctx, { reacciones: [], pasos: [{ segundo: 1, hacia: { x: 0, y: 2 } }] });
+      expect([yo().pos!.y, muros(c())]).toEqual([2, 0]);
+      await jugarSegundo(ctx, { reacciones: [], pasos: [{ segundo: 2, hacia: { x: 0, y: 6.5 } }] });
+      expect(muros(c())).toBe(1);
+      // En línea recta llegaba; rodeándolo, no.
+      expect(yo().pos!.y).toBeLessThan(6);
+      expect(c().porLevantar).toBeUndefined();
+    });
+
+    it('si quien lo iba a levantar cae antes, no sale', async () => {
+      const { ctx, h, c, yami } = await sala({ antes: true, y: 12 });
+      await h('tecnica_npc', { ...MURO, segundo: 3 });
+      await declararTurno(ctx, { texto: 'Espero', reacciones: [], acciones: [] }, nada);
+      await jugarSegundo(ctx, { reacciones: [] });
+      yami().vida = 0;
+      while (!c().enCurso!.acabado && c().enCurso!.segundo < 3) await jugarSegundo(ctx, { reacciones: [] });
+      expect(muros(c())).toBe(0);
+    });
+  });
+
+  describe('lo que corta lo de los segundos siguientes (Ivan, 29-12-2026)', () => {
+    const efecto = (nombre: string) => ({ nombre, valor: 1, nivel: null, turnos: 2, origen: 'X', tecnica: 'X' }) as never;
+    const TIRO = { npc: 'Yami', id: 'BUKI002R', mejoras: [], objetos: ['Kunai'] };
+    for (const [estado, antes] of [['Aturdido', false], ['Aturdido', true], [CONGELADO, false], [DORMIDO, false]] as const)
+      it(`${estado} en el segundo 1, no hace lo del 2 ni lo del 3 (declaró ${antes ? 'antes' : 'después'})`, async () => {
+        const { ctx, h, c, yo, yami, rivales, PJ } = await sala({ antes });
+        const acciones = [2, 3].flatMap((segundo) => [
+          { segundo, herramienta: 'tecnica_npc', entrada: { ...TIRO, centro: PJ } },
+          { segundo, herramienta: 'mover', entrada: { personaje: 'Yami', segundos: 1, x: segundo, y: 8 } },
+        ]);
+        if (antes) for (const a of acciones) await h(a.herramienta, { ...a.entrada, [a.herramienta === 'mover' ? 'desde' : 'segundo']: a.segundo });
+        await declararTurno(ctx, { texto: 'Espero', reacciones: [], acciones: [] }, rivales([{ npc: 'Yami', acciones, defensas: [] }]));
+        yami().efectos.push(efecto(estado));
+        await jugarSegundo(ctx, { reacciones: [] });
+        const [vida, sitio] = [yo().vida, { ...yami().pos! }];
+        await jugarSegundo(ctx, { reacciones: [] });
+        await jugarSegundo(ctx, { reacciones: [] });
+        expect(yo().vida).toBe(vida);
+        expect(yami().pos).toEqual(sitio);
+      });
+
+    it('interrumpido en el 1, pierde lo que preparaba para el 2 y lo que llevaba acumulando un turno', async () => {
+      const { ctx, c, yami } = await sala();
+      await declararTurno(ctx, { texto: 'Espero', reacciones: [], acciones: [] }, nada);
+      c().enCurso!.rivales = [{ npc: 'Yami', acciones: [{ segundo: 2, herramienta: 'tecnica_npc', entrada: { npc: 'Yami', id: 'YOIC103E', mejoras: [] } }, { segundo: 3, herramienta: 'tecnica_npc', entrada: { ...TIRO } }], defensas: [] }];
+      yami().carga = { id: 'INSE202E', nombre: 'Doku Outsu', efectos: [] } as never;
+      expect(perderPreparacion(c(), yami())).toMatch(/pierde Doku Outsu y YOIC103E/);
+      expect(c().enCurso!.rivales[0]!.acciones.map((a) => a.segundo)).toEqual([3]);
+      expect(yami().carga).toBeUndefined();
+    });
   });
 });

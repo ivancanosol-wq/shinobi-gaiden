@@ -31,7 +31,7 @@ export type { AccionDelPJ, AccionDeNpc, PlanDeNpc, TurnoEnCurso } from "./combat
 export { dondeSeAparta, enGuardia } from "./combate/postura.js";
 export { accionesDeLanza, enSuSegundo, clonesDeLanza, trasConcentrarse, idDeClavada, idDeRemedio, loQueNoLlega, motivoEsquivaHacia, puntoDelPlan, segundoDelPlan, selloDelPlan, ventajaDelPlan, ataquesContraPJ, esquivaEnElSitio, ID_KAWAMAWARI, describirPlan, motivoFueraDelPlan, MOVIMIENTOS, movimientosMaximos, motivoSinDefensa, movimientosLibres, movimientosSinGastar, planearPJ, seguirPlan } from "./combate/plan.js";
 export type { DefensaActiva, GastoDeclarado, LanzaPlan, PlanPJ, ReaccionPlan } from "./combate/plan.js";
-export { PREPARAN, interrumpe, ponerAlas, sePrepara } from "./combate/interrumpir.js";
+export { PREPARAN, interrumpe, perderPreparacion, ponerAlas, sePrepara } from "./combate/interrumpir.js";
 export { ID_CHOQUE, chocaComoNinjutsu, describirForcejeo, necesitaChoque, motivoReaccion, motivoRefuerzo, refuerzaCon } from "./combate/choque.js";
 export { estadoCombate, finDeTurno } from "./combate/turno.js";
 export { entablarTaijutsu, romperEntablado } from "./combate/entablar.js";
@@ -88,7 +88,7 @@ export { creaSeres, esOrdenDeEscudo, motivoSer, ordenarASer } from "./combate/se
 export { confundeAlGolpear, motivoUnaVez } from "./combate/confusion.js";
 export { motivoPiton } from "./combate/armaduras.js";
 export { motivoIdo } from "./combate/gases.js";
-export { atacarMuro, colocarEnMontaña, columnasAlFinal, motivoReparar, objetivoMuro, type Aspecto } from "./combate/terreno.js";
+export { atacarMuro, colocarEnMontaña, columnasAlFinal, guardarHastaSuSegundo, motivoReparar, objetivoMuro, type Aspecto } from "./combate/terreno.js";
 export { motivoKaigan } from "./combate/kaigan.js";
 export { PASIVA_RAKAN, POSTURA_GATO, cierraGraves, motivoCuraSaibou, motivoNiji, motivoTensei, COSTE_TENSEI, vidaTrasTensei } from "./combate/clanes-npc.js";
 export { especialidadesPrestadas, nieblaDelLugar } from "./combate/medidores.js";

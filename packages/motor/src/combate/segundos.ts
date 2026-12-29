@@ -27,7 +27,7 @@ import { dondeLoCree, ocultoPara } from "./oculto.js";
 import type { Aleatorio } from "../dados.js";
 import { motivoSinVoz } from "./alterados.js";
 import { centroDelArea, estaInconsciente, radioDeArea } from "./ataque.js";
-import { ATURDIDO } from "./aturdido.js";
+import { ATURDIDO, aturdirDesdeYa } from "./aturdido.js";
 import type { Combate, MovimientoDeclarado, Participante, Pendiente } from "./base.js";
 import { mirarElHumo } from "./en-el-humo.js";
 import { motivoSellos } from "./clones.js";
@@ -46,6 +46,7 @@ import { bulto } from "./gordura.js";
 import { apuntar, cubre, enTrayectoria, faltanEnCamino, tapado } from "./trayectoria.js";
 import { encadenarElSegundo } from "./cadena.js";
 import { soltarPorRango } from "./sombras.js";
+import { levantarLosDelSegundo } from "./terreno.js";
 import { soltarEnjambres } from "./kikaichu.js";
 
 export const SEGUNDOS = 3;
@@ -304,6 +305,7 @@ export function pasarAlSegundo(c: Combate, s: number, rng?: Aleatorio): void {
   // Los hilos cortados y los sellos anulados en los segundos de antes.
   const cortados = cortar(c, s);
   if (cortados.length) c.hecho = [...(c.hecho ?? []), ...cortados];
+  if (s > 1) cortarAturdidos(c);
   const lista = c.pendientes ?? [];
   // El Tsūga que ya ha golpeado está al final de su línea (tsuga.ts).
   const llegan = lista.filter((x) => (x.segundo ?? 1) < s).flatMap((x) => llegarConTsuga(c, x));
@@ -318,7 +320,7 @@ export function pasarAlSegundo(c: Combate, s: number, rng?: Aleatorio): void {
   const van = (c.movimientos ?? []).filter((m) => m.segundo === s);
   c.movimientos = (c.movimientos ?? []).filter((m) => m.segundo > s);
   if (!c.movimientos.length) delete c.movimientos;
-  const frases: string[] = [];
+  const frases: string[] = levantarLosDelSegundo(c, s);
   /** Dónde estaba al empezar el segundo quien se ha movido. */
   const venian = new Map<string, Punto>();
   const mueve = (m: MovimientoDeclarado) => {
@@ -416,6 +418,16 @@ function motivoNoSale(x: Pendiente, a: Participante): string | null {
   return motivoNoActua(a, naturaleza) ?? motivoNoAtaca(a, true) ?? motivoSinVoz(a, id) ?? motivoSellos(a, { id, naturaleza: naturaleza ?? "" });
 }
 
+/** A quien han aturdido en el segundo que acaba se le cae lo de los siguientes. Devuelve a quiénes. */
+export function cortarAturdidos(c: Combate): Participante[] {
+  const van = aturdirDesdeYa(c);
+  for (const p of van) {
+    c.pendientes = (c.pendientes ?? []).filter((x) => x.atacante !== p.nombre || (x.segundo ?? 1) <= (c.segundo ?? 0) || x.resueltoContra.length > 0 || enMarcha(c, x, p));
+    c.hecho = [...(c.hecho ?? []), `${p.nombre} está aturdido: no hace nada más este turno.`];
+  }
+  return van;
+}
+
 /** Lo que podría cortar un ataque, antes de resolverlo. */
 export interface FotoDeFila {
   causa: Pendiente;
@@ -439,17 +451,13 @@ export function cortarFila(c: Combate, foto: FotoDeFila | null): string[] {
   if (!foto) return [];
   const avisos: string[] = [];
   const s = foto.causa.segundo;
-  // Aturdido solo le da para una acción: la que ya ha hecho o la primera que le quede.
-  const conSuAccion = new Set((c.pendientes ?? []).filter((x) => s !== undefined && !x.sola && (x.segundo ?? 1) <= s).map((x) => x.atacante));
   for (const x of foto.detras) {
     const a = buscarParticipante(c, x.atacante);
     if (!a || !c.pendientes?.includes(x) || x.resueltoContra.length) continue;
     const mismo = s !== undefined && x.segundo === s;
     let no = motivoNoSale(x, a);
-    if (!no && !mismo && aturdido(a) && !foto.aturdidos.includes(a.nombre)) {
-      if (conSuAccion.has(a.nombre)) no = `${a.nombre} queda aturdido y solo le da para una acción.`;
-      conSuAccion.add(a.nombre);
-    }
+    // La acción que le deja el aturdimiento es la de este segundo (Ivan, 29-12-2026).
+    if (!no && !mismo && aturdido(a) && !foto.aturdidos.includes(a.nombre)) no = `${a.nombre} queda aturdido y no hace nada más este turno.`;
     if (!no) continue;
     if (mismo) {
       x.sale = true;
