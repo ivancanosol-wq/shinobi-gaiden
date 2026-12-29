@@ -247,8 +247,6 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
   const [susReacciones, setReacciones] = useState(
     () =>
       new Map<number, Reaccion>([
-        // Si no ha dicho cómo se defiende, no se defiende.
-        ...(lectura?.sinReaccion ?? []).flatMap((x): [number, Reaccion][] => (x.duda ? [] : [[x.ataque, { defensa: 'ninguna' }]])),
         ...(lectura?.reacciones ?? []).map(({ ataque, ...r }): [number, Reaccion] => [ataque, r]),
       ]),
   );
@@ -407,7 +405,8 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
       ...(t.apunta && enMapa ? [{ clave: `apuntar:${id}`, tipo: 'apuntar' as const, de }] : []),
     ];
   };
-  const preguntar = lectura ? ataques.filter((a) => lectura.sinReaccion.some((x) => x.duda && x.ataque === a.id)) : ataques;
+  // Si no ha dicho cómo se defiende, se le pregunta: no defenderse es una opción más (Ivan, 29-12-2026).
+  const preguntar = lectura ? ataques.filter((a) => lectura.sinReaccion.some((x) => x.ataque === a.id)) : ataques;
   const pasoMover: Paso = { clave: 'mover', tipo: 'mover' };
   const lineas = avisos();
   const concretar = (x: Accion, de: number) => (x.t ? concretarTecnica(x.t, de) : []);
