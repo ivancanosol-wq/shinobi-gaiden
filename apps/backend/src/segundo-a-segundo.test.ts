@@ -1,0 +1,157 @@
+import { fileURLToPath } from 'node:url';
+import { dejarElTsuga, panelCombate, type Combate, type LanzaPlan, type PlanDeNpc } from '@shinobi/motor';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { textoCombateParaNarrador } from './chat.js';
+import type { ContextoSesion, DatosSesion } from './datos-sesion.js';
+import type { PartidaCargada } from './datos.js';
+import { herramientasSesion, type ContextoHerramientas } from './herramientas/sesion.js';
+import { declararTurno, guardandoAlFinal, herramientaDeclararRivales, jugarSegundo } from './segundo-a-segundo.js';
+
+/** El turno se para en cada segundo (Ivan, 29-12-2026). */
+const rutaDocs = fileURLToPath(new URL('../../../docs', import.meta.url));
+const ATR = { FUE: 75, DES: 50, CCK: 75, INT: 75 };
+const CUERPO = { salud: 30, velocidad: 10, tenketsu: 60, sigilo: 20 };
+
+/** `antes`: el rival declara antes que el PJ. */
+async function sala({ antes = false, clan = 'Uchiha', y = 8 } = {}) {
+  let n = 0;
+  const sesion = new Proxy({}, { get: (_o, k) => async (...a: unknown[]) => (k === 'empezarMision' ? { id: `m${++n}`, tipo: a[1], rangoInicial: a[2], rangoFinal: a[2], estado: {} } : k === 'hechosDe' ? [] : { id: `x${++n}` }) }) as DatosSesion;
+  const ramas = [1, 2, 3].map((rama) => ({ rama, nivel: 3, mejoras: [] }));
+  const PJ = `Ren ${clan}`;
+  const arboles = [...['Taijutsu', 'Defensivo', 'Bukijutsu', 'Resistencia'].map((arbol) => ({ arbol, documento: 'tecnicas-academia', ramas, especialidades: [] })), ...(clan === 'Inuzuka' ? [{ arbol: 'Clan Inuzuka (Konoha)', documento: 'clan-konoha-inuzuka', ramas, especialidades: [] }] : []), { arbol: 'Doton', documento: 'elemento-doton', ramas, especialidades: [] }];
+  const ficha = { nombre: PJ, aldea: 'KONOHA', clan, rango: 'ACADEMIA', exp: 20000, ryos: 0, bingo: 0, vidaActual: 500, chakraActual: 500, atributos: ATR, cuerpo: CUERPO, datos: { arboles, inventario: [{ nombre: 'Kunai', categoria: 'Arrojadizas', tamano: 1, municion: 5 }], ...(clan === 'Inuzuka' ? { ninken: [{ nombre: 'Llac', aspecto: 'x' }] } : {}) } };
+  const partida = { id: 'p1', contadorAprendizaje: 0, diaMundo: 1, estacionMundo: 'PRIMAVERA', anioMundo: 100, misionActiva: null, borradorCreacion: null, ficha } as unknown as PartidaCargada;
+  const estado: ContextoSesion = { mision: null, npcs: [], diario: [], historia: [], marcaBingo: 0, antecedentes: null };
+  const ctx: ContextoHerramientas = { sesion, partida, estado, rutaDocs };
+  const h = (nombre: string, e: object) => herramientasSesion(ctx).find((x) => x.definicion.name === nombre)!.ejecutar(e) as Promise<Record<string, unknown>>;
+  await h('empezar_mision', { tipo: 'ACADEMIA', rango: 'E' });
+  await h('empezar_combate', { rivales: [{ nombre: 'Yami', miembros: 1, ...ATR, ...CUERPO }] });
+  const c = () => estado.mision!.estado.combate as Combate;
+  c().iniciativas = antes ? { Yami: 1, [PJ]: 20 } : { Yami: 20, [PJ]: 1 };
+  await h('escenario', { posiciones: [{ nombre: PJ, x: 0, y: 0 }, { nombre: 'Yami', x: 0, y }], elementos: [] });
+  for (const p of c().participantes) {
+    Object.assign(p, { vida: 5000, vidaMax: 5000, chakra: 9000, chakraMax: 9000 });
+    delete p.accionExtra;
+  }
+  const yo = () => c().participantes.find((p) => p.esPJ)!;
+  const yami = () => c().participantes.find((p) => p.nombre === 'Yami')!;
+  /** Lo que declara Claude, pasando por su herramienta. */
+  const rivales = (npcs: unknown) => async () => {
+    let planes: PlanDeNpc[] = [];
+    await herramientaDeclararRivales(ctx, { declarar: (p) => (planes = p) }).ejecutar({ npcs });
+    return planes;
+  };
+  return { ctx, h, c, yo, yami, PJ, rivales };
+}
+const KUNAI: LanzaPlan = { id: 'BUKI002R', nombre: 'Ataque Arrojadizo', apunta: true, objetos: ['Kunai'] };
+const FUERTE: LanzaPlan = { id: 'TAIJ002R', nombre: 'Golpe Fuerte', apunta: false };
+const nada = async () => [];
+beforeEach(() => void vi.spyOn(Math, 'random').mockReturnValue(0.45));
+
+describe('el turno se para en cada segundo', () => {
+  it('lo del rival que declara después se hace en su segundo y se ve en el mapa antes de decidir el siguiente', async () => {
+    const { ctx, c, yo, yami, rivales, PJ } = await sala();
+    await declararTurno(ctx, { texto: 'Lanzo un kunai en el 1 y otro en el 3', reacciones: [], acciones: [KUNAI, { ...KUNAI, segundo: 3 }] }, rivales([
+      { npc: 'Yami', acciones: [
+        { segundo: 1, herramienta: 'mover', entrada: { personaje: 'Yami', segundos: 1, x: 4, y: 8 } },
+        { segundo: 2, herramienta: 'tecnica_npc', entrada: { npc: 'Yami', id: 'BUKI002R', mejoras: [], objetos: ['Kunai'], centro: PJ } },
+      ], defensas: [{ segundo: 1, defensa: ['ninguna'] }, { segundo: 3, defensa: ['esquiva'] }] },
+    ]));
+    expect(c().enCurso).toMatchObject({ segundo: 0, acciones: [{ cae: 1 }, { cae: 3 }] });
+    // Lo que ha declarado el rival no sale en lo que ve la app.
+    expect(JSON.stringify(panelCombate(c()))).not.toMatch(/tecnica_npc|"rivales"/);
+
+    const uno = await jugarSegundo(ctx, { reacciones: [], acciones: [{ ...KUNAI, hacia: { x: 0, y: 8 } }], pasos: [{ segundo: 1, hacia: { x: 2, y: 0 } }] });
+    expect(uno).toMatchObject({ segundo: 1, acabado: false });
+    expect(yami().pos).toMatchObject({ x: 4, y: 8 });
+    expect(yo().pos).toMatchObject({ x: 2, y: 0 });
+    expect(uno.enElAire!.posiciones.find((p) => p.nombre === 'Yami')).toMatchObject({ x: 4, y: 8 });
+    expect(uno.sucesos).toEqual(['Usas Ataque Arrojadizo.', 'Yami se mueve 4 m.', 'Tu Ataque Arrojadizo: le da a Yami.']);
+    expect(c().segundo).toBe(1);
+
+    const vida = yo().vida;
+    const dos = await jugarSegundo(ctx, { reacciones: [] });
+    expect(dos.sucesos.join(' ')).toMatch(/Yami usa/);
+    expect(yo().vida).toBeLessThan(vida);
+
+    const tres = await jugarSegundo(ctx, { reacciones: [], acciones: [{ ...KUNAI, hacia: { x: 4, y: 8 } }] });
+    expect(tres).toMatchObject({ segundo: 3, acabado: true });
+    expect(tres.sucesos.join(' ')).toMatch(/lo esquiva/);
+    expect(c().enCurso!.fallos).toEqual([]);
+    // El narrador lo recibe hecho y no lo repite.
+    const texto = textoCombateParaNarrador(c());
+    expect(texto).toMatch(/ya se ha jugado entero/);
+    expect(texto).toMatch(/Segundo 2\. Yami/);
+    await expect(jugarSegundo(ctx, { reacciones: [] })).rejects.toThrow(/ya se ha jugado/);
+  });
+
+  it('un rival que declaró antes: el jugador se defiende en el segundo en que le llega', async () => {
+    const { ctx, h, c, yo, PJ } = await sala({ antes: true });
+    await h('tecnica_npc', { npc: 'Yami', id: 'BUKI002R', mejoras: [], objetos: ['Kunai'], centro: PJ, segundo: 2 });
+    const ataque = c().pendientes![0]!.id!;
+    await declararTurno(ctx, { texto: 'Esquivo', reacciones: [{ ataque, defensa: 'esquiva' }], acciones: [] }, nada);
+    await jugarSegundo(ctx, { reacciones: [] });
+    expect(c().pendientes![0]!.resueltoContra).toEqual([]);
+    const vida = yo().vida;
+    const dos = await jugarSegundo(ctx, { reacciones: [{ ataque, defensa: 'esquiva', hacia: { x: 3, y: 0 } }] });
+    expect(c().enCurso!.fallos).toEqual([]);
+    expect(dos.sucesos.join(' ')).toMatch(/esquiva/);
+    expect(yo().vida).toBe(vida);
+    expect(yo().pos).toMatchObject({ x: 3, y: 0 });
+  });
+
+  it('solo vale lo que había escrito, en su segundo', async () => {
+    const { ctx, c } = await sala({ antes: true, y: 1 });
+    await declararTurno(ctx, { texto: 'Espero y golpeo', reacciones: [], acciones: [{ ...FUERTE, segundo: 2 }] }, nada);
+    await expect(jugarSegundo(ctx, { reacciones: [], acciones: [FUERTE] })).rejects.toThrow(/no la has declarado para el segundo 1/);
+    await jugarSegundo(ctx, { reacciones: [] });
+    const dos = await jugarSegundo(ctx, { reacciones: [], acciones: [FUERTE] });
+    expect(c().pendientes!.at(-1)).toMatchObject({ segundo: 2, resueltoContra: ['Yami'] });
+    expect(dos.sucesos.join(' ')).toMatch(/Tu Golpe Fuerte.*Yami/);
+  });
+
+  it('Claude corrige lo que el motor no acepta, y fuera de su momento no declara', async () => {
+    const { ctx, rivales } = await sala();
+    const mal = [{ npc: 'Yami', acciones: [{ segundo: 1, herramienta: 'tecnica_npc', entrada: { npc: 'Yami', id: 'NOEXISTE', mejoras: [] } }], defensas: [] }];
+    await expect(declararTurno(ctx, { texto: 'x', reacciones: [], acciones: [] }, rivales(mal))).rejects.toThrow(/Yami, segundo 1/);
+    await expect(herramientaDeclararRivales(ctx).ejecutar({ npcs: [] })).rejects.toThrow(/Ahora no/);
+  });
+
+  it('si algo falla a medias, no se guarda nada', async () => {
+    const { ctx } = await sala({ antes: true });
+    const guardado = vi.fn(async () => {});
+    const sesion = { actualizarMision: guardado, actualizarFicha: guardado } as unknown as DatosSesion;
+    await expect(guardandoAlFinal({ ...ctx, sesion }, async (x) => { await x.sesion.actualizarMision('m', {}); throw new Error('x'); })).rejects.toThrow();
+    expect(guardado).not.toHaveBeenCalled();
+    await guardandoAlFinal({ ...ctx, sesion }, async (x) => { await x.sesion.actualizarMision('m', {}); await x.sesion.actualizarMision('m', {}); });
+    expect(guardado).toHaveBeenCalledTimes(1);
+  });
+
+  it('deshacer el Tsūga en el segundo 1 deja el 2 libre para otra cosa (Ivan, 29-12-2026)', async () => {
+    const { ctx, c, yo } = await sala({ antes: true, clan: 'Inuzuka', y: 20 });
+    yo().mantenidas.push({ id: 'INUZ003R', nombre: 'Tsūga', porTurno: 10, desde: 0, efectos: [] } as never);
+    await declararTurno(ctx, { texto: 'Lanzo un kunai', reacciones: [], acciones: [KUNAI] }, nada);
+    // Girando no puede; al deshacerlo, lo escrito pasa al segundo siguiente.
+    await expect(jugarSegundo(ctx, { reacciones: [], acciones: [{ ...KUNAI, hacia: { x: 0, y: 9 } }] })).rejects.toThrow(/gira en pleno Tsūga/);
+    delete c().planPJ;
+    await jugarSegundo(ctx, { reacciones: [], dejaDeGirar: true });
+    expect(yo().mantenidas.some((m) => m.id === 'INUZ003R')).toBe(false);
+    expect(c().enCurso!.acciones).toMatchObject([{ cae: 2 }]);
+    await jugarSegundo(ctx, { reacciones: [], acciones: [{ ...KUNAI, hacia: { x: 0, y: 9 } }] });
+    expect(c().enCurso!.fallos).toEqual([]);
+    expect(dejarElTsuga(c(), 3)).toEqual([]);
+  });
+
+  it('mientras gira puede usar las técnicas de su clan sin deshacer el Tsūga (Ivan, 29-12-2026)', async () => {
+    const { ctx, c, yo } = await sala({ antes: true, clan: 'Inuzuka', y: 20 });
+    yo().mantenidas.push({ id: 'INUZ003R', nombre: 'Tsūga', porTurno: 10, desde: 0, efectos: [] } as never);
+    const clan: LanzaPlan = { id: 'INUZ002R', nombre: 'Del clan', apunta: false };
+    await declararTurno(ctx, { texto: 'Uso la del clan', reacciones: [], acciones: [{ ...clan, segundo: 2 }] }, nada);
+    await jugarSegundo(ctx, { reacciones: [] });
+    const dos = await jugarSegundo(ctx, { reacciones: [], acciones: [clan] });
+    expect(c().enCurso!.fallos).toEqual([]);
+    expect(dos.sucesos[0]).toMatch(/^Usas/);
+    expect(yo().mantenidas.some((m) => m.id === 'INUZ003R')).toBe(true);
+  });
+});

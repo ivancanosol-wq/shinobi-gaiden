@@ -38,6 +38,7 @@ import { distanciaEntre, metrosPorSegundo, motivoNoSeMueve, mover } from "./posi
 import { buscarParticipante, delBandoPJ, modDe, normal } from "./preparar.js";
 import { quienLoRastrea } from "./rastro.js";
 import { porSegundos, SEGUNDOS, segundoDe } from "./segundos.js";
+import { desactivarMantenida } from "./tecnicas.js";
 import { apuntar, enTrayectoria, finDeTiro, lineasQueLlegan, MARGEN_PROYECTIL, respectoALinea, topeDe } from "./trayectoria.js";
 import { bulto } from "./gordura.js";
 import { esRodar, motivoExpandirse, retomarNikudan, seExpandeAntes, sinBaika, volverAlBaika } from "./nikudan.js";
@@ -64,7 +65,7 @@ export function retomarTsuga(p: Participante, t: TecnicaLanzada): Participante["
 /** Los segundos que le quedan para avanzar si lo lanza en `s`: los de antes ya los ha andado o los tiene declarados. */
 function segundosDeAvance(c: Combate, p: Participante, s: number): number {
   const antes = (c.movimientos ?? []).filter((m) => m.quien === p.nombre && m.segundo < s).length;
-  return Math.max(0, Math.min(porSegundos(c) ? SEGUNDOS + 1 - s : SEGUNDOS, movimientosLibres(p) - antes));
+  return Math.max(0, Math.min(porSegundos(c) ? Math.max(s, p.dejaDeGirar ?? SEGUNDOS) + 1 - s : SEGUNDOS, movimientosLibres(p) - antes));
 }
 /** Metros que avanzaría lanzándolo ahora. `mas`: la Velocidad que da la propia técnica. */
 export const avanceDeTsuga = (c: Combate, p: Participante, mas = 0, s = (p.acciones ?? 0) + 1): number =>
@@ -325,8 +326,22 @@ export const motivoGirando = (p: Participante, id: string): string | null =>
 /** Gira desde un turno anterior y en este aún no ha embestido: usar otro jutsu es dejarlo, sin pedirlo aparte (Ivan, 27-12-2026). */
 export const puedeDejarDeGirar = (c: Combate, p: Participante): boolean => {
   const m = girando(p);
+  // Si el turno se para en cada segundo, lo deshace el jugador cuando quiera (parada.ts; Ivan, 29-12-2026).
+  if (c.enCurso && !c.enCurso.acabado && (p.esPJ || buscarParticipante(c, p.invocador ?? "")?.esPJ)) return false;
   return !!m && (m.desde ?? 0) < c.turno && !(c.pendientes ?? []).some((x) => x.tecnica.id === TSUGA && (x.atacante === p.nombre || x.tecnica.conNinken?.includes(p.nombre)));
 };
+
+/**
+ * Deshacerlo en un segundo concreto (Ivan, 29-12-2026: «si yo la deshago en el segundo 1, en el segundo 2 ya no tengo la
+ * técnica activada y puedo elegir otras»). No gasta acción, corta ahí su avance y queda en cooldown como toda mantenida.
+ */
+export function dejarElTsuga(c: Combate, s: number): string[] {
+  return c.participantes.flatMap((p) => {
+    if (p.dejaDeGirar === undefined || p.dejaDeGirar >= s) return [];
+    delete p.dejaDeGirar;
+    return desactivarMantenida(p, TSUGA) ? [`${p.nombre} deshace el Tsūga: ya no gira.`] : [];
+  });
+}
 
 /** «Si no, el nivel del jutsu se reduce según la Destreza (mínimo nivel 1), solo a efectos de que el oponente la esquive.» */
 export function menosNivelDeTsuga(c: Combate, a: Participante, o: Participante, t: TecnicaLanzada): number {

@@ -57,6 +57,7 @@ import { quienGasta, retirarInvocaciones } from "./invocaciones.js";
 import { ajustarEscena, aurasAlFinal, finDePildora, recursosAlFinal } from "./medidores.js";
 import { abrazoDe, atributosEnCombate, buscarParticipante, delBandoPJ, rasgoActivo } from "./preparar.js";
 import { finDeTurnoSenjutsu, meditarAlFinal, textoSenjutsu } from "./senjutsu.js";
+import { dejarElTsuga } from "./tsuga.js";
 import { desactivarMantenida, nubesAlFinal } from "./tecnicas.js";
 import { calorEnHielo, hieloAlFinal } from "./suelo-hielo.js";
 import { ajustarRyoiki } from "./yuki.js";
@@ -147,6 +148,8 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   delete c.movimientos;
   delete c.destinoPJ;
   delete c.planPJ;
+  delete c.enCurso;
+  avisos.push(...dejarElTsuga(c, Infinity));
   for (const p of c.participantes) {
     p.regenerado = false;
     delete p.comioLleno;

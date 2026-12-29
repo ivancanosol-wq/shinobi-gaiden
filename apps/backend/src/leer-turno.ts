@@ -97,6 +97,8 @@ export interface LecturaTurno {
   sinMover?: string;
   /** En qué orden lo escribe: `ataque7`, `accion0`, `mover`. Si no llegan las acciones, sobra lo último. */
   orden: string[];
+  /** Va segundo a segundo (segundo-a-segundo.ts): las ventanas de cada uno salen cuando le toca. */
+  segundoASegundo?: true;
 }
 
 /** Código de una mejora para Haiku: M y su posición en la rama; P, las prestadas por una especialidad. */

@@ -13,6 +13,7 @@ import type { Gas } from "./gases.js";
 import type { Mapa, Punto } from "./posiciones.js";
 import type { Trampa } from "./trampas.js";
 import type { PlanPJ } from "./plan.js";
+import type { TurnoEnCurso } from "./parada.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
@@ -512,6 +513,8 @@ export interface Participante {
   /** Acciones (13.1) y Hide (13.6) que lleva este turno. */
   acciones?: number;
   /** Acciones de más este turno: 1 por un crítico en la iniciativa, solo su primer turno (Ivan, 22-12-2026). */
+  /** Deja el Tsūga al acabar ese segundo del turno (tsuga.ts; Ivan, 29-12-2026). */
+  dejaDeGirar?: number;
   accionExtra?: number;
   /** Último turno en que vale: el rival que no empieza declara lo suyo en el turno 2 (turnos.ts). */
   /** En qué segundo va lo que está declarando, si no lo dicen sus acciones: un grupo, o quien tiene menos de 3. */
@@ -819,6 +822,8 @@ export interface Combate {
   destinoPJ?: Punto;
   /** Lo que el jugador ha elegido en las ventanas del turno (plan.ts; Ivan, 22-12-2026). */
   planPJ?: PlanPJ;
+  /** El turno que se para en cada segundo para que el jugador vea cómo va (parada.ts; Ivan, 29-12-2026). */
+  enCurso?: TurnoEnCurso;
   /** Último número de ataque dado. */
   ultimoAtaque?: number;
   /** Trampas puestas en el escenario (trampas.ts). */
@@ -957,6 +962,8 @@ export interface Pendiente {
   respuesta?: string;
   /** Lanzado con un Hide que ha pasado inadvertido: la app no lo enseña hasta que se resuelve. */
   oculto?: true;
+  /** Contra quién lo lanza, si no va a un punto: el golpe cuerpo a cuerpo con varios cerca (parada.ts). */
+  contra?: string;
   /** Contra quién se ha resuelto ya (una técnica de área, contra varios). */
   resueltoContra: string[];
   /** Puede no usarse: no hace falta resolverlo para cerrar el turno (lo que el jugador puede no mandar). */

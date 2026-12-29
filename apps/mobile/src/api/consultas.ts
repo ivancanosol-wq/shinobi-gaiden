@@ -17,6 +17,8 @@ import type {
   HistoriaPJ,
   OpcionesDeTurno,
   PlanTurno,
+  PlanSegundo,
+  SegundoJugado,
   PreviaTurno,
   EstadoTienda,
   FichaPJ,
@@ -433,6 +435,31 @@ export function usePlanTurno() {
   return useMutation({
     mutationFn: (plan: PlanTurno) => api<{ resumen: string; estado: EstadoPartida }>('/combate/plan', { method: 'POST', body: JSON.stringify(plan) }),
     onSuccess: (r) => cliente.setQueryData(claves.estado, r.estado),
+  });
+}
+
+/** Declarar un turno que se para en cada segundo (Ivan, 29-12-2026): si algún rival declara después que tú, declara ahora. */
+export function useDeclararTurno(alDeclarar: () => void) {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: (turno: { texto: string } & Pick<PlanTurno, 'reacciones' | 'acciones'>) => api<{ estado: EstadoPartida }>('/combate/turno', { method: 'POST', body: JSON.stringify(turno) }),
+    // Aquí y no en el `mutate`: al llegar el estado, la ventana que lo pidió ya no está.
+    onSuccess: (r) => {
+      alDeclarar();
+      cliente.setQueryData(claves.estado, r.estado);
+    },
+  });
+}
+
+/** Jugar un segundo: el motor hace lo de los dos bandos y devuelve cómo queda el mapa. Sin IA. */
+export function useJugarSegundo(alJugar: (jugado: SegundoJugado) => void) {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: (plan: PlanSegundo) => api<{ jugado: SegundoJugado; estado: EstadoPartida }>('/combate/segundo', { method: 'POST', body: JSON.stringify(plan) }),
+    onSuccess: (r) => {
+      alJugar(r.jugado);
+      cliente.setQueryData(claves.estado, r.estado);
+    },
   });
 }
 

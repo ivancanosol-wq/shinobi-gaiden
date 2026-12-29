@@ -1,7 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import type { ModoChat } from '@prisma/client';
 
-import { ErrorNarrador, MODELO, MODELO_CONSULTAS, MODELO_CREACION, type Herramienta, type Narrador, type PeticionNarrador } from './claude.js';
+import { ErrorHerramienta, ErrorNarrador, MODELO, MODELO_CONSULTAS, MODELO_CREACION, type Herramienta, type Narrador, type PeticionNarrador } from './claude.js';
 import { opcionesCreacion, textoBorrador } from './creacion.js';
 import type { Datos, MensajeChat, PartidaCargada } from './datos.js';
 import { textoFicha } from './ficha-texto.js';
@@ -13,10 +13,11 @@ import { CABECERA_ESCENA, lineasDeNpc, npcsNombrados, npcsYaEnEscena } from './n
 import { leerDocumento, leerNorma, leerTecnica } from './herramientas/documentos.js';
 import { comprobarBorrador, guardarFicha } from './herramientas/ficha.js';
 import { buscarSeccion, seccionesDe } from './documentos.js';
-import type { DatosSesion, EntradaDiario, NpcSesion } from './datos-sesion.js';
+import type { ContextoSesion, DatosSesion, EntradaDiario, NpcSesion } from './datos-sesion.js';
 import { diarioParaNarrador, hechosParaNarrador, pedidoAntecedentes, tocaRehacerAntecedentes, type Antecedentes, type MisionDiario } from './memoria.js';
 import { guardarNotas, herramientasSesion, RANGO_MOTOR, type RespuestaEnCurso } from './herramientas/sesion.js';
 import { cerrarAlTerminar } from './herramientas/combate.js';
+import { declararTurno, herramientaDeclararRivales, textoDeclarar, textoTurnoJugado } from './segundo-a-segundo.js';
 import { jugarTurnoDelPJ, textoTurnoDelPJ } from './turno-pj.js';
 import { academiaDe, enLeccion, faseParaNarrador, herramientaEmpezarExamen, responderLeccion } from './leccion.js';
 import { aperturaCreacion, partesSesion, RECORDATORIO_RITMO, RECORDATORIO_CIERRE, sistemaCreacion, sistemaFicha, sistemaNormas, sistemaSesion } from './prompts.js';
@@ -30,7 +31,7 @@ import {
   peticionConversacion,
   type ConversacionTerminada,
 } from './conversacion.js';
-import { describirEscenario, describirClima, describirPlan, describirForcejeo, juntosCon, declaraDespues, enGuardia, ordenAlDeclarar, porSegundos, describirTrayectoria, faltanEnCamino, estadoCombate, textoObjetivo, textoSecuelas, type Secuelas, tratoPorVinculo, type Combate, type ObjetivoAprendizaje } from '@shinobi/motor';
+import { describirEscenario, describirClima, describirPlan, describirForcejeo, juntosCon, declaraDespues, enGuardia, ordenAlDeclarar, porSegundos, describirTrayectoria, faltanEnCamino, estadoCombate, textoObjetivo, textoSecuelas, type Secuelas, tratoPorVinculo, type Combate, type LanzaPlan, type ObjetivoAprendizaje, type PlanDeNpc, type ReaccionPlan } from '@shinobi/motor';
 
 /**
  * Un turno de chat: monta el prompt del modo, llama a Claude y guarda el
@@ -362,11 +363,13 @@ async function peticionSesion(
   previos: MensajeChat[],
   contenido: string,
   modo: 'SESION' | 'APRENDIZAJE' = 'SESION',
+  /** Solo declaran los que van después que el jugador, sobre este estado sin guardar (segundo-a-segundo.ts). */
+  solo?: { estado: ContextoSesion; declarar: (planes: PlanDeNpc[]) => void },
 ): Promise<PeticionNarrador> {
   const f = ctx.partida.ficha;
   if (!f) throw new ErrorNarrador(409, 'Primero crea tu personaje');
   if (!ctx.sesion) throw new Error('Falta el acceso a los datos de la sesión');
-  const estado = await ctx.sesion.contexto(ctx.partida.id);
+  const estado = solo?.estado ?? (await ctx.sesion.contexto(ctx.partida.id));
   const diario = estado.diario.map(misionDelDiario);
   estado.antecedentes ??= null;
   // Cada cinco misiones viejas, Claude (Haiku) las junta en el párrafo de antecedentes.
@@ -411,8 +414,10 @@ async function peticionSesion(
   const respuesta: RespuestaEnCurso = { id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, cerrar: Boolean(m?.estado.combate), cerrado: false };
   const ctxHerramientas = { sesion: ctx.sesion, partida: ctx.partida, estado, rutaDocs: ctx.rutaDocs, respuesta };
   // Lo que eligió el jugador en las ventanas lo juega el motor antes que el narrador (turno-pj.ts; Ivan, 29-12-2026).
-  const delMotor = m?.estado.combate ? await jugarTurnoDelPJ(ctxHerramientas) : null;
+  const delMotor = m?.estado.combate && !solo ? await jugarTurnoDelPJ(ctxHerramientas) : null;
   const combate = estado.mision?.estado.combate as Combate | undefined;
+  // Un choque en el que el jugador va perdiendo espera a que diga si lo refuerza (choque.ts del motor).
+  if (combate?.enCurso && !solo) for (const x of combate.pendientes ?? []) if (x.forcejeo) x.forcejeo.respuesta = respuesta.id;
   const datosNarrador = {
     rutaDocs: ctx.rutaDocs,
     fecha: `día ${ctx.partida.diaMundo}, ${ctx.partida.estacionMundo.toLowerCase()}, año ${ctx.partida.anioMundo}`,
@@ -451,7 +456,7 @@ async function peticionSesion(
   // Marcas <vinculo> de la respuesta anterior que el motor rechazó (se dicen una vez).
   const avisos = Array.isArray(m?.estado.avisosMarcas) ? (m!.estado.avisosMarcas as string[]) : [];
   const textoAvisos = avisos.length ? `<avisos_marcas>\n${avisos.join('\n')}\n</avisos_marcas>` : '';
-  const contexto = [nuevo?.texto, textoCombate, terminada ? notaParaNarrador(terminada) : '', textoAvisos, recordatorio(m)].filter(Boolean).join('\n\n');
+  const contexto = [nuevo?.texto, textoCombate, terminada ? notaParaNarrador(terminada) : '', textoAvisos, solo && combate ? textoDeclarar(combate) : recordatorio(m)].filter(Boolean).join('\n\n');
   const todas = [
     ...herramientasSesion(ctxHerramientas),
     leerNorma(ctx.rutaDocs, 'normas-juego-shinobi.md'),
@@ -459,8 +464,29 @@ async function peticionSesion(
     leerTecnica(ctx.rutaDocs),
     herramientaEmpezarConversacion({ sesion: ctx.sesion, estado }),
     herramientaEmpezarExamen(ctxHerramientas),
+    herramientaDeclararRivales(ctxHerramientas, { ...(solo ? { declarar: solo.declarar } : {}) }),
   ];
   const sesion = ctx.sesion;
+  if (solo) {
+    let hecho = false;
+    // Las mismas herramientas, para leer la caché del narrador; solo valen las de consultar y declarar.
+    const paraDeclarar = todas.map((h): Herramienta =>
+      h.definicion.name === 'declarar_rivales'
+        ? { ...h, ejecutar: async (e, ...r) => { const x = await h.ejecutar(e, ...r); hecho = true; return x; } }
+        : /^(leer_|consultar_)/.test(h.definicion.name)
+          ? h
+          : { ...h, ejecutar: async () => { throw new ErrorHerramienta('Ahora solo declaras por los rivales: usa declarar_rivales.'); } },
+    );
+    return {
+      sistema: [fijo!],
+      ...(contexto ? { contexto } : {}),
+      mensajes,
+      modelo: MODELO_SESION,
+      herramientas: herramientasNarrador(paraDeclarar),
+      cortarTras: () => (hecho ? '' : null),
+      antesDeTerminar: async () => (hecho ? null : 'Falta lo que declaran: llama a declarar_rivales.'),
+    };
+  }
   return {
     // Lo que cambia en cada turno (ficha, misión, combate, NPC, diario) va al final, detrás del
     // mensaje del jugador, para que la conversación anterior siga en caché (18-12-2026).
@@ -536,7 +562,8 @@ export function textoCombateParaNarrador(c: Combate): string {
     const lista = pendientes.map((p) => `${p.tecnica.nombre} (${p.tecnica.id}) de ${p.atacante}${describirTrayectoria(c, p)}${porSegundos(c) ? `, en el segundo ${p.segundo ?? 1}` : ''}${juntosCon(c, p).length ? ` (a la vez que ${juntosCon(c, p).map((x) => `${x.tecnica.nombre} de ${x.atacante}`).join(' y ')}: una sola defensa)` : ''}`).join('; ');
     partes.push(`Ataques pendientes (resuélvelos ahora${porSegundos(c) ? ', segundo a segundo,' : ''} con la reacción que declara el jugador o la que decidas para cada NPC, antes de que los NPC declaren lo del turno nuevo): ${lista}.`);
   }
-  if (porSegundos(c)) partes.push(...comoVaElTurno(c));
+  if (c.enCurso) partes.push(...(c.enCurso.segundo ? textoTurnoJugado(c) : []));
+  else if (porSegundos(c)) partes.push(...comoVaElTurno(c));
   return partes.join('\n');
 }
 
@@ -571,6 +598,30 @@ export const MAX_STRICT = 20;
  */
 export function herramientasNarrador(lista: Herramienta[]): Herramienta[] {
   return lista.map((h) => ({ ...h, definicion: { ...h.definicion, strict: STRICT.has(h.definicion.name) } }));
+}
+
+/**
+ * El turno que se para en cada segundo (Ivan, 29-12-2026): guarda lo que declara el jugador y, si alguien declara después
+ * que él, una llamada a Claude decide sus tres segundos. Devuelve si la ha hecho. Mientras tanto no contesta el narrador.
+ */
+export async function declararEnSegundos(ctx: ContextoTurno, modo: 'SESION' | 'APRENDIZAJE', datos: { texto: string; reacciones: ReaccionPlan[]; acciones: LanzaPlan[] }): Promise<void> {
+  if (!ctx.sesion) throw new Error('Falta el acceso a los datos de la sesión');
+  const clave = `${ctx.partida.id}:${modo}`;
+  if (EN_CURSO.has(clave)) throw new ErrorNarrador(409, 'Ya se está preparando este turno. Espera un momento.');
+  EN_CURSO.add(clave);
+  try {
+    const estado = await ctx.sesion.contexto(ctx.partida.id);
+    await declararTurno({ sesion: ctx.sesion, partida: ctx.partida, estado, rutaDocs: ctx.rutaDocs }, datos, async () => {
+      let planes: PlanDeNpc[] | null = null;
+      const peticion = await peticionSesion(ctx, await abrirChat(ctx, modo), datos.texto, modo, { estado, declarar: (p) => (planes = p) });
+      const respuesta = await ctx.narrador(peticion);
+      await ctx.datos.sumarGasto(ctx.jugadorId, gastoMicro(respuesta.modelo ?? MODELO_SESION, respuesta.uso));
+      if (!planes) throw new ErrorNarrador(502, 'El rival no ha llegado a declarar. Vuelve a enviarlo.');
+      return planes;
+    });
+  } finally {
+    EN_CURSO.delete(clave);
+  }
 }
 
 const PETICIONES: Record<

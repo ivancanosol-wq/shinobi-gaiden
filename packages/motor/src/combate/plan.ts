@@ -127,6 +127,8 @@ export interface LanzaPlan {
   segundo?: number;
   /** El clon suyo que la lanza, con su propia acción (clones.ts). */
   clon?: string;
+  /** Contra quién, si es un golpe cuerpo a cuerpo y tiene a varios cerca. */
+  contra?: string;
   /** Cuántas manda, si cobra cada una (esferas, soles, senbon…); al concentrarse, los segundos o los clones. */
   cantidad?: number;
 }
@@ -147,10 +149,10 @@ export const accionesDeLanza = (t: Pick<LanzaPlan, "id" | "variante" | "atar" | 
 /**
  * En qué segundos van, una detrás de otra (Ivan, 25 y 26-12-2026). `desde` y `segundo`, el primero y el último de los suyos;
  * `gasta`, sus acciones y las que deja pasar al esperar. En los segundos en que bloquea no cabe ninguna, y solo se
- * concentra cuando ya no le queda nada que bloquear.
+ * concentra cuando ya no le queda nada que bloquear. `gastadas`: las acciones que ya ha usado este turno.
  */
-export function enSuSegundo(lista: Pick<LanzaPlan, "id" | "variante" | "atar" | "sombra" | "expande" | "cantidad" | "clon" | "segundo">[], bloquea: number[] = []): { gasta: number; desde: number; segundo: number }[] {
-  let cola = 0;
+export function enSuSegundo(lista: Pick<LanzaPlan, "id" | "variante" | "atar" | "sombra" | "expande" | "cantidad" | "clon" | "segundo">[], bloquea: number[] = [], gastadas = 0): { gasta: number; desde: number; segundo: number }[] {
+  let cola = gastadas;
   return lista.map((t) => {
     if (t.clon) return { gasta: 0, desde: t.segundo ?? 1, segundo: t.segundo ?? 1 };
     const n = accionesDeLanza(t);
@@ -191,6 +193,8 @@ export interface PlanPJ {
   acciones?: LanzaPlan[];
   /** Ya lo ha jugado el motor al enviar el mensaje (turno-pj.ts del backend; Ivan, 29-12-2026): lo que salió y lo que no, para el narrador. */
   jugado?: { hecho: string[]; fallos: string[] };
+  /** Deshace el Tsūga: al acabar este segundo ya no gira (tsuga.ts; Ivan, 29-12-2026). */
+  dejaDeGirar?: true;
 }
 export interface PasoPlan {
   segundo: number;
@@ -371,6 +375,8 @@ function calcularPlan(c: Combate, plan: PlanPJ): { motivo: string } | { resumen:
   // Segundo a segundo: lo que anda en cada uno y dónde está al acabarlo.
   const pasos = porSegundos(c) ? [...(plan.pasos ?? [])].sort((a, b) => a.segundo - b.segundo) : [];
   if (pasos.some((x, i) => !Number.isInteger(x.segundo) || x.segundo < 1 || x.segundo > SEGUNDOS || pasos.some((y, k) => k < i && y.segundo === x.segundo && y.clon === x.clon))) return { motivo: `Un turno son ${SEGUNDOS} segundos, con un solo destino en cada uno.` };
+  const ahora = c.enCurso && !c.enCurso.acabado ? c.enCurso.segundo + 1 : null;
+  if (ahora && pasos.some((x) => x.segundo !== ahora)) return { motivo: `Ahora se decide el segundo ${ahora}.` };
   const suyos = pasos.filter((x) => !x.clon);
   const salta = lanzaShunpo(plan);
   const corre = salta ? { ...p, shunpo: shunpoDelPlan(p, salta) } : p;
@@ -482,9 +488,10 @@ function calcularPlan(c: Combate, plan: PlanPJ): { motivo: string } | { resumen:
   const dosCosas = ataques.find((x) => bloquea.includes(x.segundo ?? 1) && limpio.reacciones.some((r) => r.ataque === x.id && r.lanza && accionesDeLanza(r.lanza) > 0));
   if (dosCosas) return { motivo: `En el segundo ${dosCosas.segundo ?? 1} no puedes bloquear y además usar una técnica contra ${dosCosas.tecnica.nombre}: cada segundo tienes una sola acción.` };
   const declaradas = [...lanzadas, ...(plan.acciones ?? [])];
-  const lugares = enSuSegundo(declaradas, bloquea);
+  const gastadas = c.enCurso ? (p.acciones ?? 0) : 0;
+  const lugares = enSuSegundo(declaradas, bloquea, gastadas);
   /** El segundo en que acaba lo último que lanza él. */
-  let cola = 0;
+  let cola = gastadas;
   const suyas = declaradas.map((t, i): LanzaPlan => {
     const { gasta, desde: s, segundo } = lugares[i]!;
     acciones += gasta;
@@ -537,6 +544,9 @@ function calcularPlan(c: Combate, plan: PlanPJ): { motivo: string } | { resumen:
   if (gasto > libres) return { motivo: `Eso gasta ${gasto} acciones de movimiento y te quedan ${libres}.` };
   if (moviendose > paraMoverse) return { motivo: `Eso son ${moviendose} acciones de moverte y esquivar y este turno te quedan ${paraMoverse}${p.segundosPerdidos ? ` (sigues inmovilizado ${p.segundosPerdidos} s; bloquear sí puedes)` : ""}.` };
   if (acciones > accionesLibres(p)) return { motivo: `Eso gasta ${acciones} acciones y te quedan ${accionesLibres(p)}.` };
+  if (plan.dejaDeGirar) limpio.dejaDeGirar = true;
+  if (plan.dejaDeGirar) p.dejaDeGirar = c.enCurso ? c.enCurso.segundo + 1 : SEGUNDOS;
+  else delete p.dejaDeGirar;
   c.planPJ = limpio;
   return { resumen: describirPlan(c).join(" ") || "Sin reacciones ni movimiento." };
 }

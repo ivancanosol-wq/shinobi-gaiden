@@ -26,7 +26,9 @@ export type { ResultadoRegenerar, TipoResistencia } from "./combate/comparativas
 export { apuntarAlDeclarar, CONO_DE_PROYECTILES, cruzar, cuantosProyectiles, cubre, enCono, describirTrayectoria, enLinea, MARGEN_PROYECTIL, lineasDeCono, sinCono, enTrayectoria, faltanEnCamino, finDeTrayectorias, finesDeCono , apuntar } from "./combate/trayectoria.js";
 export { CLONES_CONCENTRADOS, CONCENTRARSE, GOLPE_QUE_DESCONCENTRA, chakraPorSegundo, concentrarse, motivoConcentrado, motivoSinConcentracion, romperConcentracion, romperSiNoPuede, salirDeConcentracion } from "./combate/concentrado.js";
 export { SEGUNDOS, avanzar, cortarFila, declaraDespues, declararMovimiento, esperarHasta, fotoDeFila, juntosCon, loHecho, ordenAlDeclarar, ponerDondeLePilla, ponerEnSuSegundo, ponerEnSuSitio, porSegundos, regenerarEnSuSegundo, segundoDe, sitioPrevisto, yaHabiaDeclarado } from "./combate/segundos.js";
-export { enGuardia } from "./combate/postura.js";
+export { acabarSegundo, contraQuienes, empezarEnCurso, enSuPreferencia, loDelSegundo, pasarAlSiguiente, siguientePendiente } from "./combate/parada.js";
+export type { AccionDelPJ, AccionDeNpc, PlanDeNpc, TurnoEnCurso } from "./combate/parada.js";
+export { dondeSeAparta, enGuardia } from "./combate/postura.js";
 export { accionesDeLanza, enSuSegundo, clonesDeLanza, trasConcentrarse, idDeClavada, idDeRemedio, loQueNoLlega, motivoEsquivaHacia, puntoDelPlan, segundoDelPlan, selloDelPlan, ventajaDelPlan, ataquesContraPJ, esquivaEnElSitio, ID_KAWAMAWARI, describirPlan, motivoFueraDelPlan, MOVIMIENTOS, movimientosMaximos, motivoSinDefensa, movimientosLibres, movimientosSinGastar, planearPJ, seguirPlan } from "./combate/plan.js";
 export type { DefensaActiva, GastoDeclarado, LanzaPlan, PlanPJ, ReaccionPlan } from "./combate/plan.js";
 export { PREPARAN, interrumpe, ponerAlas, sePrepara } from "./combate/interrumpir.js";
@@ -98,7 +100,7 @@ export { esMejoraAlfa, ID_ALFA, MEJORAS_ALFA, OLER_ALFA, tieneAlfa, type MejoraA
 export { esRodar, mismoNikudan, seExpandeAntes } from "./combate/nikudan.js";
 export { enBaika, rodando } from "./nikudan.js";
 export { costeDeComer, motivoSeComeSolo } from "./combate/shokuji.js";
-export { anchoAlRodar, avanceDeTsuga, conSuTrayectoria, formaDeGiro, llegarConTsuga, motivoTsuga, puedeDejarDeGirar, sigueGirando } from "./combate/tsuga.js";
+export { anchoAlRodar, avanceDeTsuga, conSuTrayectoria, formaDeGiro, llegarConTsuga, motivoTsuga, puedeDejarDeGirar, dejarElTsuga, sigueGirando } from "./combate/tsuga.js";
 export { ID_MARCAR, idDeOlfatear, marcado, marcar, marcasDelCombate, olorConocido, recordarOlores, olfatear, porMarcar, radioDeMarca, puedeOlfatear, quienLoRastrea, quienLoSigue, rastrosDelCombate, recuperarRastro, sigiloAnte, visionAnte } from "./combate/rastro.js";
 export { esPosturaAnimal, formasDeShikyaku, NINKEN, POSTURA_ANIMAL, POSTURA_HUMANA, esNinken, luchaConLoDeSuDueno, maximoDeNinken, motivoCuatroPatas, motivoNinken, motivoTecnicaDeNinken, conAlfa, ninkenDe, ninkenLibres, numerosDeNinken, pagaAMedias, parteDelGatsuga, losQueEmbisten, radioDeGaroga, GAROGA, SORETSU, gatsugaDe, participantesDe, maximoJuntos, maximoDeGatsuga, sacarNinken, tamanoDeNinken, vaFundido } from "./combate/ninken.js";
 export { enjambresListos, llevaEnjambresDe, ponerTate, tateDe, sacudirse, motivoEnjambres } from "./combate/kikaichu.js";

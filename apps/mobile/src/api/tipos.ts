@@ -232,9 +232,28 @@ export interface LecturaTurno {
   orden: string[];
   /** No es lo que ha pedido Claude sensei en la lección de la academia: va al chat sin ventanas, y él contesta. */
   directo?: true;
+  /** El turno se para en cada segundo: después de esto se declara (`/combate/turno`) y se juega de uno en uno. */
+  segundoASegundo?: true;
+}
+
+/** Lo que concretas de un segundo: `POST /combate/segundo`. */
+export interface PlanSegundo extends PlanTurno {
+  segundo: number;
+  /** Deshaces el Tsūga: al acabar este segundo ya no giras. */
+  dejaDeGirar?: true;
+}
+/** Cómo ha ido un segundo. `enElAire`: el mapa con todos ya movidos y lo lanzado por el aire, antes de resolverse. */
+export interface SegundoJugado {
+  segundo: number;
+  enElAire?: MapaPanel;
+  sucesos: string[];
+  /** No quedan más segundos por decidir: el turno pasa al narrador. */
+  acabado: boolean;
 }
 
 export interface PanelCombate {
+  /** El turno que se para en cada segundo: el último jugado (0, ninguno), lo que escribiste y en qué segundo cae cada cosa. */
+  enCurso?: { segundo: number; texto: string; reacciones: PlanTurno['reacciones']; acciones: { lanza: LanzaPlan; desde: number; cae: number }[]; sucesos: string[]; acabado?: true };
   /** Ataques contra ti con su número (los mismos que contraTi). enElSitio: Kawamawari; area: hay que salir de ella; conChoque: ya hay un Choque lanzado y un ninjutsu tuyo choca sin lanzar otro; noChoca: por qué no puedes chocar. */
   ataques?: { id: number; de: string; tecnica: string; conChoque?: true; noChoca?: string; enElSitio?: true; area?: { x: number; y: number; radio: number }; sinEsquiva: string | null; /** Un genjutsu: solo se resiste. */ ilusion?: true; /** En qué segundo del turno llega: los del mismo se paran con una sola defensa. */ segundo?: number; /** Lo ha lanzado alguien que declara después que tú: solo te defiende la Postura Defensiva. */ tarde?: true }[];
   /** Quienes luchan, en el orden en que declaran: de menos a más iniciativa. */

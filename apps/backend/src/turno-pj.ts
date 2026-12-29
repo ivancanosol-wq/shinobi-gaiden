@@ -21,7 +21,7 @@ export interface TurnoDelPJ {
 /** Lo que no es una técnica (herramientas, concentrarse, órdenes al Ninken…) lo sigue haciendo el narrador. */
 const esTecnica = (t: LanzaPlan): boolean => !t.id.includes(':') && t.id !== CONCENTRARSE;
 
-const entradaDe = (t: LanzaPlan, reaccion: boolean): Record<string, unknown> => ({
+export const entradaDe = (t: LanzaPlan, reaccion: boolean): Record<string, unknown> => ({
   id: t.id,
   ...(t.clon ? { npc: t.clon } : { modo: 'activar', extra: 0, motivo: 'Lo que eligió el jugador en las ventanas' }),
   mejoras: (t.mejoras ?? []).filter((x) => !x.de).map((x) => x.indice),
@@ -33,7 +33,7 @@ const entradaDe = (t: LanzaPlan, reaccion: boolean): Record<string, unknown> => 
 });
 
 /** Un resultado en una línea: lo que dice el motor, sin el detalle que el narrador no necesita. */
-function resumen(r: unknown): string {
+export function resumen(r: unknown): string {
   if (typeof r === 'string') return r;
   const o = (r ?? {}) as Record<string, unknown>;
   const partes = ['resumen', 'tecnica', 'nivel', 'coste', 'efectos', 'va_contra', 'notas', 'avisos']

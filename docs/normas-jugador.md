@@ -730,11 +730,13 @@ En tu primera misión, Claude sensei te lo enseña paso a paso con un muñeco de
 1. La app te enseña con cuántas acciones cuentas y el mapa. Cierra la ventana.
 2. Escribe en el chat, a tu manera, todo lo que quieres hacer: cómo reaccionas a cada ataque, qué técnicas lanzas y si esperas a algún segundo. A dónde te mueves lo eliges después en el mapa.
 3. Si algo no queda claro, la app te lo pregunta. También te avisa si no te llegan las acciones, y entonces se queda fuera lo último que hayas escrito, y si no dices cómo te defiendes de un ataque, te pregunta: esquivar, bloquear, una técnica o no defenderte.
-4. Después sale una ventana pequeña por cada cosa que falte por concretar: con qué mejoras o armas usas cada técnica, hacia dónde apuntas o esquivas y a dónde te mueves. Arriba, una franja de color te dice qué decides: rojo para apuntar, verde para moverte, azul para defenderte y morado para cómo usas la técnica. Van segundo a segundo: todo lo del 1, después lo del 2 y después lo del 3.
-   - **Una ventana por segundo:** al final de cada segundo en que te quede movimiento, la app te enseña lo que haces en él y tocas en el mapa a dónde vas, aunque no hayas escrito que te mueves. Puedes seguir sin moverte. Tus clones también se mueven ahí. El mapa de cada segundo ya lleva lo que has decidido antes: el muro que levantas, o el sitio al que te lleva el Tsūga.
+4. Si algún rival declara después que tú, decide lo suyo. Desde ahí, el turno se juega **segundo a segundo**. En cada uno sale una ventana pequeña por cada cosa que falte por concretar: con qué mejoras o armas usas cada técnica, hacia dónde apuntas o esquivas y a dónde te mueves. Arriba, una franja de color te dice qué decides: rojo para apuntar, verde para moverte, azul para defenderte y morado para cómo usas la técnica.
+   - **Se para en cada segundo:** cuando has concretado lo del 1, se hace a la vez lo tuyo y lo de los demás, y el mapa te enseña cómo queda: quién se ha movido, qué muro ha salido, qué te ha dado. Decides el 2 viendo eso, y luego el 3.
+   - **Moverte:** al final de cada segundo en que te quede movimiento, la app te enseña lo que haces en él y tocas en el mapa a dónde vas, aunque no hayas escrito que te mueves. Puedes seguir sin moverte. Tus clones también se mueven ahí.
+   - **Si sigues en el Tsūga,** cada segundo la app te lo dice y te deja deshacerlo sin gastar acción. Giras hasta que acaba ese segundo, y en el siguiente ya puedes usar otras técnicas. Mientras giras solo puedes usar las de tu clan; si habías escrito otra, pasa al segundo siguiente al deshacerlo.
    - **Cada segundo** empieza donde acabaste el anterior. Si en uno gastas tu movimiento en esquivar o bloquear, en ese no andas.
    - **Las acciones, por escrito:** en estas ventanas no puedes añadir ninguna que no hayas escrito.
-5. Cuando lo resuelves todo, tu mensaje llega al narrador.
+5. Tras el segundo 3, el narrador cuenta lo que ha pasado.
 
 #### Apuntar
 

@@ -1,0 +1,519 @@
+/**
+ * El turno se para en cada segundo (Ivan, 29-12-2026; combate/parada.ts del motor).
+ *
+ * 1. `declararTurno`: guarda lo que el jugador ha escrito y, si alguien declara después que él, una sola llamada a Claude
+ *    decide sus tres segundos y cómo se defiende (`declarar_rivales`).
+ * 2. `jugarSegundo`: con lo que el jugador concreta en las ventanas, hace lo de los dos bandos en ese segundo y lo resuelve.
+ *    Sin IA: usa las mismas herramientas que el narrador, así que lo comprueba el mismo motor.
+ * 3. Jugado el último, el mensaje va al narrador, que cuenta el turno entero.
+ */
+import {
+  acabarSegundo,
+  ataquesContraPJ,
+  buscarParticipante,
+  CLONES_CONCENTRADOS,
+  CONCENTRARSE,
+  declaraDespues,
+  delBandoPJ,
+  dondeSeAparta,
+  empezarEnCurso,
+  enSuPreferencia,
+  esIlusion,
+  estaInconsciente,
+  ID_BLOQUEO,
+  ID_CHOQUE,
+  ID_ESQUIVA,
+  ID_MARCAR,
+  interrumpe,
+  loDelSegundo,
+  mapaPanel,
+  motivoFin,
+  nombreALaVista,
+  ordenAlDeclarar,
+  pasarAlSiguiente,
+  planearPJ,
+  refuerzaCon,
+  SEGUNDOS,
+  seResiste,
+  siguientePendiente,
+  textoALaVista,
+  tieneCuracion,
+  TOQUE_DE_CLON,
+  type AccionDeNpc,
+  type Combate,
+  type LanzaPlan,
+  type MapaPanel,
+  type Participante,
+  type Pendiente,
+  type PlanDeNpc,
+  type PlanPJ,
+  type ReaccionPlan,
+} from '@shinobi/motor';
+
+import { ErrorHerramienta, type Herramienta } from './claude.js';
+import { combateDe, guardarCombate } from './herramientas/combate.js';
+import { herramientasSesion, type ContextoHerramientas } from './herramientas/sesion.js';
+import { entradaDe, resumen } from './turno-pj.js';
+import { problemaDeEntrada } from './validar-entrada.js';
+
+/** Quienes declaran después que el jugador: a ellos les toca ahora. */
+export function declaranDespues(c: Combate): Participante[] {
+  const pj = c.participantes.find((p) => p.esPJ);
+  return pj ? ordenAlDeclarar(c).filter((p) => !p.esPJ && declaraDespues(c, p, pj)) : [];
+}
+
+// ---------------------------------------------------------------------------
+// Lo que declaran los rivales
+// ---------------------------------------------------------------------------
+
+const DE_NPC = ['tecnica_npc', 'mover', 'herramienta', 'regenerar_chakra', 'concentrarse', 'invocacion', 'senjutsu'];
+const DEFENSAS = ['esquiva', 'bloqueo', 'choque', 'reflejo', 'ninguna'];
+
+/** Quién hace esa acción: para comprobar que un NPC solo mueve a los suyos. */
+const autorDe = (a: AccionDeNpc): unknown => a.entrada.npc ?? a.entrada.personaje ?? a.entrada.participante ?? a.entrada.nombre ?? a.entrada.invocador;
+
+/** El contexto sobre una copia que no se guarda. */
+function ensayo(ctx: ContextoHerramientas): ContextoHerramientas {
+  const sesion = new Proxy({}, { get: (_o, k) => (k === 'then' ? undefined : async () => (k === 'hechosDe' ? [] : { id: 'ensayo' })) }) as ContextoHerramientas['sesion'];
+  return { ...ctx, sesion, partida: structuredClone(ctx.partida), estado: structuredClone(ctx.estado), respuesta: undefined };
+}
+
+async function ejecutar(ctx: ContextoHerramientas, nombre: string, entrada: Record<string, unknown>): Promise<unknown> {
+  const h = herramientasSesion(ctx).find((x) => x.definicion.name === nombre);
+  if (!h) throw new ErrorHerramienta(`No existe la herramienta «${nombre}».`);
+  const problema = problemaDeEntrada(h.definicion.input_schema, entrada);
+  if (problema) throw new ErrorHerramienta(problema);
+  return h.ejecutar(entrada);
+}
+
+const esReaccion = (a: AccionDeNpc) => a.entrada.reaccion === true;
+/** La entrada con su segundo, para la herramienta que lo admite. */
+const conSegundo = (a: AccionDeNpc): Record<string, unknown> =>
+  a.herramienta === 'mover' ? { ...a.entrada, desde: a.segundo } : a.herramienta === 'tecnica_npc' || a.herramienta === 'herramienta' || a.herramienta === 'regenerar_chakra' ? { ...a.entrada, segundo: a.segundo } : a.entrada;
+
+/** Juega en una copia lo que declaran, para que el motor diga ya lo que no puede ser. */
+async function probarPlanes(ctx: ContextoHerramientas, planes: PlanDeNpc[]): Promise<{ mal: string[]; buenas: Set<AccionDeNpc> }> {
+  const copia = ensayo(ctx);
+  const mal: string[] = [];
+  const buenas = new Set<AccionDeNpc>();
+  for (let s = 1; s <= SEGUNDOS; s++) {
+    for (const plan of planes) {
+      for (const a of plan.acciones.filter((x) => x.segundo === s)) {
+        // Una reacción solo tiene sentido cuando llega el ataque: se comprueba entonces.
+        if (esReaccion(a)) {
+          buenas.add(a);
+          continue;
+        }
+        try {
+          await ejecutar(copia, a.herramienta, structuredClone(conSegundo(a)));
+          buenas.add(a);
+        } catch (e) {
+          if (!(e instanceof ErrorHerramienta)) throw e;
+          mal.push(`${plan.npc}, segundo ${s}, ${a.herramienta}: ${e.message}`);
+        }
+      }
+    }
+    const c = combateDe(copia);
+    if (!c?.enCurso) break;
+    pasarAlSiguiente(c);
+  }
+  return { mal, buenas };
+}
+
+/** Lee lo que manda Claude. Lanza si le falta alguien o algo no se entiende. */
+function leerPlanes(c: Combate, entrada: unknown): PlanDeNpc[] {
+  const van = declaranDespues(c).map((p) => p.nombre);
+  const lista = (entrada as { npcs: { npc: string; acciones: { segundo: number; herramienta: string; entrada: unknown; objetivo?: string }[]; defensas: { segundo: number; defensa: string[] }[] }[] }).npcs;
+  const planes = lista.map((n): PlanDeNpc => {
+    const npc = van.find((x) => x.toLowerCase() === n.npc.trim().toLowerCase());
+    if (!npc) throw new ErrorHerramienta(`«${n.npc}» no declara ahora. Declaran: ${van.join(', ')}.`);
+    const acciones = n.acciones.map((a): AccionDeNpc => {
+      if (a.segundo < 1 || a.segundo > SEGUNDOS) throw new ErrorHerramienta(`${npc}: un turno son ${SEGUNDOS} segundos, di del 1 al ${SEGUNDOS}.`);
+      const datos = a.entrada;
+      if (!datos || typeof datos !== 'object' || Array.isArray(datos)) throw new ErrorHerramienta(`${npc}: «entrada» es un objeto con lo que pide ${a.herramienta}.`);
+      const { segundo: _, desde: __, ...limpia } = datos as Record<string, unknown>;
+      const accion: AccionDeNpc = { segundo: a.segundo, herramienta: a.herramienta, entrada: limpia, ...(a.objetivo?.trim() ? { objetivo: a.objetivo.trim() } : {}) };
+      const autor = buscarParticipante(c, String(autorDe(accion) ?? ''));
+      if (accion.herramienta !== 'invocacion' && (!autor || (autor.nombre !== npc && autor.invocador !== npc))) throw new ErrorHerramienta(`${npc}: en «entrada» de ${a.herramienta} pon su nombre o el de un clon o una invocación suya.`);
+      return accion;
+    });
+    return { npc, acciones, defensas: n.defensas.filter((d) => d.segundo >= 1 && d.segundo <= SEGUNDOS) };
+  });
+  const faltan = van.filter((x) => !planes.some((p) => p.npc === x));
+  if (faltan.length) throw new ErrorHerramienta(`Falta lo que declara ${faltan.join(' y ')}: mándalos a todos en una sola llamada.`);
+  return planes;
+}
+
+/**
+ * Lo que hacen en el turno quienes declaran después que el jugador. Va siempre en la lista de herramientas, para no
+ * cambiar la caché; fuera de su momento se rechaza.
+ */
+export function herramientaDeclararRivales(ctx: ContextoHerramientas, toca: { declarar?: (planes: PlanDeNpc[]) => void } = {}): Herramienta {
+  let intentos = 0;
+  return {
+    definicion: {
+      name: 'declarar_rivales',
+      description:
+        'Solo cuando te lo pida el contexto (<declarar>): los que declaran después que el jugador deciden de una vez sus tres segundos y el motor los juega uno a uno, sin volver a preguntarte. acciones: qué hace en cada segundo, con la misma herramienta y la misma entrada que usarías (tecnica_npc, mover, herramienta, regenerar_chakra, concentrarse, invocacion o senjutsu), sin «segundo» ni «desde» dentro: el segundo va fuera. Una acción por segundo y, aparte, un movimiento por segundo (mover con segundos 1, una entrada para cada uno). objetivo: contra quién va, si es un golpe cuerpo a cuerpo. Una técnica con la que se defiende va con reaccion true en su entrada y en el segundo del ataque. defensas: cómo se defiende en cada segundo, por orden de preferencia (esquiva, bloqueo, choque, reflejo, ninguna): el motor usa la primera que pueda, elige hacia dónde se aparta y activa solo la Esquiva o el Bloqueo; choque y reflejo piden su técnica en acciones. En el segundo en que bloquea no actúa, y en el que esquiva no anda.',
+      input_schema: {
+        type: 'object',
+        properties: {
+          npcs: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                npc: { type: 'string' },
+                acciones: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: { segundo: { type: 'integer' }, herramienta: { type: 'string', enum: DE_NPC }, entrada: { type: 'object' }, objetivo: { type: 'string' } },
+                    required: ['segundo', 'herramienta', 'entrada'],
+                    additionalProperties: false,
+                  },
+                },
+                defensas: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: { segundo: { type: 'integer' }, defensa: { type: 'array', items: { type: 'string', enum: DEFENSAS } } },
+                    required: ['segundo', 'defensa'],
+                    additionalProperties: false,
+                  },
+                },
+              },
+              required: ['npc', 'acciones', 'defensas'],
+              additionalProperties: false,
+            },
+          },
+        },
+        required: ['npcs'],
+        additionalProperties: false,
+      },
+    },
+    async ejecutar(e) {
+      const c = combateDe(ctx);
+      if (!toca.declarar || !c) throw new ErrorHerramienta('Ahora no: lo que declaran los rivales solo se pide al empezar un turno que va segundo a segundo. Usa las herramientas de siempre.');
+      const planes = leerPlanes(c, e);
+      const { mal, buenas } = await probarPlanes(ctx, planes);
+      intentos += 1;
+      // A la tercera, vale lo que el motor acepta: el jugador está esperando.
+      if (mal.length && intentos < 3) throw new ErrorHerramienta(`El motor no acepta esto; corrígelo y manda otra vez a todos: ${mal.join(' | ')}`);
+      for (const p of planes) p.acciones = p.acciones.filter((a) => buenas.has(a));
+      toca.declarar(planes);
+      return { resumen: 'Declarado.' };
+    },
+  };
+}
+
+/** Lo que se le pide a Claude cuando solo tiene que declarar por los rivales. */
+export function textoDeclarar(c: Combate): string {
+  const e = c.enCurso!;
+  const nombres = declaranDespues(c).map((p) => p.nombre).join(', ');
+  const suyas = e.acciones.map((a) => `segundo ${a.cae}, ${a.lanza.nombre}${a.lanza.clon ? ` (${a.lanza.clon})` : ''}`);
+  return `<declarar>
+Ahora no narras ni resuelves nada. El jugador ya ha declarado y les toca a ${nombres}, que declaran después que él: ven lo que hace, salvo lo sigiloso. Decide sus tres segundos con una sola llamada a declarar_rivales y no escribas nada más. Cada uno actúa según su ficha, lo que sabe y lo que ve; no uses lo que solo sabes tú.
+Lo que ha declarado el jugador: ${suyas.join('; ') || 'ninguna técnica'}. Hacia dónde apunta y a dónde se mueve lo elige en cada segundo.
+</declarar>`;
+}
+
+/** Guarda lo que declara el jugador. `rivales` hace la llamada a Claude, si hace falta. */
+export async function declararTurno(
+  ctx: ContextoHerramientas,
+  datos: { texto: string; reacciones: ReaccionPlan[]; acciones: LanzaPlan[] },
+  rivales: () => Promise<PlanDeNpc[]>,
+): Promise<void> {
+  const c = combateDe(ctx);
+  if (!c) throw new ErrorHerramienta('No estás en combate.');
+  const r = empezarEnCurso(c, datos);
+  if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+  if (declaranDespues(c).length) c.enCurso!.rivales = await rivales();
+  // Mientras Claude pensaba no ha cambiado nada: la app espera y el servidor no deja jugar otra cosa.
+  await guardarCombate(ctx, c);
+}
+
+// ---------------------------------------------------------------------------
+// Un segundo
+// ---------------------------------------------------------------------------
+
+/** Lo que devuelve jugar un segundo: el mapa con todo ya lanzado, antes de resolverlo, y lo que se ha visto. */
+export interface SegundoJugado {
+  segundo: number;
+  /** El mapa con lo que ha salido y todos en su sitio; el estado lleva cómo queda. */
+  enElAire?: MapaPanel;
+  sucesos: string[];
+  acabado: boolean;
+}
+
+/** De una técnica elegida en las ventanas a la herramienta que la hace. */
+function herramientaDe(t: LanzaPlan, pj: string, reaccion: boolean): { nombre: string; entrada: Record<string, unknown> } {
+  const segundo = t.segundo ? { segundo: t.segundo } : {};
+  if (t.id === CONCENTRARSE) return { nombre: 'concentrarse', entrada: { participante: pj, segundos: t.cantidad ?? 1 } };
+  if (t.id === CLONES_CONCENTRADOS) return { nombre: 'concentrarse', entrada: { participante: pj, clones: t.cantidad ?? 1 } };
+  if (t.id === TOQUE_DE_CLON) return { nombre: 'invocacion', entrada: { accion: 'atacar', nombre: t.clon } };
+  if (t.id === ID_MARCAR) return { nombre: 'herramienta', entrada: { accion: 'marcar', personaje: t.clon, ...segundo } };
+  const [clase, uso, dato] = t.id.split(':');
+  if (clase === 'OLFATEAR') return { nombre: 'herramienta', entrada: { accion: 'olfatear', personaje: t.clon, objetivo: t.id.slice('OLFATEAR:'.length), ...segundo } };
+  if (clase === 'REMEDIO') return { nombre: 'herramienta', entrada: { accion: uso, personaje: pj, para: dato, ...segundo } };
+  if (clase === 'CLAVADA') return { nombre: 'herramienta', entrada: { accion: uso, personaje: pj, numero: Number(dato), ...segundo } };
+  return { nombre: t.clon ? 'tecnica_npc' : 'usar_tecnica', entrada: { ...entradaDe(t, reaccion), ...segundo } };
+}
+
+const CONTROL_FISICO = ['NARA101B', 'TAIJ003R', 'YIN001R', 'KUJA301E'];
+const tipoDeControl = (x: Pendiente): string =>
+  esIlusion(x.tecnica) ? 'ilusion' : CONTROL_FISICO.includes(x.tecnica.id) || /suiton/i.test(x.tecnica.naturaleza ?? '') ? 'control_fisico' : 'control_mental';
+
+const KAWARIMI = 'DEFE101E';
+/** Con qué defensa se resuelve quien se ha defendido con una técnica: por orden, la primera que valga. */
+function defensasCon(p: Participante, t: LanzaPlan | null): string[] {
+  if (t?.id === KAWARIMI) return ['esquiva', 'ninguna'];
+  if (t?.choca || (p.reaccion && interrumpe(p.reaccion)) || /^(BUKI|TAIJ)/.test(t?.id ?? '')) return ['choque', 'reflejo', 'ninguna'];
+  return ['reflejo', 'ninguna'];
+}
+
+/** No llega: no es que falte algo por decidir. */
+const NO_LLEGA = /no llega|lejos|fuera de|alcance|obst[aá]culo|no est[aá] en su trayectoria|m[aá]s de 2 m|ya no|no tiene ning[uú]n ataque/i;
+
+/** Trabaja sin escribir en la base de datos hasta el final: si algo falla a medias, el combate queda como estaba. */
+export async function guardandoAlFinal<T>(ctx: ContextoHerramientas, hacer: (ctx: ContextoHerramientas) => Promise<T>): Promise<T> {
+  const cambios = new Map<string, () => Promise<unknown>>();
+  const real = ctx.sesion as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>;
+  let n = 0;
+  const sesion = new Proxy(real, {
+    get: (o, k: string) => {
+      const f = o[k];
+      if (typeof f !== 'function') return f;
+      if (!/^(actualizar|guardar)/.test(k)) return f.bind(o);
+      return async (...a: unknown[]) => {
+        // De la misma misión, el último estado lleva todo lo anterior.
+        const clave = k === 'actualizarMision' ? `${k}:${String(a[0])}` : `${k}:${++n}`;
+        cambios.delete(clave);
+        cambios.set(clave, () => f.apply(o, a));
+        return { id: String(a[0]) };
+      };
+    },
+  }) as unknown as ContextoHerramientas['sesion'];
+  const r = await hacer({ ...ctx, sesion });
+  for (const guardar of cambios.values()) await guardar();
+  return r;
+}
+
+export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Promise<SegundoJugado> {
+  const c = combateDe(ctx);
+  const e = c?.enCurso;
+  const pj = c?.participantes.find((p) => p.esPJ);
+  if (!c || !e || !pj) throw new ErrorHerramienta('No has declarado este turno.');
+  if (e.acabado || e.segundo >= SEGUNDOS) throw new ErrorHerramienta('Este turno ya se ha jugado.');
+  const s = e.segundo + 1;
+  const suyas = loDelSegundo(c, s).acciones;
+  // Solo se concreta lo que había escrito (Ivan: «no preguntarme por escrito, yo ya lo he escrito»).
+  const quedan = [...suyas];
+  const lanza = (plan.acciones ?? []).map((t): LanzaPlan => {
+    const i = quedan.findIndex((a) => a.lanza.id === t.id && a.lanza.clon === t.clon);
+    if (i < 0) throw new ErrorHerramienta(`${t.nombre} no la has declarado para el segundo ${s}.`);
+    const [a] = quedan.splice(i, 1);
+    const { segundo: _, ...resto } = t;
+    // Si ha dejado pasar algún segundo, el motor tiene que esperar al suyo.
+    return a!.desde > (pj.acciones ?? 0) + 1 && !t.clon && t.id !== ID_CHOQUE ? { ...resto, segundo: a!.desde } : resto;
+  });
+  const ataques = ataquesContraPJ(c).filter((x) => (x.segundo ?? 1) === s);
+  const reacciones = plan.reacciones.filter((r) => ataques.some((x) => x.id === r.ataque));
+  const r = planearPJ(c, { ...plan, reacciones, acciones: lanza });
+  if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+  const limpio = c.planPJ!;
+  const sucesos: string[] = [];
+  const visto = (de: Participante, texto: string) => {
+    const oculto = !delBandoPJ(c, de) && (de.ocultoDe || de.inadvertido?.posicion);
+    if (!oculto) sucesos.push(textoALaVista(c, texto));
+  };
+
+  const usar = async (nombre: string, entrada: Record<string, unknown>, que: string, probando = false): Promise<{ ok: true; r: Record<string, unknown> } | { ok: false; motivo: string }> => {
+    try {
+      const salida = await ejecutar(ctx, nombre, entrada);
+      e.hecho.push(`Segundo ${s}. ${que}: ${resumen(salida)}`);
+      return { ok: true, r: (salida && typeof salida === 'object' ? salida : {}) as Record<string, unknown> };
+    } catch (error) {
+      if (!(error instanceof ErrorHerramienta)) throw error;
+      if (!probando) e.fallos.push(`Segundo ${s}. ${que}: ${error.message}`);
+      return { ok: false, motivo: error.message };
+    }
+  };
+  const ultimoDe = (quien: string) => (c.pendientes ?? []).filter((x) => x.atacante === quien).at(-1);
+
+  // 1. Lo que lanza cada uno en este segundo.
+  const chocaCon = limpio.reacciones.some((x) => x.lanza?.choca && x.con === undefined);
+  const lanzarSuya = async (t: LanzaPlan, reaccion: boolean): Promise<boolean> => {
+    const refuerza = refuerzaCon(pj, t.id);
+    const { nombre, entrada } = herramientaDe(t, pj.nombre, reaccion || refuerza);
+    const antes = c.ultimoAtaque;
+    const quien = t.clon ? (buscarParticipante(c, t.clon) ?? pj) : pj;
+    const salio = await usar(nombre, entrada, `${quien.nombre} lanza ${t.nombre} (${t.id}${t.variante ? `, ${t.variante}` : ''})${reaccion ? ' como reacción' : ''}`);
+    if (!salio.ok) {
+      sucesos.push(`${t.nombre} no sale: ${textoALaVista(c, salio.motivo)}`);
+      return false;
+    }
+    sucesos.push(`${t.clon ? `${quien.nombre} usa` : 'Usas'} ${t.nombre}.`);
+    if (t.contra && c.ultimoAtaque !== antes) ultimoDe(quien.nombre)!.contra = t.contra;
+    // Una cura que no dice a quién es para él.
+    if (!t.clon && pj.ultima?.id === t.id && tieneCuracion(pj.ultima.efectos)) await usar('aplicar_curacion', { usuario: pj.nombre, objetivo: pj.nombre }, `${pj.nombre} se cura`, true);
+    if (t.sombra) await usar('usar_tecnica', entradaDe({ ...t, id: 'BUKI202E', variante: undefined, mejoras: [] }, false), `${pj.nombre} lo repite en su sombra (Kage Shuriken)`);
+    return true;
+  };
+  for (const t of limpio.acciones ?? []) if (!(chocaCon && t.id === ID_CHOQUE && !t.clon)) await lanzarSuya(t, false);
+  const deNpc = async (a: AccionDeNpc, npc: string): Promise<void> => {
+    const antes = c.ultimoAtaque;
+    const autor = buscarParticipante(c, String(autorDe(a) ?? npc)) ?? buscarParticipante(c, npc)!;
+    if (estaInconsciente(autor) || autor.escapado) return;
+    const salio = await usar(a.herramienta, conSegundo(a), `${autor.nombre} (${a.herramienta}${typeof a.entrada.id === 'string' ? ` ${a.entrada.id}` : ''})`);
+    if (!salio.ok) return;
+    if (a.objetivo && c.ultimoAtaque !== antes) ultimoDe(autor.nombre)!.contra = a.objetivo;
+    const t = esReaccion(a) ? autor.reaccion : autor.ultima;
+    if (a.herramienta === 'tecnica_npc' && t && !autor.inadvertido?.tecnicas?.includes(t.id)) visto(autor, `${autor.nombre} usa ${t.nombre}.`);
+  };
+  const deEllos = e.rivales.flatMap((p) => p.acciones.filter((a) => a.segundo === s).map((a) => ({ a, npc: p.npc })));
+  for (const { a, npc } of deEllos) if (!esReaccion(a)) await deNpc(a, npc);
+
+  // 2. Se mueven todos y sale lo de este segundo.
+  const aplaza = plan.dejaDeGirar ? quedan.filter((a) => !a.lanza.id.startsWith('INUZ')).map((a) => a.lanza) : [];
+  const donde = new Map(c.participantes.map((p) => [p.nombre, p.pos && { ...p.pos }]));
+  const pasa = pasarAlSiguiente(c, aplaza);
+  e.hecho.push(...pasa);
+  for (const p of c.participantes) {
+    const antes = donde.get(p.nombre);
+    const anda = antes && p.pos ? Math.hypot(p.pos.x - antes.x, p.pos.y - antes.y) : 0;
+    if (!p.esPJ && anda >= 0.5) visto(p, `${p.nombre} se mueve ${String(Math.round(anda * 10) / 10).replace('.', ',')} m.`);
+  }
+  const enElAire = c.mapa ? mapaPanel(c) : undefined;
+
+  // 3. Las defensas con técnica, justo antes de lo que paran; Choque, delante.
+  const conQue = new Map<number, LanzaPlan | null>();
+  for (const x of limpio.reacciones) {
+    if (x.defensa !== 'tecnica' || !x.lanza || x.con !== undefined) continue;
+    const choque = x.lanza.choca ? limpio.acciones?.find((t) => t.id === ID_CHOQUE && !t.clon) : undefined;
+    if (choque && !choque.lanzada) await lanzarSuya(choque, true);
+    conQue.set(x.ataque, (await lanzarSuya(x.lanza, true)) ? x.lanza : null);
+  }
+  for (const { a, npc } of deEllos) if (esReaccion(a)) await deNpc(a, npc);
+
+  // 4. Se resuelve todo lo del segundo, en su orden.
+  const salta: Pendiente[] = [];
+  let sigue: string | null = null;
+  for (let i = 0; i < 60; i++) {
+    const toca = siguientePendiente(c, salta);
+    if (!toca) break;
+    const { x, contra } = toca;
+    if (x.forcejeo && s > 1) {
+      salta.push(x);
+      continue;
+    }
+    const hecho = await resolver(x, contra);
+    if (hecho.ok) {
+      const a = buscarParticipante(c, x.atacante);
+      if (a) visto(a, hecho.frase);
+      // Un choque que sigue empujando se decide el turno que viene.
+      if (x.forcejeo) salta.push(x);
+      continue;
+    }
+    if (NO_LLEGA.test(hecho.motivo)) {
+      c.pendientes = (c.pendientes ?? []).filter((y) => y !== x);
+      e.hecho.push(`Segundo ${s}. ${x.tecnica.nombre} de ${x.atacante} no llega a ${contra}: ${hecho.motivo}`);
+      const a = buscarParticipante(c, x.atacante);
+      if (a) visto(a, `${x.tecnica.nombre} de ${x.atacante} no llega a ${contra}.`);
+      continue;
+    }
+    sigue = `${x.tecnica.nombre} (${x.tecnica.id}) de ${x.atacante} contra ${contra}: ${hecho.motivo}`;
+    break;
+  }
+  for (const x of c.pendientes ?? []) {
+    const suyo = x.segundo === s && buscarParticipante(c, x.atacante);
+    if (suyo && delBandoPJ(c, suyo) && !x.opcional && !x.forcejeo && x !== salta.at(-1) && !(x.resueltoContra ?? []).length) visto(suyo, `${suyo.esPJ ? `Tu ${x.tecnica.nombre}` : `${x.tecnica.nombre} de ${suyo.nombre}`} no le da a nadie.`);
+  }
+  e.hecho.push(...acabarSegundo(c));
+
+  async function resolver(x: Pendiente, contra: string): Promise<{ ok: true; frase: string } | { ok: false; motivo: string }> {
+    const o = buscarParticipante(c!, contra);
+    const que = `${x.tecnica.nombre} (${x.tecnica.id}) de ${x.atacante} contra ${contra}`;
+    const nombre = o ? nombreALaVista(c!, o) : contra;
+    const vida = o?.vida ?? 0;
+    const cuenta = x.atacante === pj!.nombre ? `Tu ${x.tecnica.nombre}` : `${x.tecnica.nombre} de ${x.atacante}`;
+    if (!x.forcejeo && (esIlusion(x.tecnica) || seResiste(x.tecnica))) {
+      const r = await usar('resistir_control', { atacante: x.atacante, objetivo: contra, tipo: tipoDeControl(x), liberandose: false, tecnica: x.tecnica.id }, que, true);
+      return r.ok ? { ok: true, frase: `${cuenta}: ${nombre} ${r.r.gana === 'atacante' ? 'cae' : 'resiste'}.` } : r;
+    }
+    let motivo = '';
+    for (const defensa of x.forcejeo ? ['choque'] : defensasDe(x, contra)) {
+      const activa = defensa === 'esquiva' ? ID_ESQUIVA : defensa === 'bloqueo' ? ID_BLOQUEO : null;
+      const conTecnica = o?.esPJ ? conQue.get(x.id ?? -1)?.id === KAWARIMI : !!o?.kawarimi;
+      if (o && activa && !conTecnica && !(defensa === 'esquiva' ? o.esquiva : o.bloqueo)) {
+        const base = { id: activa, mejoras: [], reaccion: true };
+        const lista = o.esPJ
+          ? await usar('usar_tecnica', { ...base, modo: 'activar', extra: 0, motivo: 'La defensa que eligió' }, `${contra} activa ${activa === ID_ESQUIVA ? 'la Esquiva' : 'el Bloqueo'}`, true)
+          : await usar('tecnica_npc', { ...base, npc: contra }, `${contra} activa ${activa === ID_ESQUIVA ? 'la Esquiva' : 'el Bloqueo'}`, true);
+        if (!lista.ok) {
+          motivo ||= lista.motivo;
+          continue;
+        }
+      }
+      const seVa = defensa === 'esquiva' && o && !o.esPJ ? dondeSeAparta(c!, o, x) : null;
+      const r = await usar('resolver_ataque', { atacante: x.atacante, objetivo: contra, defensa, tecnica: x.tecnica.id, ...(seVa ? { hacia: `${seVa.x}, ${seVa.y}` } : {}) }, `${que}, ${defensa === 'ninguna' ? 'sin defenderse' : defensa}`, true);
+      if (r.ok) {
+        const pierde = o ? Math.max(0, vida - o.vida) : 0;
+        const como = r.r.empate === true ? 'chocan y se paran' : pierde ? (o?.esPJ ? `te quita ${pierde} de Vida` : `le da a ${nombre}`) : x.forcejeo ? 'chocan y siguen empujando' : defensa === 'esquiva' ? `${nombre} lo esquiva` : defensa === 'bloqueo' ? `${nombre} lo bloquea` : `no le hace daño a ${nombre}`;
+        return { ok: true, frase: `${cuenta}: ${como}.` };
+      }
+      motivo = r.motivo;
+    }
+    return { ok: false, motivo };
+  }
+
+  function defensasDe(x: Pendiente, contra: string): string[] {
+    const o = buscarParticipante(c!, contra);
+    if (!o) return ['ninguna'];
+    if (o.esPJ) {
+      const suya = limpio.reacciones.find((y) => y.ataque === x.id);
+      const r = suya?.con === undefined ? suya : limpio.reacciones.find((y) => y.ataque === suya.con);
+      if (!r) return ['ninguna'];
+      if (r.defensa !== 'tecnica') return [r.defensa, 'ninguna'];
+      return defensasCon(o, conQue.get(r.ataque) ?? null);
+    }
+    const quiere = enSuPreferencia(c!, contra, s);
+    return [...quiere, ...(quiere.includes('ninguna') ? [] : ['ninguna'])];
+  }
+
+  // 5. Cómo queda.
+  e.sucesos = sucesos;
+  if (sigue) {
+    e.acabado = `el motor no ha podido resolver ${sigue}`;
+    e.atascado = true;
+  }
+  else if (estaInconsciente(pj)) e.acabado = `${pj.nombre} ha caído inconsciente`;
+  else if (motivoFin(c)) e.acabado = motivoFin(c)!;
+  const acabado = !!e.acabado || e.segundo >= SEGUNDOS;
+  if (acabado) terminarTurno(c, sigue !== null);
+  else delete c.planPJ;
+  await guardarCombate(ctx, c);
+  return { segundo: s, ...(enElAire ? { enElAire } : {}), sucesos, acabado };
+}
+
+/** Deja el plan como ya jugado, para el narrador. Si el motor no pudo seguir, con lo que falta. */
+function terminarTurno(c: Combate, falta: boolean): void {
+  const e = c.enCurso!;
+  const resto = e.acciones.filter((a) => a.cae > e.segundo).map((a) => a.lanza);
+  c.planPJ = { reacciones: [], ...(falta && resto.length ? { acciones: resto } : {}), jugado: { hecho: e.hecho, fallos: e.fallos } };
+}
+
+/** Para el narrador, en <combate>, en vez de cómo se declara y se resuelve. */
+export function textoTurnoJugado(c: Combate): string[] {
+  const e = c.enCurso;
+  const pj = c.participantes.find((p) => p.esPJ);
+  if (!e || !pj) return [];
+  const luego = ordenAlDeclarar(c, c.turno + 1).filter((p) => !p.esPJ && declaraDespues(c, pj, p, c.turno + 1)).map((p) => p.nombre);
+  const quedan = e.rivales.flatMap((p) => p.acciones.filter((a) => a.segundo > e.segundo).map((a) => `${p.npc}, segundo ${a.segundo}: ${a.herramienta} ${JSON.stringify(a.entrada)}`));
+  return [
+    e.atascado
+      ? `El turno se ha jugado segundo a segundo hasta el ${e.segundo}, pero ${e.acabado}. Resuelve tú eso y lo que queda del turno con las herramientas.${quedan.length ? ` Lo que habían declarado los demás: ${quedan.join(' | ')}.` : ''}`
+      : `El turno ya se ha jugado entero, segundo a segundo, con el jugador viendo el mapa${e.acabado ? `, hasta el segundo ${e.segundo}: ${e.acabado}` : ''}. Nárralo en orden con lo que dicen los resultados, sin volver a lanzar ni resolver nada de este turno.`,
+    `Si en su mensaje el jugador hace algo que no es una técnica ni moverse (hablar, esconderse, huir, invocar…) y aún no está hecho, hazlo tú ahora.${luego.length && !e.acabado ? ` Al final declara lo que hacen ${luego.join(', ')} en el turno nuevo, que queda pendiente para el jugador.` : ''} Quien declara después que el jugador no declara nada todavía: lo decidirá cuando él haya declarado.`,
+  ];
+}

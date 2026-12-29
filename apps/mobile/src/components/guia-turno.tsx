@@ -3,8 +3,8 @@ import { useIsMutating } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import { claves, useLeerTurno, useMensajes, useOpcionesDeTurno, usePlanTurno, usePrevia, usePonerTate, useSoltarHilo, useTurnoEnCurso } from '@/api/consultas';
-import type { DudaTecnica, LanzaPlan, LecturaTurno, MapaPanel, ModoChat, PanelCombate, PlanTurno } from '@/api/tipos';
+import { claves, useDeclararTurno, useJugarSegundo, useLeerTurno, useMensajes, useOpcionesDeTurno, usePlanTurno, usePrevia, usePonerTate, useSoltarHilo, useTurnoEnCurso } from '@/api/consultas';
+import type { DudaTecnica, LanzaPlan, LecturaTurno, MapaPanel, ModoChat, PanelCombate, PlanTurno, SegundoJugado } from '@/api/tipos';
 import { Boton } from '@/components/boton';
 import type { MensajePreparado } from '@/components/chat';
 import { AvatarGuia, VOZ_SENSEI } from '@/components/guia-ninja';
@@ -28,7 +28,9 @@ const NOMBRE: Record<Defensa, string> = { esquiva: 'Esquivar', bloqueo: 'Bloquea
 const COMO: Record<Defensa, string> = { esquiva: 'lo esquivas', bloqueo: 'lo bloqueas', tecnica: 'te defiendes con una técnica', ninguna: 'no te defiendes' };
 
 /** Qué turno es: cambia con el turno y con los ataques que te llegan. */
-const claveDe = (c: PanelCombate) => `${c.turno}:${(c.ataques ?? []).map((a) => a.id).join(',')}${(c.choques ?? []).join()}`;
+const claveDe = (c: PanelCombate) => `${c.turno}:${(c.ataques ?? []).map((a) => a.id).join(',')}${(c.choques ?? []).join()}${c.enCurso ? `:s${c.enCurso.segundo}` : ''}`;
+/** El turno se está jugando segundo a segundo y falta alguno por decidir. */
+const aMedias = (c: PanelCombate | null) => !!c?.enCurso && !c.enCurso.acabado && c.enCurso.segundo < SEGUNDOS;
 
 /**
  * El turno del jugador en combate (Ivan, 22-12-2026). Al empezar, una ventana que solo enseña las
@@ -46,12 +48,42 @@ export function useGuiaTurno(modo: ModoChat, combate: PanelCombate | null) {
   /** Lo que ha mandado y se está resolviendo. */
   const [escrito, setEscrito] = useState<string | null>(null);
   const [mensaje, setMensaje] = useState<MensajePreparado | null>(null);
+  /** El segundo que se acaba de jugar, mientras mira cómo ha quedado. */
+  const [jugado, setJugado] = useState<SegundoJugado | null>(null);
+  /** Ha cerrado las ventanas de un segundo para mirar el chat, o el turno ya jugado va al narrador. */
+  const [apartada, setApartada] = useState<string | null>(null);
+  const enCurso = combate?.enCurso;
   return {
-    situacion: !!clave && clave !== vista && !ocupado,
+    situacion: !!clave && clave !== vista && !ocupado && !enCurso,
+    ocupado,
+    jugado,
+    alJugar: setJugado,
+    /** Mirado el resultado: al segundo siguiente. */
+    seguir: () => setJugado(null),
+    apartada: apartada === clave,
+    apartar: () => {
+      setJugado(null);
+      setApartada(clave);
+    },
+    volver: () => setApartada(null),
+    /** Los tres segundos ya están jugados: el narrador los cuenta. */
+    alNarrador: () => {
+      if (!enCurso) return;
+      setJugado(null);
+      setApartada(clave);
+      setMensaje({ texto: enCurso.texto, enviar: true });
+    },
+    /** Declarado: desde aquí, segundo a segundo. */
+    declarado: () => setEscrito(null),
     cerrarSituacion: () => setVista(clave),
     escrito,
     leer,
     empezar: (texto: string) => {
+      // El turno ya está declarado: sin acabar, se vuelve a sus ventanas; acabado, va al narrador.
+      if (enCurso) {
+        setMensaje({ texto, enviar: !aMedias(combate) });
+        return setApartada(aMedias(combate) ? null : clave);
+      }
       setEscrito(texto);
       leer.mutate(texto, {
         onSuccess: (r) => {
@@ -75,9 +107,65 @@ export function VentanasTurno({ combate, guia }: { combate: PanelCombate; guia: 
   const { leer, escrito, acabar } = guia;
   const clave = claveDe(combate);
   const opciones = useOpcionesDeTurno(clave);
+  const parado = combate.enCurso;
+  if (parado) {
+    if (guia.jugado) return <SegundoVisto key={guia.jugado.segundo} jugado={guia.jugado} combate={combate} escrito={parado.texto} onSeguir={guia.jugado.acabado ? guia.alNarrador : guia.seguir} onCerrar={guia.apartar} />;
+    if (guia.ocupado) return null;
+    const quedan = aMedias(combate);
+    if (guia.apartada)
+      return quedan ? (
+        <View style={{ padding: espacio.m }}>
+          <Boton titulo={`Seguir con el segundo ${parado.segundo + 1}`} onPress={guia.volver} />
+        </View>
+      ) : null;
+    if (!quedan) return <SegundoVisto jugado={{ segundo: parado.segundo, sucesos: parado.sucesos, acabado: true }} combate={combate} escrito={parado.texto} onSeguir={guia.alNarrador} onCerrar={guia.apartar} />;
+    if (opciones.isPending) return <Leyendo escrito={parado.texto} />;
+    return <GuiaTurno key={clave} clave={clave} combate={combate} escrito={parado.texto} lectura={loEscrito(combate, parado.segundo + 1)} segundo={parado.segundo + 1} onJugado={guia.alJugar} onAcabar={guia.apartar} />;
+  }
   if (escrito === null) return guia.situacion ? <Situacion clave={clave} combate={combate} onCerrar={guia.cerrarSituacion} /> : null;
   if (leer.isPending || opciones.isPending || leer.data?.directo) return <Leyendo escrito={escrito} onCancelar={() => acabar(false)} />;
-  return <GuiaTurno clave={clave} combate={combate} escrito={escrito} lectura={leer.data ?? null} motivo={leer.error?.message} onAcabar={acabar} />;
+  return <GuiaTurno clave={clave} combate={combate} escrito={escrito} lectura={leer.data ?? null} motivo={leer.error?.message} onAcabar={leer.data?.segundoASegundo ? (seguir) => (seguir ? guia.declarado() : acabar(false)) : acabar} />;
+}
+
+/** Lo que ya tenía declarado para ese segundo: aquí solo se concreta (Ivan: «no preguntarme por escrito, yo ya lo he escrito»). */
+function loEscrito(combate: PanelCombate, segundo: number): LecturaTurno {
+  const { acciones, reacciones } = combate.enCurso!;
+  const llegan = (combate.ataques ?? []).filter((a) => (a.segundo ?? 1) === segundo);
+  const suyas = reacciones.filter((r) => llegan.some((a) => a.id === r.ataque)).map(({ hacia: _, ...r }) => r);
+  const enPostura = acciones.some((a) => a.lanza.id === ID_POSTURA && a.cae <= segundo);
+  const lanza = acciones.filter((a) => a.cae === segundo).map((a) => a.lanza);
+  return {
+    reacciones: suyas,
+    // Lo que ha salido después de declarar; si ya no puede hacer nada contra ello, no se pregunta.
+    sinReaccion: llegan.filter((a) => (!a.tarde || a.ilusion) && !enPostura && !suyas.some((r) => r.ataque === a.id)).map((a) => ({ ataque: a.id, parecidas: [] })),
+    acciones: lanza.map(({ segundo: _, ...t }) => t),
+    orden: [...llegan.map((a) => `ataque${a.id}`), ...lanza.map((_, i) => `accion${i}`), 'mover'],
+  };
+}
+
+/** Cómo ha ido un segundo: primero, todos ya movidos y lo que va por el aire; al momento, cómo queda. */
+function SegundoVisto({ jugado, combate, escrito, onSeguir, onCerrar }: { jugado: SegundoJugado; combate: PanelCombate; escrito: string; onSeguir: () => void; onCerrar: () => void }) {
+  const { texto } = useTema();
+  const [enElAire, setEnElAire] = useState(!!jugado.enElAire);
+  useEffect(() => {
+    if (!enElAire) return;
+    const t = setTimeout(() => setEnElAire(false), 1800);
+    return () => clearTimeout(t);
+  }, [enElAire]);
+  const mapa = (enElAire && jugado.enElAire) || combate.mapa;
+  return (
+    <Ventanita titulo={jugado.acabado ? 'Así acaba el turno' : `Así queda el segundo ${jugado.segundo}`} escrito={escrito} onAtras={onCerrar} onCerrar={onCerrar}>
+      {mapa ? (
+        <Mapa>
+          <MapaCombate mapa={mapa} />
+        </Mapa>
+      ) : null}
+      {jugado.sucesos.length ? jugado.sucesos.map((x, i) => <Text key={i} style={texto.cuerpo}>{x}</Text>) : <Text style={texto.cuerpo}>No pasa nada que veas, aparte de los movimientos del mapa.</Text>}
+      <Boton titulo={jugado.acabado ? 'Que lo cuente el narrador' : `Ir al segundo ${jugado.segundo + 1}`} onPress={onSeguir} />
+      {jugado.enElAire ? <Boton titulo="Verlo otra vez" variante="secundario" bloqueado={enElAire} motivoBloqueo="Lo estás viendo." onPress={() => setEnElAire(true)} /> : null}
+      <EstadoDeOtros luchadores={combate.luchadores} />
+    </Ventanita>
+  );
 }
 
 /**
@@ -212,6 +300,8 @@ function Contador({ numero, nombre, alerta }: { numero: number; nombre: string; 
 }
 
 /** Qué se decide en cada una (Ivan, 28-12-2026). */
+/** Girar es del clan: lo demás pide deshacer antes el Tsūga (motor, tsuga.ts). */
+const delClan = (t: LanzaPlan) => t.id.startsWith('INUZ');
 const CLASE: Partial<Record<Paso['tipo'], ClaseDeVentana>> = { segundo: 'moverte', mover: 'moverte', apuntar: 'apuntar', esquiva: 'esquivar', reaccion: 'defenderte', ajustar: 'como' };
 
 type Ataque = NonNullable<PanelCombate['ataques']>[number];
@@ -222,7 +312,7 @@ const esChoque = (x: Accion) => x.t?.id === ID_CHOQUE && !x.t.clon;
 const conChoque = (lista: Accion[], hace: boolean): Accion[] => (hace && !lista.some(esChoque) ? [...lista, { t: { id: ID_CHOQUE, nombre: 'Choque' }, puesta: true }] : lista);
 /** Una ventanita. `de`: el ataque del que se defiende o el número de su acción. */
 type Paso = { clave: string } & (
-  | { tipo: 'aMano' | 'mover' }
+  | { tipo: 'aMano' | 'mover' | 'giro' }
   | { tipo: 'aviso'; lineas: string[] }
   | { tipo: 'reaccion' | 'esquiva'; ataque: Ataque }
   | { tipo: 'duda'; de: number }
@@ -237,12 +327,20 @@ type Paso = { clave: string } & (
  * ha escrito). Después, segundo a segundo (Ivan, 27-12-2026): con qué mejoras, variante o armas usa la técnica de ese
  * segundo, a dónde se mueve en él, aunque no lo haya escrito, y hacia dónde esquiva o apunta. Ahí no se añaden acciones: solo lo que escribió. Si Haiku no contesta (`lectura` null), se
  * pregunta todo. Las reglas las comprueba el motor (combate/plan.ts).
+ *
+ * Si el turno se para en cada segundo (Ivan, 29-12-2026), primero solo sale lo que falta por saber y se declara; después,
+ * `segundo` es el que toca y esto se repite con lo de ese segundo, sobre el mapa como ha quedado de verdad.
  */
-function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { clave: string; combate: PanelCombate; escrito: string; lectura: LecturaTurno | null; motivo?: string; onAcabar: (enviar: boolean) => void }) {
+function GuiaTurno({ clave, combate, escrito, lectura, motivo, segundo: parada, onJugado, onAcabar }: { /** El segundo que se decide, con el turno ya declarado. */ segundo?: number; onJugado?: (x: SegundoJugado) => void; clave: string; combate: PanelCombate; escrito: string; lectura: LecturaTurno | null; motivo?: string; onAcabar: (enviar: boolean) => void }) {
   const { paleta, texto } = useTema();
-  const guardar = usePlanTurno();
+  const planear = usePlanTurno();
+  const declarar = useDeclararTurno(() => onAcabar(true));
+  const jugar = useJugarSegundo((x) => onJugado?.(x));
+  /** Falta declararlo: lo de cada segundo se elige después. */
+  const declara = !parada && !!lectura?.segundoASegundo;
+  const guardar = parada ? jugar : declara ? declarar : planear;
   const opciones = useOpcionesDeTurno(clave);
-  const ataques = combate.ataques ?? [];
+  const ataques = (combate.ataques ?? []).filter((a) => !parada || (a.segundo ?? 1) === parada);
   const yo = combate.luchadores.find((l) => l.bando === 'pj');
   const [susReacciones, setReacciones] = useState(
     () =>
@@ -283,6 +381,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
   const choca = ataques.find((a) => pideChoque(a, susReacciones.get(a.id)));
   /** Lo que gasta cada acción, con las que deja pasar si espera a un segundo (motor, plan.ts), y en qué segundo va. */
   const conEsperas = (lista: Accion[], defensas: Map<number, Reaccion>) => {
+    if (parada) return lista.map((x) => ({ gasta: x.t ? gastaDe(x.t) : 0, desde: parada, segundo: parada, trasBloquear: false }));
     const suya = (a: Ataque) => (conElDe(a, defensas) ? undefined : defensas.get(a.id));
     // Bloquear gasta la acción de su segundo: ahí no lanza nada (motor, enSuSegundo).
     const bloquea = porSegundos ? ataques.filter((a) => suya(a)?.defensa === 'bloqueo').map((a) => a.segundo ?? 1) : [];
@@ -308,11 +407,16 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
   };
   const enOrden = lectura ? gastos.map((g, i) => ({ g, i })).sort((a, b) => (lugar(a.g.clave) === lugar(b.g.clave) ? a.i - b.i : lugar(a.g.clave) - lugar(b.g.clave))).map((x) => x.g) : gastos;
   const noLlega = loQueNoLlega(enOrden, { acciones: libresAccion, movimiento: libres, paraMoverse });
+  /** Sigue en el Tsūga: cada segundo se dice y se puede deshacer (Ivan, 29-12-2026). */
+  const giro = parada ? yo?.mantenidas.map((m) => /(?:Gatsūga|Tsūga)[^,(]*/.exec(m)?.[0].trim()).find(Boolean) : undefined;
+  const [deshace, setDeshace] = useState(false);
+  /** Girando no puede: si lo deshace, pasa al segundo siguiente; si no, no lo hace. */
+  const girandoNo = (x: Accion) => !!giro && !!x.t && !x.t.clon && !delClan(x.t);
   /** Si se cae una defensa, también para los que llegaban a la vez. */
   const fuera = [...noLlega, ...ataques.filter((a) => noLlega.includes(`ataque${conElDe(a, susReacciones)?.id}`)).map((a) => `ataque${a.id}`)];
   const reacciones = new Map([...susReacciones].map(([id, r]): [number, Reaccion] => [id, fuera.includes(`ataque${id}`) ? { defensa: 'ninguna' } : r]));
   const sigueChocando = ataques.some((a) => pideChoque(a, reacciones.get(a.id)));
-  const acciones = susAcciones.map((x, i): Accion => (fuera.includes(`accion${i}`) || (x.puesta && !sigueChocando) ? { ...x, t: undefined } : x));
+  const acciones = susAcciones.map((x, i): Accion => (fuera.includes(`accion${i}`) || girandoNo(x) || (x.puesta && !sigueChocando) ? { ...x, t: undefined } : x));
   const cuando = fuera.includes('mover') ? null : suMovimiento;
 
   /** Lo que gasta y dónde deja al PJ lo que hace contra esos ataques. */
@@ -370,6 +474,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
   const antesChoque = choca && susAcciones.some((x) => x.puesta) && sigueChocando;
   /** Lo que se queda fuera y lo que pierde por no usarlo: se avisa, no se elige. */
   const avisos = (): string[] => {
+    if (parada) return fuera.length ? ['No te da para todo lo de este segundo: se queda fuera lo último que habías escrito.'] : [];
     const nombre = (k: string) => {
       const ataque = ataques.find((a) => k === `ataque${a.id}`);
       return ataque ? `defenderte de ${ataque.tecnica}, de ${ataque.de}` : k === 'mover' ? 'moverte' : susAcciones[Number(k.slice('accion'.length))]!.t!.nombre;
@@ -429,7 +534,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
   const clonesQueAndan = (segundo: number): string[] => (combate.mapa?.posiciones ?? []).filter((q) => !llevado(segundo, q.nombre) && (q.anda?.segundos ?? 0) > pasosDados.filter((x) => x.clon === q.nombre && x.segundo < segundo).length).map((q) => q.nombre);
   /** Segundo a segundo (Ivan, 26 y 27-12-2026): todo lo de cada uno junto antes de pasar al siguiente: con qué, hacia dónde y, lo último, a dónde se mueve (28-12-2026). */
   const pasosPorSegundo = (): Paso[] => [
-    ...Array.from({ length: SEGUNDOS }, (_, i) => i + 1).flatMap((segundo): Paso[] => {
+    ...(parada ? [parada] : Array.from({ length: SEGUNDOS }, (_, i) => i + 1)).flatMap((segundo): Paso[] => {
       const llegan = ataques.filter((a) => (a.segundo ?? 1) === segundo);
       return [
         ...llegan.flatMap(alDefenderse).filter(es('ajustar')),
@@ -443,6 +548,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
     }),
   ];
   const pasos: Paso[] = [
+    ...(giro ? [{ clave: 'giro', tipo: 'giro' } as const] : []),
     // Lo que falta por saber.
     ...preguntar.map((ataque): Paso => ({ clave: `reaccion${ataque.id}`, tipo: 'reaccion', ataque })),
     ...acciones.flatMap((x, de): Paso[] => (x.duda ? [{ clave: `duda${de}`, tipo: 'duda', de }] : [])),
@@ -450,7 +556,9 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
     // Si cambia lo que se queda fuera, se vuelve a avisar.
     ...(lineas.length ? [{ clave: `aviso${fuera.join()}`, tipo: 'aviso' as const, lineas }] : []),
     // Lo que hay que concretar, en el orden en que pasa.
-    ...(porSegundos
+    ...(declara
+      ? []
+      : porSegundos
       ? pasosPorSegundo()
       : [
           ...ataques.flatMap((a) => [...alEsquivar(a), ...alDefenderse(a)]),
@@ -476,16 +584,28 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
   };
 
   // Todo resuelto: se guarda (lo comprueba el motor) y el mensaje va al narrador.
-  const mandar = () =>
-    guardar.mutate(
+  const mandar = (nada = false) => {
+    const susDefensas = ataques.flatMap((a) => (reacciones.has(a.id) ? [{ ataque: a.id, ...reacciones.get(a.id)! }] : []));
+    const lanza = acciones.flatMap((x) => x.t ?? []);
+    if (declara) return declarar.mutate({ texto: escrito, reacciones: susDefensas, acciones: lanza });
+    if (parada)
+      return jugar.mutate({
+        segundo: parada,
+        reacciones: nada ? [] : susDefensas,
+        acciones: nada ? [] : lanza,
+        pasos: nada ? [] : pasosDados,
+        ...(deshace ? { dejaDeGirar: true } : {}),
+      });
+    planear.mutate(
       {
-        reacciones: ataques.flatMap((a) => (reacciones.has(a.id) ? [{ ataque: a.id, ...reacciones.get(a.id)! }] : [])),
+        reacciones: susDefensas,
         ...(mover && cuando ? { mover, cuando } : {}),
         ...(pasosDados.length ? { pasos: pasosDados } : {}),
-        ...(lanzadas ? { acciones: acciones.flatMap((x) => x.t ?? []) } : {}),
+        ...(lanzadas ? { acciones: lanza } : {}),
       },
       { onSuccess: () => onAcabar(true) },
     );
+  };
   const listo = !ahora;
   const mandado = useRef(false);
   useEffect(() => {
@@ -556,6 +676,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
   };
   /** Lo mismo en dos o tres palabras, para la tira de los segundos. */
   const breve = (segundo: number): string[] => {
+    if (parada && segundo !== parada) return segundo < parada ? ['Hecho'] : (combate.enCurso?.acciones ?? []).filter((x) => x.cae === segundo).map((x) => queLanza(x.lanza));
     const llegan = ataques.filter((a) => (a.segundo ?? 1) === segundo).map((a) => reacciones.get(a.id)?.defensa);
     return [
       ...new Set(llegan.map((d) => (!d ? '¿Te defiendes?' : d === 'ninguna' ? (enPostura ? 'Te cubres' : 'Lo recibes') : NOMBRE_BREVE[d]))),
@@ -588,11 +709,13 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
     return guardar.error ? (
       <Ventanita titulo="No se puede así" escrito={escrito} onAtras={atras} onCerrar={() => onAcabar(false)}>
         <Text style={[texto.cuerpo, { color: paleta.error }]}>{guardar.error.message}</Text>
-        <Boton titulo="Reintentar" onPress={mandar} />
-        <Boton titulo={anterior < 0 ? 'Cambiar el mensaje' : 'Volver'} variante="secundario" onPress={atras} />
+        <Boton titulo="Reintentar" onPress={() => mandar()} />
+        {/* Lo que el motor no deja hacer no puede parar el turno. */}
+        {parada ? <Boton titulo="No hacer nada este segundo" variante="secundario" onPress={() => mandar(true)} /> : null}
+        {parada && anterior < 0 ? null : <Boton titulo={anterior < 0 ? 'Cambiar el mensaje' : 'Volver'} variante="secundario" onPress={atras} />}
       </Ventanita>
     ) : (
-      <Leyendo escrito={escrito} />
+      <Leyendo escrito={escrito} titulo={parada ? `Segundo ${parada}…` : declara && combate.despuesDeTi?.length ? `${combate.despuesDeTi.join(' y ')} ${combate.despuesDeTi.length > 1 ? 'deciden' : 'decide'} qué hacer…` : undefined} />
     );
 
   const titulo = (): string => {
@@ -605,6 +728,8 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
         return '¿Qué más haces?';
       case 'aviso':
         return 'Antes de seguir';
+      case 'giro':
+        return `Segundo ${parada}: sigues girando`;
       case 'mover':
         return '¿A dónde te mueves?';
       case 'segundo':
@@ -696,6 +821,22 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
             <Boton titulo="Seguir" onPress={hecho} />
           </>
         );
+      case 'giro': {
+        const queda = susAcciones.flatMap((x) => (girandoNo(x) ? [x.t!.nombre] : [])).join(' y ');
+        const elegir = (d: boolean) => {
+          setDeshace(d);
+          hecho();
+        };
+        return (
+          <>
+            <Text style={texto.cuerpo}>Sigues en pleno {giro}: hasta que lo deshagas solo puedes usar técnicas de tu clan.{queda ? ` ${queda} no puedes hacerlo girando.` : ''}</Text>
+            <View style={styles.opciones}>
+              <Opcion titulo="Seguir girando" detalle={queda ? `Te quedas sin hacer ${queda}` : 'Sigue activo el segundo que viene'} elegida={false} onPress={() => elegir(false)} />
+              <Opcion titulo="Deshacerlo" detalle={parada! < SEGUNDOS ? `En el segundo ${parada! + 1} ya no giras${queda ? ` y haces ${queda}` : ''}` : `El turno que viene ya no giras${queda ? `; ${queda}, este turno no` : ''}`} elegida={false} onPress={() => elegir(true)} />
+            </View>
+          </>
+        );
+      }
       case 'aviso':
         return (
           <>
@@ -788,7 +929,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
       {/* Lo que ya ha decidido cambia el mapa: se espera a tenerlo. */}
       {previa.calculando && ['apuntar', 'esquiva', 'segundo'].includes(ahora.tipo) ? <ActivityIndicator color={paleta.acento} /> : contenido()}
       {/* Buscando técnica, la lista ya trae su «Volver»; el aviso no deja cambiar nada. */}
-      {eligiendo || (ahora.tipo === 'aviso' && anterior < 0) ? null : <Boton titulo={anterior < 0 ? 'Cambiar el mensaje' : 'Volver'} variante="secundario" onPress={atras} />}
+      {eligiendo || ((ahora.tipo === 'aviso' || parada) && anterior < 0) ? null : <Boton titulo={anterior < 0 ? 'Cambiar el mensaje' : 'Volver'} variante="secundario" onPress={atras} />}
       {quedan > 1 ? <Text style={[texto.suave, { textAlign: 'center' }]}>{quedan === 2 ? 'Queda 1 cosa más' : `Quedan ${quedan - 1} cosas más`}</Text> : null}
       {eligiendo ? null : <EstadoDeOtros luchadores={combate.luchadores} />}
     </Ventanita>
@@ -815,10 +956,10 @@ function TiraDeSegundos({ ahora, hace }: { ahora: number; hace: (segundo: number
   );
 }
 
-function Leyendo({ escrito, onCancelar }: { escrito: string; onCancelar?: () => void }) {
+function Leyendo({ escrito, titulo, onCancelar }: { escrito: string; titulo?: string; onCancelar?: () => void }) {
   const { paleta } = useTema();
   return (
-    <Ventanita titulo={onCancelar ? 'Leyendo lo que haces…' : 'Preparando tu turno…'} escrito={escrito} onAtras={onCancelar} onCerrar={onCancelar}>
+    <Ventanita titulo={titulo ?? (onCancelar ? 'Leyendo lo que haces…' : 'Preparando tu turno…')} escrito={escrito} onAtras={onCancelar} onCerrar={onCancelar}>
       <ActivityIndicator color={paleta.acento} />
       {onCancelar ? <Boton titulo="Cambiar el mensaje" variante="secundario" onPress={onCancelar} /> : null}
     </Ventanita>

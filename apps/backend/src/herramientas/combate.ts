@@ -266,7 +266,8 @@ export async function antesDeDeclarar(ctx: ContextoHerramientas, c: Combate, p: 
   // Quien ganó al jugador en la iniciativa declara después que él: lo suyo es de este turno, que sigue abierto (Ivan, 25-12-2026).
   const despues = () => declaraDespues(c, p, c.participantes.find((x) => x.esPJ)!);
   if (despues()) {
-    if (!r.cerrar || r.cerrado) throw new ErrorHerramienta(aunNoDeclara(p));
+    // Si el turno se ha parado en cada segundo, lo suyo ya está jugado (segundo-a-segundo.ts; Ivan, 29-12-2026).
+    if (!r.cerrar || r.cerrado || (c.enCurso && !c.enCurso.atascado)) throw new ErrorHerramienta(aunNoDeclara(p));
     return null;
   }
   if (!r.cerrar || r.cerrado) return null;

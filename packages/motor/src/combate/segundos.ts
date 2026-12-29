@@ -21,7 +21,7 @@
  * va en el orden en que se declara.
  */
 import { informar } from "./explorador.js";
-import { llegarConTsuga } from "./tsuga.js";
+import { dejarElTsuga, llegarConTsuga } from "./tsuga.js";
 import { cortar } from "./cortar.js";
 import { dondeLoCree, ocultoPara } from "./oculto.js";
 import type { Aleatorio } from "../dados.js";
@@ -278,6 +278,8 @@ export function avanzar(c: Combate, opciones: { fin?: boolean; cierre?: boolean 
   if (!porSegundos(c)) return;
   while ((c.segundo ?? 0) < SEGUNDOS) {
     const s = c.segundo ?? 0;
+    // El turno se para en cada segundo hasta que el jugador concreta el siguiente (parada.ts).
+    if (!opciones.cierre && c.enCurso && !c.enCurso.acabado && s >= c.enCurso.segundo) return;
     // Moverse puede meter a alguien en el camino de otro ataque: se vuelve a mirar en cada segundo.
     // A quién alcanza lo que aún no ha salido no se sabe hasta su segundo: antes se mueven.
     const quedan = (c.pendientes ?? []).filter((x) => (!x.pasado && !x.opcional && !x.resueltoContra.length && (x.segundo ?? 1) > s) || porResolver(c, x)).map((x) => x.segundo ?? 1);
@@ -292,7 +294,7 @@ export function loHecho(c: Combate): string[] {
   return hecho;
 }
 
-function pasarAlSegundo(c: Combate, s: number, rng?: Aleatorio): void {
+export function pasarAlSegundo(c: Combate, s: number, rng?: Aleatorio): void {
   // Resuelto el segundo de antes, la sombra que ya no llega suelta a quien tenía (sombras.ts).
   const sueltos = [...soltarPorRango(c), ...soltarEnjambres(c)];
   if (sueltos.length) c.hecho = [...(c.hecho ?? []), ...sueltos];
@@ -303,6 +305,8 @@ function pasarAlSegundo(c: Combate, s: number, rng?: Aleatorio): void {
   // El Tsūga que ya ha golpeado está al final de su línea (tsuga.ts).
   const llegan = lista.filter((x) => (x.segundo ?? 1) < s).flatMap((x) => llegarConTsuga(c, x));
   if (llegan.length) c.hecho = [...(c.hecho ?? []), ...llegan];
+  const dejan = dejarElTsuga(c, s);
+  if (dejan.length) c.hecho = [...(c.hecho ?? []), ...dejan];
   // Lo de antes ya ha pasado: nadie más se lo cruza.
   for (const x of lista) if ((x.segundo ?? 1) < s && !x.forcejeo) x.pasado = true;
   c.segundo = s;
