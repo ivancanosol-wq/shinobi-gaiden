@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { memo, useId } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { interpolate, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect } from 'react-native-svg';
@@ -17,7 +17,7 @@ import { fuentes, radio } from '@/theme';
 
 /** El marco se dibuja en una caja de 200 y el avatar ocupa 125 en el centro. */
 const PROPORCION = 1.6;
-const ROJO = '#B3261E';
+export const ROJO = '#B3261E';
 const PAPEL = '#FBF6EA';
 
 /** Medallón del PJ con el marco de su rango. Sin rango (aún sin ficha) es el medallón a secas. */
@@ -37,10 +37,7 @@ export function AvatarConRango({ url, tamano }: { url: string | null | undefined
             {tonos(adorno.tonos)}
           </LinearGradient>
         </Defs>
-        <Detras rango={rango} relleno={`url(#${id})`} filo={adorno.metal[2]} />
-        <Circle cx={100} cy={100} r={67} fill="none" stroke={`url(#${id})`} strokeWidth={11} />
-        <Circle cx={100} cy={100} r={72.5} fill="none" stroke={adorno.metal[2]} strokeWidth={1.6} />
-        <Remaches rango={rango} adorno={adorno} />
+        <Aro rango={rango} adorno={adorno} relleno={`url(#${id})`} />
       </Svg>
       <View style={{ position: 'absolute', left: margen, top: margen }}>
         <Avatar url={url} tamano={tamano} aro={adorno.metal[2]} />
@@ -51,6 +48,17 @@ export function AvatarConRango({ url, tamano }: { url: string | null | undefined
         {rango === 'KAGE' && !renegado ? <Sombrero color={aldea ? SOMBRERO[aldea] : ROJO} /> : null}
       </Svg>
     </View>
+  );
+}
+
+function Aro({ rango, adorno, relleno }: { rango: Rango; adorno: AdornoRango; relleno: string }) {
+  return (
+    <>
+      <Detras rango={rango} relleno={relleno} filo={adorno.metal[2]} />
+      <Circle cx={100} cy={100} r={67} fill="none" stroke={relleno} strokeWidth={11} />
+      <Circle cx={100} cy={100} r={72.5} fill="none" stroke={adorno.metal[2]} strokeWidth={1.6} />
+      <Remaches rango={rango} adorno={adorno} />
+    </>
   );
 }
 
@@ -201,28 +209,63 @@ function Sombrero({ color }: { color: string }) {
 function Halo({ caja, adorno, kage }: { caja: number; adorno: AdornoRango; kage: boolean }) {
   const v = useVuelta(kage ? 40000 : 24000);
   const giro = useAnimatedStyle(() => ({ transform: [{ rotate: `${v.get() * 360}deg` }] }));
-  const [claro, medio, oscuro] = adorno.metal;
   return (
     <Animated.View style={[StyleSheet.absoluteFill, giro]} pointerEvents="none">
       <Svg width={caja} height={caja} viewBox="0 0 200 200">
         <G transform="translate(100 100)" strokeLinejoin="round">
-          {kage
-            ? giros(16).map((g, i) => (
-                <Path key={g} transform={`rotate(${g})`} d={i % 2 ? 'M-7 -70 L0 -86 L7 -70 Z' : 'M-9 -70 L0 -98 L9 -70 Z'} fill={i % 2 ? claro : adorno.tonos[(i / 2) % adorno.tonos.length]} stroke={oscuro} strokeWidth={1.2} />
-              ))
-            : (
-              <>
-                <Circle r={86} fill="none" stroke={medio} strokeWidth={2} />
-                {giros(6).map((g) => (
-                  <Path key={g} transform={`rotate(${g}) translate(0 -86)`} d="M-8 0 A8 8 0 1 1 8 0 C8 7 2 11 -7 11 C-3 9 -1 8 -1 8 C-5 8 -8 4 -8 0 Z" fill={claro} stroke={oscuro} strokeWidth={1.6} />
-                ))}
-              </>
-            )}
+          <DibujoHalo adorno={adorno} kage={kage} />
         </G>
       </Svg>
     </Animated.View>
   );
 }
+
+function DibujoHalo({ adorno, kage }: { adorno: AdornoRango; kage: boolean }) {
+  const [claro, medio, oscuro] = adorno.metal;
+  if (kage) {
+    return giros(16).map((g, i) => (
+      <Path key={g} transform={`rotate(${g})`} d={i % 2 ? 'M-7 -70 L0 -86 L7 -70 Z' : 'M-9 -70 L0 -98 L9 -70 Z'} fill={i % 2 ? claro : adorno.tonos[(i / 2) % adorno.tonos.length]} stroke={oscuro} strokeWidth={1.2} />
+    ));
+  }
+  return (
+    <>
+      <Circle r={86} fill="none" stroke={medio} strokeWidth={2} />
+      {giros(6).map((g) => (
+        <Path key={g} transform={`rotate(${g}) translate(0 -86)`} d="M-8 0 A8 8 0 1 1 8 0 C8 7 2 11 -7 11 C-3 9 -1 8 -1 8 C-5 8 -8 4 -8 0 Z" fill={claro} stroke={oscuro} strokeWidth={1.6} />
+      ))}
+    </>
+  );
+}
+
+/** Lo que sobresale el marco por arriba y por abajo, en radios de la ficha: el nombre va fuera. */
+const SOBRESALE: Record<Rango, number> = { ACADEMIA: 0.18, GENIN: 0.18, CHUNIN: 0.36, TOKUBETSU_JONIN: 0.4, JONIN: 0.58, ANBU: 0.42, SANNIN: 0.52, KAGE: 0.58 };
+export const sobresaleElMarco = (rango: Rango | undefined): number => (rango ? (SOBRESALE[rango] ?? 0) : 0);
+
+/** El mismo marco, sin girar, alrededor de una ficha del mapa de `tamano` píxeles (Ivan, 27-12-2026). Va encima de ella: por dentro está hueco. */
+export const MarcoDeRango = memo(function MarcoDeRango({ rango, tamano, sombrero }: { rango: Rango; tamano: number; /** Color del de un Kage; null, sin él. */ sombrero: string | null }) {
+  const id = `metal-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const adorno = adornoDe(rango);
+  if (!adorno) return null;
+  const caja = tamano * PROPORCION;
+  const margen = (tamano - caja) / 2;
+  return (
+    <Svg width={caja} height={caja} viewBox="0 0 200 200" style={{ position: 'absolute', left: margen, top: margen }} pointerEvents="none">
+      <Defs>
+        <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+          {tonos(adorno.tonos)}
+        </LinearGradient>
+      </Defs>
+      {rango === 'SANNIN' || rango === 'KAGE' ? (
+        <G transform="translate(100 100)" strokeLinejoin="round">
+          <DibujoHalo adorno={adorno} kage={rango === 'KAGE'} />
+        </G>
+      ) : null}
+      <Aro rango={rango} adorno={adorno} relleno={`url(#${id})`} />
+      {rango === 'ANBU' ? <Mascara /> : null}
+      {rango === 'KAGE' && sombrero ? <Sombrero color={sombrero} /> : null}
+    </Svg>
+  );
+});
 
 /** Cinta con el nombre del rango. Las insignias están en insignias-rango.tsx. */
 export function CintaRango() {

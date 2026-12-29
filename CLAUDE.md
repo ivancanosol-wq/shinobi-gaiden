@@ -19,7 +19,8 @@ naranja, `COMUN`) siempre, y los de las otras aldeas con `temaLibre` (`TemaElegi
 Adornos por rango shinobi (Ivan, 24-12-2026): `EstadoPartida.rango` → `useTema().rango`; el material de cada rango (madera, bronce,
 plata, oro para Tokubetsu y Jōnin, esmeralda, diamante y estelar; orden de Ivan), sus esquinas y brillos en
 `apps/mobile/src/rangos.ts` y dibujos en `components/adorno-rango.tsx` (`AvatarConRango`, `CintaRango`, `Esquinas`), y las insignias, una
-distinta por rango que se suman al ascender, en `components/insignias-rango.tsx`; el marco de la tarjeta, en `components/marco-tarjeta.tsx`; se prueban en `/temas`.
+distinta por rango que se suman al ascender, en `components/insignias-rango.tsx`; el marco de la tarjeta, en `components/marco-tarjeta.tsx`; se prueban en `/temas`. En el mapa del combate (Ivan, 27-12-2026), cada ficha
+lleva ese marco quieto (`MarcoDeRango`; `MapaPanel.posiciones[].rango`, de `Participante.rango`): el de un clon es el de su original, y quien no tiene rango, sin marco.
 
 ## Documentos de referencia (`docs/`)
 

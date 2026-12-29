@@ -362,3 +362,19 @@ describe("Perderlos de vista (Ivan, 25-12-2026)", () => {
     expect(panelCombate(c).luchadores.filter((l) => l.nombre.includes("Clon"))).toEqual([]);
   });
 });
+
+describe("Marco del rango en el mapa (Ivan, 27-12-2026)", () => {
+  it("cada uno lleva el suyo, un clon el de su original y quien no es ninja, ninguno", () => {
+    const { c, yo, ren, lanza } = campo();
+    const marcos = () => panelCombate(c).mapa!.posiciones.map((p) => [p.rango, p.aldea]);
+    expect(marcos()).toEqual([[undefined, undefined], [undefined, undefined]]);
+    Object.assign(yo, { rango: "tokubetsu_jonin", aldea: "konoha" });
+    Object.assign(ren, { rango: "kage", aldea: "suna" });
+    lanza(ren, barro());
+    expect(clonesDe(c, ren).length).toBeGreaterThan(0);
+    const [mio, ...suyos] = marcos();
+    expect(mio).toEqual(["TOKUBETSU_JONIN", undefined]);
+    expect(suyos.length).toBe(1 + clonesDe(c, ren).length);
+    for (const s of suyos) expect(s).toEqual(["KAGE", "SUNA"]);
+  });
+});

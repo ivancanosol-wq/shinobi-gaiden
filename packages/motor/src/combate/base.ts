@@ -703,7 +703,7 @@ export interface Participante {
   voluntad?: number;
   /** Último que le atacó (para el Keishō tras la muerte del Sarutobi). */
   golpeadoPor?: string;
-  /** Rango shinobi (genin, chunin, jonin, tokubetsu, anbu, kage): límite del Keishō. */
+  /** Rango shinobi en minúsculas (academia, genin, chunin, tokubetsu_jonin, jonin, anbu, sannin, kage): límite del Keishō y marco en el mapa. */
   rango?: string;
   /** Suika No Jutsu (Hōzuki): amortigua el siguiente golpe físico de este turno con Hidratación. */
   amortigua?: { valor: number; cada: number };

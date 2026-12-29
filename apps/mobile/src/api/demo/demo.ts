@@ -197,8 +197,8 @@ function combateDemo(f: NonNullable<typeof s.ficha>): PanelCombate {
         { desde: { x: 0, y: 0 }, hasta: { x: -1.7, y: 0 }, ancho: 0.3 },
       ],
       posiciones: [
-        { nombre: f.nombre, bando: 'pj', ...s.posDemo },
-        { nombre: 'Rival de la academia', bando: 'rival', x: 2, y: 9 },
+        { nombre: f.nombre, bando: 'pj', rango: 'ACADEMIA', ...s.posDemo },
+        { nombre: 'Rival de la academia', bando: 'rival', rango: 'ACADEMIA', x: 2, y: 9 },
       ],
       trampas: [{ nombre: 'Tetsubishi', x: 1, y: 4, radio: 2, tuya: true }, { nombre: 'Trampa de Sello explosivo', x: -4, y: 6, radio: 1, tuya: true, hilo: { desde: { x: -8, y: 6 }, hasta: { x: 0, y: 6 } } }],
       clavadas: [{ id: 1, nombre: 'Kunai con Hilo metálico', x: 5, y: -3, ...hiloDemo() }],
