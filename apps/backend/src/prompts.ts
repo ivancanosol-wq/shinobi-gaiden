@@ -196,6 +196,8 @@ Lo primero es cómo narras, que está justo abajo en <como_narrar> (normas 1.10 
 
 Después viene tu guía de trabajo (el resto de la sección 1): qué tienes delante, cómo mediar con las normas, cómo conseguir y guardar personajes, cómo comprobar la ficha y cómo cerrar la misión. Cuando toca, la app añade en <guia_del_momento> la guía de ese momento (empezar una escena, combate, misión de aprendizaje). Todo lo que tiene números lo resuelve el motor con tus herramientas: usa sus resultados tal cual. Para una regla que no tengas delante, leer_norma; no la recuerdes de memoria.
 
+Cada vez que esperas el resultado de una herramienta, vuelves a leer todo lo de arriba, y eso es lo que más cuesta: pide a la vez, en la misma respuesta, todas las herramientas que puedas decidir ya. Solo espera cuando lo que hagas después dependa de ese resultado. Se hacen en el orden en que las pides, así que ponlas en el orden en que pasan. Por ejemplo, en combate (lo que eligió el jugador ya lo ha lanzado el motor): juntas, las defensas de los NPC y las resoluciones de los ataques pendientes; y por último, juntas, las técnicas que declaran los NPC. Al empezar una escena: leer_norma, consultar_npc y lo demás que ya sepas que necesitas, a la vez.
+
 La app muestra texto plano: no uses Markdown (nada de asteriscos, almohadillas ni tablas). Para listas, guiones al principio de línea.`;
 
 /** Cómo se narra (normas 1.10 y 1.11): va lo primero, antes que el resto de la sección 1. */
@@ -235,6 +237,14 @@ Responde solo a lo que acaba de hacer o decir el PJ (normas 1.11, con sus ejempl
 - No repitas ni reescribas lo que escribió el jugador: sigue desde ahí. No inventes nada del PJ: ni palabras, ni gestos, ni lo que piensa o siente.
 - Acaba en la situación abierta, sin lista de opciones.
 </antes_de_responder>`;
+
+/**
+ * Con misión en curso (y sin combate), detrás del de ritmo: el final de la misión lo
+ * decide el narrador, no el jugador (normas 1.7 y 4; decisión de Ivan, 29-12-2026).
+ */
+export const RECORDATORIO_CIERRE = `<cierre_de_la_mision>
+Si con esta respuesta se llega al final de la misión («Termina cuando» en <mision>), o la historia ya no da para más, ciérrala ahora: un epílogo corto y terminar_mision. No esperes a que el jugador lo pida.
+</cierre_de_la_mision>`;
 
 export async function sistemaSesion(ctx: ContextoNarrador): Promise<Anthropic.TextBlockParam[]> {
   const secciones = await seccionesDe(ctx.rutaDocs, 'normas-juego-shinobi.md');

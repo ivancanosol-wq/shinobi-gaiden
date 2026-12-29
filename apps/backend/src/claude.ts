@@ -37,6 +37,8 @@ export interface Herramienta {
 export class ErrorHerramienta extends Error {}
 
 export interface PeticionNarrador {
+  /** Lo que el motor ya hizo por el jugador antes de llamar a Claude (turno-pj.ts): se guarda con las llamadas. */
+  llamadasDelMotor?: LlamadaHerramienta[];
   /** Bloques de sistema: primero lo fijo (con caché), después lo que cambia. */
   sistema: Anthropic.TextBlockParam[];
   /** Puede llevar mensajes de sistema: el contexto que leyó Claude en turnos anteriores. */
