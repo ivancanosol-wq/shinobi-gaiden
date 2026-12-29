@@ -3,7 +3,7 @@
  * qué orden y cuáles tapan a otros. No cambia nada del combate: lo que hace cada efecto está en su archivo.
  */
 import { ABSORTO, BAJO_CONTROL, CONTROL_FISICO, EN_ILUSION } from "./ilusiones.js";
-import { ID_POSTURA, type EfectoActivo, type Participante } from "./base.js";
+import { ID_POSTURA, type Combate, type EfectoActivo, type Participante } from "./base.js";
 import { ACEITE } from "./aceite.js";
 import { SUIRO } from "./agua.js";
 import { UNOS_SEGUNDOS } from "./aldea.js";
@@ -19,7 +19,7 @@ import { SUELO_HELADO } from "./yuki.js";
 
 /** Los que ya conocían las apps del 24-12-2026: a esas no les puede llegar otro. */
 export type EstadoVisible = "veneno" | "sangrado" | "lesion" | "quemadura" | "paralisis" | "inmovil" | "confusion" | "asfixia" | "cayendo";
-export type EstadoNuevo = "congelado" | "dormido" | "sordo" | "silencio" | "aturdido" | "concentrado" | "postura" | "piedra" | "paro" | "miedo" | "controlado" | "ilusion" | "infeccion" | "mareo" | "vision" | "restriccion" | "bloqueo" | "desarmado" | "aceite" | "lento" | "debil";
+export type EstadoNuevo = "congelado" | "dormido" | "sordo" | "silencio" | "aturdido" | "concentrado" | "postura" | "piedra" | "paro" | "miedo" | "controlado" | "ilusion" | "infeccion" | "mareo" | "vision" | "restriccion" | "bloqueo" | "desarmado" | "aceite" | "girando" | "lento" | "debil";
 export type Estado = EstadoVisible | EstadoNuevo;
 
 type Prueba = (e: EfectoActivo) => boolean;
@@ -82,12 +82,17 @@ const TAPA: Partial<Record<Estado, Estado[]>> = {
 /** Postura Defensiva activa (Ivan, 24-12-2026), si no la ha puesto con un Hide que no se ha visto. */
 const enPostura = (p: Participante) => p.mantenidas.some((m) => m.id === ID_POSTURA) && !p.inadvertido?.tecnicas?.includes(ID_POSTURA);
 
-/** Todos los de su ficha, en orden y sin los que ya dice otro. Sin bonos ni contraataques. */
-export function estadosDe(p: Participante): Estado[] {
+const girando = (p: Participante) => p.mantenidas.find((m) => m.id === "INUZ003R");
+/** El Tsūga en el que sigue, suyo o el Gatsūga de su dueño, o undefined (Ivan, 29-12-2026: que se vea que sigue en él hasta que lo deje). */
+export const giroDe = (p: Participante, c?: Combate) => girando(p) ?? c?.participantes.map(girando).find((m) => m?.medias?.includes(p.nombre));
+
+/** Todos los de su ficha, en orden y sin los que ya dice otro. Sin bonos ni contraataques. Con el combate, también si un Ninken gira en el Gatsūga de su dueño. */
+export function estadosDe(p: Participante, c?: Combate): Estado[] {
   const suyos = p.efectos.filter((e) => !e.bono && e.nombre !== "Contraataque");
   // Unos segundos sin moverse (aldea.ts): el efecto se va al cerrar el turno, pero le quitan movimiento en este.
   const tiene = ([nombre, es]: [Estado, Prueba]) => suyos.some(es) || (nombre === "inmovil" && !!p.segundosPerdidos && !heladoUnosSegundos(p)) || (nombre === "congelado" && heladoUnosSegundos(p));
-  const hay = [...(textoCayendo(p) ? ["cayendo" as const] : []), ...estados().filter(tiene).map(([nombre]) => nombre), ...("concentrado" in p && p.concentrado ? ["concentrado" as const] : []), ...(enPostura(p) ? ["postura" as const] : [])];
+  const giro = giroDe(p, c);
+  const hay = [...(giro && !p.inadvertido?.tecnicas?.includes(giro.id) ? ["girando" as const] : []), ...(textoCayendo(p) ? ["cayendo" as const] : []), ...estados().filter(tiene).map(([nombre]) => nombre), ...("concentrado" in p && p.concentrado ? ["concentrado" as const] : []), ...(enPostura(p) ? ["postura" as const] : [])];
   return hay.filter((x) => !hay.some((y) => TAPA[y]?.includes(x)));
 }
 

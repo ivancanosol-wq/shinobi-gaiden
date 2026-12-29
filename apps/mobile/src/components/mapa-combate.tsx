@@ -318,6 +318,8 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
       : tiro || atacantes?.includes(p.nombre) || mapa.areas?.some((a) => a.hasta)
         ? (mapa.tu ?? undefined)
         : undefined;
+  /** Sitio para las estelas de quien sigue girando en el Tsūga: su nombre va por fuera. */
+  const estelas = (p: MapaPanel['posiciones'][number]) => (p.chapas?.includes('girando') ? anchoDe(p) * 0.2 : 0);
   /** Su nombre, debajo: si otra ficha se lo taparía arriba o si por arriba le viene algo. */
   const debajo = (p: MapaPanel['posiciones'][number]): boolean => {
     const vecina = (lado: 1 | -1) => fichas.some((q) => q !== p && Math.abs(q.x - p.x) < persona && (q.y - p.y) * lado > 0 && (q.y - p.y) * lado < persona * 1.7);
@@ -599,7 +601,7 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
         {/* Los nombres, encima de todas las fichas: en un corro, la de al lado no los tapa. */}
         {fichas.map((p, i) => { const persona = anchoDe(p); return (
           <G key={`n${i}`} opacity={p.fuera ? 0.45 : p.sumergido ? 0.7 : 1}>
-            <Letrero x={p.x} y={debajo(p) ? Y(p.y) + persona / 2 + k * 1.05 : Y(p.y) - persona / 2 - k * 0.15} tamano={k * 0.95} color={skin.letra} centrado>
+            <Letrero x={p.x} y={debajo(p) ? Y(p.y) + persona / 2 + k * 1.05 + estelas(p) : Y(p.y) - persona / 2 - k * 0.15 - estelas(p)} tamano={k * 0.95} color={skin.letra} centrado>
               {`${p.bando === 'pj' ? 'Tú' : p.clon || p.falso ? p.nombre.replace(/ de .*/, '') : p.nombre.split(' ')[0]}${p.z ? ` (${p.z} m)` : ''}`}
             </Letrero>
           </G>

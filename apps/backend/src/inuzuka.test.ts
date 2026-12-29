@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { accionesLibres, cerrarTurno, dañoDe, dibujoDe, enTrayectoria, entablarTaijutsu, metrosPorSegundo, motivoCooldown, mover, ninkenDe, type Combate, type MejoraAlfa } from '@shinobi/motor';
+import { accionesLibres, cerrarTurno, dañoDe, dibujoDe, enTrayectoria, entablarTaijutsu, metrosPorSegundo, motivoCooldown, mover, ninkenDe, panelCombate, type Combate, type MejoraAlfa } from '@shinobi/motor';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ContextoSesion, DatosSesion } from './datos-sesion.js';
@@ -408,6 +408,21 @@ describe('Tsūga y Gatsūga', () => {
     await x.usa('INUZ003R', { variante: 'Tsūga', centro: '0, 20' });
     expect(x.yo.ultima!.efectos.find((e) => e.tipo === 'de Rango')!.valor).toBe(18);
     expect([motivoCooldown(x.yo, 'TAIJ001R'), motivoCooldown(x.yo, 'INUZ002R')]).toEqual([expect.stringMatching(/solo puede usar jutsus del clan/), null]);
+  });
+
+  it('mientras sigue en el Tsūga se ve en su ficha y en el panel, y al dejarlo se quita', async () => {
+    const chapas = (x: Awaited<ReturnType<typeof linea>>) => panelCombate(x.c).mapa!.posiciones.filter((p) => p.chapas?.includes('girando')).map((p) => p.nombre);
+    const x = await linea();
+    x.perro.pos = { x: 0, y: 2 };
+    expect([chapas(x), panelCombate(x.c).giro]).toEqual([[], undefined]);
+    await x.usa('INUZ003R', { variante: 'Gatsūga', centro: '0, 20' });
+    x.turno();
+    expect([chapas(x).sort(), panelCombate(x.c).giro]).toEqual([[x.yo.nombre, x.perro.nombre].sort(), { nombre: 'Gatsūga', chakra: 15 }]);
+    await x.h('desactivar_tecnica', { usuario: YO, id: 'INUZ003R' });
+    expect([chapas(x), panelCombate(x.c).giro]).toEqual([[], undefined]);
+    const solo = await linea();
+    await solo.usa('INUZ003R', { variante: 'Tsūga', centro: '0, 20' });
+    expect([chapas(solo), panelCombate(solo.c).giro]).toEqual([[YO], { nombre: 'Tsūga', chakra: 15 }]);
   });
 
   it('el Gatsūga no golpea a su Ninken, que acaba a su lado', async () => {

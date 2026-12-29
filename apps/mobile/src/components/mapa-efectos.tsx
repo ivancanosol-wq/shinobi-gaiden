@@ -212,6 +212,22 @@ function Ala({ lado, radio }: { lado: 1 | -1; radio: number }) {
   );
 }
 
+/** Estelas que dan vueltas a quien sigue en el Tsūga, aunque no se mueva del sitio (Ivan, 29-12-2026). */
+function Giro({ x, y, radio }: { x: number; y: number; radio: number }) {
+  const { v, quieto } = useCiclo(2600);
+  const t = radio * 2.9;
+  const estilo = useAnimatedStyle(() => ({ transform: [{ rotate: `${quieto ? 0 : 360 * v.get()}deg` }] }));
+  const estelas = 'M20 5A15 15 0 0 1 33 12.5M33 27.5A15 15 0 0 1 20 35M7 27.5A15 15 0 0 1 7 12.5M29.5 5.5A17.6 17.6 0 0 1 37.4 17M29 35.2A17.6 17.6 0 0 1 16 37.1M2.7 23A17.6 17.6 0 0 1 7 8';
+  return (
+    <Animated.View pointerEvents="none" style={[styles.remolino, { left: x - t / 2, top: y - t / 2, width: t, height: t }, estilo]}>
+      <Svg width="100%" height="100%" viewBox="0 0 40 40">
+        <Path d={estelas} fill="none" stroke={ESTADOS.girando.fondo} strokeWidth={3} strokeLinecap="round" />
+        <Path d={estelas} fill="none" stroke={DIBUJO.brillo} strokeWidth={1.6} strokeLinecap="round" />
+      </Svg>
+    </Animated.View>
+  );
+}
+
 /** Chapas que caben sin tapar a los de al lado; el resto se cuenta («+2») y se lee en el estado de cada uno. */
 const CHAPAS = 4;
 const POR_FILA = 3;
@@ -227,6 +243,7 @@ export function EstadosDeFicha({ nombre, estados: todos, x, y, radio }: { nombre
   return (
     <>
       {estados.includes('quemadura') ? LLAMAS.map((en, i) => <Llamarada key={`llama${i}`} en={en} x={x} y={y} radio={radio} />) : null}
+      {estados.includes('girando') ? <Giro x={x} y={y} radio={radio} /> : null}
       {estados.map((e) => {
         const sentido = SALEN[e];
         return sentido ? Array.from({ length: CUANTAS }, (_, i) => <Particula key={`${e}${i}`} i={i} x={x} y={y} radio={radio} color={ESTADOS[e].fondo} sentido={sentido} />) : null;

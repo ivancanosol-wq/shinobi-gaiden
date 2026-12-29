@@ -70,7 +70,7 @@ export type AspectoMapa =
 export type EstadoVisible =
   | 'veneno' | 'sangrado' | 'lesion' | 'quemadura' | 'paralisis' | 'inmovil' | 'confusion' | 'asfixia' | 'cayendo'
   | 'congelado' | 'dormido' | 'sordo' | 'silencio' | 'aturdido' | 'concentrado' | 'postura'
-  | 'piedra' | 'paro' | 'miedo' | 'controlado' | 'ilusion' | 'infeccion' | 'mareo' | 'vision' | 'restriccion' | 'bloqueo' | 'desarmado' | 'aceite' | 'lento' | 'debil';
+  | 'piedra' | 'paro' | 'miedo' | 'controlado' | 'ilusion' | 'infeccion' | 'mareo' | 'vision' | 'restriccion' | 'bloqueo' | 'desarmado' | 'aceite' | 'lento' | 'debil' | 'girando';
 export interface MapaPanel {
   /** suelo: lo que deja un jutsu en el suelo; aspecto: de qué está hecho (lo pinta mapa-skin.ts); resistencia: si se puede romper. */
   elementos: { nombre: string; tipo: 'obstaculo' | 'cupula' | 'agua' | 'sombra' | 'cueva' | 'suelo' | 'arena' | 'lava' | 'hielo'; /** Suelo de hielo de una parte del agua. */ contorno?: { x: number; y: number }[]; x: number; y: number; radio?: number; ancho?: number; largo?: number; altura?: number; /** Agujeros, grietas y cráteres: metros de profundidad, y el líquido que hay en el fondo. */ hondo?: number; lleno?: 'agua' | 'lava' | 'aceite'; aspecto?: AspectoMapa; resistencia?: number; rival?: boolean; /** Lo que el agua ha apagado de unas llamas. */ huecos?: { x: number; y: number; radio?: number; ancho?: number; largo?: number; puntos?: { x: number; y: number }[] }[]; /** Una cúpula tuya: entras y sales. */ tuya?: true }[];
@@ -257,6 +257,8 @@ export interface PanelCombate {
   preparadas?: string[];
   /** Kikaichū No Tate: si te protege y con cuántos enjambres. */
   tate?: { activo: boolean; enjambres: number };
+  /** Sigues en el Tsūga o en el Gatsūga hasta que lo deshagas. */
+  giro?: { nombre: string; chakra: number };
   turno: number;
   mapa?: MapaPanel;
   luchadores: LuchadorPanel[];
