@@ -23,8 +23,8 @@ const DE_MAS = 1.25;
 /** Menos de esto (píxeles) es un toque, no un arrastre. */
 const TOQUE = 8;
 
-/** Lo más cerca que se llega: 8 aumentos, sin bajar de 6 m de lado. */
-const ladoMinimo = (plano: Vista) => Math.min(plano.lado, Math.max(6, plano.lado / 8));
+/** Lo más cerca que se llega: 3 m de lado, sea como sea de grande el mapa (Ivan, 29-12-2026: cuerpo a cuerpo no se distinguían). */
+const ladoMinimo = (plano: Vista) => Math.min(plano.lado, 3);
 
 /** La vista, sin salirse del plano. */
 export function limitar(v: Vista, plano: Vista): Vista {
