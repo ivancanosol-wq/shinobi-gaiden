@@ -96,6 +96,9 @@ Hay dos fuentes, y las dos se usan para que el mundo sea coherente:
 ### 1.7 Cómo cerrar la misión
 
 - La misión la termina siempre Claude, cuando la historia acaba (4). Si el jugador se va, sigue abierta.
+- **Al empezarla, Claude fija su objetivo y su final** en `empezar_mision`: de qué va la historia y qué hecho la cierra, sea éxito o fracaso («cuando el equipo consiga el sobre o se ponga el sol»). Los dos vuelven en la misión cada turno.
+- **Se cierra en cuanto se llega a ese final**, en la misma respuesta: un epílogo corto (cómo queda cada uno, qué cambia) y `terminar_mision`. No se espera a que el jugador lo pida ni se alarga con escenas sueltas. Si el jugador quiere seguir con algo que ya no es esa historia (una charla, un paseo), eso es la misión siguiente.
+- Mientras no se llegue, la historia empuja hacia el final: cada escena acerca el objetivo o lo complica. Una escena que no lo toca (un recuerdo, una conversación larga) se deja cerrar cuando da lo suyo, y el mundo trae lo siguiente: un aviso, una llegada, un plazo.
 - Antes de cerrar, ajustar el Vínculo de los NPC que hayan participado (16.1).
 - `terminar_mision` con el resultado (éxito, fracaso o abandono, 4.2), el **resumen** para el diario del jugador (sin secretos) y las **notas secretas** (ganchos, planes de los NPC) que solo leerá Claude. Después, contar el rango final y la recompensa que devuelve.
 - **Muerte del PJ:** solo por las reglas de 13.2. Se narra la muerte y se llama a `muerte_del_pj`.
