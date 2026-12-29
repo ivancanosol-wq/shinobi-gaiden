@@ -62,6 +62,12 @@ describe('herramientas de documentos', () => {
     await expect(h.ejecutar({ documento: '../backend/.env', seccion: '' })).rejects.toThrow(ErrorHerramienta);
   });
 
+  it('reglas-motor: solo el narrador, por número de la sección 13', async () => {
+    const narrador = leerDocumento(rutaDocs, { narrador: true });
+    expect(await narrador.ejecutar({ documento: 'reglas-motor', seccion: '13.6' })).toContain('### 13.6 Sigilo y Hide');
+    await expect(leerDocumento(rutaDocs).ejecutar({ documento: 'reglas-motor', seccion: '13.6' })).rejects.toThrow(ErrorHerramienta);
+  });
+
   it('leer_tecnica', async () => {
     const r = (await leerTecnica(rutaDocs).ejecutar({ ids: ['hyug001r', 'XXXX000X'] })) as string;
     expect(r).toContain('Hakke No Jutsu');

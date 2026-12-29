@@ -783,14 +783,11 @@ Las conocen todos los ninjas.
 
 | Técnica | Chakra | Qué hace |
 |---|---|---|
-| Golpe Rápido | 5 | [FUE/2] de daño. Puede cancelar un jutsu a distancia. |
+| Golpe Rápido | 5 | [FUE/2] de daño. Puede cancelar un jutsu a distancia (13.7). |
 | Golpe Fuerte | 15 | [FUEx1] de daño. Si da, tu siguiente ataque es sigiloso. |
 | Agarre | 35, y 25 por turno | Control físico con [FUEx1] de comparativa (13.8). |
 | Ataque Arrojadizo | Nada | [FUE/2] de daño, a [MFUEx5] metros. |
 
-- **Golpe Rápido para cancelar un jutsu:** si un rival que está cuerpo a cuerpo contigo te lanza un jutsu a distancia, puedes responder con un Golpe Rápido. Si le da, recibe el daño y su jutsu se cancela para todos. No vale contra un jutsu mantenido que ya estaba en marcha ni contra armas arrojadas. Si el rival no está a tu alcance, no hace nada.
-- **Técnicas que interrumpen:** Senkou, Nanoshibari, Maki No Uzu y el Mecanismo Elemental con Suiton también cancelan el jutsu que te acaban de lanzar si respondes con ellas y aciertas, a la distancia que alcance cada una. Además rompen la concentración.
-- **Jutsus que se preparan:** los de ataque que piden 2 segundos o más de preparación cuestan 1 acción, pero se pierden si te rompen la concentración antes de que salgan. Contra uno así puedes responder con un golpe o un arma: si no le rompes la concentración, el jutsu sale igual.
 - **Golpe Fuerte:** si da sin que lo paren, tu siguiente ataque contra ese rival es sigiloso, sin gastar un Hide. La app tira el Sigilo sola (13.6). Lo pierdes si antes atacas a otro o si pasa el turno siguiente.
 - **Varias armas a la vez:** puedes lanzar varias si la suma de sus tamaños no supera [MDES]. Una pequeña vale 1, una mediana 2 y una grande 3. Cada arma extra sube 1 el nivel del lanzamiento.
 
@@ -863,7 +860,7 @@ Mientras no te descubran, a ti y a un rival oculto os pasa lo mismo:
 
 Tus clones hacen lo mismo que tú.
 
-### 13.7 Choque
+### 13.7 Choque e interrupciones
 
 Choque es una técnica que conocen todos los ninjas. Sirve para que un ninjutsu tuyo se enfrente al del rival y lo pare.
 
@@ -901,10 +898,16 @@ Choque es una técnica que conocen todos los ninjas. Sirve para que un ninjutsu 
 
 - **Defenderte con una técnica que tiene Resistencia:** se compara el daño del ataque con su Resistencia. Los muros y las cúpulas tapan lo que tienen detrás.
 - **Parar con un arma** otra arma o un golpe. Un ninjutsu solo lo paran una Chakura Tō o un arma creada con chakra (sección 15).
-- **El Golpe Rápido** que cancela un jutsu (13.4).
+- **El Golpe Rápido** que cancela un jutsu (abajo).
 - **Las técnicas que ya chocan solas** porque lo dice su texto, como Bubun Baika No Jutsu o Jūkenpō Ichigekishin.
 
-### 13.8 Ventajas y comparativas
+#### Cancelar un jutsu
+
+- **Golpe Rápido para cancelar un jutsu:** si un rival que está cuerpo a cuerpo contigo te lanza un jutsu a distancia, puedes responder con un Golpe Rápido. Si le da, recibe el daño y su jutsu se cancela para todos. No vale contra un jutsu mantenido que ya estaba en marcha ni contra armas arrojadas. Si el rival no está a tu alcance, no hace nada.
+- **Técnicas que interrumpen:** Senkou, Nanoshibari, Maki No Uzu y el Mecanismo Elemental con Suiton también cancelan el jutsu que te acaban de lanzar si respondes con ellas y aciertas, a la distancia que alcance cada una. Además rompen la concentración.
+- **Jutsus que se preparan:** los de ataque que piden 2 segundos o más de preparación cuestan 1 acción, pero se pierden si te rompen la concentración antes de que salgan. Contra uno así puedes responder con un golpe o un arma: si no le rompes la concentración, el jutsu sale igual.
+
+### 13.8 Ventajas, comparativas e ilusiones
 
 - **Comparativa:** se enfrenta un atributo del atacante, más sus bonos, contra uno del defensor, más los suyos. Gana el mayor, y **en empate gana quien se defiende o resiste**.
 - **Con qué resistes,** si la técnica no dice otra cosa:
@@ -918,23 +921,6 @@ Choque es una técnica que conocen todos los ninjas. Sirve para que un ninjutsu 
 - Los controles del clan Nara usan su Control de Chakra en lugar de su Inteligencia. Si una técnica trae su propia comparativa, como el Agarre, el Hakke, el Kyōdai Enketsu o el Kotaro, se usa esa.
 - **Ventaja de Velocidad o de Destreza:** esquivar una ofensiva que la tiene cuesta **1 punto más** de potencial. En una disputa de quién llega antes, quien la tiene gana el empate.
 
-#### Atrapado en el Kagemane
-
-- Quien está en la sombra de un Nara solo lo imita: no actúa, no se mueve ni se defiende por su cuenta. Puede gastar acciones en liberarse.
-- Copia el gesto como si os mirarais de frente. Si el Nara avanza, el atrapado avanza hacia él; si el Nara va a su derecha, el atrapado va a la suya.
-- Si una pared, un árbol u otra cosa le corta el paso, se queda ahí. Vale también para las esquivas: si puede copiar la tuya, se libra de lo que le llega en ese segundo; si el terreno se lo impide, le da.
-- Si el Nara arroja un arma o golpea y el atrapado puede hacer lo mismo, lo hace a la vez. Cuenta con esquivarlo y di hacia dónde. Los jutsus no los copia.
-- La sombra tiene que seguir llegando: si os alejáis y necesita más Rango del que tiene, lo suelta. Por las sombras del mapa no gasta Rango, y el Kōrin ayuda mientras toque alguna.
-- Cuando se suelta el último atrapado, el Kagemane se acaba solo y deja de gastar Chakra. Con el Kage Nui activo sigue, y con Kageshibari aguanta un turno más.
-
-#### Ilusiones
-
-- Un genjutsu no se esquiva, no se bloquea y no se puede chocar contra él. O lo resistes o te entra entero, con su daño y sus efectos.
-- Los dos tiráis 1d20 y sumáis vuestros bonos. Un 20 suma 5 más, y si empatáis, resistes. La tirada no gasta acciones.
-- Si caes, al final de cada turno siguiente se tira otra vez sola, con **10 más por cada turno** que lleves dentro. Si quieres, gasta 1 acción para tener otra tirada, con tus mejoras de Resistencia Ilusoria.
-- Al salir se va lo que te hacía la ilusión, menos el Sangrado, la Lesión, la Infección y el Mareo. También sales si quien la lanzó deja de mantenerla, cae o huye.
-- Dentro de una ilusión puedes moverte y actuar, salvo que ella diga lo contrario. Si te deja clavado en el sitio, no andas ni esquivas, pero sí puedes atacar y bloquear.
-
 #### Liberarte
 
 - De un control o una Inmovilización: cuesta 1 acción y se repite la misma comparativa. Sumas **10 más por cada turno** que lleves atrapado, salvo que la técnica diga otro número.
@@ -945,6 +931,14 @@ Choque es una técnica que conocen todos los ninjas. Sirve para que un ninjutsu 
 - Si lo mantienes y un control físico te gana por poco, no más que su Umbral, el control no es total: te mueves con torpeza.
 - Pierdes la Velocidad Perdida que diga la técnica y solo puedes usar Taijutsu cuerpo a cuerpo. No te defiendes, no atacas de otra forma ni usas más técnicas.
 - Dura hasta que te liberas o dejas de mantenerlo.
+
+#### Ilusiones
+
+- Un genjutsu no se esquiva, no se bloquea y no se puede chocar contra él. O lo resistes o te entra entero, con su daño y sus efectos.
+- Los dos tiráis 1d20 y sumáis vuestros bonos. Un 20 suma 5 más, y si empatáis, resistes. La tirada no gasta acciones.
+- Si caes, al final de cada turno siguiente se tira otra vez sola, con **10 más por cada turno** que lleves dentro. Si quieres, gasta 1 acción para tener otra tirada, con tus mejoras de Resistencia Ilusoria.
+- Al salir se va lo que te hacía la ilusión, menos el Sangrado, la Lesión, la Infección y el Mareo. También sales si quien la lanzó deja de mantenerla, cae o huye.
+- Dentro de una ilusión puedes moverte y actuar, salvo que ella diga lo contrario. Si te deja clavado en el sitio, no andas ni esquivas, pero sí puedes atacar y bloquear.
 
 ### 13.10 Después del combate
 
@@ -960,12 +954,10 @@ Choque es una técnica que conocen todos los ninjas. Sirve para que un ninjutsu 
 ### 13.12 Trampas y emboscadas
 
 - **Poner una trampa** cuesta un turno completo, tus 3 acciones (2 con Senryaku No Ura); las que preparas antes del combate ya están puestas al empezar. Puedes tener tantas como munición tenga tu Kit de Trampas; los Tetsubishi gastan 1. Si un rival te ve ponerla, se pierde.
-- **Trampas con insectos,** de los Aburame: con una trampa ya puesta, meterle insectos cuesta 1 acción más. Jumon No Kikai gasta 45 de Chakra al meterlos y 35 al saltar: envenena a todos los de su Radio menos a ti y les baja Salud, Velocidad, Tenketsu o Sigilo, lo que elijas, tanto como su Infección. También puedes usarlos para que la disparen cuando pase un rival cerca. Una vez por turno puedes cambiarla de sitio gratis. Los de Kogeki Mushi (25 de Chakra) atacan al saltar y siguen cada turno por 15 de Chakra, hasta que alguien les gane o les empate un choque. Si estás demasiado lejos, no actúan. Con Kikai Hyouji, al poner la trampa puedes dejar dentro enjambres tuyos, gratis: atacan a quien la haga saltar, pero hasta entonces no puedes usarlos. Con Jumon No Kansatsu, los insectos del Jumon vigilan alrededor de su trampa: ves a quien esté ahí aunque haya humo, niebla o sea de noche, sus bonos de Sigilo no le valen y sabes al instante si salta una trampa. No distinguen al verdadero de sus clones.
-- **Insecto Explorador,** de los Aburame: lo mandas a una zona, vuelve el turno siguiente y lo cuenta en el segundo 3. Los rivales escondidos, las trampas y los hilos de esa zona quedan a la vista sin tirar Sigilo. Si un rival ya se ha ido, solo sabes dónde estaba. Con cada «Zona extra» miras otra zona más en el mismo viaje. Con Kōsatsu No Hime vuelve en el mismo turno, o puedes llevarlo dentro del cuerpo: 30 de Chakra una vez y un enjambre menos, y es más fácil que veas venir lo que te hagan a escondidas.
-- **Insecto Reina,** de los Aburame: se lo pones a un rival tocándole, a 2 m o menos, con 1 acción y una tirada de Sigilo. Si la ganas, no lo nota y lo ves aunque haya humo, niebla, sea de noche o saque clones. Además, tus enjambres le llegan a mucha más distancia y van detrás de él: moverse o cubrirse no le sirve, tiene que esquivar, bloquear o chocar. Si pierdes la tirada, se da cuenta y no se lo pones. Con Kōsatsu No Hime va volando hasta 20 m con un enjambre, y no recibe daño. Aguanta unos turnos fuera y vuelve. Un ataque de área que haga daño a quien lo lleva lo mata, y no tienes otro hasta la siguiente misión.
 - **Al pisarla**, la víctima tira Sigilo contra la trampa (tu Sigilo, más [MINTx1] con el Kit): si la ve, no la pisa; si no, salta y lo que lleva la trampa la golpea sin que lo vea venir, así que no puede defenderse (13.6). Las que se activan a distancia funcionan desde el turno siguiente.
 - **Con un hilo tendido:** gastas un Hilo metálico (mide [MDESx5] metros como mucho) y la trampa salta cuando un rival lo cruza sin verlo. El hilo le da [MINTx1] de Sigilo más. Si lo ve, lo atraviesa sin que salte. Tus aliados lo cruzan sin tirar.
 - **Tetsubishi:** cada turno en su zona se clava uno más; cada uno hace [MINTx1] de Lesión por turno hasta que te lo quites (1 acción cada uno).
+- **Trampas con insectos de los Aburame:** 13.17.
 - **Emboscada:** no hay iniciativa: quien empieza declara primero ese turno y, desde el siguiente, se declara de menos a más Velocidad. El que llega tira Sigilo contra el que espera oculto: si lo descubre, empieza él; si no, empieza el emboscado y su primer golpe pilla por sorpresa.
 
 ## El mapa del combate
@@ -1037,29 +1029,21 @@ Durante un combate, «Ver mapa» te enseña el sitio desde arriba, con el norte 
 - **Arena:** el suelo de Suna y de su desierto es siempre de arena, y en playas y otros sitios hay zonas. Si no eres de Suna, avanzas sobre ella una cuarta parte menos. El fuego del suelo solo dura allí un turno, y quien usa jutsus de arena tiene +5 de Control de Chakra mientras la pisa. Volando, subido a algo o por el agua no cuenta.
 - **Barro:** lo dejan algunos jutsus, como Tsuchi Nurumashi o Yomi Numa, y frena a todo el que lo pisa, también a tus compañeros, menos a quien lo hizo. En el de Tsuchi Nurumashi sufres su Parálisis mientras sigas dentro: se sale andando, más despacio, porque siempre te queda al menos 1 de Velocidad, y la recuperas al acabar el turno en que sales; si la técnica no dice cuánto frena, avanzas una cuarta parte menos. El fuego, el agua, el hielo y el Raiton no lo cambian: queda debajo de lo que le caiga encima. Volando, subido a algo o por encima de agua o hielo no te frena.
 - **Lava:** la hay en la Montaña Roja de Iwa y la dejan algunos jutsus de los Kazan. Si la pisas, la cruzas, te empujan a ella o acabas el turno dentro, pierdes un 10 % de tu Vida y te deja una Quemadura, una vez por turno; el mapa te avisa antes de moverte. No quema si vuelas o estás subido a algo; con el Kinobori No Waza a nivel 3 la pisas por 5 de Chakra y solo te llevas la Quemadura. La de un jutsu se endurece sola a los pocos turnos, o antes con un Suiton. A oscuras alumbra 5 metros. Los Kazan tienen +5 de Control de Chakra cerca de ella. Donde se tocan el hielo y la lava se levanta niebla densa.
-- **Bajo tierra:** con Moguragakure No Jutsu solo te alcanza lo que mueve el suelo por dentro, como un Doton o el Raiden No Jutsu; el fuego y la lava de encima no te queman. El Raiden No Jutsu no alcanza a quien vuela o está cayendo.
+- **Aceite:** el aceite que dejan en el suelo algunos jutsus se prende entero si le cae un Katon o lo tocan la lava o unas llamas. Arde 3 turnos y quema el doble que el terreno incendiado a quien siga dentro al acabar el turno, también a quien lo prendió.
 - **Suelo de hielo:** un Hyōton que cae en el agua, o un muro de hielo que la toca, la congela: entera si es pequeña (hasta 10 metros de radio) y, si no, la zona que toca y 2,5 metros más. Se anda por encima y deja de contar como agua. Los Yuki lo aprovechan con sus técnicas de hielo. El fuego y la lava lo derriten.
 - **Jutsus que cambian el terreno:** los muros, el fuego, el aceite, la arena o los cráteres que dejan los jutsus salen en el mapa. Un muro muestra la Resistencia que le queda; tapa desde que se levanta y recibe el daño del ataque. Lo que lo rompe sigue adelante con el daño que le sobra. Si el suelo arde donde estás, muévete: quema a quien siga dentro al acabar el turno.
-- **Cúpulas, columnas y colinas:** una cúpula cierra por todos lados a quien queda dentro, como una cueva pequeña: lo que viene de fuera la golpea a ella, y lo que lanzas desde dentro también, aunque sea tuya; para entrar o salir hay que romperla, salvo quien la hizo. Si unas cadenas se cierran a tu alrededor, ese turno todavía puedes salir moviéndote. La columna del Ganchūrō se queda en pie, tan alta como su Rango y con Resistencia: puedes subirte o cubrirte detrás, y si supera los 10 metros golpea también a quien vuela. Detrás de una colina o una montaña hecha con un jutsu te puedes esconder; para pasar al otro lado hay que rodearla. Sale debajo de quien la lanza y sube a quien pilla. Si la levantas tú, eliges dónde quedáis tú y los de tu bando a los que haya pillado: encima, detrás o delante.
+- **Cúpulas:** una cúpula cierra por todos lados a quien queda dentro, como una cueva pequeña: lo que viene de fuera la golpea a ella, y lo que lanzas desde dentro también, aunque sea tuya; para entrar o salir hay que romperla, salvo quien la hizo. Si unas cadenas se cierran a tu alrededor, ese turno todavía puedes salir moviéndote. La columna del Ganchūrō y las colinas, en 13.18.
 
 #### El agua
 
 - **Agua en el mapa:** el agua que dejan tus jutsus Suiton se queda en el mapa. Cada fuente de agua es 1 metro de radio; si cae donde ya hay agua o la toca, se suman. Con 10 metros de radio el terreno está inundado: puedes sumergirte y usar las técnicas que lo piden.
 - **Raiton en el agua:** si una técnica Raiton toca el agua, esa agua queda electrificada ese turno. Quien esté en ella recibe el ataque y se defiende por su cuenta, como en cualquier área: también tus aliados. A quien la lanza no le afecta nunca. Fuera del agua, volando o encima de algo no te alcanza.
+- **Técnicas de agua** (la gran ola, los dragones, la esfera y la cárcel de agua): 13.19.
 - **Agua y fuego:** el agua apaga el suelo que arde, solo donde lo toca: vale la del mapa y la de un Suiton que caiga ahí. Donde se tocan el agua y el fuego, también si chocan un Katon y un Suiton, queda un turno de niebla clara en esa zona y 2,5 metros más allá.
-- **La gran ola:** con 5 metros de radio de agua donde estás, el Kaihō Suishō No Jutsu puede salir como una ola hacia delante; con el terreno inundado, en todas direcciones. Es un muro de agua que avanza su Rango cada turno, durante 3 turnos y cada vez con menos fuerza, sin gastarte más acciones ni Chakra. Golpea una vez a todo el que pille, también a los tuyos, y lo arrastra. Para librarte de una, sal de su frente, ponte detrás de un muro que aguante, vuela o sube a 4 metros o más.
-- **Los dragones del Suiryū No Haha:** al lanzar el Suiryūdan No Jutsu eliges en cuántos dragones menores lo divides. Cada uno está en el mapa y puede atacar una vez por turno desde donde está, sin gastarte acciones ni más Chakra. Gastan agua del terreno: 2 metros de radio el mediano y 1 el pequeño; un río, un lago o el mar no se gastan. Un dragón se deshace cuando golpea, lo bloquean o choca; si lo esquivan, sigue junto a quien lo esquivó. Con uno mediano no puedes moverte.
-- **Esfera y cárcel de agua:** la esfera del Suiatsu No Ori se mueve con quien la lanza y todo el que está dentro cuenta como sumergido; se puede entrar y salir. El Suirō encierra a alguien en una burbuja: no puede moverse y se ahoga un poco más cada turno. Se sale intentando liberarse (Fuerza contra Inteligencia, con +10 por turno atrapado) o si un compañero rompe la burbuja o tumba a quien la mantiene.
-
-#### Aceite y arena metálica
-
-- **Aceite:** el aceite que dejan en el suelo algunos jutsus se prende entero si le cae un Katon o lo tocan la lava o unas llamas. Arde 3 turnos y quema el doble que el terreno incendiado a quien siga dentro al acabar el turno, también a quien lo prendió. El lago del Senpō: Goemon sale ya ardiendo.
-- **Satetsu de los Jiki:** tus Unidades libres salen en el combate: dos por defecto y una más por turno de Sabakuha en el mismo sitio. Cada técnica ocupa las suyas mientras dura; si te faltan, se sueltan las más antiguas. De la prisión y de la ola se sale con Fuerza contra el Control de Chakra de quien la lanzó, o si un compañero la rompe. Los escudos y las cúpulas funcionan como los de tierra.
 
 #### Hasta dónde llegan tus técnicas
 
-- **Alcance:** una técnica no llega más allá de su Rango, esté en su Efecto o en su descripción, y un golpe cuerpo a cuerpo (con el cuerpo o con el arma en la mano) necesita estar a 2 metros o menos. Algunas técnicas cambian con la distancia o si el golpe llega por la espalda.
-  - **Sombras Nara:** llegan hasta la sombra del objetivo. Avanzan gratis por cualquier sombra del mapa, también la de un hilo metálico, y solo gastas Rango fuera de ellas. Una roca o una pared en medio no las corta: pasan por su sombra, si la echa, o la rodean, y el rodeo cuenta para el Rango. El Kōrin alarga el Kagemane si empiezas en una sombra o tocas una, y con Kagesō varios Kōrin se suman. El Enkaku Enshū No Jin cubre su Radio Central a tu alrededor o, desde el extremo de tu Kagemane, la mitad.
+- **Alcance:** una técnica no llega más allá de su Rango, esté en su Efecto o en su descripción, y un golpe cuerpo a cuerpo (con el cuerpo o con el arma en la mano) necesita estar a 2 metros o menos. Algunas técnicas cambian con la distancia o si el golpe llega por la espalda. Las sombras Nara, en 13.16.
 - **Técnicas de área:** salen de quien las lanza. Si dicen «a su alrededor», el área va centrada en él; si no, caen donde se apunta, dentro de su Rango. Solo alcanzan a quien esté dentro de su Radio, y cada uno reacciona por su cuenta. Los conos y las líneas salen de quien los lanza hacia donde apunta. Un cono abre 70° si la técnica no dice otra cosa. Puedes lanzar un kunai a donde no hay nadie para cubrir un sitio: si el rival esquiva hacia ahí o lo cruza, tiene que reaccionar también a ese. Un arma arrojada que no da a nadie se clava donde acaba su trayectoria, en el suelo o en lo que se encuentre, y el mapa la marca con un aspa y su número. Mientras están en el aire se ven en el mapa: un proyectil es una línea (varios, una línea cada uno, repartidas en un cono de 20°); un área en línea recta, una franja; un cono, un triángulo; la sombra del Kagemane, fuera de otras sombras, una franja oscura.
 
 #### Hilos, sellos y humo
@@ -1075,6 +1059,40 @@ Durante un combate, «Ver mapa» te enseña el sitio desde arriba, con el norte 
 - **Kunai Granada:** clavada y con hilo, le haces soltar las hojas una vez, con 1 acción; con un sello, la explosión es mayor.
 - **Bomba de humo:** dentro de su Radio, durante 2 turnos, es como la niebla: Reducción de Visión 10 a quien no vea a través. Al meterte dentro tiras Sigilo gratis (13.6), y quien se oculta ahí suma su [MINTx1]. Quien tenga menos Destreza que quien la lanza no puede moverse ni esquivar durante 2 segundos.
 - **Recoger** un arma clavada, también la de un rival, te cuesta 1 acción a 2 metros o menos. Dos armas arrojadas solo chocan en el aire si dices que paras una con otra; las que se desvían caen ahí al suelo y también se recogen. Si ganas el combate y sigues en pie, recuperas las tuyas que quepan en tu inventario.
+
+## Técnicas con reglas propias
+
+> Lo que solo vale para algunas técnicas de clan, de elemento o de invocación. Las reglas de siempre siguen valiendo.
+
+### 13.16 Sombras de los Nara
+
+- **Hasta dónde llegan:** llegan hasta la sombra del objetivo. Avanzan gratis por cualquier sombra del mapa, también la de un hilo metálico, y solo gastas Rango fuera de ellas. Una roca o una pared en medio no las corta: pasan por su sombra, si la echa, o la rodean, y el rodeo cuenta para el Rango. El Kōrin alarga el Kagemane si empiezas en una sombra o tocas una, y con Kagesō varios Kōrin se suman. El Enkaku Enshū No Jin cubre su Radio Central a tu alrededor o, desde el extremo de tu Kagemane, la mitad.
+- **Atrapado en el Kagemane:** quien está en la sombra de un Nara solo lo imita: no actúa, no se mueve ni se defiende por su cuenta. Puede gastar acciones en liberarse.
+- Copia el gesto como si os mirarais de frente. Si el Nara avanza, el atrapado avanza hacia él; si el Nara va a su derecha, el atrapado va a la suya.
+- Si una pared, un árbol u otra cosa le corta el paso, se queda ahí. Vale también para las esquivas: si puede copiar la tuya, se libra de lo que le llega en ese segundo; si el terreno se lo impide, le da.
+- Si el Nara arroja un arma o golpea y el atrapado puede hacer lo mismo, lo hace a la vez. Cuenta con esquivarlo y di hacia dónde. Los jutsus no los copia.
+- La sombra tiene que seguir llegando: si os alejáis y necesita más Rango del que tiene, lo suelta. Por las sombras del mapa no gasta Rango, y el Kōrin ayuda mientras toque alguna.
+- Cuando se suelta el último atrapado, el Kagemane se acaba solo y deja de gastar Chakra. Con el Kage Nui activo sigue, y con Kageshibari aguanta un turno más.
+
+### 13.17 Insectos de los Aburame
+
+- **Trampas con insectos:** con una trampa ya puesta, meterle insectos cuesta 1 acción más. Jumon No Kikai gasta 45 de Chakra al meterlos y 35 al saltar: envenena a todos los de su Radio menos a ti y les baja Salud, Velocidad, Tenketsu o Sigilo, lo que elijas, tanto como su Infección. También puedes usarlos para que la disparen cuando pase un rival cerca. Una vez por turno puedes cambiarla de sitio gratis. Los de Kogeki Mushi (25 de Chakra) atacan al saltar y siguen cada turno por 15 de Chakra, hasta que alguien les gane o les empate un choque. Si estás demasiado lejos, no actúan. Con Kikai Hyouji, al poner la trampa puedes dejar dentro enjambres tuyos, gratis: atacan a quien la haga saltar, pero hasta entonces no puedes usarlos. Con Jumon No Kansatsu, los insectos del Jumon vigilan alrededor de su trampa: ves a quien esté ahí aunque haya humo, niebla o sea de noche, sus bonos de Sigilo no le valen y sabes al instante si salta una trampa. No distinguen al verdadero de sus clones.
+- **Insecto Explorador:** lo mandas a una zona, vuelve el turno siguiente y lo cuenta en el segundo 3. Los rivales escondidos, las trampas y los hilos de esa zona quedan a la vista sin tirar Sigilo. Si un rival ya se ha ido, solo sabes dónde estaba. Con cada «Zona extra» miras otra zona más en el mismo viaje. Con Kōsatsu No Hime vuelve en el mismo turno, o puedes llevarlo dentro del cuerpo: 30 de Chakra una vez y un enjambre menos, y es más fácil que veas venir lo que te hagan a escondidas.
+- **Insecto Reina:** se lo pones a un rival tocándole, a 2 m o menos, con 1 acción y una tirada de Sigilo. Si la ganas, no lo nota y lo ves aunque haya humo, niebla, sea de noche o saque clones. Además, tus enjambres le llegan a mucha más distancia y van detrás de él: moverse o cubrirse no le sirve, tiene que esquivar, bloquear o chocar. Si pierdes la tirada, se da cuenta y no se lo pones. Con Kōsatsu No Hime va volando hasta 20 m con un enjambre, y no recibe daño. Aguanta unos turnos fuera y vuelve. Un ataque de área que haga daño a quien lo lleva lo mata, y no tienes otro hasta la siguiente misión.
+
+### 13.18 Columnas, colinas y bajo tierra
+
+- **Columna del Ganchūrō:** se queda en pie, tan alta como su Rango y con Resistencia: puedes subirte o cubrirte detrás, y si supera los 10 metros golpea también a quien vuela.
+- **Colinas y montañas de los jutsus:** detrás de una te puedes esconder; para pasar al otro lado hay que rodearla. Sale debajo de quien la lanza y sube a quien pilla. Si la levantas tú, eliges dónde quedáis tú y los de tu bando a los que haya pillado: encima, detrás o delante.
+- **Bajo tierra:** con Moguragakure No Jutsu solo te alcanza lo que mueve el suelo por dentro, como un Doton o el Raiden No Jutsu; el fuego y la lava de encima no te queman. El Raiden No Jutsu no alcanza a quien vuela o está cayendo.
+
+### 13.19 Agua, arena metálica y aceite
+
+- **La gran ola:** con 5 metros de radio de agua donde estás, el Kaihō Suishō No Jutsu puede salir como una ola hacia delante; con el terreno inundado, en todas direcciones. Es un muro de agua que avanza su Rango cada turno, durante 3 turnos y cada vez con menos fuerza, sin gastarte más acciones ni Chakra. Golpea una vez a todo el que pille, también a los tuyos, y lo arrastra. Para librarte de una, sal de su frente, ponte detrás de un muro que aguante, vuela o sube a 4 metros o más.
+- **Los dragones del Suiryū No Haha:** al lanzar el Suiryūdan No Jutsu eliges en cuántos dragones menores lo divides. Cada uno está en el mapa y puede atacar una vez por turno desde donde está, sin gastarte acciones ni más Chakra. Gastan agua del terreno: 2 metros de radio el mediano y 1 el pequeño; un río, un lago o el mar no se gastan. Un dragón se deshace cuando golpea, lo bloquean o choca; si lo esquivan, sigue junto a quien lo esquivó. Con uno mediano no puedes moverte.
+- **Esfera y cárcel de agua:** la esfera del Suiatsu No Ori se mueve con quien la lanza y todo el que está dentro cuenta como sumergido; se puede entrar y salir. El Suirō encierra a alguien en una burbuja: no puede moverse y se ahoga un poco más cada turno. Se sale intentando liberarse (Fuerza contra Inteligencia, con +10 por turno atrapado) o si un compañero rompe la burbuja o tumba a quien la mantiene.
+- **Satetsu de los Jiki:** tus Unidades libres salen en el combate: dos por defecto y una más por turno de Sabakuha en el mismo sitio. Cada técnica ocupa las suyas mientras dura; si te faltan, se sueltan las más antiguas. De la prisión y de la ola se sale con Fuerza contra el Control de Chakra de quien la lanzó, o si un compañero la rompe. Los escudos y las cúpulas funcionan como los de tierra.
+- **Aceite del Senpō: Goemon:** su lago sale ya ardiendo.
 
 ## 14. Efectos y estadísticas de cuerpo en combate
 

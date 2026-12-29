@@ -48,14 +48,14 @@ export function leerNorma(rutaDocs: string, documento = 'normas-jugador.md'): He
 const CONSULTABLES = /^(resumen-clanes|tecnicas-(academia|aldeas|generales|invocaciones|senjutsu)|elemento-[a-z]+|clan-[a-z]+-[a-z]+)$/;
 
 /** Solo para el narrador de la Sesión (decisión de Ivan, 19-11-2026): nunca en Creación ni en Normas. */
-const DEL_NARRADOR = /^(personajes-del-mundo|tecnicas-npc|lore|fichas-npc)$/;
+const DEL_NARRADOR = /^(personajes-del-mundo|tecnicas-npc|lore|fichas-npc|reglas-motor)$/;
 
 export function leerDocumento(rutaDocs: string, opciones: { narrador?: boolean } = {}): Herramienta {
   return {
     definicion: {
       name: 'leer_documento',
       description:
-        'Lee una sección de un documento de consulta: «resumen-clanes» (secciones por aldea o por clan, por ejemplo «Konoha» o «Hyūga»), «tecnicas-academia» (por árbol: «Taijutsu», «Defensivo», «Bukijutsu», «Resistencia»), «tecnicas-aldeas», «tecnicas-generales», «elemento-katon»… y «clan-<aldea>-<clan>» (por ejemplo «clan-konoha-hyuga»). El narrador también: «personajes-del-mundo», «tecnicas-npc», «lore» y «fichas-npc» (cómo crear la ficha de un NPC, entero). Sin sección, devuelve el índice del documento.',
+        'Lee una sección de un documento de consulta: «resumen-clanes» (secciones por aldea o por clan, por ejemplo «Konoha» o «Hyūga»), «tecnicas-academia» (por árbol: «Taijutsu», «Defensivo», «Bukijutsu», «Resistencia»), «tecnicas-aldeas», «tecnicas-generales», «elemento-katon»… y «clan-<aldea>-<clan>» (por ejemplo «clan-konoha-hyuga»). El narrador también: «personajes-del-mundo», «tecnicas-npc», «lore», «fichas-npc» (cómo crear la ficha de un NPC, entero) y «reglas-motor» (las mecánicas de combate con todo su detalle, con los números de la sección 13: «13.6»). Sin sección, devuelve el índice del documento.',
       input_schema: {
         type: 'object',
         properties: { documento: { type: 'string' }, seccion: { type: 'string' } },

@@ -1,5 +1,5 @@
 /**
- * Golpe Rápido y Golpe Fuerte fuera del entablado (tecnicas-academia.md; normas 13.4; Ivan, 24-12-2026).
+ * Golpe Rápido y Golpe Fuerte fuera del entablado (tecnicas-academia.md; normas 13.4 y 13.7; Ivan, 24-12-2026).
  *
  * - Golpe Rápido como reacción a un jutsu a distancia: si llega a quien lo lanza, el jutsu se
  *   cancela para todos y él recibe el golpe. No vale contra lo que ya estaba en marcha.

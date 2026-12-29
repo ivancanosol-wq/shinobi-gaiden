@@ -28,10 +28,11 @@ distinta por rango que se suman al ascender, en `components/insignias-rango.tsx`
   trabajo por tareas (herramientas y remisiones); lo que calcula el motor queda en una línea con
   la remisión al archivo. Las tablas de esos cálculos están en `normas-jugador.md` (misma
   numeración) y en `packages/motor`.
+- `reglas-motor.md` (Ivan, 29-12-2026): las mecánicas de combate de la sección 13 (desde la 13.2) con todo su detalle y los mismos números; es norma y de ahí sale el código del motor. En `normas-juego-shinobi.md` la 13 solo lleva lo que decide Claude y cómo llamar a las herramientas, con «Detalle: `reglas-motor` 13.x». Una regla de combate nueva va en los dos (y en `normas-jugador.md` si el jugador la ve). El narrador lo lee con `leer_documento`.
 - `normas-jugador.md`: lo que la app enseña en «Normas del juego». Una viñeta que empieza por `<!-- estado: congelado -->` o
   `<!-- mapa: agua -->` lleva ese icono, el mismo del combate (`components/iconos-normas.tsx`; Ivan, 24-12-2026): un estado nuevo
   se explica en su sección 14 y algo nuevo del mapa, en «El mapa del combate», que lleva dentro la 13.11. En las normas de Claude (Ivan, 26-12-2026) lo mismo está repartido: 13.11 escenario y movimiento,
-  13.13 alcance y apuntar, 13.14 hilos, sellos y humo, 13.15 terreno; la 14 lleva los mismos números en los dos documentos, y las fechas de las decisiones van en la sección 20, no en el texto.
+  13.13 alcance y apuntar, 13.14 hilos, sellos y humo, 13.15 terreno, y lo que solo vale para algunas técnicas en 13.16 Nara, 13.17 Aburame, 13.18 y 13.19 jutsus del terreno (en las del jugador, «Técnicas con reglas propias»; Ivan, 29-12-2026); la 14 lleva los mismos números en los dos documentos, y las fechas de las decisiones van en la sección 20, no en el texto.
 - Técnicas (`clan-*`, `elemento-*`, `tecnicas-*`), `objetos.md`,
   `resumen-clanes.md`, `personajes-del-mundo.md` (casos de prueba), `lore.md`.
 
