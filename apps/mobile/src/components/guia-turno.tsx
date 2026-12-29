@@ -5,6 +5,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { claves, useDeclararTurno, useJugarSegundo, useLeerTurno, useMensajes, useOpcionesDeTurno, usePlanTurno, usePrevia, usePonerTate, useSoltarHilo, useTurnoEnCurso } from '@/api/consultas';
 import type { DudaTecnica, LanzaPlan, LecturaTurno, MapaPanel, ModoChat, PanelCombate, PlanTurno, SegundoJugado } from '@/api/tipos';
+import { AvisoDeGiro } from '@/components/aviso-de-giro';
 import { Boton } from '@/components/boton';
 import type { MensajePreparado } from '@/components/chat';
 import { AvatarGuia, VOZ_SENSEI } from '@/components/guia-ninja';
@@ -408,7 +409,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, segundo: parada, 
   const enOrden = lectura ? gastos.map((g, i) => ({ g, i })).sort((a, b) => (lugar(a.g.clave) === lugar(b.g.clave) ? a.i - b.i : lugar(a.g.clave) - lugar(b.g.clave))).map((x) => x.g) : gastos;
   const noLlega = loQueNoLlega(enOrden, { acciones: libresAccion, movimiento: libres, paraMoverse });
   /** Sigue en el Tsūga: cada segundo se dice y se puede deshacer (Ivan, 29-12-2026). */
-  const giro = parada ? yo?.mantenidas.map((m) => /(?:Gatsūga|Tsūga)[^,(]*/.exec(m)?.[0].trim()).find(Boolean) : undefined;
+  const giro = parada ? combate.giro : undefined;
   const [deshace, setDeshace] = useState(false);
   /** Girando no puede: si lo deshace, pasa al segundo siguiente; si no, no lo hace. */
   const girandoNo = (x: Accion) => !!giro && !!x.t && !x.t.clon && !delClan(x.t);
@@ -829,11 +830,10 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, segundo: parada, 
         };
         return (
           <>
-            <Text style={texto.cuerpo}>Sigues en pleno {giro}: hasta que lo deshagas solo puedes usar técnicas de tu clan.{queda ? ` ${queda} no puedes hacerlo girando.` : ''}</Text>
-            <View style={styles.opciones}>
-              <Opcion titulo="Seguir girando" detalle={queda ? `Te quedas sin hacer ${queda}` : 'Sigue activo el segundo que viene'} elegida={false} onPress={() => elegir(false)} />
-              <Opcion titulo="Deshacerlo" detalle={parada! < SEGUNDOS ? `En el segundo ${parada! + 1} ya no giras${queda ? ` y haces ${queda}` : ''}` : `El turno que viene ya no giras${queda ? `; ${queda}, este turno no` : ''}`} elegida={false} onPress={() => elegir(true)} />
-            </View>
+            <AvisoDeGiro giro={giro} onDeshacer={() => elegir(true)} />
+            {queda ? <Text style={texto.cuerpo}>{queda} no puedes hacerlo girando.</Text> : null}
+            <Text style={texto.cuerpo}>{parada! < SEGUNDOS ? `Si lo deshaces, en el segundo ${parada! + 1} ya no giras${queda ? ` y haces ${queda}` : ''}.` : `Si lo deshaces, el turno que viene ya no giras${queda ? `; ${queda}, este turno no` : ''}.`}</Text>
+            <Boton titulo={queda ? `Seguir girando, sin ${queda}` : 'Seguir girando'} onPress={() => elegir(false)} />
           </>
         );
       }

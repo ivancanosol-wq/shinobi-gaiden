@@ -22,7 +22,7 @@ export function IconoNormas({ clase, nombre }: { clase: 'estado' | 'mapa'; nombr
 /** ¿Hay dibujo para ese nombre? Si no, la viñeta lleva su punto de siempre. */
 export const hayIcono = (clase: 'estado' | 'mapa', nombre: string) => (clase === 'estado' ? nombre in ESTADOS : nombre in TERRENOS || MARCAS.includes(nombre));
 
-function ChapaDeEstado({ estado, tamano }: { estado: EstadoVisible; tamano: number }) {
+export function ChapaDeEstado({ estado, tamano }: { estado: EstadoVisible; tamano: number }) {
   return (
     <Svg width={tamano} height={tamano} viewBox="0 0 24 24">
       <Chapa estado={estado} x={12} y={12} r={12} />
