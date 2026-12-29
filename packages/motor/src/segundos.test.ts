@@ -65,6 +65,17 @@ const ok = <T extends object>(r: T | { motivo: string }): T => {
   return r as T;
 };
 
+describe("moverse a un punto que no alcanza", () => {
+  it("a quien lleva el narrador no se le rechaza: anda hacia ahí hasta donde le da; al jugador, sí", () => {
+    const { c, de } = duelo();
+    expect(ok(declararMovimiento(c, "Ren", { punto: { x: 30, y: 0 }, segundos: 3 })).resumen).toContain("se queda en 15 de los 20 m");
+    expect(declararMovimiento(c, "Kaito", { punto: { x: 0, y: -30 }, segundos: 3 })).toEqual({ motivo: "Kaito llega a 15 m en 3 s y ese punto está a 30." });
+    faltaPorResolver(c);
+    cerrarTurno(c);
+    expect(de("Ren").pos).toMatchObject({ x: 25, y: 0 });
+  });
+});
+
 describe("el orden al declarar", () => {
   it("declara primero quien menos saca, y las invocaciones van con su dueño", () => {
     const { c, de } = duelo(["Ren", "Kaito", "Aiko"]);

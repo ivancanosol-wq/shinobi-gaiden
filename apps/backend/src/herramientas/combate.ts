@@ -1197,7 +1197,10 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         await guardarCombate(ctx, c);
         return { resultado: r.resumen };
       }
-      if (!desactivarTecnica(p, texto(d.id, 'id').toUpperCase())) throw new ErrorHerramienta(`${p.nombre} no tiene activa esa técnica.`);
+      // También por su nombre: Claude lo dice a veces en vez del ID, y rechazarlo gasta una ronda (partida del 27-12-2026).
+      const dicho = texto(d.id, 'id').toLowerCase();
+      const id = p.mantenidas.find((m) => m.nombre.toLowerCase() === dicho)?.id ?? dicho.toUpperCase();
+      if (!desactivarTecnica(p, id)) throw new ErrorHerramienta(`${p.nombre} no tiene activa esa técnica. Mantiene: ${p.mantenidas.map((m) => `${m.nombre} (${m.id})`).join(', ') || 'ninguna'}.`);
       const avisos = trasDesactivar(c);
       await guardarCombate(ctx, c);
       return { estado: estadoCombate(c), ...(avisos.length ? { avisos } : {}) };
