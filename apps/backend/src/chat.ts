@@ -17,8 +17,9 @@ import type { DatosSesion, EntradaDiario, NpcSesion } from './datos-sesion.js';
 import { diarioParaNarrador, hechosParaNarrador, pedidoAntecedentes, tocaRehacerAntecedentes, type Antecedentes, type MisionDiario } from './memoria.js';
 import { guardarNotas, herramientasSesion, RANGO_MOTOR, type RespuestaEnCurso } from './herramientas/sesion.js';
 import { cerrarAlTerminar } from './herramientas/combate.js';
+import { jugarTurnoDelPJ, textoTurnoDelPJ } from './turno-pj.js';
 import { academiaDe, enLeccion, faseParaNarrador, herramientaEmpezarExamen, responderLeccion } from './leccion.js';
-import { aperturaCreacion, partesSesion, RECORDATORIO_RITMO, sistemaCreacion, sistemaFicha, sistemaNormas, sistemaSesion } from './prompts.js';
+import { aperturaCreacion, partesSesion, RECORDATORIO_RITMO, RECORDATORIO_CIERRE, sistemaCreacion, sistemaFicha, sistemaNormas, sistemaSesion } from './prompts.js';
 import { calcularEstado } from './estado.js';
 import {
   cerrarConversacion,
@@ -345,6 +346,17 @@ export function guiasDelMomento(
   return guias;
 }
 
+/** Objetivo y final de la misión (empezar_mision, 29-12-2026). */
+export function textoHistoria(h: unknown): string {
+  const x = h as { objetivo?: string; final?: string } | undefined;
+  return x?.objetivo && x.final ? `\nObjetivo: ${x.objetivo}\nTermina cuando: ${x.final}` : '';
+}
+
+/** Recordatorio del final de cada turno: ritmo y, con misión en curso, su cierre. */
+export function recordatorio(m: { estado: Record<string, unknown> } | null | undefined): string {
+  return m && !m.estado.combate ? `${RECORDATORIO_RITMO}\n\n${RECORDATORIO_CIERRE}` : RECORDATORIO_RITMO;
+}
+
 async function peticionSesion(
   ctx: ContextoTurno,
   previos: MensajeChat[],
@@ -395,7 +407,12 @@ async function peticionSesion(
   }
   // Recién terminada una conversación, el narrador recibe su resumen una vez.
   const terminada = m?.estado.conversacionTerminada as ConversacionTerminada | undefined;
-  const combate = m?.estado.combate as Combate | undefined;
+  // Turnos por el motor (Ivan, 18-12-2026): si ya había combate, en esta respuesta se cierra un turno.
+  const respuesta: RespuestaEnCurso = { id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, cerrar: Boolean(m?.estado.combate), cerrado: false };
+  const ctxHerramientas = { sesion: ctx.sesion, partida: ctx.partida, estado, rutaDocs: ctx.rutaDocs, respuesta };
+  // Lo que eligió el jugador en las ventanas lo juega el motor antes que el narrador (turno-pj.ts; Ivan, 29-12-2026).
+  const delMotor = m?.estado.combate ? await jugarTurnoDelPJ(ctxHerramientas) : null;
+  const combate = estado.mision?.estado.combate as Combate | undefined;
   const datosNarrador = {
     rutaDocs: ctx.rutaDocs,
     fecha: `día ${ctx.partida.diaMundo}, ${ctx.partida.estacionMundo.toLowerCase()}, año ${ctx.partida.anioMundo}`,
@@ -406,6 +423,7 @@ async function peticionSesion(
           ? textoAprendizaje(m)
           : `En curso: ${m.tipo === 'ACADEMIA' ? 'misión de academia' : 'misión normal'}, rango ${m.rangoFinal ?? m.rangoInicial}.`) +
         faseParaNarrador(m) +
+        textoHistoria(m.estado.historia) +
         (combate ? '\nCombate en curso: su estado va aparte, en <combate>.' : '') +
         (!combate && m.estado.secuelasPJ ? `\nEl PJ sigue con ${textoSecuelas(m.estado.secuelasPJ as Secuelas)} de un combate anterior (normas 13.10).` : '')
       : `No hay misión en curso. El PJ es de rango ${RANGO_MOTOR[(f as { rango: keyof typeof RANGO_MOTOR }).rango]}.`,
@@ -433,10 +451,7 @@ async function peticionSesion(
   // Marcas <vinculo> de la respuesta anterior que el motor rechazó (se dicen una vez).
   const avisos = Array.isArray(m?.estado.avisosMarcas) ? (m!.estado.avisosMarcas as string[]) : [];
   const textoAvisos = avisos.length ? `<avisos_marcas>\n${avisos.join('\n')}\n</avisos_marcas>` : '';
-  const contexto = [nuevo?.texto, textoCombate, terminada ? notaParaNarrador(terminada) : '', textoAvisos, RECORDATORIO_RITMO].filter(Boolean).join('\n\n');
-  // Turnos por el motor (Ivan, 18-12-2026): si ya había combate, en esta respuesta se cierra un turno.
-  const respuesta: RespuestaEnCurso = { id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, cerrar: Boolean(combate), cerrado: false };
-  const ctxHerramientas = { sesion: ctx.sesion, partida: ctx.partida, estado, rutaDocs: ctx.rutaDocs, respuesta };
+  const contexto = [nuevo?.texto, textoCombate, terminada ? notaParaNarrador(terminada) : '', textoAvisos, recordatorio(m)].filter(Boolean).join('\n\n');
   const todas = [
     ...herramientasSesion(ctxHerramientas),
     leerNorma(ctx.rutaDocs, 'normas-juego-shinobi.md'),
@@ -454,6 +469,7 @@ async function peticionSesion(
     ...(nuevo ? { enviado: nuevo } : {}),
     // Las notas <anotar> del narrador se guardan y se quitan del texto (sin ronda extra).
     limpiarTexto: (texto) => guardarNotas(ctxHerramientas, texto),
+    ...(delMotor?.llamadas.length ? { llamadasDelMotor: delMotor.llamadas } : {}),
     mensajes,
     modelo: MODELO_SESION,
     // Siempre las mismas: cambiarlas obligaría a escribir otra vez toda la caché.
@@ -508,7 +524,8 @@ export function textoCombateParaNarrador(c: Combate): string {
   // El jugador mueve a su PJ desde el mapa (Ivan, 20-12-2026): ya está hecho, no lo repitas con mover.
   // Ventanas del turno (Ivan, 22-12-2026; motor plan.ts): lo que ha elegido el jugador.
   const plan = describirPlan(c);
-  if (plan.length) partes.push(`El jugador ha elegido en las ventanas del turno (manda sobre su texto; el motor lo mueve solo, no uses mover para eso):\n${plan.join('\n')}`);
+  if (c.planPJ?.jugado) partes.push(textoTurnoDelPJ(c.planPJ.jugado));
+  if (plan.length) partes.push(`${c.planPJ?.jugado ? 'Lo que queda de lo que eligió en las ventanas' : 'El jugador ha elegido en las ventanas del turno'} (manda sobre su texto; el motor lo mueve solo, no uses mover para eso):\n${plan.join('\n')}`);
   if (c.movidoPJ?.length) partes.push(`El jugador ya ha movido a su PJ desde el mapa este turno (no uses mover para eso):\n${c.movidoPJ.join('\n')}`);
   if (c.clima) partes.push(`Clima ${c.clima.nombre} de ${c.clima.de} (${c.clima.turnos === null ? 'todo el combate' : `quedan ${c.clima.turnos} turnos`}; el motor lo aplica): ${describirClima(c)}`);
   if (c.ultimoCierre?.avisos.length) partes.push(`Al cerrar el turno ${c.ultimoCierre.turno}: ${c.ultimoCierre.avisos.join(' ')}`);
@@ -661,7 +678,7 @@ async function turnoSinBloqueo(
       interno: {
         uso: respuesta.uso,
         gastoMicro: micro,
-        ...(respuesta.llamadas?.length ? { llamadas: respuesta.llamadas } : {}),
+        ...(respuesta.llamadas?.length || peticion.llamadasDelMotor?.length ? { llamadas: [...(peticion.llamadasDelMotor ?? []), ...(respuesta.llamadas ?? [])] } : {}),
         // Lo que se le añadió a Claude este turno; vuelve a ir delante de esta respuesta.
         ...(peticion.enviado ? { enviado: peticion.enviado } : {}),
       },

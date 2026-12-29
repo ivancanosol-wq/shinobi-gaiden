@@ -12,6 +12,7 @@ import { Boton } from '@/components/boton';
 import { BotonAtras } from '@/components/boton-atras';
 import { Herramienta, HILO } from '@/components/dibujos-objetos';
 import { Cascadas, conVida, CorrienteDeOla, DragonEnMapa, EspiralDeCupula, Letrero, LuzDe, movimientoDe, Noche, OlaGrandeEnMapa, Suelo, TandaDe, Terreno, type Movimiento } from '@/components/mapa-dibujos';
+import { separarFichas } from '@/components/fichas-juntas';
 import { useLadoDelMapa } from '@/components/junto-al-mapa';
 import { AlasDeFicha, Efecto, EfectosDeCupula, EstadosDeFicha, Remolino } from '@/components/mapa-efectos';
 import { COLOR_PUNO, DIBUJO, estiloTerreno, leyendaDeJutsus, nombreDelVelo, skinMapa } from '@/components/mapa-skin';
@@ -303,6 +304,15 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
   /** Lo que ocupa la de cada uno: un Akimichi con la Gordura metida en su cuerpo o un Gigante, más (Ivan, 26-12-2026). */
   const anchoDe = (p: MapaPanel['posiciones'][number]) => persona + (p.crece ?? 0);
   const enPx = (p: MapaPanel['posiciones'][number]) => tamanoFicha + ((p.crece ?? 0) / vista.lado) * tamano;
+  /** Donde se dibuja cada uno: los pegados, uno al lado de otro para que no se tapen (Ivan, 29-12-2026). */
+  const fichas = separarFichas(mapa.posiciones, persona);
+  /** Tocar una ficha apartada es tocar donde está de verdad. */
+  const alTocar =
+    onToque &&
+    ((p: Punto) => {
+      const suya = fichas.find((q) => q.real && Math.hypot(q.x - p.x, q.y - p.y) <= anchoDe(q) / 2);
+      onToque(suya?.real ?? p);
+    });
   /** De dónde le viene o hacia dónde le va algo: su nombre se pone al otro lado, para no taparlo (Ivan, 27-12-2026). */
   const loQuePasa = (p: MapaPanel['posiciones'][number]): Punto | undefined =>
     p.bando === 'pj'
@@ -310,7 +320,19 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
       : tiro || atacantes?.includes(p.nombre) || mapa.areas?.some((a) => a.hasta)
         ? (mapa.tu ?? undefined)
         : undefined;
-  const debajo = (p: MapaPanel['posiciones'][number]): boolean => (loQuePasa(p)?.y ?? -Infinity) > p.y + 0.5;
+  /** Si tiene otra ficha pegada por arriba (1) o por abajo (-1). */
+  const vecina = (p: MapaPanel['posiciones'][number], lado: 1 | -1): boolean => fichas.some((q) => q !== p && Math.abs(q.x - p.x) < persona && (q.y - p.y) * lado > 0 && (q.y - p.y) * lado < persona * 1.7);
+  /** Su nombre, debajo: si otra ficha se lo taparía arriba o si por arriba le viene algo. */
+  const debajo = (p: MapaPanel['posiciones'][number]): boolean => {
+    const [arriba, abajo] = [vecina(p, 1), vecina(p, -1)];
+    return arriba !== abajo ? arriba : (loQuePasa(p)?.y ?? -Infinity) > p.y + 0.5;
+  };
+  /** Fuera del marco de su rango; con otra ficha pegada en ese lado, sobre las puntas del marco, para no taparla. */
+  const yDelNombre = (p: MapaPanel['posiciones'][number]): number => {
+    const bajo = debajo(p);
+    const r = (anchoDe(p) / 2) * (1 + (vecina(p, bajo ? -1 : 1) ? 0 : sobresaleElMarco(p.rango)));
+    return bajo ? -p.y + r + k * 1.05 : -p.y - r - k * 0.15;
+  };
   const rejilla: number[] = [];
   for (let v = Math.ceil(minX / PASO_REJILLA) * PASO_REJILLA; v <= maxX; v += PASO_REJILLA) rejilla.push(v);
   const rejillaY: number[] = [];
@@ -339,11 +361,11 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
   const queElige = tiro ? 'Toca hacia dónde lanzas' : 'Toca dónde quieres moverte';
   const ventana = (dibujo: ReactNode) =>
     onAmpliar ? (
-      <MapaQuieto vista={vista} tamano={tamano} onToque={onToque} onPress={onAmpliar} etiqueta={onToque ? queElige : 'Abrir el mapa a pantalla completa'}>
+      <MapaQuieto vista={vista} tamano={tamano} onToque={alTocar} onPress={onAmpliar} etiqueta={onToque ? queElige : 'Abrir el mapa a pantalla completa'}>
         {dibujo}
       </MapaQuieto>
     ) : (
-      <VentanaMapa plano={plano} vista={vista} tamano={tamano} onVista={setZoom} onToque={onToque} etiqueta={onToque ? queElige : undefined}>
+      <VentanaMapa plano={plano} vista={vista} tamano={tamano} onVista={setZoom} onToque={alTocar} etiqueta={onToque ? queElige : undefined}>
         {dibujo}
       </VentanaMapa>
     );
@@ -464,7 +486,7 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
           />
         ))}
         {mapa.tu
-          ? mapa.posiciones
+          ? fichas
               .filter((p) => atacantes?.includes(p.nombre))
               .map((p, i) => (
                 <Line
@@ -503,7 +525,7 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
           </G>
         ))}
         {/* Armas clavadas donde acabaron, con su número (Ivan, 22-12-2026) y su skin. */}
-        {aLaVista(mapa.clavadas ?? [], mapa.posiciones, persona).map((c, i) => (
+        {aLaVista(mapa.clavadas ?? [], fichas, persona).map((c, i) => (
           <G key={`c${i}`}>
             {c.hilo ? <HiloMetalico desde={c.hilo} hasta={c.sitio} k={k} /> : null}
             {c.hilo && c.suelto ? <Circle cx={c.hilo.x} cy={Y(c.hilo.y)} r={k * 0.16} fill={HILO.base} stroke={skin.bordeFicha} strokeWidth={k * 0.06} /> : null}
@@ -559,9 +581,18 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
             </Letrero>
           ),
         )}
+        {/* Una ficha apartada, unida al punto donde está. */}
+        {fichas.map((p, i) =>
+          p.real ? (
+            <G key={`j${i}`}>
+              <Line x1={p.real.x} y1={Y(p.real.y)} x2={p.x} y2={Y(p.y)} stroke={skin.ficha[p.bando]} strokeWidth={persona * 0.07} />
+              <Circle cx={p.real.x} cy={Y(p.real.y)} r={persona * 0.09} fill={skin.ficha[p.bando]} stroke={skin.bordeFicha} strokeWidth={persona * 0.03} />
+            </G>
+          ) : null,
+        )}
         {/* El brazo agrandado del Bubun Baika, hasta donde llega (Ivan, 26-12-2026). */}
-        {mapa.posiciones.map((p, i) => (p.brazo ? <BrazoGigante key={`b${i}`} desde={{ x: p.x, y: Y(p.y) }} hasta={{ x: p.brazo.x, y: Y(p.brazo.y) }} ancho={persona * 0.42} manga={skin.ficha[p.bando]} borde={skin.bordeFicha} /> : null))}
-        {mapa.posiciones.map((p, i) => { const persona = anchoDe(p); return (
+        {fichas.map((p, i) => (p.brazo ? <BrazoGigante key={`b${i}`} desde={{ x: p.x, y: Y(p.y) }} hasta={{ x: p.brazo.x, y: Y(p.brazo.y) }} ancho={persona * 0.42} manga={skin.ficha[p.bando]} borde={skin.bordeFicha} /> : null))}
+        {fichas.map((p, i) => { const persona = anchoDe(p); return (
           <G key={`${p.nombre}${i}`} opacity={p.fuera ? 0.45 : p.sumergido ? 0.7 : 1}>
             {p.bando === 'pj' || p.clon ? null : (
               <G>
@@ -572,19 +603,16 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
                 </SvgText>}
               </G>
             )}
-            <Letrero x={p.x} y={debajo(p) ? Y(p.y) + (persona / 2) * (1 + sobresaleElMarco(p.rango)) + k * 1.05 : Y(p.y) - (persona / 2) * (1 + sobresaleElMarco(p.rango)) - k * 0.15} tamano={k * 0.95} color={skin.letra} centrado>
-              {`${p.bando === 'pj' ? 'Tú' : p.clon || p.falso ? p.nombre.replace(/ de .*/, '') : p.nombre.split(' ')[0]}${p.z ? ` (${p.z} m)` : ''}`}
-            </Letrero>
           </G>
         ); })}
       </Svg>
       {tamano
-        ? mapa.posiciones.map((p, i) =>
+        ? fichas.map((p, i) =>
             p.vuela ? <AlasDeFicha key={`${p.nombre}${i}`} nombre={p.bando === 'pj' ? 'Tú' : p.nombre} x={pxX(p.x)} y={pxY(p.y)} radio={enPx(p) / 2} fuera={p.fuera} /> : null,
           )
         : null}
       {tamano
-        ? mapa.posiciones
+        ? fichas
             .filter((p) => p.bando === 'pj' || p.clon || p.falso)
             .map((p) => {
               const t = enPx(p);
@@ -602,7 +630,7 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
         : null}
       {/* El marco de su rango (Ivan, 27-12-2026); por dentro sigue el color de su bando. Un renegado no lleva el sombrero de su aldea. */}
       {tamano
-        ? mapa.posiciones.map((p, i) => {
+        ? fichas.map((p, i) => {
             if (!p.rango) return null;
             const t = enPx(p);
             const mio = p.bando === 'pj' || p.clon;
@@ -613,8 +641,18 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
             );
           })
         : null}
+      {/* Los nombres, encima de todas las fichas y de sus marcos: en un corro, los de al lado no los tapan. */}
+      <Svg {...lamina}>
+        {fichas.map((p, i) => (
+          <G key={`n${i}`} opacity={p.fuera ? 0.45 : p.sumergido ? 0.7 : 1}>
+            <Letrero x={p.x} y={yDelNombre(p)} tamano={k * 0.95} color={skin.letra} centrado>
+              {`${p.bando === 'pj' ? 'Tú' : p.clon || p.falso ? p.nombre.replace(/ de .*/, '') : p.nombre.split(' ')[0]}${p.z ? ` (${p.z} m)` : ''}`}
+            </Letrero>
+          </G>
+        ))}
+      </Svg>
       {tamano
-        ? mapa.posiciones
+        ? fichas
             .filter((p) => (p.chapas ?? p.estados)?.length)
             .map((p, i) => {
               const pj = p.bando === 'pj';
