@@ -19,7 +19,8 @@ import { accionesDeInsectos } from "../kikaichu.js";
 import { ID_MARCAR } from "./rastro.js";
 import { esquivarConLosSuyos, esquivarEnElSitioConLosSuyos } from "./imitar.js";
 import { esIlusion, motivoSoloResistir } from "./ilusiones.js";
-import { motivoTsuga } from "./tsuga.js";
+import { esRodar } from "./nikudan.js";
+import { motivoTsuga, sigueGirando } from "./tsuga.js";
 import { esNinken, motivoNinken, ninkenDe, ninkenLibres } from "./ninken.js";
 import { clonesDe, clonesLibres, motivoTecnicaDeClon, TOQUE_DE_CLON } from "./clones.js";
 import { seHaDespistado } from "./despiste.js";
@@ -35,7 +36,7 @@ import { distanciaEntre, metrosPorSegundo, mover, motivoNoSeMueve, rutaDe, type 
 import { BUBUN } from "../bubun.js";
 import { accionesLibres, gastarAlBloquear, motivoSinAccionParaBloquear } from "./acciones.js";
 import { ID_CHOQUE, choqueContra, refuerzaCon } from "./choque.js";
-import { SEGUNDOS, juntosCon, porSegundos, sigueAlcanzado, sitioPrevisto, yaDefendido, yaHabiaDeclarado } from "./segundos.js";
+import { SEGUNDOS, juntosCon, porSegundos, sigueAlcanzado, sitioAlLanzar, yaDefendido, yaHabiaDeclarado } from "./segundos.js";
 import { formulaDe, motivoCooldown } from "./tecnicas.js";
 import { SHUNPO } from "./yuki.js";
 import { enLinea, enTrayectoria, ladoDe } from "./trayectoria.js";
@@ -259,10 +260,10 @@ function motivoNoLanza(c: Combate, p: Participante, t: LanzaPlan, desde: Punto |
     if (t.atar) return `${x.nombre} solo tiene una acción: no le da para atar nada al arma. Llévala ya preparada.`;
     // Oler no es una técnica: si llega a la muestra se mira al hacerlo, cuando ya se haya movido (rastro.ts).
     if (/^OLFATEAR:/.test(t.id)) return motivoNoActua(x);
-    return (t.id === TOQUE_DE_CLON ? (x.invocacion?.golpe ? null : `${x.nombre} no ataca al tocar.`) : motivoTecnicaDeClon(x, t.id)) ?? (esNinken(x) ? motivoNinken(c, x, t.id, t.variante) ?? motivoTsuga(c, x, t.id, t.variante) : null) ?? motivoNoLanza(c, x, { ...t, clon: undefined }, porSegundos(c) ? sitioPrevisto(c, x, t.segundo ?? 1) : x.pos);
+    return (t.id === TOQUE_DE_CLON ? (x.invocacion?.golpe ? null : `${x.nombre} no ataca al tocar.`) : motivoTecnicaDeClon(x, t.id)) ?? (esNinken(x) ? motivoNinken(c, x, t.id, t.variante) ?? motivoTsuga(c, x, t.id, t.variante) : null) ?? motivoNoLanza(c, x, { ...t, clon: undefined }, porSegundos(c) ? sitioAlLanzar(c, x, t.segundo ?? 1) : x.pos);
   }
   // Con solo el torso de piedra, al lanzarla se mira su naturaleza.
-  const inm = (soloTecnicas(p) ? null : motivoNoActua(p)) ?? motivoCooldown(p, t.id);
+  const inm = (soloTecnicas(p) ? null : motivoNoActua(p)) ?? motivoCooldown(p, t.id, c);
   if (inm) return inm;
   if (!t.apunta || !c.mapa || !desde) return null;
   if (!t.hacia) return `Toca en el mapa hacia dónde lanzas ${t.nombre}.`;
@@ -324,6 +325,28 @@ function segundosDeMoverse(c: Combate, plan: PlanPJ, seg: number, alFinal: boole
   const usa = plan.reacciones.filter((r) => esDefensaActiva(r.defensa as Defensa) && r.con === undefined).map((r) => (c.pendientes ?? []).find((x) => x.id === r.ataque)?.segundo ?? 1);
   const libres = Array.from({ length: SEGUNDOS }, (_, i) => i + 1).filter((s) => !usa.includes(s));
   return alFinal ? libres.slice(-seg) : libres.slice(0, seg);
+}
+
+/**
+ * El Tsūga y el Nikudan Sensha corren todo lo que queda de turno (tsuga.ts): desde su segundo ni anda ni se defiende. Y
+ * girando solo valen jutsus del clan: lo demás va antes de lanzarlo, y si ya gira de antes, dejarlo es no embestir.
+ */
+function motivoDeGiro(c: Combate, p: Participante, lanza: LanzaPlan[], segundos: number[], van: PasoPlan[], plan: PlanPJ, ataques: Pendiente[]): string | null {
+  if (!porSegundos(c)) return null;
+  const i = lanza.findIndex((t) => !t.clon && (t.id === "INUZ003R" || esRodar(p, t)));
+  if (i < 0) return null;
+  const { nombre, id } = lanza[i]!;
+  const s = segundos[i]!;
+  const anda = van.find((x) => !x.clon && x.segundo >= s);
+  if (anda) return `${nombre} corre todo lo que te queda de turno desde el segundo ${s}: en el ${anda.segundo} ya no puedes moverte.`;
+  for (const r of plan.reacciones) {
+    const x = ataques.find((y) => y.id === r.ataque);
+    if (x && (x.segundo ?? 1) >= s && (r.defensa === "bloqueo" || (r.defensa === "esquiva" && !(esquivaEnElSitio(p, x.tecnica) && !r.hacia)))) return `${nombre} corre todo lo que te queda de turno desde el segundo ${s}: no te queda movimiento para defenderte de ${x.tecnica.nombre}, que llega en el ${x.segundo ?? 1}.`;
+  }
+  if (id !== "INUZ003R") return null;
+  const otra = lanza.find((t, k) => !t.clon && !t.id.startsWith("INUZ") && accionesDeLanza(t) > 0 && (k > i || sigueGirando(p, id)));
+  if (!otra) return null;
+  return sigueGirando(p, id) ? `Si usas ${otra.nombre} dejas de girar y no puedes volver a embestir este turno: elige una de las dos.` : `Mientras giras solo puedes usar jutsus de tu clan: ${otra.nombre} va antes de ${nombre}, o en otro turno.`;
 }
 
 function calcularPlan(c: Combate, plan: PlanPJ): { motivo: string } | { resumen: string } {
@@ -474,11 +497,15 @@ function calcularPlan(c: Combate, plan: PlanPJ): { motivo: string } | { resumen:
     lanzadas.push(t);
     limpio.reacciones.filter((r) => r.lanza)[i]!.lanza = t;
   });
+  const giro = motivoDeGiro(c, p, declaradas, lugares.map((x) => x.segundo), van, limpio, ataques);
+  if (giro) return { motivo: giro };
+  /** Rodando no se sabe dónde acaba hasta que se resuelve: lo que lance después lo mira la herramienta. */
+  const rueda = porSegundos(c) ? declaradas.findIndex((t) => !t.clon && esRodar(p, t)) : -1;
   for (const [i, t] of suyas.slice(defensivas).entries()) {
     // Lo que lanza sale de donde esté en ese segundo.
     const cuando = lugares[defensivas + i]!.segundo;
-    const enSuSitio = suyos.length && !t.clon ? (donde[Math.max(1, cuando)] ?? desde) : porSegundos(c) ? sitioPrevisto(c, { ...p, pos: desde }, cuando) : tira;
-    const mal = motivoNoLanza(c, p, t, enSuSitio) ?? motivoNoAtaca(p, !!t.ofensiva);
+    const enSuSitio = suyos.length && !t.clon ? (donde[Math.max(1, cuando) - 1] ?? desde) : porSegundos(c) ? sitioAlLanzar(c, { ...p, pos: desde }, cuando) : tira;
+    const mal = motivoNoLanza(c, p, t, rueda >= 0 && defensivas + i > rueda && !t.clon ? undefined : enSuSitio) ?? motivoNoAtaca(p, !!t.ofensiva);
     if (mal) return { motivo: mal };
     lanzadas.push(t);
   }

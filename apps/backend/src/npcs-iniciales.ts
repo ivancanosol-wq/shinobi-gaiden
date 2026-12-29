@@ -59,6 +59,7 @@ const ESQUEMA_NPC = {
     descripcion: { type: 'string' },
     notas: { type: 'string' },
     conocido: { type: 'boolean' },
+    muerto: { type: 'boolean' },
     combate: {
       type: 'object',
       properties: Object.fromEntries(NUMEROS.map((k) => [k, { type: 'integer' }])),
@@ -66,7 +67,7 @@ const ESQUEMA_NPC = {
       additionalProperties: false,
     },
   },
-  required: ['nombre', 'papel', 'rango', 'nivel', 'descripcion', 'notas', 'conocido', 'combate'],
+  required: ['nombre', 'papel', 'rango', 'nivel', 'descripcion', 'notas', 'conocido', 'muerto', 'combate'],
   additionalProperties: false,
 };
 
@@ -98,8 +99,9 @@ Para cada uno:
 - rango y nivel acordes a su papel (normas 16 y 8.3): los estudiantes, nivel 1 (uno de la clase puede ser superior a la media, nivel 2 o 3); los maestros de equipo, Jōnin de nivel 15 o más; el resto, lo que pida su papel.
 - combate: sus atributos y su cuerpo, hechos con <como_crear_fichas> (abajo).
 - descripcion: quién es, su personalidad, sus motivaciones y su relación con el PJ (para ti).
-- notas: sus árboles y técnicas, virtudes y defectos (según <como_crear_fichas>), secretos, planes y cómo encaja con los ganchos del PJ (solo para ti).
+- notas: sus árboles y técnicas, virtudes y defectos (según <como_crear_fichas>), secretos, planes y cómo encaja con los ganchos del PJ (solo para ti). Solo el resultado, sin borradores ni correcciones; el nivel no, que ya va en su campo.
 - conocido: true si el PJ ya lo conoce (la clase, su familia, su maestro de clan); false si todavía no ha aparecido ante él.
+- muerto: true si ya ha fallecido cuando empieza la partida (por ejemplo, el padre caído de sus orígenes); false en los demás.
 
 sannin: elige cuál de los dos Sannin de su aldea (abajo) será uno de sus NPC importantes, y escribe su descripcion y sus notas respecto al PJ. Su ficha ya existe y no se cambia.
 
@@ -113,6 +115,7 @@ interface NpcPropuesto {
   descripcion: string;
   notas: string;
   conocido: boolean;
+  muerto?: boolean;
   combate: Record<(typeof NUMEROS)[number], number>;
 }
 
@@ -227,8 +230,8 @@ export async function proponerNpcsIniciales(ctx: {
       papel: n.papel,
       rango: n.rango,
       vinculo: vinculoInicial(n.papel),
-      estado: 'VIVO',
-      ficha: { descripcion: n.descripcion, notas: `Nivel ${n.nivel}. ${n.notas}`, conocido: n.conocido, combate: n.combate },
+      estado: n.muerto ? 'MUERTO' : 'VIVO',
+      ficha: { descripcion: n.descripcion, notas: `Nivel ${n.nivel}. ${n.notas.replace(/^\s*Nivel \d+\.\s*/i, '')}`, conocido: n.conocido, combate: n.combate },
     }));
     if (elegido && d.sannin) {
       listos.push({

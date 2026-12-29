@@ -33,7 +33,7 @@ export { PREPARAN, interrumpe, ponerAlas, sePrepara } from "./combate/interrumpi
 export { ID_CHOQUE, chocaComoNinjutsu, describirForcejeo, necesitaChoque, motivoReaccion, motivoRefuerzo, refuerzaCon } from "./combate/choque.js";
 export { estadoCombate, finDeTurno } from "./combate/turno.js";
 export { entablarTaijutsu, romperEntablado } from "./combate/entablar.js";
-export { aguantarAgarre, dañoAlAgarrar, motivoAguantado, motivoManiobra, sigueEnLoSuyo, sinAccion, vaConOtra } from "./combate/maniobras.js";
+export { aguantarAgarre, dañoAlAgarrar, motivoAguantado, motivoManiobra, sigueEnLoSuyo, sinAccion, soltarVacio, vaConOtra } from "./combate/maniobras.js";
 export { CURA_TRATAMIENTO, aplicarCuracion, aplicarHeridasNPC, aplicarSecuelas, cambiarRecursos, curacionDe, curarSecuelas, heridasDeRivales, nocheParaNPC, quienAplica, secuelasDelCombate, textoSecuelas, tieneCuracion, tratarSecuelas } from "./combate/despues.js";
 export type { Curacion, HeridasNPC, Secuelas, Tratamiento } from "./combate/despues.js";
 export { MAX_CHAKRA_NATURAL, accionSenjutsu, chakraDisponible, maxNatural, pagarChakra, textoSenjutsu } from "./combate/senjutsu.js";
@@ -98,7 +98,7 @@ export { esMejoraAlfa, ID_ALFA, MEJORAS_ALFA, OLER_ALFA, tieneAlfa, type MejoraA
 export { esRodar, mismoNikudan, seExpandeAntes } from "./combate/nikudan.js";
 export { enBaika, rodando } from "./nikudan.js";
 export { costeDeComer, motivoSeComeSolo } from "./combate/shokuji.js";
-export { anchoAlRodar, avanceDeTsuga, conSuTrayectoria, formaDeGiro, motivoTsuga, sigueGirando } from "./combate/tsuga.js";
+export { anchoAlRodar, avanceDeTsuga, conSuTrayectoria, formaDeGiro, llegarConTsuga, motivoTsuga, puedeDejarDeGirar, sigueGirando } from "./combate/tsuga.js";
 export { ID_MARCAR, idDeOlfatear, marcado, marcar, marcasDelCombate, olorConocido, recordarOlores, olfatear, porMarcar, radioDeMarca, puedeOlfatear, quienLoRastrea, quienLoSigue, rastrosDelCombate, recuperarRastro, sigiloAnte, visionAnte } from "./combate/rastro.js";
 export { esPosturaAnimal, formasDeShikyaku, NINKEN, POSTURA_ANIMAL, POSTURA_HUMANA, esNinken, luchaConLoDeSuDueno, maximoDeNinken, motivoCuatroPatas, motivoNinken, motivoTecnicaDeNinken, conAlfa, ninkenDe, ninkenLibres, numerosDeNinken, pagaAMedias, parteDelGatsuga, losQueEmbisten, radioDeGaroga, GAROGA, SORETSU, gatsugaDe, participantesDe, maximoJuntos, maximoDeGatsuga, sacarNinken, tamanoDeNinken, vaFundido } from "./combate/ninken.js";
 export { enjambresListos, llevaEnjambresDe, ponerTate, tateDe, sacudirse, motivoEnjambres } from "./combate/kikaichu.js";

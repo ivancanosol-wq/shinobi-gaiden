@@ -46,6 +46,7 @@ import {
   atributosEnCombate,
   chakraPorSegundo,
   clonesLibres,
+  ninkenDe,
   ninkenLibres,
   CLONES_CONCENTRADOS,
   CONCENTRARSE,
@@ -191,6 +192,8 @@ export interface FormaDeLanzar {
   apunta: boolean;
   /** Metros a los que llega y Radio del área, con las mejoras elegidas. */
   alcance?: number;
+  /** El Tsūga: lo que avanza lanzado en el segundo 1, en el 2 y en el 3. */
+  alcances?: number[];
   radio?: number;
   /** Proyectil: va en línea recta y sigue más allá del punto. */
   recta?: true;
@@ -251,6 +254,8 @@ export interface TecnicaCombate extends FormaDeLanzar {
   mejoras?: MejoraCombate[];
   /** Los clones suyos que pueden lanzarla, con su propia acción (Ivan, 24-12-2026). */
   clones?: string[];
+  /** Sus Ninken que ahora no pueden, y por qué. */
+  noPueden?: { nombre: string; motivo: string }[];
   /** Por qué no puede ahora (cooldown). */
   motivo?: string;
 }
@@ -261,7 +266,7 @@ export interface OpcionesDeTurno {
   /** Lo que ya lleva atado y si atar le sale gratis (Kōgu No Ketsugō): cuánto le cuesta lo demás. */
   ata: { atadas: string[]; especialidades: string[]; /** Atacar con un arma empuñada le cuesta 1 acción más: volver a empuñarla. */ desarmado?: true };
 }
-type FichaCombate = { nombre?: string; exp: number; atributos: unknown; datos: unknown };
+export type FichaCombate = { nombre?: string; exp: number; atributos: unknown; datos: unknown };
 
 const DE_DISTANCIA = /^de (rango|alcance)( maximo)?$/;
 const DE_RADIO = /^de radio( central| al impactar| de area|\/rango)?$/;
@@ -342,8 +347,9 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     if (maniobra) return { motivo: maniobra };
     const aparte = yo ? (motivoTsuga(c, yo, id) ?? motivoCuatroPatas(yo, id) ?? motivoSellos(yo, { id, naturaleza }, [], c.turno) ?? motivoSanpo(c, yo, id)) : null;
     if (aparte) return { motivo: aparte };
-    const m = yo && !(id === 'JIKI302E' && puedeTaiso(c, yo)) ? motivoCooldown(yo, id) : null;
-    return m ? { motivo: 'En cooldown.' } : {};
+    const m = yo && !(id === 'JIKI302E' && puedeTaiso(c, yo)) ? motivoCooldown(yo, id, c) : null;
+    // Lo que no es descanso (gira en el Tsūga, sin voz…) dice su motivo de verdad (Ivan, 27-12-2026).
+    return m ? { motivo: /cooldown \(/.test(m) ? 'En cooldown: la has usado en el turno anterior.' : m } : {};
   };
   const prestadasAhora = especialidadesPrestadas(yo);
   const especialidades = [...(await especialidadesDelPJ(f.datos, rutaDocs)), ...prestadasAhora];
@@ -403,6 +409,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
           return uso.chakra - otros * parteDelGatsuga(uso.chakra, otros);
         };
         const radio = radioDeGaroga(c, yo, son - 1);
+        const mas = gira ? 0 : (l.efectos.find((e) => /^de velocidad$/i.test(e.tipo))?.valor ?? 0);
         // Con Enshō Tsūga lo puede iniciar un Ninken, con sus números.
         const inician = ninkenLibres(c, yo).filter((n) => !motivoTecnicaDeClon(n, x.tecnica.id) && !motivoNinken(c, n, x.tecnica.id, x.variante) && !motivoTsuga(c, n, x.tecnica.id, x.variante));
         const porClon = Object.fromEntries(
@@ -417,7 +424,9 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
           apunta: true,
           recta: true,
           ...(radio ? { ancho: radio } : {}),
-          alcance: avanceDeTsuga(c, yo, gira ? 0 : (l.efectos.find((e) => /^de velocidad$/i.test(e.tipo))?.valor ?? 0)),
+          alcance: avanceDeTsuga(c, yo, mas),
+          // Esperando a un segundo posterior corre menos.
+          alcances: [1, 2, 3].map((s) => avanceDeTsuga(c, yo, mas, s)),
           ...(inician.length ? { porClon } : {}),
           ...sueltos(yo),
           ...(son > 1 && ninkenLibres(c, yo)[0]?.invocacion?.hasta ? { separa: ninkenLibres(c, yo)[0]!.invocacion!.hasta! } : {}),
@@ -568,9 +577,13 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
   if (yo && puedeChasquear(c, yo)) tecnicas.push({ id: idDeClavada('chasquido', 0), nombre: 'Encender la ceniza con un chasquido', arbol: 'Ceniza', chakra: 0, apunta: false });
   if (yo) {
     const clones = [...clonesLibres(c, yo), ...ninkenLibres(c, yo)].filter((x) => !motivoNoActua(x));
+    const suyos = ninkenDe(c, yo);
     for (const t of tecnicas) {
-      const saben = /^(CLAVADA|REMEDIO):/.test(t.id) ? [] : clones.filter((x) => !motivoTecnicaDeClon(x, t.id) && !motivoCooldown(x, t.id) && !motivoTsuga(c, x, t.id));
+      const saben = /^(CLAVADA|REMEDIO):/.test(t.id) ? [] : clones.filter((x) => !motivoTecnicaDeClon(x, t.id) && !motivoCooldown(x, t.id, c) && !motivoTsuga(c, x, t.id));
       if (saben.length) t.clones = saben.map((x) => x.nombre);
+      // Por qué no puede su Ninken: si se lo manda, se le dice (leer-turno.ts; Ivan, 27-12-2026).
+      const noSaben = /^(CLAVADA|REMEDIO):/.test(t.id) ? [] : suyos.flatMap((x) => (saben.includes(x) ? [] : [{ nombre: x.nombre, motivo: (clones.includes(x) ? null : `${x.nombre} no puede actuar ahora.`) ?? motivoTecnicaDeClon(x, t.id) ?? motivoCooldown(x, t.id, c) ?? motivoTsuga(c, x, t.id) ?? '' }]));
+      if (noSaben.length) t.noPueden = noSaben;
     }
     const tocan = clones.filter((x) => x.invocacion?.golpe);
     if (tocan.length) tecnicas.push({ id: TOQUE_DE_CLON, nombre: 'Un clon toca a un rival y se deshace sobre él', arbol: 'Clones', chakra: 0, apunta: false, clones: tocan.map((x) => x.nombre) });

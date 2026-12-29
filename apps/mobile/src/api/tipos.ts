@@ -141,6 +141,8 @@ export interface FormaDeLanzar {
   /** De apuntado o con herramientas: se pregunta hacia dónde. */
   apunta: boolean;
   alcance?: number;
+  /** El Tsūga: lo que avanza lanzado en el segundo 1, en el 2 y en el 3. */
+  alcances?: number[];
   radio?: number;
   /** Proyectil: sigue recto más allá del punto y va contra todo el que pille. */
   recta?: true;
@@ -182,6 +184,8 @@ export interface TecnicaCombate extends FormaDeLanzar {
   mejoras?: { indice: number; nombre: string; efecto: string; nivel: string; chakra: number; de?: string }[];
   /** Los clones tuyos que pueden lanzarla. */
   clones?: string[];
+  /** Tus Ninken que ahora no pueden, y por qué. */
+  noPueden?: { nombre: string; motivo: string }[];
   motivo?: string;
 }
 /** `GET /combate/opciones`: lo que puedes usar este turno. `POST` con las mejoras que pones: esa técnica con ellas. */
@@ -207,12 +211,18 @@ export interface PlanTurno {
 export interface DudaTecnica {
   duda: string;
   parecidas: string[];
+  /** Se lo mandabas a él. */
+  clon?: string;
+}
+/** `POST /combate/previa`: cómo queda el mapa en cada segundo, tras lanzar lo de ese segundo y antes de moverse en él. `sitios`: a quién lleva su propia técnica (el Tsūga) y dónde acaba. */
+export interface PreviaTurno {
+  segundos: (Pick<MapaPanel, 'elementos' | 'sombras'> & { sitios: Record<string, { x: number; y: number; z?: number }> })[];
 }
 /** `POST /combate/leer`: lo que Haiku ha entendido de tu mensaje y lo que hay que preguntarte. */
 export interface LecturaTurno {
   reacciones: PlanTurno['reacciones'];
   /** Sin `duda`: no has dicho cómo te defiendes y recibes el golpe. */
-  sinReaccion: { ataque: number; duda?: string; parecidas: string[] }[];
+  sinReaccion: { ataque: number; duda?: string; parecidas: string[]; clon?: string }[];
   /** En el orden en que las escribes. */
   acciones: (LanzaPlan | DudaTecnica)[];
   cuando?: 'antes' | 'despues';

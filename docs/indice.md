@@ -191,6 +191,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 25 de diciembre (interrumpir, de Ivan):** las técnicas que interrumpen cancelan el jutsu recién lanzado y rompen la concentración; los de 2 segundos o más de preparación se pueden cortar (normas 13.4).
 
+**Decisión del 27 de diciembre (alcance de las armas arrojadas, de Ivan):** el Ataque Arrojadizo y el Shuriken Kage Bunshin llegan a [MFUEx10] metros, el doble que antes.
+
 **Decisión del 26 de diciembre (examen de la academia, de Ivan):** la misión de academia es el examen y el tutorial, contra un muñeco de paja y con trampas. Claude sensei da la lección con frases fijas, sin IA; el narrador cuenta la presentación y el examen (normas 4.1 y «Guía: examen de la academia», `normas-jugador.md` 4.1 y `app.md` 4).
 
 **Decisión del 26 de diciembre (normas de combate, de Ivan):** bloquear gasta la acción y el movimiento de su segundo, y regenerar Chakra gasta 1 acción y ese segundo no se defiende uno; un arma en el cuello es narración, sin regla. La 13.11 de las normas se reparte en 13.11, 13.13, 13.14 y 13.15, la 14 lleva los mismos números que `normas-jugador.md` y las fechas de las decisiones están en la sección 20. En `normas-jugador.md`, la 13.1 empieza con el turno en tres pasos y tiene la tabla «Cómo defenderte».
@@ -204,6 +206,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 **Decisión del 25 de diciembre (Choque, de Ivan):** es una técnica en sí; se lanza antes del ninjutsu que va a chocar, o que se cree que va a chocar, y gasta su propia acción, así que chocar son 2 acciones; dos ninjutsus sin Choque no chocan; contra Taijutsu y armas hace falta Kōgeki Sakidori; quien va perdiendo puede reforzar su jutsu (normas 13.1, 13.4 y 13.7; `tecnicas-academia.md`).
 
 **Decisión del 25 de diciembre (armas, de Ivan):** empuñar y arrojar a 0 de Chakra, solo se arrojan arrojadizas y flechas, el Desarme dura hasta gastar 1 acción en volver a empuñar, y armas creadas por técnicas, Chakura Tō, choques en el aire, Botiquín y analgésicos por el motor (normas 14, 15.1, 15.4 y 20; `tecnicas-academia.md` y `objetos.md`).
+
+**Decisión del 28 de diciembre (moverse, de Ivan):** moverse es lo último de cada segundo: lo que se lanza en él sale de donde se estaba antes (normas 13.1 y 20).
 
 **Decisión del 25 de diciembre (combate segundo a segundo, de Ivan):** un turno son 3 segundos con 1 acción y 1 de movimiento cada uno; se declara de menos a más iniciativa y se resuelve segundo a segundo; la Postura Defensiva gasta 1 acción, dura ese turno y esquiva o bloquea sola; inmovilizado se pierde el movimiento, no las acciones (normas 13.1, 13.4, 14 y 20).
 

@@ -44,7 +44,7 @@ import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
 import { tirarDado, type Aleatorio } from "../dados.js";
 import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../pasivas.js";
-import { agarresAlFinal, maniobrasAlFinal } from "./maniobras.js";
+import { agarresAlFinal, maniobrasAlFinal, soltarVacios } from "./maniobras.js";
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
 import { accionesLibres, accionesMaximas, enPie, sangrar } from "./acciones.js";
@@ -139,6 +139,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   avisos.push(...gatosAlFinal(c));
   // Suirō: la burbuja que ya no sostiene nadie o no tiene a nadie dentro (agua.ts).
   avisos.push(...carcelesVacias(c));
+  avisos.push(...soltarVacios(c));
   // Satetsu: la prisión vacía y lo que cuesta cada forma del Yoroi (satetsu.ts).
   avisos.push(...arenaAntesDeCobrar(c));
   delete c.movidoPJ;
@@ -193,18 +194,19 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     const solo = p.mantenidas.reduce((s, m) => s + chakraRegenerado(m.efectos ?? []).porTurno, 0) + chakraDeAliado(p);
     if (solo > 0 && !estaInconsciente(p)) p.chakra = Math.min(p.chakraMax, p.chakra + solo);
     defensasAlFinal(p);
-    for (const [id, n] of Object.entries(p.cooldowns)) {
-      if (n <= 1) {
-        delete p.cooldowns[id];
-        if (id === ID_BLOQUEO) p.bloqueo = null;
-      } else p.cooldowns[id] = n - 1;
-    }
     for (const m of [...p.mantenidas]) {
       if (m.gratis) m.gratis -= 1;
       else if (!pagarTurno(c, p, quienGasta(c, p), m)) { // lo de una invocación normal, su dueño
         desactivarMantenida(p, m.id);
         avisos.push(`${p.nombre} no puede pagar ${m.nombre} (${m.porTurno} de Chakra): se desactiva.`);
       }
+    }
+    // Detrás de lo que no ha podido pagar: también eso espera 1 turno, no 2 (normas 13.1; Ivan, 27-12-2026).
+    for (const [id, n] of Object.entries(p.cooldowns)) {
+      if (n <= 1) {
+        delete p.cooldowns[id];
+        if (id === ID_BLOQUEO) p.bloqueo = null;
+      } else p.cooldowns[id] = n - 1;
     }
     avisos.push(...avisoDeTenrou(p));
     for (const e of p.efectos) {
