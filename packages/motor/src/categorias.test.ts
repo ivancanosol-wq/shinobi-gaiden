@@ -94,11 +94,10 @@ describe("categorías", () => {
   });
 
   it("los atributos salen de las categorías, con sus excepciones", () => {
-    const v = (id: string, i = 0) => { const a = (atributosDeTecnica(id)[i] ?? atributosDeObjeto(id)[i])!.atributos; return [a.esquivable, a.bloqueable, a.chocable].map((x) => x.valor); };
-    expect(v("TAIJ002R")).toEqual(["Sí", "Sí", "No"]);
-    expect(atributosDeTecnica("TAIJ002R")[0]!.atributos.chocable.salvo).toBe("DEFE301E");
+    const v = (id: string, i = 0) => { const a = (atributosDeTecnica(id)[i] ?? atributosDeObjeto(id)[i])!.atributos; return [a.esquivable, a.bloqueable, a.chocable].map((x) => x?.valor ?? "—"); };
+    expect(v("TAIJ002R")).toEqual(["Sí", "Sí", "—"]);
     expect(v("KATO001R")).toEqual(["Sí", "Sí", "Sí"]);
-    expect(v("Kunai")).toEqual(["Sí", "Sí", "No"]);
+    expect(v("Kunai")).toEqual(["Sí", "Sí", "—"]);
     expect(v("INUZ003R")).toEqual(["Sí", "Sí", "Sin Choque"]);
     expect(v("NAGA302E")).toEqual(["Sí", "No", "No"]);
     // Jishin y Sabaku Taisō: la técnica entera, como todas; solo cambia el nivel 5 y la onda de choque.
@@ -109,8 +108,9 @@ describe("categorías", () => {
     expect(atributosDeTecnica("HYUG301E").map((x) => x.parte)).toEqual(["el golpe al liberarse"]);
     for (const id of TECNICAS_CLASIFICADAS) {
       const c = categoriasDeTecnica(id);
-      if (c.includes("Genjutsu")) for (const a of atributosDeTecnica(id)) for (const x of [a.atributos.esquivable, a.atributos.bloqueable, a.atributos.chocable]) expect(x.valor, id).toBe("No");
-      if (c.includes("Ataque") && !c.includes("Pasiva") && !c.includes("Trampa")) expect(atributosDeTecnica(id).length, id).toBeGreaterThan(0);
+      if (c.includes("Genjutsu")) expect(atributosDeTecnica(id), id).toEqual([]);
+      if (atributosDeTecnica(id).some((a) => a.atributos.chocable?.valor === "Sí")) expect(c, id).toContain("Ninjutsu");
+      if (c.includes("Ataque") && !c.includes("Genjutsu") && !c.includes("Pasiva") && !c.includes("Trampa")) expect(atributosDeTecnica(id).length, id).toBeGreaterThan(0);
     }
     expect(CON_EXCEPCION.filter((x) => !TECNICAS_CLASIFICADAS.includes(x) && !OBJETOS_CLASIFICADOS.includes(x))).toEqual([]);
   });

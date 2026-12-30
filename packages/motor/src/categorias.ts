@@ -1370,9 +1370,10 @@ export const categoriasDeAccion = (nombre: string): Categoria[] => partir(ACCION
 // ---- Atributos ----
 
 /**
- * Cómo es la propia técnica, no lo que hace: por eso no son efectos (Ivan, 30-12-2026). Esquivable, bloqueable y chocable
- * los llevan los ataques y los genjutsus que van contra alguien, salvo las pasivas y las trampas (al saltar, cuenta lo que
- * llevan dentro). Un control sin daño que no es genjutsu no los lleva: se compara el atributo que diga (reglas-motor 13.8).
+ * Cómo es la propia técnica, no lo que hace: por eso no son efectos (Ivan, 30-12-2026). Cada uno lo lleva solo
+ * quien puede tenerlo: esquivable y bloqueable, los ataques; chocable, solo los que son ninjutsu (Ivan, 30-12-2026). No los
+ * llevan los genjutsus ni los controles sin daño, que se resisten (reglas-motor 13.8), ni las pasivas ni las trampas (al
+ * saltar, cuenta lo que llevan dentro). Chocar con un golpe o un arma es cosa de Kōgeki Sakidori, no de ese ataque.
  * No hay un «interrumpible»: el efecto que corta dice qué categorías corta (`cumple`; Ivan, 30-12-2026).
  */
 export const ATRIBUTOS = ["esquivable", "bloqueable", "chocable"] as const;
@@ -1385,7 +1386,8 @@ export interface Atributo {
   /** El «No» solo es para defensas de ese nivel o menos. */
   hastaNivel?: "puntos de visión sobre el objetivo";
 }
-export type Atributos = Record<NombreAtributo, Atributo>;
+/** Falta el que esa técnica no lleva. */
+export type Atributos = Partial<Record<NombreAtributo, Atributo>>;
 export interface AtributosDeParte {
   /** Sin ella, la técnica entera; con ella, solo esa parte. */
   parte?: string;
@@ -1398,18 +1400,14 @@ const SI: Atributo = { valor: "Sí" };
 const NO: Atributo = { valor: "No" };
 const SIN_CHOQUE: Atributo = { valor: "Sin Choque" };
 const CON_UKE_NAGASHI: Atributo = { valor: "No", salvo: "TAIJ101E" };
-const CON_SAKIDORI: Atributo = { valor: "No", salvo: "DEFE301E" };
 const SEGUN_VISION: Atributo = { valor: "No", hastaNivel: "puntos de visión sobre el objetivo" };
 
 /** Los que tocan por categoría (reglas-motor 13.4 a 13.8). */
-function porCategoria(c: Categoria[]): Atributos {
-  if (c.includes("Genjutsu")) return { esquivable: NO, bloqueable: NO, chocable: NO };
-  return { esquivable: SI, bloqueable: SI, chocable: c.includes("Ninjutsu") ? SI : CON_SAKIDORI };
-}
+const porCategoria = (c: Categoria[]): Atributos => ({ esquivable: SI, bloqueable: SI, ...(c.includes("Ninjutsu") ? { chocable: SI } : {}) });
 const losLleva = (c: Categoria[]): boolean =>
-  c.includes("Enemigos") && (c.includes("Ataque") || c.includes("Genjutsu")) && !c.includes("Pasiva") && !c.includes("Trampa") && !c.includes("Acción");
+  c.includes("Enemigos") && c.includes("Ataque") && !c.includes("Genjutsu") && !c.includes("Pasiva") && !c.includes("Trampa") && !c.includes("Acción");
 
-type Excepcion = { parte?: string; desdeNivel?: number } & Partial<Atributos>;
+type Excepcion = { parte?: string; desdeNivel?: number } & Atributos;
 /** ID o nombre del objeto → en qué se aparta de sus categorías, según su texto. Lo que no se dice, como toque por categoría. */
 const EXCEPCIONES: Record<string, Excepcion> = {
   TAIJ101B: { esquivable: CON_UKE_NAGASHI, bloqueable: CON_UKE_NAGASHI }, // Entablar Taijutsu
@@ -1420,7 +1418,7 @@ const EXCEPCIONES: Record<string, Excepcion> = {
   HYUG001R: { esquivable: SEGUN_VISION, bloqueable: SEGUN_VISION }, // Hakke No Jutsu
   HYUG301E: { parte: "el golpe al liberarse", esquivable: NO, bloqueable: NO, chocable: NO }, // Jūkenpō Ichigekishin
   INMO002R: { parte: "los golpes tras el primero que entra", esquivable: NO, bloqueable: NO }, // Sekkinsen
-  HIGA302E: { chocable: NO }, // Kami No Ame
+  HIGA302E: { chocable: NO }, // Kami No Ame: ni con Kōgeki Sakidori
   KATO103E: { parte: "los proyectiles que rodean", chocable: NO }, // Kaen Ukai Dan
   ONIK303E: { parte: "los golpes del Oni", chocable: NO }, // Denrai Oni / Seirei Oni
   INUZ003R: { chocable: SIN_CHOQUE }, // Tsūga y Gatsūga
