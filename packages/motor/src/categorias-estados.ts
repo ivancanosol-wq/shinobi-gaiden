@@ -66,7 +66,7 @@ export const ESTADOS_MALOS = {
   "Cargado": { tecnicas: "AMAG101B AMAG101E AMAG103E AMAG201E AMAG202E AMAG303E" },
   "Aceitado": { tecnicas: "INGA002R INSA001R" },
   "Mareado": { tecnicas: "KODO002R TAIJ201E YIN203E" },
-  "Confundido": { tecnicas: "AMAG101E GENBUN INGA303E IWAGEN KIRGEN KONGEN KUMGEN OTEN102E PAKU303E SHII001R SHII101E SHII102E SUNGEN SUZU003R " +
+  "Confundido": { tecnicas: "AMAG101E GENBUN INGA303E IWAGEN KIRGEN KONGEN KUMGEN OTEN102E PAKU303E RAKA101E SHII001R SHII101E SHII102E SUNGEN SUZU003R " +
       "SUZU101B TENR202E TERU001R TERU103E UCHI001R YAMA202E YANG302E YIN201E YIN202E" },
   "Visión reducida": { tecnicas: "ABUR101B ARAS201E HEIZ001R HIGA101E IBUR002R IBUR203E IWAGEN KIDO301E KIRNIN KONGEN RYOT101B RYOT101E RYOT201E SPAV303E " +
       "SPSA302E TAJU303E YOIC001R YOIC101E", otros: ["Bomba de humo"] },
@@ -101,14 +101,14 @@ export const ESTADOS_BUENOS = {
 } as const satisfies Record<string, { tecnicas: string; otros?: readonly string[] }>;
 
 /**
- * Crean lava, llamas, agua o un hueco (también cráteres y grietas): quien se mete en ese terreno queda en un estado
+ * Crean lava, llamas, agua o un hueco (agujero o grieta; a un cráter se baja andando y solo es Terreno): quien se mete en ese terreno queda en un estado
  * (Lesionado, Quemado, Asfixiado, Cayendo). Arena, barro y hielo solo son Terreno (Ivan, 30-12-2026).
  */
 export const TERRENO_CON_ESTADO = {
   lava: "KAZA003R KAZA203E KAZA301E KAZA302E",
   llamas: "KATO202E KONKAT SPGA303E",
   agua: "HOSH003R HOSH301E HOSH302E KIRSUI OTEN002R SUIT001R SUIT101E SUIT103E SUIT201E",
-  hueco: "ARAS303E DOKA003R DOTO103E INMO202E IWADOT KONKAT KONNIN KUMTAI TAJU203E TOKA203E YOTS203E",
+  hueco: "DOTO103E INMO202E IWADOT KONKAT",
 } as const;
 
 /** Los que ya quitan Vida cada turno: quien los deja lleva Daño por Turno. */

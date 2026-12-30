@@ -91,7 +91,9 @@ describe("categorías", () => {
     expect(fallan((c, n) => !deja(n, "Sangrando") || c.includes("Corte"))).toEqual([]);
     // Lo que pone sí o sí cada efecto (documento «Efectos y estados», sección 2; Ivan, 30-12-2026).
     const PIDEN: [EstadoMalo[], Categoria[]][] = [
-      [["Quemado", "Envenenado", "Corroído", "Infectado", "Sangrando", "Lesionado", "Desarmado", "Derribado", "Cayendo", "Cargado", "Aceitado", "Asfixiado"], ["Ataque", "Físico"]],
+      [["Quemado", "Envenenado", "Corroído", "Infectado", "Sangrando", "Lesionado", "Cargado"], ["Ataque", "Físico"]],
+      [["Desarmado", "Derribado", "Cayendo", "Asfixiado"], ["Control", "Físico"]],
+      [["Aceitado"], ["Debilitar", "Físico"]],
       [["Debilitado", "Ralentizado", "Vulnerable", "Brazo inútil", "Pierna inútil", "Tenketsu bloqueados", "Restringido", "Mareado", "Confundido", "Visión reducida", "Ciego", "Sordo", "Mudo"], ["Debilitar"]],
       [["Tenketsu bloqueados", "Restringido"], ["Chakra"]],
       [["Inmovilizado", "Paralizado", "Congelado", "Dormido", "Petrificado", "Aturdido", "Inconsciente", "Asfixiado", "Controlado", "En una ilusión", "En pánico"], ["Control"]],
@@ -147,6 +149,8 @@ describe("categorías", () => {
     // Jishin y Sabaku Taisō: la técnica entera, como todas; solo cambia el nivel 5 y la onda de choque.
     expect([v("KUMDOT"), v("KUMDOT", 1), atributosDeTecnica("KUMDOT")[1]!.desdeNivel]).toEqual([["Sí", "Sí", "Sí"], ["Sí", "No", "Sí"], 5]);
     expect([v("JIKI302E")[0], v("JIKI302E", 1)[0]]).toEqual(["Sí", "No"]);
+    // Un empujón no hace Daño, pero se esquiva igual.
+    for (const id of ["TENR002R", "HOSH003R"]) expect([categoriasDeTecnica(id).includes("Ataque"), ...v(id)]).toEqual([false, "Sí", "Sí", "Sí"]);
     // Una defensa, una pasiva o una mejora propia no los lleva; el golpe del Ichigekishin, sí.
     expect(atributosDeTecnica("DOTO001R")).toEqual([]);
     expect(atributosDeTecnica("HYUG301E").map((x) => x.parte)).toEqual(["el golpe al liberarse"]);
