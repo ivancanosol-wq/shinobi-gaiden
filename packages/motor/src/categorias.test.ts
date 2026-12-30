@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CORTA_INTERRUMPIR, cumple, atributosDeObjeto, atributosDeTecnica, CON_EXCEPCION, ACCIONES_CLASIFICADAS, categoriasDeAccion, categoriasDeObjeto, categoriasDeTecnica, GRUPOS, OBJETOS_CLASIFICADOS, TECNICAS_CLASIFICADAS, CLANES, type Categoria, type Grupo } from "./categorias.js";
-import { NOMBRES_CON_EFECTO } from "./categorias-efectos.js";
+import { ESTADOS_MALOS, NOMBRES_CON_ESTADO, type EstadoMalo } from "./categorias-estados.js";
 import { esDeOido, necesitaVoz } from "./combate/alterados.js";
 import { TECNICAS_QUE_CORTAN } from "./cortes.js";
 import { CON_SELLOS_SEGUN, llevaSellos } from "./combate/manos.js";
@@ -36,7 +36,7 @@ describe("categorías", () => {
   });
 
   it("solo usan categorías de la lista, sin repetir", () => {
-    const lista = [...Object.values(GRUPOS).flat(), ...Object.values(CLANES).map((x) => `Clan ${x}`), "Elemental", "Todo", "Daño por Turno", "Buff"] as string[];
+    const lista = [...Object.values(GRUPOS).flat(), ...Object.values(CLANES).map((x) => `Clan ${x}`), "Elemental", "Todo", "Daño por Turno", "Buff", "Estado"] as string[];
     expect(fallan((c) => c.every((x) => lista.includes(x)) && new Set(c).size === c.length)).toEqual([]);
   });
 
@@ -76,11 +76,19 @@ describe("categorías", () => {
     expect(["INUZ003R", "AKIM002R"].filter((id) => !categoriasDeTecnica(id).includes("Canalizado"))).toEqual([]);
   });
 
-  it("Buff y Daño por Turno salen de lo que hace cada una (Ivan, 30-12-2026)", () => {
-    expect(NOMBRES_CON_EFECTO.filter((n) => !todas.some(([x]) => x === n))).toEqual([]);
+  it("Estado, Buff y Daño por Turno salen de lo que deja cada una (Ivan, 30-12-2026)", () => {
+    expect(NOMBRES_CON_ESTADO.filter((n) => !todas.some(([x]) => x === n))).toEqual([]);
+    const deja = (n: string, ...e: EstadoMalo[]) => e.some((x) => { const l: { tecnicas: string; otros?: readonly string[] } = ESTADOS_MALOS[x]; return l.tecnicas.split(" ").includes(n) || !!l.otros?.includes(n); });
+    expect(fallan((c, n) => c.includes("Estado") === deja(n, ...(Object.keys(ESTADOS_MALOS) as EstadoMalo[])))).toEqual([]);
+    // Los estados malos son de un enemigo; lo que da un Buff, para uno mismo o un aliado.
+    expect(fallan((c) => !c.includes("Estado") || c.includes("Enemigos"))).toEqual([]);
     expect(fallan((c) => !c.includes("Buff") || (tiene(c, "Usuario", "Aliados") && tiene(c, "Apoyo", "Defensa", "Movimiento", "Sigilo", "Visión")))).toEqual([]);
     expect(fallan((c) => !c.includes("Daño por Turno") || c.includes("Ataque"))).toEqual([]);
-    expect(categoriasDeTecnica("PAKU001R")).toContain("Daño por Turno");
+    expect(fallan((c, n) => !deja(n, "Sangrando") || c.includes("Corte"))).toEqual([]);
+    // Bajan algo al rival sin quitarle el control.
+    const DEBILITAN: EstadoMalo[] = ["Debilitado", "Ralentizado", "Vulnerable", "Restringido", "Tenketsu bloqueados", "Brazo inútil", "Pierna inútil", "Confundido", "Mareado", "Visión reducida", "Ciego", "Sordo", "Mudo"];
+    expect(fallan((c, n) => !deja(n, ...DEBILITAN) || c.includes("Debilitar"))).toEqual([]);
+    expect(categoriasDeTecnica("PAKU001R")).toEqual(expect.arrayContaining(["Daño por Turno", "Estado"]));
     expect(categoriasDeTecnica("INAV003R")).toContain("Buff");
   });
 
@@ -105,12 +113,12 @@ describe("categorías", () => {
   });
 
   it("los ejemplos que vio Ivan", () => {
-    expect(categoriasDeTecnica("INUZ003R")).toEqual(["Técnica", "Taijutsu", "Ataque", "Movimiento", "Físico", "Canalizado", "Mantenido", "Melee", "Línea", "Usuario", "Enemigos", "Corte", "Buff", "Clan Inuzuka", "Todo"]);
+    expect(categoriasDeTecnica("INUZ003R")).toEqual(["Técnica", "Taijutsu", "Ataque", "Movimiento", "Físico", "Canalizado", "Mantenido", "Melee", "Línea", "Usuario", "Enemigos", "Corte", "Buff", "Estado", "Clan Inuzuka", "Todo"]);
     expect(categoriasDeTecnica("TAIJ002R")).toEqual(["Técnica", "Taijutsu", "Ataque", "Físico", "Instantáneo", "Melee", "Objetivo único", "Enemigos", "Todo"]);
-    expect(categoriasDeTecnica("NARA101B")).toEqual(["Técnica", "Ninjutsu", "Yin", "Control", "Físico", "Mantenido", "Rango", "Línea", "Enemigos", "Clan Nara", "Todo"]);
+    expect(categoriasDeTecnica("NARA101B")).toEqual(["Técnica", "Ninjutsu", "Yin", "Control", "Físico", "Mantenido", "Rango", "Línea", "Enemigos", "Estado", "Clan Nara", "Todo"]);
     expect(categoriasDeTecnica("DOTO001R")).toEqual(["Técnica", "Ninjutsu", "Tierra", "Defensa", "Terreno", "Físico", "Instantáneo", "Melee", "Usuario", "Sellos", "Elemental", "Todo"]);
     expect(categoriasDeTecnica("HYUG101B")).toEqual(["Técnica", "Dōjutsu", "Visión", "Chakra", "Mantenido", "Rango", "Usuario", "Ojos", "Buff", "Clan Hyūga", "Todo"]);
-    expect(categoriasDeObjeto("Bomba de humo")).toEqual(["Herramienta", "Debilitar", "Sigilo", "Físico", "Instantáneo", "Rango", "Área", "Círculo", "Aliados", "Enemigos", "Buff", "Todo"]);
+    expect(categoriasDeObjeto("Bomba de humo")).toEqual(["Herramienta", "Debilitar", "Sigilo", "Físico", "Instantáneo", "Rango", "Área", "Círculo", "Aliados", "Enemigos", "Buff", "Estado", "Todo"]);
   });
 
   it("los atributos salen de las categorías, con sus excepciones", () => {

@@ -5,12 +5,12 @@
  *
  * Una técnica nueva se añade aquí con su ID; `categorias.test.ts` avisa si falta alguna de los documentos o si se
  * contradice. Las de los grupos `distancia` y `forma` faltan si no va contra nadie ni cubre un sitio. Las de aldea
- * reúnen varias formas y llevan las de la principal. Buff y Daño por Turno salen de `categorias-efectos.ts`.
+ * reúnen varias formas y llevan las de la principal. Estado, Buff y Daño por Turno salen de `categorias-estados.ts`.
  *
  * Los ataques llevan además tres atributos (`atributosDe…`, al final): si se esquivan, se bloquean y chocan. Salen de las categorías; a mano solo van las excepciones.
  */
 
-import { categoriasDeEfecto, type CategoriaDeEfecto } from "./categorias-efectos.js";
+import { categoriasDeEstado, type CategoriaDeEstado } from "./categorias-estados.js";
 
 export const GRUPOS = {
   /** Qué es. Acción: lo que se hace en combate sin ser una técnica ni un objeto (Ivan, 30-12-2026). */
@@ -79,7 +79,7 @@ export const ELEMENTAL = "Elemental";
 const ELEMENTOS_BASICOS: readonly string[] = ["Fuego", "Agua", "Tierra", "Rayo", "Viento"];
 
 export type Grupo = keyof typeof GRUPOS;
-export type Categoria = (typeof GRUPOS)[Grupo][number] | `Clan ${(typeof CLANES)[keyof typeof CLANES]}` | typeof TODO | typeof ELEMENTAL | CategoriaDeEfecto;
+export type Categoria = (typeof GRUPOS)[Grupo][number] | `Clan ${(typeof CLANES)[keyof typeof CLANES]}` | typeof TODO | typeof ELEMENTAL | CategoriaDeEstado;
 
 /** ID de la técnica → sus categorías, en el orden de `GRUPOS`. */
 const TECNICAS: Record<string, string> = {
@@ -1375,7 +1375,7 @@ const ACCIONES: Record<string, string> = {
 const partir = (texto: string | undefined, clave: string, clan?: string): Categoria[] => {
   if (!texto) return [];
   const c = texto.split(" · ");
-  return [...c, ...categoriasDeEfecto(clave), ...(c.some((x) => ELEMENTOS_BASICOS.includes(x)) ? [ELEMENTAL] : []), ...(clan ? [`Clan ${clan}`] : []), TODO] as Categoria[];
+  return [...c, ...categoriasDeEstado(clave), ...(c.some((x) => ELEMENTOS_BASICOS.includes(x)) ? [ELEMENTAL] : []), ...(clan ? [`Clan ${clan}`] : []), TODO] as Categoria[];
 };
 const clanDe = (id: string): string | undefined => (/\d/.test(id) ? (CLANES as Record<string, string>)[id.slice(0, 4)] : undefined);
 
