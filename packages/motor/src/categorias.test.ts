@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ACCIONES_CLASIFICADAS, categoriasDeAccion, categoriasDeObjeto, categoriasDeTecnica, GRUPOS, OBJETOS_CLASIFICADOS, TECNICAS_CLASIFICADAS, CLANES, type Categoria, type Grupo } from "./categorias.js";
+import { atributosDeObjeto, atributosDeTecnica, CON_EXCEPCION, ACCIONES_CLASIFICADAS, categoriasDeAccion, categoriasDeObjeto, categoriasDeTecnica, GRUPOS, OBJETOS_CLASIFICADOS, TECNICAS_CLASIFICADAS, CLANES, type Categoria, type Grupo } from "./categorias.js";
 import { esDeOido, necesitaVoz } from "./combate/alterados.js";
 import { CON_SELLOS_SEGUN, llevaSellos } from "./combate/manos.js";
 import { PREPARAN } from "./combate/interrumpir.js";
@@ -91,5 +91,27 @@ describe("categorías", () => {
     expect(categoriasDeTecnica("DOTO001R")).toEqual(["Técnica", "Ninjutsu", "Tierra", "Defensa", "Terreno", "Físico", "Instantáneo", "Melee", "Usuario", "Sellos", "Todo"]);
     expect(categoriasDeTecnica("HYUG101B")).toEqual(["Técnica", "Dōjutsu", "Visión", "Chakra", "Mantenido", "Rango", "Usuario", "Ojos", "Clan Hyūga", "Todo"]);
     expect(categoriasDeObjeto("Bomba de humo")).toEqual(["Herramienta", "Debilitar", "Sigilo", "Físico", "Instantáneo", "Rango", "Área", "Círculo", "Aliados", "Enemigos", "Todo"]);
+  });
+
+  it("los atributos salen de las categorías, con sus excepciones", () => {
+    const v = (id: string, i = 0) => { const a = (atributosDeTecnica(id)[i] ?? atributosDeObjeto(id)[i])!.atributos; return [a.esquivable, a.bloqueable, a.chocable, a.interrumpible].map((x) => x.valor); };
+    expect(v("TAIJ002R")).toEqual(["Sí", "Sí", "No", "No"]);
+    expect(atributosDeTecnica("TAIJ002R")[0]!.atributos.chocable.salvo).toBe("DEFE301E");
+    expect(v("KATO001R")).toEqual(["Sí", "Sí", "Sí", "Sí"]);
+    expect(v("Kunai")).toEqual(["Sí", "Sí", "No", "No"]);
+    expect(v("INUZ003R")).toEqual(["Sí", "Sí", "Sin Choque", "Sí"]);
+    expect(v("NAGA302E")).toEqual(["Sí", "No", "No", "Sí"]);
+    // Jishin y Sabaku Taisō: la técnica entera, como todas; solo cambia el nivel 5 y la onda de choque.
+    expect([v("KUMDOT"), v("KUMDOT", 1), atributosDeTecnica("KUMDOT")[1]!.desdeNivel]).toEqual([["Sí", "Sí", "Sí", "Sí"], ["Sí", "No", "Sí", "Sí"], 5]);
+    expect([v("JIKI302E")[0], v("JIKI302E", 1)[0]]).toEqual(["Sí", "No"]);
+    // Una defensa, una pasiva o una mejora propia no los lleva; el golpe del Ichigekishin, sí.
+    expect([atributosDeTecnica("DOTO001R"), atributosDeTecnica("HYUG101B")]).toEqual([[], []]);
+    expect(atributosDeTecnica("HYUG301E").map((x) => x.parte)).toEqual(["el golpe al liberarse"]);
+    for (const id of TECNICAS_CLASIFICADAS) {
+      const c = categoriasDeTecnica(id);
+      if (c.includes("Genjutsu")) for (const a of atributosDeTecnica(id)) expect([a.atributos.esquivable.valor, a.atributos.bloqueable.valor, a.atributos.chocable.valor], id).toEqual(["No", "No", "No"]);
+      if (c.includes("Ataque") && !c.includes("Pasiva") && !c.includes("Trampa")) expect(atributosDeTecnica(id).length, id).toBeGreaterThan(0);
+    }
+    expect(CON_EXCEPCION.filter((x) => !TECNICAS_CLASIFICADAS.includes(x) && !OBJETOS_CLASIFICADOS.includes(x))).toEqual([]);
   });
 });

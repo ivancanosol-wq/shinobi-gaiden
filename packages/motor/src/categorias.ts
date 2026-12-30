@@ -6,6 +6,9 @@
  * Una técnica nueva se añade aquí con su ID; `categorias.test.ts` avisa si falta alguna de los documentos o si se
  * contradice. Las de los grupos `distancia` y `forma` faltan si no va contra nadie ni cubre un sitio. Las de aldea
  * reúnen varias formas y llevan las de la principal.
+ *
+ * Los ataques llevan además cuatro atributos (`atributosDe…`, al final): si se esquivan, se bloquean, chocan y se
+ * interrumpen. Salen de las categorías; a mano solo van las excepciones.
  */
 
 export const GRUPOS = {
@@ -1364,3 +1367,82 @@ export const ACCIONES_CLASIFICADAS: readonly string[] = Object.keys(ACCIONES);
 export const categoriasDeTecnica = (id: string): Categoria[] => partir(TECNICAS[id.replace(/:.*$/, "")], clanDe(id));
 export const categoriasDeObjeto = (nombre: string): Categoria[] => partir(OBJETOS[nombre]);
 export const categoriasDeAccion = (nombre: string): Categoria[] => partir(ACCIONES[nombre]);
+
+// ---- Atributos ----
+
+/**
+ * Cómo es el propio ataque, no lo que hace: por eso no son efectos (Ivan, 30-12-2026). Los llevan los ataques y los
+ * genjutsus que van contra alguien, salvo las pasivas y las trampas (al saltar, cuenta lo que llevan dentro). Un control
+ * sin daño que no es genjutsu no los lleva: se compara el atributo que diga (reglas-motor 13.8).
+ */
+export const ATRIBUTOS = ["esquivable", "bloqueable", "chocable", "interrumpible"] as const;
+export type NombreAtributo = (typeof ATRIBUTOS)[number];
+export interface Atributo {
+  /** «Sí» en chocable: con Choque (DEFE003R). «Sin Choque»: choca sin lanzarlo antes. */
+  valor: "Sí" | "No" | "Sin Choque";
+  /** El «No» no cuenta si quien se defiende tiene esta especialidad. */
+  salvo?: string;
+  /** El «No» solo es para defensas de ese nivel o menos. */
+  hastaNivel?: "puntos de visión sobre el objetivo";
+}
+export type Atributos = Record<NombreAtributo, Atributo>;
+export interface AtributosDeParte {
+  /** Sin ella, la técnica entera; con ella, solo esa parte. */
+  parte?: string;
+  /** Solo desde ese nivel de la técnica. */
+  desdeNivel?: number;
+  atributos: Atributos;
+}
+
+const SI: Atributo = { valor: "Sí" };
+const NO: Atributo = { valor: "No" };
+const SIN_CHOQUE: Atributo = { valor: "Sin Choque" };
+const CON_UKE_NAGASHI: Atributo = { valor: "No", salvo: "TAIJ101E" };
+const CON_SAKIDORI: Atributo = { valor: "No", salvo: "DEFE301E" };
+const SEGUN_VISION: Atributo = { valor: "No", hastaNivel: "puntos de visión sobre el objetivo" };
+
+/** Los que tocan por categoría (reglas-motor 13.4 a 13.8). */
+function porCategoria(c: Categoria[]): Atributos {
+  const corta = c.includes("Canalizado") || c.includes("Concentración");
+  if (c.includes("Genjutsu")) return { esquivable: NO, bloqueable: NO, chocable: NO, interrumpible: corta ? SI : NO };
+  const ninjutsu = c.includes("Ninjutsu");
+  return { esquivable: SI, bloqueable: SI, chocable: ninjutsu ? SI : CON_SAKIDORI, interrumpible: corta || (ninjutsu && c.includes("Rango")) ? SI : NO };
+}
+const losLleva = (c: Categoria[]): boolean =>
+  c.includes("Enemigos") && (c.includes("Ataque") || c.includes("Genjutsu")) && !c.includes("Pasiva") && !c.includes("Trampa") && !c.includes("Acción");
+
+type Excepcion = { parte?: string; desdeNivel?: number } & Partial<Atributos>;
+/** ID o nombre del objeto → en qué se aparta de sus categorías, según su texto. Lo que no se dice, como toque por categoría. */
+const EXCEPCIONES: Record<string, Excepcion> = {
+  TAIJ101B: { esquivable: CON_UKE_NAGASHI, bloqueable: CON_UKE_NAGASHI }, // Entablar Taijutsu
+  TAIJ003R: { bloqueable: NO }, // Agarre
+  KUMDOT: { desdeNivel: 5, bloqueable: NO }, // Doton: Jishin
+  NAGA302E: { bloqueable: NO, chocable: NO }, // Aikou Ishi
+  JIKI302E: { parte: "la onda de choque (Sabaku Taisō)", esquivable: NO },
+  HYUG001R: { esquivable: SEGUN_VISION, bloqueable: SEGUN_VISION }, // Hakke No Jutsu
+  HYUG301E: { parte: "el golpe al liberarse", esquivable: NO, bloqueable: NO, chocable: NO }, // Jūkenpō Ichigekishin
+  INMO002R: { parte: "los golpes tras el primero que entra", esquivable: NO, bloqueable: NO }, // Sekkinsen
+  HIGA302E: { chocable: NO }, // Kami No Ame
+  KATO103E: { parte: "los proyectiles que rodean", chocable: NO }, // Kaen Ukai Dan
+  ONIK303E: { parte: "los golpes del Oni", chocable: NO }, // Denrai Oni / Seirei Oni
+  INUZ003R: { chocable: SIN_CHOQUE }, // Tsūga y Gatsūga
+  AKIM001R: { chocable: SIN_CHOQUE }, // Bubun Baika No Jutsu
+  AKIM002R: { chocable: SIN_CHOQUE }, // Nikudan Sensha
+  AKIM201E: { chocable: SIN_CHOQUE }, // Chō Harite
+  JIKI203E: { chocable: SIN_CHOQUE }, // Raijinga
+  YOIC102E: { chocable: SIN_CHOQUE }, // Amanoyumi: Midori
+  "Sello explosivo": { parte: "para quien lo lleva pegado", esquivable: NO },
+};
+export const CON_EXCEPCION: readonly string[] = Object.keys(EXCEPCIONES);
+
+/** Uno por la técnica entera y, si solo se aparta una parte, otro por esa parte. Vacío si no los lleva. */
+function atributos(clave: string, c: Categoria[]): AtributosDeParte[] {
+  const e = EXCEPCIONES[clave];
+  if (!e) return losLleva(c) ? [{ atributos: porCategoria(c) }] : [];
+  const { parte, desdeNivel, ...cambia } = e;
+  const base = porCategoria(c);
+  const suya = { ...(parte ? { parte } : {}), ...(desdeNivel ? { desdeNivel } : {}), atributos: { ...base, ...cambia } };
+  return (parte || desdeNivel) && losLleva(c) ? [{ atributos: base }, suya] : [suya];
+}
+export const atributosDeTecnica = (id: string): AtributosDeParte[] => atributos(id.replace(/:.*$/, ""), categoriasDeTecnica(id));
+export const atributosDeObjeto = (nombre: string): AtributosDeParte[] => atributos(nombre, categoriasDeObjeto(nombre));
