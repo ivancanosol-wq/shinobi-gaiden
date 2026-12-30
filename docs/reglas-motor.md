@@ -46,7 +46,8 @@ Golpe Rápido, Golpe Fuerte, Agarre, Esquiva, Bloqueo, Postura Defensiva, Choque
 - Si los participantes se alejan, el entablado se rompe y ambos tienen 1 turno de cooldown.
 - **Distancia**: la mide el motor al resolver, después de la reacción del otro, que puede alejarse con el movimiento que le quede. Quien entabla llega hasta lo que avanza en un segundo (Velocidad/2, como poco 2 m); si está más lejos, falla. Si después uno se aleja más de lo que el otro avanza en un segundo, el motor rompe el entablado. Quien está agarrado no puede alejarse.
 - Las elecciones son secretas y se revelan al resolver; no gastan el Hide del turno.
-- **Segundo a segundo**: dos golpes (Golpe Rápido, Golpe Fuerte o Agarre) uno contra otro en el mismo segundo se entablan solos. Si el otro no lanza uno, es un ataque normal.
+- **Segundo a segundo**: dos golpes (Golpe Rápido, Golpe Fuerte o Agarre) uno contra otro en el mismo segundo se entablan solos. Si el otro no lanza uno, es un ataque normal, con su esquiva o su bloqueo.
+- **Especialidades que van con el golpe**: se declaran con él y no gastan otra acción. Rensoku Dageki sigue si no han entablado; Ichi-Ni sale si el Golpe Rápido da en el entablado; se pueden declarar las dos. Kensei No Mōi renuncia al golpe y no se junta con otra. Uke Nagashi solo actúa si entablan, con el Bloqueo o con la Esquiva. Zutsū Uchi no marea si el golpe acaba en entablado.
 - Lo resuelve el motor con `entablar_taijutsu`: cada uno lanza antes su maniobra con `usar_tecnica` o `tecnica_npc` (la del NPC, sin saber la del PJ). Con la misma maniobra, Golpe Rápido y Golpe Fuerte comparan el daño, y el Agarre, la Fuerza; las mejoras de comparativa no cuentan. Si gana un Agarre, el que gana tiene ventaja en la siguiente maniobra y el rival no puede romper el entablado hasta el final del turno siguiente.
 
 ### 13.6 Sigilo y Hide

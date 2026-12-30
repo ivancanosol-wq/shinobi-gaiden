@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { claves, useDeclararTurno, useJugarSegundo, useLeerTurno, useMensajes, useOpcionesDeTurno, usePlanTurno, usePrevia, usePonerTate, useSoltarHilo, useTurnoEnCurso } from '@/api/consultas';
-import type { DudaTecnica, LanzaPlan, LecturaTurno, MapaPanel, ModoChat, PanelCombate, PlanTurno, SegundoJugado } from '@/api/tipos';
+import type { DefensaCombate, DudaTecnica, LanzaPlan, LecturaTurno, MapaPanel, ModoChat, PanelCombate, PlanTurno, SegundoJugado } from '@/api/tipos';
 import { AvisoDeGiro } from '@/components/aviso-de-giro';
 import { Boton } from '@/components/boton';
 import type { MensajePreparado } from '@/components/chat';
@@ -13,7 +13,8 @@ import { FranjaDeClase, MarcoDeClase, type ClaseDeVentana } from '@/components/c
 import { EstadoDeOtros } from '@/components/estado-de-otros';
 import { Mapa } from '@/components/junto-al-mapa';
 import { MapaCombate, alcanceDe, avisoDeLava, rutaHasta, type Punto } from '@/components/mapa-combate';
-import { AjustarTecnica, ApuntarTecnica, ElegirTecnica, seAjusta } from '@/components/elegir-tecnica';
+import { ComoTeDefiendes, KAWARIMI, conLaQueLlega, motivoDeNivel } from '@/components/como-te-defiendes';
+import { AjustarTecnica, ApuntarTecnica, ElegirTecnica, SIN_CHAKRA, seAjusta } from '@/components/elegir-tecnica';
 import { Opcion } from '@/components/opcion';
 import { PrepararHerramientas, contarPreparadas, nombreDePreparada } from '@/components/preparar-herramientas';
 import { useTema } from '@/components/tema';
@@ -22,7 +23,7 @@ import { Ventanita } from '@/components/ventanita';
 import { espacio, fuentes, radio } from '@/theme';
 
 type Defensa = PlanTurno['reacciones'][number]['defensa'];
-type Reaccion = { defensa: Defensa; hacia?: Punto; lanza?: LanzaPlan };
+type Reaccion = Omit<PlanTurno['reacciones'][number], 'ataque'>;
 
 const NOMBRE: Record<Defensa, string> = { esquiva: 'Esquivar', bloqueo: 'Bloquear', tecnica: 'Usar una técnica', ninguna: 'No defenderme' };
 
@@ -121,7 +122,7 @@ export function VentanasTurno({ combate, guia }: { combate: PanelCombate; guia: 
       ) : null;
     if (!quedan) return <SegundoVisto jugado={{ segundo: parado.segundo, sucesos: parado.sucesos, acabado: true }} combate={combate} escrito={parado.texto} onSeguir={guia.alNarrador} onCerrar={guia.apartar} />;
     if (opciones.isPending) return <Leyendo escrito={parado.texto} />;
-    return <GuiaTurno key={clave} clave={clave} combate={combate} escrito={parado.texto} lectura={loEscrito(combate, parado.segundo + 1)} segundo={parado.segundo + 1} onJugado={guia.alJugar} onAcabar={guia.apartar} />;
+    return <GuiaTurno key={clave} clave={clave} combate={combate} escrito={parado.texto} lectura={loEscrito(combate, parado.segundo + 1, !!opciones.data?.defensas?.esquiva?.especialidad)} segundo={parado.segundo + 1} onJugado={guia.alJugar} onAcabar={guia.apartar} />;
   }
   if (escrito === null) return guia.situacion ? <Situacion clave={clave} combate={combate} onCerrar={guia.cerrarSituacion} /> : null;
   if (leer.isPending || opciones.isPending || leer.data?.directo) return <Leyendo escrito={escrito} onCancelar={() => acabar(false)} />;
@@ -129,7 +130,7 @@ export function VentanasTurno({ combate, guia }: { combate: PanelCombate; guia: 
 }
 
 /** Lo que ya tenía declarado para ese segundo: aquí solo se concreta (Ivan: «no preguntarme por escrito, yo ya lo he escrito»). */
-function loEscrito(combate: PanelCombate, segundo: number): LecturaTurno {
+function loEscrito(combate: PanelCombate, segundo: number, kawarimi: boolean): LecturaTurno {
   const { acciones, reacciones } = combate.enCurso!;
   const llegan = (combate.ataques ?? []).filter((a) => (a.segundo ?? 1) === segundo);
   const suyas = reacciones.filter((r) => llegan.some((a) => a.id === r.ataque)).map(({ hacia: _, ...r }) => r);
@@ -137,8 +138,8 @@ function loEscrito(combate: PanelCombate, segundo: number): LecturaTurno {
   const lanza = acciones.filter((a) => a.cae === segundo).map((a) => a.lanza);
   return {
     reacciones: suyas,
-    // Lo que ha salido después de declarar; si ya no puede hacer nada contra ello, no se pregunta.
-    sinReaccion: llegan.filter((a) => (!a.tarde || a.ilusion) && !enPostura && !suyas.some((r) => r.ataque === a.id)).map((a) => ({ ataque: a.id, parecidas: [] })),
+    // Lo que ha salido después de declarar; si ya no puede hacer nada contra ello, no se pregunta. En Postura Defensiva, solo por el Kawarimi.
+    sinReaccion: llegan.filter((a) => (!a.tarde || a.ilusion) && (!enPostura || (kawarimi && !a.ilusion)) && !suyas.some((r) => r.ataque === a.id)).map((a) => ({ ataque: a.id, parecidas: [] })),
     acciones: lanza.map(({ segundo: _, ...t }) => t),
     orden: [...llegan.map((a) => `ataque${a.id}`), ...lanza.map((_, i) => `accion${i}`), 'mover'],
   };
@@ -303,7 +304,7 @@ function Contador({ numero, nombre, alerta }: { numero: number; nombre: string; 
 /** Qué se decide en cada una (Ivan, 28-12-2026). */
 /** Girar es del clan: lo demás pide deshacer antes el Tsūga (motor, tsuga.ts). */
 const delClan = (t: LanzaPlan) => t.id.startsWith('INUZ');
-const CLASE: Partial<Record<Paso['tipo'], ClaseDeVentana>> = { segundo: 'moverte', mover: 'moverte', apuntar: 'apuntar', esquiva: 'esquivar', reaccion: 'defenderte', ajustar: 'como' };
+const CLASE: Partial<Record<Paso['tipo'], ClaseDeVentana>> = { segundo: 'moverte', mover: 'moverte', apuntar: 'apuntar', esquiva: 'esquivar', defensa: 'defenderte', reaccion: 'defenderte', ajustar: 'como' };
 
 type Ataque = NonNullable<PanelCombate['ataques']>[number];
 /** Una técnica de este turno; sin `t`, no se lanza (o aún no se sabe cuál es: `duda`). */
@@ -315,7 +316,7 @@ const conChoque = (lista: Accion[], hace: boolean): Accion[] => (hace && !lista.
 type Paso = { clave: string } & (
   | { tipo: 'aMano' | 'mover' | 'giro' }
   | { tipo: 'aviso'; lineas: string[] }
-  | { tipo: 'reaccion' | 'esquiva'; ataque: Ataque }
+  | { tipo: 'reaccion' | 'esquiva' | 'defensa'; ataque: Ataque }
   | { tipo: 'duda'; de: number }
   | { tipo: 'segundo'; segundo: number }
   | { tipo: 'ajustar' | 'apuntar'; de: Ataque | number }
@@ -471,7 +472,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, segundo: parada, 
   const pasosDados = susPasos.filter((x) => !llevado(x.segundo, x.clon));
   const lanzadas = enSegundos.reduce((s, x) => s + x.gasta, 0);
   /** Entra en Postura Defensiva: esquiva o bloquea sola todo lo que le llegue este turno. */
-  const enPostura = acciones.some((x) => x.t?.id === ID_POSTURA);
+  const enPostura = acciones.some((x) => x.t?.id === ID_POSTURA) || (!!parada && (combate.enCurso?.acciones ?? []).some((x) => x.lanza.id === ID_POSTURA && x.cae <= parada));
   const antesChoque = choca && susAcciones.some((x) => x.puesta) && sigueChocando;
   /** Lo que se queda fuera y lo que pierde por no usarlo: se avisa, no se elige. */
   const avisos = (): string[] => {
@@ -512,11 +513,29 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, segundo: parada, 
     ];
   };
   // Si no ha dicho cómo se defiende, se le pregunta: no defenderse es una opción más (Ivan, 29-12-2026).
-  const preguntar = lectura ? ataques.filter((a) => lectura.sinReaccion.some((x) => x.ataque === a.id)) : ataques;
+  // Ni con todas sus mejoras llega: tampoco vale lo que había escrito.
+  const noLlegaEsquiva = (a: Ataque) => (enPostura && opciones.data?.defensas?.esquiva?.especialidad ? null : motivoDeNivel(opciones.data?.defensas?.esquiva, a.nivel));
+  const preguntar = lectura ? ataques.filter((a) => lectura.sinReaccion.some((x) => x.ataque === a.id) || (lectura.reacciones.some((x) => x.ataque === a.id && x.defensa === 'esquiva') && !!noLlegaEsquiva(a))) : ataques;
   const pasoMover: Paso = { clave: 'mover', tipo: 'mover' };
   const lineas = avisos();
   const concretar = (x: Accion, de: number) => (x.t ? concretarTecnica(x.t, de) : []);
   const alEsquivar = (ataque: Ataque): Paso[] => (reacciones.get(ataque.id)?.defensa === 'esquiva' && !conElDe(ataque, reacciones) && enMapa && !quieto ? [{ clave: `esquiva${ataque.id}`, tipo: 'esquiva', ataque }] : []);
+  /** Con qué cuenta para esa defensa: si ya la activa contra otro de antes, va puesta y no se le añade nada. */
+  const susDefensas = (a: Ataque, defensa: 'esquiva' | 'bloqueo'): DefensaCombate | undefined => {
+    const d = opciones.data?.defensas?.[defensa];
+    const antes = ataques.slice(0, ataques.indexOf(a)).map((x) => reacciones.get(x.id)).find((r) => r?.defensa === defensa && r.especialidad !== KAWARIMI);
+    if (!d || d.activa || !antes) return d;
+    return { ...d, activa: true, chakra: 0, valor: d.valor + d.mejoras.reduce((n, m) => n + (antes.mejoras?.some((x) => x.indice === m.indice) ? m.sube : 0), 0), mejoras: [] };
+  };
+  /** Con qué mejoras esquiva o bloquea, y el Kawarimi o Uchi Mawashi (Ivan, 29-12-2026). */
+  const alActivar = (ataque: Ataque): Paso[] => {
+    const r = reacciones.get(ataque.id);
+    if ((r?.defensa !== 'esquiva' && r?.defensa !== 'bloqueo') || conElDe(ataque, reacciones)) return [];
+    const d = susDefensas(ataque, r.defensa);
+    return d && (d.mejoras.length || (d.especialidad && !motivoEspecialidad(d))) ? [{ clave: `defensa${ataque.id}:${r.defensa}`, tipo: 'defensa', ataque }] : [];
+  };
+  /** El Kawarimi pide la Postura Defensiva este turno: vale si va a entrar en ella. */
+  const motivoEspecialidad = (d: DefensaCombate) => (d.especialidad?.id === KAWARIMI && enPostura ? null : (d.especialidad?.motivo ?? null));
   const alDefenderse = (ataque: Ataque): Paso[] => {
     const r = reacciones.get(ataque.id);
     return r?.defensa === 'tecnica' && r.lanza && !conElDe(ataque, reacciones) ? concretarTecnica(r.lanza, ataque) : [];
@@ -538,6 +557,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, segundo: parada, 
     ...(parada ? [parada] : Array.from({ length: SEGUNDOS }, (_, i) => i + 1)).flatMap((segundo): Paso[] => {
       const llegan = ataques.filter((a) => (a.segundo ?? 1) === segundo);
       return [
+        ...llegan.flatMap(alActivar),
         ...llegan.flatMap(alDefenderse).filter(es('ajustar')),
         // En el segundo en que empieza: si la alarga, lo que va detrás se corre.
         ...acciones.flatMap((x, de) => (Math.min(SEGUNDOS, enSegundos[de]!.desde) === segundo ? concretar(x, de).filter(es('ajustar')) : [])),
@@ -562,7 +582,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, segundo: parada, 
       : porSegundos
       ? pasosPorSegundo()
       : [
-          ...ataques.flatMap((a) => [...alEsquivar(a), ...alDefenderse(a)]),
+          ...ataques.flatMap((a) => [...alActivar(a), ...alEsquivar(a), ...alDefenderse(a)]),
           // El Kōri Shunpō, antes de moverse: sus mejoras cambian hasta dónde llega.
           ...acciones.flatMap((x, de) => (x.t?.id === SHUNPO ? concretar(x, de) : [])),
           ...(cuando === 'antes' && enMapa ? [pasoMover] : []),
@@ -586,20 +606,20 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, segundo: parada, 
 
   // Todo resuelto: se guarda (lo comprueba el motor) y el mensaje va al narrador.
   const mandar = (nada = false) => {
-    const susDefensas = ataques.flatMap((a) => (reacciones.has(a.id) ? [{ ataque: a.id, ...reacciones.get(a.id)! }] : []));
+    const reaccionesDelPlan = ataques.flatMap((a) => (reacciones.has(a.id) ? [{ ataque: a.id, ...reacciones.get(a.id)! }] : []));
     const lanza = acciones.flatMap((x) => x.t ?? []);
-    if (declara) return declarar.mutate({ texto: escrito, reacciones: susDefensas, acciones: lanza });
+    if (declara) return declarar.mutate({ texto: escrito, reacciones: reaccionesDelPlan, acciones: lanza });
     if (parada)
       return jugar.mutate({
         segundo: parada,
-        reacciones: nada ? [] : susDefensas,
+        reacciones: nada ? [] : reaccionesDelPlan,
         acciones: nada ? [] : lanza,
         pasos: nada ? [] : pasosDados,
         ...(deshace ? { dejaDeGirar: true } : {}),
       });
     planear.mutate(
       {
-        reacciones: susDefensas,
+        reacciones: reaccionesDelPlan,
         ...(mover && cuando ? { mover, cuando } : {}),
         ...(pasosDados.length ? { pasos: pasosDados } : {}),
         ...(lanzadas ? { acciones: lanza } : {}),
@@ -671,7 +691,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, segundo: parada, 
       return x.t && segundo <= acaba && segundo > acaba - Math.max(1, gastaDe(x.t)) ? [{ t: x.t, sigue: segundo < acaba }] : [];
     });
     return [
-        ...llegan.map((a) => `Te llega ${a.tecnica}, de ${a.de}: ${enPostura && (reacciones.get(a.id)?.defensa ?? 'ninguna') === 'ninguna' ? 'se encarga tu Postura Defensiva' : COMO[reacciones.get(a.id)?.defensa ?? 'ninguna']}.`),
+        ...llegan.map((a) => `Te llega ${a.tecnica}, de ${a.de}: ${enPostura && (reacciones.get(a.id)?.defensa ?? 'ninguna') === 'ninguna' ? 'se encarga tu Postura Defensiva' : COMO[reacciones.get(a.id)?.defensa ?? 'ninguna']}${conQue(reacciones.get(a.id))}.`),
         ...suyas.map(({ t, sigue }) => `${t.clon ? '' : 'Tu acción: '}${describir({ ...t, hacia: undefined, segundo: undefined })}${sigue ? ' (la preparas, sale después)' : ''}.`),
     ];
   };
@@ -687,7 +707,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, segundo: parada, 
   };
   /** El segundo del que es esta ventana, si es de uno. */
   const segundoDe = (p: Paso): number | null =>
-    p.tipo === 'segundo' ? p.segundo : p.tipo === 'reaccion' || p.tipo === 'esquiva' ? (p.ataque.segundo ?? 1) : p.tipo === 'ajustar' || p.tipo === 'apuntar' ? (typeof p.de === 'number' ? enSegundos[p.de]!.segundo : (p.de.segundo ?? 1)) : null;
+    p.tipo === 'segundo' ? p.segundo : p.tipo === 'reaccion' || p.tipo === 'esquiva' || p.tipo === 'defensa' ? (p.ataque.segundo ?? 1) : p.tipo === 'ajustar' || p.tipo === 'apuntar' ? (typeof p.de === 'number' ? enSegundos[p.de]!.segundo : (p.de.segundo ?? 1)) : null;
   const lanzaDe = (de: Ataque | number) => (typeof de === 'number' ? acciones[de]!.t! : reacciones.get(de.id)!.lanza!);
   const reaccionar = (a: Ataque, r: Reaccion) => setReacciones(new Map(susReacciones).set(a.id, r));
   const ponerAccion = (de: number, x: Accion) => setAcciones(susAcciones.map((y, i) => (i === de ? { ...y, t: x.t } : y)));
@@ -703,7 +723,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, segundo: parada, 
   const parecidas = ({ parecidas: ids, clon }: DudaTecnica, de: Ataque | number) =>
     (opciones.data?.tecnicas ?? [])
       .filter((t) => ids.includes(t.id))
-      .map((t) => <Opcion key={t.id} titulo={t.nombre} detalle={/^(CONCENTRARSE|OCULTARSE|REMEDIO|OLFATEAR)/.test(t.id) ? t.arbol : `${t.arbol} · ${t.chakra} de Chakra`} motivo={clon ? undefined : t.motivo} elegida={false} onPress={() => ponerTecnica(de, { id: t.id, nombre: t.nombre, apunta: t.apunta, ...(t.choca ? { choca: true } : {}), ...(clon ? { clon } : {}) })} />);
+      .map((t) => <Opcion key={t.id} titulo={t.nombre} detalle={SIN_CHAKRA.test(t.id) ? t.arbol : `${t.arbol} · ${t.chakra} de Chakra`} motivo={clon ? undefined : t.motivo} elegida={false} onPress={() => ponerTecnica(de, { id: t.id, nombre: t.nombre, apunta: t.apunta, ...(t.choca ? { choca: true } : {}), ...(t.gratis && !clon ? { gratis: true } : {}), ...(clon ? { clon } : {}) })} />);
   const buscar = (onElegir: (t: LanzaPlan) => void, contra?: Ataque) => <ElegirTecnica clave={clave} contra={contra} quedan={contra && cuenta(ataques.filter((x) => x !== contra)).acciones - lanzadas} onCancelar={() => setEligiendo(false)} onElegir={onElegir} />;
 
   if (!ahora)
@@ -737,6 +757,8 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, segundo: parada, 
         return `Segundo ${ahora.segundo}: ${motivoSegundo(ahora.segundo) ? '¿se mueven los tuyos?' : '¿a dónde te mueves?'}`;
       case 'esquiva':
         return `${ahora.ataque.tecnica}, de ${ahora.ataque.de}: ¿hacia dónde esquivas?`;
+      case 'defensa':
+        return `${ahora.ataque.tecnica}, de ${ahora.ataque.de}: ¿cómo lo ${reacciones.get(ahora.ataque.id)?.defensa === 'bloqueo' ? 'bloqueas' : 'esquivas'}?`;
       case 'ajustar':
         return `${lanzaDe(ahora.de).nombre}: ¿cómo lo haces?`;
       case 'apuntar':
@@ -757,11 +779,13 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, segundo: parada, 
           );
         return (
           <>
-            <Text style={texto.cuerpo}>{leida?.duda ?? (ataque.ilusion ? 'Es una ilusión: no se esquiva ni se bloquea. ¿Qué haces?' : '¿Cómo te defiendes?')}</Text>
+            <Text style={texto.cuerpo}>{leida?.duda ?? (enPostura && !ataque.ilusion ? 'Tu Postura Defensiva se encarga sola, salvo que hagas otra cosa. ¿Qué haces?' : null) ?? (ataque.ilusion ? 'Es una ilusión: no se esquiva ni se bloquea. ¿Qué haces?' : '¿Cómo te defiendes?')}</Text>
             {leida?.parecidas.length ? <View style={styles.opciones}>{parecidas({ duda: '', ...leida }, ataque)}</View> : null}
             <Reaccionar
               ataque={ataque}
               defensa={combate.defensa}
+              sinNivel={noLlegaEsquiva(ataque)}
+              enPostura={enPostura}
               // Lo que queda sin contar lo que ya gasta esta misma reacción.
               quedan={{ ...cuenta(ataques.filter((x) => x !== ataque)), lanzas: lanzadas }}
               gratis={(d) => d !== 'tecnica' && !!conElDe(ataque, reacciones, { defensa: d })}
@@ -862,7 +886,25 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, segundo: parada, 
                 setMover(null);
                 setPasos(susPasos.filter((x) => x.clon || x.segundo < (ataque.segundo ?? 1)));
               }
-              reaccionar(ataque, { defensa: 'esquiva', ...(hacia ? { hacia } : {}) });
+              reaccionar(ataque, { ...susReacciones.get(ataque.id), defensa: 'esquiva', hacia: hacia ?? undefined });
+              hecho();
+            }}
+          />
+        );
+      }
+      case 'defensa': {
+        const { ataque } = ahora;
+        const r = reacciones.get(ataque.id)!;
+        const d = susDefensas(ataque, r.defensa as 'esquiva' | 'bloqueo')!;
+        return (
+          <ComoTeDefiendes
+            defensa={r.defensa as 'esquiva' | 'bloqueo'}
+            con={d}
+            nivel={ataque.nivel}
+            motivoEspecialidad={motivoEspecialidad(d)}
+            elegido={{ mejoras: r.mejoras ?? (r.especialidad === KAWARIMI ? [] : conLaQueLlega(r.defensa, d, ataque.nivel)), especialidad: r.especialidad }}
+            onListo={({ mejoras, especialidad }) => {
+              reaccionar(ataque, { ...r, mejoras: mejoras.length ? mejoras : undefined, especialidad });
               hecho();
             }}
           />
@@ -1008,18 +1050,23 @@ function faltaEsquiva(ataque: Ataque, desde: Punto, hacia?: Punto): string | nul
 const gastaDe = (t?: LanzaPlan) => (t ? accionesDeLanza(t) : 1);
 
 const describir = (t: LanzaPlan) =>
-  `${t.nombre}${t.variante ? ` (${t.variante})` : ''}${t.clon ? `, con ${t.clon}` : ''}${t.mejoras?.length ? ` + ${t.mejoras.map((m) => m.nombre).join(' + ')}` : ''}${t.cantidad ? ` × ${t.cantidad}` : ''}${t.objetos?.length ? ` con ${[...new Set(t.objetos)].map((n) => { const k = t.objetos!.filter((x) => x === n).length; return k > 1 ? `${k} ${n}` : n; }).join(', ')}` : ''}${t.sello === 'clavado' ? ', para que quede clavado' : ''}${t.ventaja ? (t.ventaja === 'ninjutsu' ? ', cargada contra ninjutsu' : `, cargada para más ${t.ventaja}`) : ''}${t.sombra ? ', y otra vez en su sombra' : ''}${t.oculta ? ', a escondidas (Hide)' : ''}${t.segundo ? `, en el segundo ${t.segundo}` : ''}${t.hacia ? ` hacia (${Math.round(t.hacia.x)}, ${Math.round(t.hacia.y)})` : ''}`;
+  `${t.nombre}${t.variante ? ` (${t.variante})` : ''}${t.clon ? `, con ${t.clon}` : ''}${t.mejoras?.length ? ` + ${t.mejoras.map((m) => m.nombre).join(' + ')}` : ''}${t.contra ? `, contra ${t.contra}` : ''}${(t.con ?? []).map((x) => ` y ${x.nombre}${x.veces ? ` (${x.veces} más)` : ''}${x.mejoras?.length ? ` + ${x.mejoras.map((m) => m.nombre).join(' + ')}` : ''}`).join('')}${t.cantidad ? ` × ${t.cantidad}` : ''}${t.objetos?.length ? ` con ${[...new Set(t.objetos)].map((n) => { const k = t.objetos!.filter((x) => x === n).length; return k > 1 ? `${k} ${n}` : n; }).join(', ')}` : ''}${t.sello === 'clavado' ? ', para que quede clavado' : ''}${t.ventaja ? (t.ventaja === 'ninjutsu' ? ', cargada contra ninjutsu' : `, cargada para más ${t.ventaja}`) : ''}${t.sombra ? ', y otra vez en su sombra' : ''}${t.oculta ? ', a escondidas (Hide)' : ''}${t.segundo ? `, en el segundo ${t.segundo}` : ''}${t.hacia ? ` hacia (${Math.round(t.hacia.x)}, ${Math.round(t.hacia.y)})` : ''}`;
 
+/** «, con Nivel y Uchi Mawashi»: las mejoras y la especialidad de su defensa. */
+const conQue = (r?: Reaccion) => {
+  const van = [...(r?.mejoras ?? []).map((m) => m.nombre), ...(r?.especialidad ? [r.especialidad === KAWARIMI ? 'el Kawarimi' : 'Uchi Mawashi'] : [])];
+  return van.length ? ` con ${van.join(' y ')}` : '';
+};
 /** Lo que sale de su mano: el arma que arroja o, si no, la técnica. */
 const queLanza = (t: LanzaPlan) => (t.objetos?.length && t.apunta ? [...new Set(t.objetos)].map((n) => { const k = t.objetos!.filter((x) => x === n).length; return k > 1 ? `${n} × ${k}` : n; }).join(' y ') : t.nombre);
 const NOMBRE_BREVE: Record<Exclude<Defensa, 'ninguna'>, string> = { esquiva: 'Esquivas', bloqueo: 'Bloqueas', tecnica: 'Te defiendes' };
 
 /** Un ataque contra ti y cómo reaccionas: una sola defensa por ataque. */
-function Reaccionar({ ataque, defensa, quedan, gratis, elegida, onElegir }: { ataque: Ataque; defensa: PanelCombate['defensa']; quedan: { quedan: number; quedanMover: number; acciones: number; lanzas: number }; /** Ya se defiende así de otro que llega a la vez. */ gratis: (d: Defensa) => boolean; elegida?: Reaccion; onElegir: (d: Defensa) => void }) {
+function Reaccionar({ ataque, defensa, sinNivel, enPostura, quedan, gratis, elegida, onElegir }: { ataque: Ataque; defensa: PanelCombate['defensa']; /** Ni con todas sus mejoras llega su Esquiva. */ sinNivel: string | null; enPostura: boolean; quedan: { quedan: number; quedanMover: number; acciones: number; lanzas: number }; /** Ya se defiende así de otro que llega a la vez. */ gratis: (d: Defensa) => boolean; elegida?: Reaccion; onElegir: (d: Defensa) => void }) {
   const sinAcciones = quedan.acciones - quedan.lanzas < 1 ? 'No te quedan acciones.' : null;
   const tarde = ataque.tarde && !ataque.ilusion ? `${ataque.de} declara después que tú: solo te defiende la Postura Defensiva.` : null;
   const motivos: Record<Defensa, string | null> = {
-    esquiva: tarde ?? ataque.sinEsquiva ?? (ataque.enElSitio ? null : quedan.quedanMover < 1 ? 'No te queda movimiento para esquivar.' : null),
+    esquiva: tarde ?? ataque.sinEsquiva ?? sinNivel ?? (ataque.enElSitio ? null : quedan.quedanMover < 1 ? 'No te queda movimiento para esquivar.' : null),
     bloqueo: tarde ?? defensa?.bloqueo ?? (quedan.quedan < 1 ? 'No te queda movimiento.' : sinAcciones),
     tecnica: tarde ?? sinAcciones,
     ninguna: null,
@@ -1028,12 +1075,12 @@ function Reaccionar({ ataque, defensa, quedan, gratis, elegida, onElegir }: { at
     esquiva: ataque.enElSitio ? 'Sin gastar (Kawamawari)' : '1 de movimiento',
     bloqueo: '1 acción y 1 de movimiento',
     tecnica: elegida?.lanza ? describir(elegida.lanza) : '1 acción',
-    ninguna: ataque.ilusion ? 'Tiras contra ella, sin gastar nada' : 'Recibes el golpe',
+    ninguna: ataque.ilusion ? 'Tiras contra ella, sin gastar nada' : enPostura ? 'Lo para tu Postura Defensiva' : 'Recibes el golpe',
   };
   return (
       <View style={styles.opciones}>
         {(ataque.ilusion ? (['ninguna', 'tecnica'] as const) : (['esquiva', 'bloqueo', 'tecnica', 'ninguna'] as const)).map((d) => (
-          <Opcion key={d} titulo={ataque.ilusion && d === 'ninguna' ? 'Resistirla' : NOMBRE[d]} detalle={gratis(d) ? 'La misma defensa, sin gastar más' : detalles[d]} motivo={gratis(d) ? null : motivos[d]} elegida={elegida?.defensa === d} onPress={() => onElegir(d)} />
+          <Opcion key={d} titulo={ataque.ilusion && d === 'ninguna' ? 'Resistirla' : enPostura && d === 'ninguna' ? 'Dejárselo a la Postura' : NOMBRE[d]} detalle={gratis(d) ? 'La misma defensa, sin gastar más' : detalles[d]} motivo={gratis(d) ? null : motivos[d]} elegida={elegida?.defensa === d} onPress={() => onElegir(d)} />
         ))}
       </View>
   );

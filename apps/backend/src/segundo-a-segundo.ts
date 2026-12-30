@@ -15,6 +15,7 @@ import {
   CONCENTRARSE,
   declaraDespues,
   delBandoPJ,
+  distanciaEntre,
   dondeSeAparta,
   empezarEnCurso,
   enSuPreferencia,
@@ -22,6 +23,9 @@ import {
   formaDeGiro,
   estaInconsciente,
   ID_BLOQUEO,
+  esLiberarse,
+  leerLiberarse,
+  UCHI_MAWASHI,
   ID_CHOQUE,
   ID_ESQUIVA,
   ID_MARCAR,
@@ -58,7 +62,7 @@ import {
 import { ErrorHerramienta, type Herramienta } from './claude.js';
 import { combateDe, guardarCombate } from './herramientas/combate.js';
 import { herramientasSesion, type ContextoHerramientas } from './herramientas/sesion.js';
-import { entradaDe, resumen } from './turno-pj.js';
+import { activarDefensa, conLaDefensa, defensaDeUke, entradaDe, golpeDeCadena, golpeDeIchiNi, golpesDeMas, resumen } from './turno-pj.js';
 import { problemaDeEntrada } from './validar-entrada.js';
 
 /** Quienes declaran después que el jugador: a ellos les toca ahora. */
@@ -260,6 +264,8 @@ function herramientaDe(t: LanzaPlan, pj: string, reaccion: boolean): { nombre: s
   if (t.id === TOQUE_DE_CLON) return { nombre: 'invocacion', entrada: { accion: 'atacar', nombre: t.clon } };
   if (t.id === ID_MARCAR) return { nombre: 'herramienta', entrada: { accion: 'marcar', personaje: t.clon, ...segundo } };
   if (t.id === OCULTARSE) return { nombre: 'tirada_sigilo', entrada: { personaje: pj, reduccion: 0, moverse: true } };
+  const suelta = leerLiberarse(t.id);
+  if (suelta) return { nombre: 'resistir_control', entrada: { atacante: suelta.de, objetivo: pj, tipo: suelta.tipo, liberandose: true } };
   const [clase, uso, dato] = t.id.split(':');
   if (clase === 'OLFATEAR') return { nombre: 'herramienta', entrada: { accion: 'olfatear', personaje: t.clon, objetivo: t.id.slice('OLFATEAR:'.length), ...segundo } };
   if (clase === 'REMEDIO') return { nombre: 'herramienta', entrada: { accion: uso, personaje: pj, para: dato, ...segundo } };
@@ -272,6 +278,7 @@ const tipoDeControl = (x: Pendiente): string =>
   esIlusion(x.tecnica) ? 'ilusion' : CONTROL_FISICO.includes(x.tecnica.id) || /suiton/i.test(x.tecnica.naturaleza ?? '') ? 'control_fisico' : 'control_mental';
 
 const KAWARIMI = 'DEFE101E';
+const RESISTENCIA: Record<string, string> = { control_fisico: 'RESI001R', control_mental: 'RESI002R', ilusion: 'RESI003R' };
 /** Con qué defensa se resuelve quien se ha defendido con una técnica: por orden, la primera que valga. */
 function defensasCon(p: Participante, t: LanzaPlan | null): string[] {
   if (t?.id === KAWARIMI) return ['esquiva', 'ninguna'];
@@ -358,14 +365,36 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
     const suyos = rivales.filter((p) => entre?.includes(p.nombre));
     return (suyos.length ? suyos : rivales).sort((a, b) => b.cuerpoActual.sigilo - a.cuerpoActual.sigilo)[0];
   };
+  /** El que se ve con ese nombre; si son varios (un clon y él), el más cercano. */
+  const deVista = (nombre: string, desde: Participante = pj): Participante | undefined =>
+    c.participantes
+      .filter((p) => !delBandoPJ(c, p) && !p.escapado && !estaInconsciente(p) && nombreALaVista(c, p) === nombre)
+      .sort((a, b) => (desde.pos && a.pos && b.pos ? distanciaEntre(desde.pos, a.pos) - distanciaEntre(desde.pos, b.pos) : 0))[0];
+  /** El Golpe Rápido detrás del que van los de Rensoku Dageki o el de Ichi-Ni. */
+  let cadena: { t: LanzaPlan; quedan: number } | null = null;
   const lanzarSuya = async (t: LanzaPlan, reaccion: boolean): Promise<boolean> => {
     const refuerza = refuerzaCon(pj, t.id);
+    const van = (t.con ?? []).filter((x) => !x.veces && x.id !== 'TAIJ202E').map((x) => x.nombre);
     const { nombre, entrada } = herramientaDe(t, pj.nombre, reaccion || refuerza);
     if (t.id === OCULTARSE) {
       const busca = masAtento();
       if (!busca) return false;
       entrada.buscador = busca.nombre;
       if (t.segundo) esperarHasta(c, pj, t.segundo);
+    }
+    if (esLiberarse(t.id)) {
+      const { tipo, de } = leerLiberarse(t.id)!;
+      const quienEs = deVista(de);
+      if (!quienEs) return false;
+      entrada.atacante = quienEs.nombre;
+      if (t.segundo) esperarHasta(c, pj, t.segundo);
+      // Las mejoras de su Resistencia van con el intento (tecnicas-academia.md).
+      if (t.mejoras?.length) await usar('usar_tecnica', { ...conLaDefensa(RESISTENCIA[tipo]!), mejoras: t.mejoras.map((m) => m.indice) }, `${pj.nombre} usa su Resistencia para liberarse`);
+    }
+    const uke = t.clon ? null : defensaDeUke(t, pj);
+    if (uke) {
+      const lista = await usar('usar_tecnica', uke.entrada, `${pj.nombre} activa ${uke.que} para Uke Nagashi`);
+      if (!lista.ok) sucesos.push(`Uke Nagashi no puede contar con ${uke.que}: ${textoALaVista(c, lista.motivo)}`);
     }
     const antes = c.ultimoAtaque;
     const quien = t.clon ? (buscarParticipante(c, t.clon) ?? pj) : pj;
@@ -374,8 +403,13 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
       sucesos.push(`${t.nombre} no sale: ${textoALaVista(c, salio.motivo)}`);
       return false;
     }
-    sucesos.push(t.id === OCULTARSE ? (salio.r.resultado === 'Detectada' ? 'Intentas moverte oculto, pero te ven.' : 'Te mueves oculto: no saben dónde estás.') : `${t.clon ? `${quien.nombre} usa` : 'Usas'} ${t.nombre}.`);
-    if (t.contra && c.ultimoAtaque !== antes) ultimoDe(quien.nombre)!.contra = t.contra;
+    if (esLiberarse(t.id)) {
+      sucesos.push(salio.r.gana === 'atacante' ? `Intentas liberarte de ${leerLiberarse(t.id)!.de}, pero no puedes.` : `Te liberas de ${leerLiberarse(t.id)!.de}.`);
+      return true;
+    }
+    sucesos.push(t.id === OCULTARSE ? (salio.r.resultado === 'Detectada' ? 'Intentas moverte oculto, pero te ven.' : 'Te mueves oculto: no saben dónde estás.') : `${t.clon ? `${quien.nombre} usa` : 'Usas'} ${t.nombre}${van.length ? ` con ${van.join(' y ')}` : ''}.`);
+    if (t.contra && c.ultimoAtaque !== antes) ultimoDe(quien.nombre)!.contra = deVista(t.contra, quien)?.nombre ?? t.contra;
+    if (!t.clon && (golpesDeMas(t) || golpeDeIchiNi(t))) cadena = { t, quedan: golpesDeMas(t) };
     // Una cura que no dice a quién es para él.
     if (!t.clon && pj.ultima?.id === t.id && tieneCuracion(pj.ultima.efectos)) await usar('aplicar_curacion', { usuario: pj.nombre, objetivo: pj.nombre }, `${pj.nombre} se cura`, true);
     if (t.sombra) e.sombra = { segundo: s + 1, lanza: t };
@@ -462,6 +496,9 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
       if (a) visto(a, hecho.frase);
       // Un choque que sigue empujando se decide el turno que viene.
       if (x.forcejeo) salta.push(x);
+      // Si han entablado, el que se resolvía puede ser el del rival.
+      if (cadena && x.atacante === pj.nombre && x.tecnica.id === 'TAIJ001R') await encadenar(contra);
+      else if (cadena && contra === pj.nombre && pj.entablado === x.atacante) await encadenar(x.atacante);
       continue;
     }
     if (NO_LLEGA.test(hecho.motivo)) {
@@ -485,18 +522,40 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
   if (!plan.dejaDeGirar) for (const p of c.participantes) if (giraban.has(p.nombre) && !formaDeGiro(p)) visto(p, p.esPJ ? 'Te interrumpen el Tsūga: dejas de girar.' : `${p.nombre} deja de girar.`);
   if (s < SEGUNDOS) for (const p of c.participantes) if (p.aturdido && !antesAturdido.has(p.nombre)) visto(p, p.esPJ ? 'Estás aturdido: no haces nada más este turno.' : `${p.nombre} está aturdido: no hace nada más este turno.`);
 
+  /** Tras el Golpe Rápido, en la misma acción: Rensoku Dageki si no han entablado, Ichi-Ni si ha dado al entablar (maniobras.ts). */
+  async function encadenar(contra: string): Promise<void> {
+    const { t } = cadena!;
+    const fuerte = golpeDeIchiNi(t);
+    const suceso = async (entrada: Record<string, unknown>, nombre: string, que: string): Promise<boolean> => {
+      pj!.enElSegundo = s;
+      const r = await usar('usar_tecnica', entrada, `${pj!.nombre} encadena ${nombre} (${que})`);
+      delete pj!.enElSegundo;
+      if (r.ok) ultimoDe(pj!.nombre)!.contra = contra;
+      sucesos.push(r.ok ? `Encadenas ${nombre} (${que}).` : `${que} no sigue: ${textoALaVista(c!, r.motivo)}`);
+      return r.ok;
+    };
+    const o = buscarParticipante(c!, contra);
+    if (!o || o.escapado || estaInconsciente(o) || estaInconsciente(pj!)) cadena = null;
+    else if (pj!.entablado) {
+      const falta = cadena!.quedan;
+      cadena = null;
+      if (fuerte && pj!.trasRapido) await suceso(fuerte, 'un Golpe Fuerte', 'Ichi-Ni');
+      else if (fuerte) sucesos.push('Ichi-Ni no sale: tu Golpe Rápido no ha dado al entablar.');
+      else if (falta) sucesos.push('Rensoku Dageki no sale: habéis entablado Taijutsu.');
+    } else if (cadena!.quedan > 0) {
+      cadena = { t, quedan: cadena!.quedan - 1 };
+      if (!(await suceso(golpeDeCadena(t), 'otro Golpe Rápido', 'Rensoku Dageki'))) cadena = null;
+    } else cadena = null;
+  }
+
   async function resolver(x: Pendiente, contra: string): Promise<{ ok: true; frase: string } | { ok: false; motivo: string }> {
     const o = buscarParticipante(c!, contra);
     const que = `${x.tecnica.nombre} (${x.tecnica.id}) de ${x.atacante} contra ${contra}`;
     const nombre = o ? nombreALaVista(c!, o) : contra;
     const vida = o?.vida ?? 0;
     const cuenta = x.atacante === pj!.nombre ? `Tu ${x.tecnica.nombre}` : `${x.tecnica.nombre} de ${x.atacante}`;
-    if (!x.forcejeo && (esIlusion(x.tecnica) || seResiste(x.tecnica))) {
-      const r = await usar('resistir_control', { atacante: x.atacante, objetivo: contra, tipo: tipoDeControl(x), liberandose: false, tecnica: x.tecnica.id }, que, true);
-      return r.ok ? { ok: true, frase: `${cuenta}: ${nombre} ${r.r.gana === 'atacante' ? 'cae' : 'resiste'}.` } : r;
-    }
-    // Golpe contra golpe en el mismo segundo es Entablar (13.5 y 13.7).
-    if (o && x.tecnica === buscarParticipante(c!, x.atacante)?.ultima && MANIOBRAS.includes(x.tecnica.id)) {
+    // Golpe contra golpe en el mismo segundo es Entablar (13.5 y 13.7), también con un Agarre.
+    if (o && !x.tecnica.encadenado && !x.tecnica.ichiNi && x.tecnica === buscarParticipante(c!, x.atacante)?.ultima && MANIOBRAS.includes(x.tecnica.id)) {
       const y = (c!.pendientes ?? []).find((z) => z.atacante === o.nombre && z.tecnica === o.ultima && (z.segundo ?? 1) === s && MANIOBRAS.includes(z.tecnica.id) && !z.resueltoContra.length);
       const a = buscarParticipante(c!, x.atacante)!;
       if (y && contraQuienes(c!, y)[0] === a.nombre) {
@@ -509,19 +568,38 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
         }
       }
     }
+    if (!x.forcejeo && (esIlusion(x.tecnica) || seResiste(x.tecnica))) {
+      const r = await usar('resistir_control', { atacante: x.atacante, objetivo: contra, tipo: tipoDeControl(x), liberandose: false, tecnica: x.tecnica.id }, que, true);
+      return r.ok ? { ok: true, frase: `${cuenta}: ${nombre} ${r.r.gana === 'atacante' ? 'cae' : 'resiste'}.` } : r;
+    }
     let motivo = '';
     for (const defensa of x.forcejeo ? ['choque'] : defensasDe(x, contra)) {
       const activa = defensa === 'esquiva' ? ID_ESQUIVA : defensa === 'bloqueo' ? ID_BLOQUEO : null;
-      const conTecnica = o?.esPJ ? conQue.get(x.id ?? -1)?.id === KAWARIMI : !!o?.kawarimi;
-      if (o && activa && !conTecnica && !(defensa === 'esquiva' ? o.esquiva : o.bloqueo)) {
-        const base = { id: activa, mejoras: [], reaccion: true };
-        const lista = o.esPJ
-          ? await usar('usar_tecnica', { ...base, modo: 'activar', extra: 0, motivo: 'La defensa que eligió' }, `${contra} activa ${activa === ID_ESQUIVA ? 'la Esquiva' : 'el Bloqueo'}`, true)
-          : await usar('tecnica_npc', { ...base, npc: contra }, `${contra} activa ${activa === ID_ESQUIVA ? 'la Esquiva' : 'el Bloqueo'}`, true);
+      const suya = o?.esPJ ? reaccionA(x) : undefined;
+      const seCambia = defensa === 'esquiva' && suya?.especialidad === KAWARIMI;
+      if (seCambia && !o!.kawarimi) {
+        const lista = await usar('usar_tecnica', conLaDefensa(KAWARIMI), `${contra} hace el Kawarimi No Jutsu`);
         if (!lista.ok) {
+          sucesos.push(`No puedes hacer el Kawarimi: ${textoALaVista(c!, lista.motivo)}`);
           motivo ||= lista.motivo;
           continue;
         }
+      }
+      const conTecnica = seCambia || (o?.esPJ ? conQue.get(x.id ?? -1)?.id === KAWARIMI : !!o?.kawarimi);
+      if (o && activa && !conTecnica && !(defensa === 'esquiva' ? o.esquiva : o.bloqueo)) {
+        const lista = o.esPJ
+          ? await usar('usar_tecnica', activarDefensa(defensa as 'esquiva' | 'bloqueo', suya?.mejoras), `${contra} activa ${activa === ID_ESQUIVA ? 'la Esquiva' : 'el Bloqueo'}${suya?.mejoras?.length ? ` con ${suya.mejoras.map((m) => m.nombre).join(', ')}` : ''}`, true)
+          : await usar('tecnica_npc', { id: activa, mejoras: [], reaccion: true, npc: contra }, `${contra} activa ${activa === ID_ESQUIVA ? 'la Esquiva' : 'el Bloqueo'}`, true);
+        if (!lista.ok) {
+          if (o.esPJ) sucesos.push(`No puedes ${defensa === 'esquiva' ? 'esquivar' : 'bloquear'}: ${textoALaVista(c!, lista.motivo)}`);
+          motivo ||= lista.motivo;
+          continue;
+        }
+      }
+      // Uchi Mawashi va con el Bloqueo; si no le sale, bloquea igual.
+      if (o && defensa === 'bloqueo' && suya?.especialidad === UCHI_MAWASHI && !o.desvia) {
+        const gira = await usar('usar_tecnica', conLaDefensa(UCHI_MAWASHI), `${contra} usa Uchi Mawashi`);
+        if (!gira.ok) sucesos.push(`Uchi Mawashi no sale: ${textoALaVista(c!, gira.motivo)}`);
       }
       const seVa = defensa === 'esquiva' && o && !o.esPJ ? dondeSeAparta(c!, o, x) : null;
       const r = await usar('resolver_ataque', { atacante: x.atacante, objetivo: contra, defensa, tecnica: x.tecnica.id, ...(seVa ? { hacia: `${seVa.x}, ${seVa.y}` } : {}) }, `${que}, ${defensa === 'ninguna' ? 'sin defenderse' : defensa}`, true);
@@ -531,16 +609,22 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
         return { ok: true, frase: `${cuenta}: ${como}.` };
       }
       motivo = r.motivo;
+      if (o?.esPJ && activa && !NO_LLEGA.test(motivo)) sucesos.push(`No puedes ${defensa === 'esquiva' ? 'esquivarlo' : 'bloquearlo'}: ${textoALaVista(c!, motivo)}`);
     }
     return { ok: false, motivo };
+  }
+
+  /** Lo que dijo el jugador contra ese ataque; si llega con otro, la defensa de aquel. */
+  function reaccionA(x: Pendiente): ReaccionPlan | undefined {
+    const suya = limpio.reacciones.find((y) => y.ataque === x.id);
+    return suya?.con === undefined ? suya : limpio.reacciones.find((y) => y.ataque === suya.con);
   }
 
   function defensasDe(x: Pendiente, contra: string): string[] {
     const o = buscarParticipante(c!, contra);
     if (!o) return ['ninguna'];
     if (o.esPJ) {
-      const suya = limpio.reacciones.find((y) => y.ataque === x.id);
-      const r = suya?.con === undefined ? suya : limpio.reacciones.find((y) => y.ataque === suya.con);
+      const r = reaccionA(x);
       if (!r) return ['ninguna'];
       if (r.defensa !== 'tecnica') return [r.defensa, 'ninguna'];
       return defensasCon(o, conQue.get(r.ataque) ?? null);

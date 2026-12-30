@@ -28,9 +28,11 @@ import { CLONES_CONCENTRADOS, CONCENTRARSE, motivoConcentrado, salirDeConcentrac
 import { ALTO_OLA, enLaOla } from "./ola.js";
 import { motivoControlado, motivoNoAtaca, piernasPerdidas, soloTecnicas } from "./cuerpo-ajeno.js";
 import type { Aleatorio } from "../dados.js";
-import { buscarParticipante, delBandoPJ, motivoInmovilizado, motivoNoActua } from "./preparar.js";
+import { RESISTE_CON } from "./comparativas.js";
+import { activaInstinto } from "./liberarse.js";
+import { buscarParticipante, delBandoPJ, motivoInmovilizado, motivoKawarimi, motivoNoActua, posturaVale, torpe } from "./preparar.js";
 import { centroDelArea, estaInconsciente, radioDeArea, type Defensa } from "./ataque.js";
-import { ID_BLOQUEO, ID_ESQUIVA, type Combate, type MovimientoDeclarado, type Participante, type Pendiente, type TecnicaLanzada } from "./base.js";
+import { ID_BLOQUEO, ID_ESQUIVA, ID_KAWARIMI, ID_POSTURA, type Combate, type MovimientoDeclarado, type Participante, type Pendiente, type TecnicaLanzada } from "./base.js";
 import { motivoHuracan } from "./clima.js";
 import { distanciaEntre, metrosPorSegundo, mover, motivoNoSeMueve, rutaDe, type ElementoMapa } from "./posiciones.js";
 import { BUBUN } from "../bubun.js";
@@ -50,7 +52,7 @@ export const esDefensaActiva = (d: Defensa): d is DefensaActiva => d === "esquiv
 
 export const MOVIMIENTOS = 3;
 /** Cada pierna incapacitada quita una (Hebikimo, cuerpo-ajeno.ts). */
-export const movimientosMaximos = (p: Participante): number => (p.enCaida || motivoInmovilizado(p) ? 0 : Math.min(p.aturdido ? 1 : MOVIMIENTOS, MOVIMIENTOS - piernasPerdidas(p)));
+export const movimientosMaximos = (p: Participante): number => (p.enCaida || (motivoInmovilizado(p) && !torpe(p)) ? 0 : Math.min(p.aturdido ? 1 : MOVIMIENTOS, MOVIMIENTOS - piernasPerdidas(p)));
 /** Acciones de movimiento sin gastar este turno: con todas ellas puede bloquear. */
 export const movimientosSinGastar = (p: Participante): number => Math.max(0, movimientosMaximos(p) - (p.segundosMovidos ?? 0) - (p.defendidos ?? 0));
 /**
@@ -79,6 +81,7 @@ export function motivoSinDefensa(p: Participante, defensa: DefensaActiva, t?: Te
   if (regenerando(p, segundo)) return `${p.nombre} regenera Chakra en el segundo ${segundo}: en él no puede esquivar ni bloquear (normas 14). Se resuelve con «ninguna».`;
   if (defensa === "esquiva" && t?.pegadoA === p.nombre) return motivoPegado(p);
   if (defensa === "esquiva" && (esquivaEnElSitio(p, t) || (p.kawarimi && p.enCaida))) return motivoInmovilizado(p);
+  if (torpe(p)) return motivoNoActua(p);
   if (p.enCaida) return `${p.nombre} está cayendo: este turno no tiene movimiento para ${COMO[defensa]}. Se resuelve con «ninguna», o usa su acción en una técnica que lo defienda.`;
   const quieto = defensa === "esquiva" ? motivoNoSeMueve(p) : motivoInmovilizado(p);
   if (quieto) return quieto;
@@ -91,6 +94,14 @@ export function motivoSinDefensa(p: Participante, defensa: DefensaActiva, t?: Te
 // El plan del jugador
 // ---------------------------------------------------------------------------
 
+/** `veces`: golpes de más de la cadena; `defensa`: con cuál para en el entablado (Uke Nagashi); `mejoras`: las de esa defensa o las del Golpe Fuerte de Ichi-Ni. */
+export interface ConPlan {
+  id: string;
+  nombre: string;
+  veces?: number;
+  defensa?: DefensaActiva;
+  mejoras?: { indice: number; nombre: string }[];
+}
 /** Una técnica que va a lanzar, con hacia dónde si es de apuntado o usa herramientas. */
 export interface LanzaPlan {
   id: string;
@@ -133,6 +144,10 @@ export interface LanzaPlan {
   contra?: string;
   /** Cuántas manda, si cobra cada una (esferas, soles, senbon…); al concentrarse, los segundos o los clones. */
   cantidad?: number;
+  /** Las especialidades de Taijutsu que van con el golpe (acompanantes.ts; Ivan, 29-12-2026). */
+  con?: ConPlan[];
+  /** Ya lleva hechos los sellos (Sekkō Inyō): no gasta acción. */
+  gratis?: true;
 }
 
 /** Botiquín o analgésicos en las ventanas, como una técnica más: «REMEDIO:botiquin:vida:3», con las acciones que cuesta (remedios.ts). */
@@ -143,20 +158,28 @@ const accionesDeRemedioId = (id: string): number | null => (leerRemedio(id) ? Nu
 /** Moverse oculto (13.6), en las ventanas como una técnica más: 1 acción y su Hide del turno. */
 export const OCULTARSE = "OCULTARSE";
 
+/** Intentar liberarse, en las ventanas como una técnica más: «LIBERARSE:control_fisico:Yami», con las mejoras de su Resistencia. */
+export const idDeLiberarse = (tipo: string, de: string) => `LIBERARSE:${tipo}:${de}`;
+export const esLiberarse = (id: string): boolean => id.startsWith("LIBERARSE:");
+export const leerLiberarse = (id: string): { tipo: string; de: string } | null => {
+  const [, tipo, de] = /^LIBERARSE:(\w+):(.+)$/.exec(id) ?? [];
+  return tipo && de ? { tipo, de } : null;
+};
+
 /** Las que van con una defensa, un Agarre o al liberarse (maniobras.ts, defensas.ts y liberarse.ts). */
-const SIN_ACCION = ["DEFE101E", "DEFE202E", "TAIJ302E", "RESI103E", "RESI203E"];
+const SIN_ACCION = ["DEFE101E", "DEFE202E", "TAIJ302E", "RESI103E", "RESI203E", "RESI001R", "RESI002R", "RESI003R"];
 /**
  * Acciones que gasta su dueño: la de la técnica y las de atar, un segundo cada una al concentrarse y ninguna si la hace un clon.
  * El Bubun Baika solo lleva variante con Bubun Sōsa, que lo hace instantáneo (bubun.ts).
  */
-export const accionesDeLanza = (t: Pick<LanzaPlan, "id" | "variante" | "atar" | "sombra" | "expande" | "cantidad" | "clon">): number =>
-  t.clon || (t.id === BUBUN && t.variante) || t.id === CLONES_CONCENTRADOS || SIN_ACCION.includes(t.id) ? 0 : t.id === CONCENTRARSE ? (t.cantidad ?? 1) : (accionesDeRemedioId(t.id) ?? accionesDeInsectos(t.id, t.variante) ?? 1 + (t.atar ?? 0) + (t.sombra ? 1 : 0) + (t.expande ? 1 : 0));
+export const accionesDeLanza = (t: Pick<LanzaPlan, "id" | "variante" | "atar" | "sombra" | "expande" | "cantidad" | "clon" | "gratis">): number =>
+  t.clon || t.gratis || (t.id === BUBUN && t.variante) || t.id === CLONES_CONCENTRADOS || SIN_ACCION.includes(t.id) ? 0 : t.id === CONCENTRARSE ? (t.cantidad ?? 1) : (accionesDeRemedioId(t.id) ?? accionesDeInsectos(t.id, t.variante) ?? 1 + (t.atar ?? 0) + (t.sombra ? 1 : 0) + (t.expande ? 1 : 0));
 /**
  * En qué segundos van, una detrás de otra (Ivan, 25 y 26-12-2026). `desde` y `segundo`, el primero y el último de los suyos;
  * `gasta`, sus acciones y las que deja pasar al esperar. En los segundos en que bloquea no cabe ninguna, y solo se
  * concentra cuando ya no le queda nada que bloquear. `gastadas`: las acciones que ya ha usado este turno.
  */
-export function enSuSegundo(lista: Pick<LanzaPlan, "id" | "variante" | "atar" | "sombra" | "expande" | "cantidad" | "clon" | "segundo">[], bloquea: number[] = [], gastadas = 0): { gasta: number; desde: number; segundo: number }[] {
+export function enSuSegundo(lista: Pick<LanzaPlan, "id" | "variante" | "atar" | "sombra" | "expande" | "cantidad" | "clon" | "segundo" | "gratis">[], bloquea: number[] = [], gastadas = 0): { gasta: number; desde: number; segundo: number }[] {
   let cola = gastadas;
   return lista.map((t) => {
     if (t.clon) return { gasta: 0, desde: t.segundo ?? 1, segundo: t.segundo ?? 1 };
@@ -181,6 +204,10 @@ export interface ReaccionPlan {
   lanza?: LanzaPlan;
   /** Al esquivar, hacia dónde: como mucho lo que avanza en un segundo. */
   hacia?: Punto;
+  /** Mejoras con las que activa la Esquiva o el Bloqueo, por su posición en la rama (Ivan, 29-12-2026). */
+  mejoras?: { indice: number; nombre: string }[];
+  /** La especialidad que va con ella: Kawarimi No Jutsu al esquivar, Uchi Mawashi al bloquear (defensas.ts). */
+  especialidad?: "DEFE101E" | "DEFE202E";
   /** Llega a la vez que este otro (Pendiente.id) y la misma defensa vale para los dos: no gasta nada (segundos.ts). */
   con?: number;
 }
@@ -274,7 +301,8 @@ function motivoNoLanza(c: Combate, p: Participante, t: LanzaPlan, desde: Punto |
     return (t.id === TOQUE_DE_CLON ? (x.invocacion?.golpe ? null : `${x.nombre} no ataca al tocar.`) : motivoTecnicaDeClon(x, t.id)) ?? (esNinken(x) ? motivoNinken(c, x, t.id, t.variante) ?? motivoTsuga(c, x, t.id, t.variante) : null) ?? motivoNoLanza(c, x, { ...t, clon: undefined }, porSegundos(c) ? sitioAlLanzar(c, x, t.segundo ?? 1) : x.pos);
   }
   // Con solo el torso de piedra, al lanzarla se mira su naturaleza.
-  const inm = (soloTecnicas(p) ? null : motivoNoActua(p)) ?? motivoCooldown(p, t.id, c);
+  // Con Ugoki, lo mismo: solo Taijutsu cuerpo a cuerpo. Liberarse tiene su propio motivo (motivoLiberarse).
+  const inm = (soloTecnicas(p) || torpe(p) || esLiberarse(t.id) || activaInstinto(t.id) || t.id in RESISTE_CON ? null : motivoNoActua(p)) ?? motivoCooldown(p, t.id, c);
   if (inm) return inm;
   if (!t.apunta || !c.mapa || !desde) return null;
   if (!t.hacia) return `Toca en el mapa hacia dónde lanzas ${t.nombre}.`;
@@ -365,7 +393,8 @@ function calcularPlan(c: Combate, plan: PlanPJ): { motivo: string } | { resumen:
   if (!p) return { motivo: "No estás en el combate." };
   if (estaInconsciente(p)) return { motivo: "Estás inconsciente." };
   const manda = motivoControlado(p);
-  if (manda) return { motivo: manda };
+  // Bajo un control mental solo puede intentar liberarse.
+  if (manda && !(plan.acciones?.length && plan.acciones.every((t) => esLiberarse(t.id)) && plan.reacciones.every((r) => r.defensa === "ninguna"))) return { motivo: manda };
   const ataques = ataquesContraPJ(c);
   const limpio: PlanPJ = { reacciones: [] };
   let gasto = 0;
@@ -435,17 +464,21 @@ function calcularPlan(c: Combate, plan: PlanPJ): { motivo: string } | { resumen:
       const no = r.lanza?.clon ? null : motivoConcentrado(p);
       if (no) return { motivo: no };
       if (!r.lanza) return { motivo: `Elige con qué técnica te defiendes de ${x.tecnica.nombre}.` };
-      const mal = motivoNoLanza(c, p, r.lanza, desde) ?? motivoSinChoque(p, x, r.lanza, plan);
+      const mal = (torpe(p) && !r.lanza.clon ? motivoNoActua(p) : null) ?? motivoNoLanza(c, p, r.lanza, desde) ?? motivoSinChoque(p, x, r.lanza, plan);
       if (mal) return { motivo: mal };
       const { segundo: _, ...lanza } = r.lanza;
       lanzadas.push(lanza);
       limpio.reacciones.push({ ataque: r.ataque, defensa: "tecnica", lanza });
       continue;
     }
-    const m = motivoSinDefensa(p, r.defensa, x.tecnica, p, x.segundo);
+    const kawarimi = r.defensa === "esquiva" && r.especialidad === ID_KAWARIMI;
+    if (kawarimi && !posturaVale(p, c.turno) && ![...(plan.acciones ?? []), ...(c.enCurso?.acciones ?? []).map((a) => a.lanza)].some((t) => t.id === ID_POSTURA && !t.clon)) return { motivo: motivoKawarimi(p, c.turno)! };
+    const m = motivoSinDefensa(kawarimi ? { ...p, kawarimi: p.kawarimi ?? { nivel: 0 } } : p, r.defensa, x.tecnica, p, x.segundo);
     if (m) return { motivo: m };
+    /** En el aire el Kawarimi no gasta movimiento (gastarDefensa). */
+    const enElAire = kawarimi && !!p.enCaida;
     // Kawamawari no gasta, salvo que elija moverse.
-    if (!(r.defensa === "esquiva" && !r.hacia && esquivaEnElSitio(p, x.tecnica))) {
+    if (!enElAire && !(r.defensa === "esquiva" && !r.hacia && esquivaEnElSitio(p, x.tecnica))) {
       gasto += 1;
       ocupados.add(x.segundo ?? 1);
       if (r.defensa === "esquiva") moviendose += 1;
@@ -459,7 +492,7 @@ function calcularPlan(c: Combate, plan: PlanPJ): { motivo: string } | { resumen:
     const mal = hacia ? noSale(c, x, desde!, hacia) : null;
     if (mal) return { motivo: mal };
     if (hacia) desde = hacia;
-    limpio.reacciones.push({ ataque: r.ataque, defensa: r.defensa, ...(hacia ? { hacia } : {}) });
+    limpio.reacciones.push({ ataque: r.ataque, defensa: r.defensa, ...(hacia ? { hacia } : {}), ...(r.mejoras?.length ? { mejoras: r.mejoras } : {}), ...(r.especialidad ? { especialidad: r.especialidad } : {}) });
   }
   if (plan.reacciones.some((r) => !ataques.some((x) => x.id === r.ataque))) return { motivo: "Ese ataque ya no está pendiente: vuelve a abrir el turno." };
   if (suyos.length) {
@@ -561,7 +594,7 @@ const punto = (p: Punto) => `(${p.x}, ${p.y}${p.z ? `, a ${p.z} m de alto` : ""}
 /** «3 Shuriken, Kunai». */
 const contar = (l: string[]) => [...new Set(l)].map((n) => [l.filter((x) => x === n).length, n] as const).map(([k, n]) => (k > 1 ? `${k} ${n}` : n)).join(", ");
 /** «, mejoras 0 y 2 (Rango, Daño)» y «, prestadas 1 (Impacto, de Hōenka No Jutsu)», como las pide usar_tecnica. */
-const conMejoras = (t: LanzaPlan) =>
+const conMejoras = (t: Pick<LanzaPlan, "mejoras">) =>
   ([["mejoras", t.mejoras?.filter((m) => !m.de)], ["prestadas", t.mejoras?.filter((m) => m.de)]] as const)
     .map(([n, l]) => (l?.length ? `, ${n} ${l.map((m) => m.indice).join(" y ")} (${l.map((m) => m.nombre).join(", ")}${l[0]!.de ? `, de ${l[0]!.de}` : ""})` : ""))
     .join("");
@@ -573,6 +606,8 @@ const como = (t: LanzaPlan) => {
   if (t.id === CLONES_CONCENTRADOS) return `manda ${t.cantidad ?? 1} de sus clones a concentrarse (concentrarse, clones ${t.cantidad ?? 1})`;
   if (t.id === TOQUE_DE_CLON) return `${t.clon} se lanza a tocar a un rival (invocacion «atacar», nombre «${t.clon}»)`;
   if (t.id === ID_MARCAR) return `${t.clon} marca a los rivales que tenga en su radio (herramienta: marcar, personaje «${t.clon}»)`;
+  const suelta = leerLiberarse(t.id);
+  if (suelta) return `intenta liberarse de ${suelta.de}${conMejoras(t)} (${t.mejoras?.length ? `primero su Resistencia ${{ control_fisico: "RESI001R", control_mental: "RESI002R", ilusion: "RESI003R" }[suelta.tipo]} con esas mejoras, sin gastar acción, y después ` : ""}resistir_control, ${suelta.tipo}, liberandose, atacante «${suelta.de}»)`;
   const olor = /^OLFATEAR:(.+)$/.exec(t.id)?.[1];
   if (olor) return `${t.clon} memoriza el olor de ${olor} (herramienta: olfatear, personaje «${t.clon}», objetivo «${olor}»)`;
   const [, remedio, para] = leerRemedio(t.id) ?? [];
@@ -581,7 +616,7 @@ const como = (t: LanzaPlan) => {
   return uso ? `${t.nombre} (herramienta: ${uso}, numero ${numero})` : comoLanza(t);
 };
 const comoLanza = (t: LanzaPlan) =>
-  `${t.nombre} (${t.id}${t.variante ? `, ${t.variante}` : ""})${t.clon ? ` con ${t.clon} (tecnica_npc, npc «${t.clon}»)` : ""}${conMejoras(t)}${t.cantidad ? `, cantidad ${t.cantidad}` : ""}${t.objetos?.length ? ` con ${contar(t.objetos)}` : ""}${t.sello ? (t.sello === "clavado" ? ", sello clavado (no estalla al llegar)" : ", sello al_llegar") : ""}${t.ventaja ? `, con «Chakura Tō:${t.ventaja}»` : ""}${t.hacia ? ` hacia ${punto(t.hacia)}` : ""}${t.hacia && t.haciaNinken ? ` y sus Ninken, cada uno por su lado, hacia ${t.haciaNinken.map(punto).join(" y ")} (centro «${[t.hacia, ...t.haciaNinken].map((q) => `${q.x}, ${q.y}`).join("; ")}»)` : ""}${t.sombra ? ", y justo después lo repite en su sombra (usar_tecnica BUKI202E, con los mismos «objetos»)" : ""}${t.oculta ? ", con su Hide: tira su Sigilo (tirada_sigilo) al lanzarla" : ""}`;
+  `${t.nombre} (${t.id}${t.variante ? `, ${t.variante}` : ""})${t.clon ? ` con ${t.clon} (tecnica_npc, npc «${t.clon}»)` : ""}${conMejoras(t)}${t.cantidad ? `, cantidad ${t.cantidad}` : ""}${t.objetos?.length ? ` con ${contar(t.objetos)}` : ""}${t.sello ? (t.sello === "clavado" ? ", sello clavado (no estalla al llegar)" : ", sello al_llegar") : ""}${t.ventaja ? `, con «Chakura Tō:${t.ventaja}»` : ""}${t.hacia ? ` hacia ${punto(t.hacia)}` : ""}${t.hacia && t.haciaNinken ? ` y sus Ninken, cada uno por su lado, hacia ${t.haciaNinken.map(punto).join(" y ")} (centro «${[t.hacia, ...t.haciaNinken].map((q) => `${q.x}, ${q.y}`).join("; ")}»)` : ""}${t.sombra ? ", y justo después lo repite en su sombra (usar_tecnica BUKI202E, con los mismos «objetos»)" : ""}${t.con?.length ? `, con ${t.con.map((x) => `${x.nombre} (${x.id}${x.veces ? `, ${x.veces} golpes de más` : ""})`).join(" y ")}` : ""}${t.oculta ? ", con su Hide: tira su Sigilo (tirada_sigilo) al lanzarla" : ""}`;
 
 /** A qué punto apuntó en las ventanas esa técnica (y la da por lanzada), o null. */
 export function puntoDelPlan(c: Combate, id: string, clon?: string): string | null {
@@ -604,6 +639,10 @@ export function motivoFueraDelPlan(c: Combate, id: string): string | null {
   if (refuerzaCon(p, id)) return null;
   if (id === ID_ESQUIVA && plan.reacciones.some((r) => r.defensa === "esquiva")) return null;
   if (id === ID_BLOQUEO && plan.reacciones.some((r) => r.defensa === "bloqueo")) return null;
+  if (plan.reacciones.some((r) => r.especialidad === id)) return null;
+  // Rensoku Dageki sigue si no entablan, Ichi-Ni sale si el Golpe Rápido entra en el entablado, y las Resistencias van con el intento de liberarse.
+  if ((id === "TAIJ002R" || id === "TAIJ001R") && plan.acciones?.some((t) => t.con?.some((x) => x.id === (id === "TAIJ002R" ? "TAIJ202E" : "TAIJ103E")))) return null;
+  if (/^RESI00[123]R$/.test(id) && plan.acciones?.some((t) => esLiberarse(t.id) && !t.lanzada)) return null;
   const queda = [...plan.reacciones.map((r) => r.lanza), ...(plan.acciones ?? [])].some((x) => x?.id === id && !x.clon && !x.lanzada);
   return queda ? null : "Lo que hace el PJ este turno lo eligió el jugador en las ventanas y ya lo ha lanzado el motor (lo tienes en <combate>): no lances nada más por él.";
 }
@@ -643,7 +682,7 @@ export function describirPlan(c: Combate): string[] {
     if (!x) return [];
     const otro = r.con === undefined ? undefined : (c.pendientes ?? []).find((y) => y.id === r.con);
     if (otro) return [`Contra ${x.tecnica.nombre} (${x.tecnica.id}) de ${x.atacante}: la misma defensa que contra ${otro.tecnica.nombre} de ${otro.atacante} (${r.defensa === "tecnica" ? "la misma técnica" : r.defensa}), porque llegan a la vez; no gasta nada más.`];
-    const que = r.defensa === "ninguna" ? (esIlusion(x.tecnica) ? "la resiste, sin gastar nada (resistir_control, ilusion)" : "no se defiende") : r.defensa === "tecnica" && r.lanza!.lanzada ? `se defiende con ${r.lanza!.nombre} (${r.lanza!.id}), que ya ha lanzado el motor: resuélvelo con la defensa que toque${r.lanza!.choca || r.lanza!.id === "TAIJ001R" ? " («choque»)" : ""}` : r.defensa === "tecnica" ? `${antesDe(r.lanza!)}se defiende con ${como(r.lanza!)}${r.lanza!.choca ? " (reaccion y «choque»)" : ""}${r.lanza!.id === "TAIJ001R" ? " (reaccion y «choque»: si le alcanza y es un jutsu a distancia, lo cancela)" : ""}` : COMO[r.defensa] + (r.hacia ? ` hacia ${punto(r.hacia)}` : "");
+    const que = r.defensa === "ninguna" ? (esIlusion(x.tecnica) ? "la resiste, sin gastar nada (resistir_control, ilusion)" : "no se defiende") : r.defensa === "tecnica" && r.lanza!.lanzada ? `se defiende con ${r.lanza!.nombre} (${r.lanza!.id}), que ya ha lanzado el motor: resuélvelo con la defensa que toque${r.lanza!.choca || r.lanza!.id === "TAIJ001R" ? " («choque»)" : ""}` : r.defensa === "tecnica" ? `${antesDe(r.lanza!)}se defiende con ${como(r.lanza!)}${r.lanza!.choca ? " (reaccion y «choque»)" : ""}${r.lanza!.id === "TAIJ001R" ? " (reaccion y «choque»: si le alcanza y es un jutsu a distancia, lo cancela)" : ""}` : COMO[r.defensa] + (r.mejoras?.length ? `, con mejoras ${r.mejoras.map((m) => m.indice).join(" y ")} (${r.mejoras.map((m) => m.nombre).join(", ")})` : "") + (r.especialidad ? (r.especialidad === ID_KAWARIMI ? `, con Kawarimi No Jutsu (${r.especialidad}), que lanza antes` : `, con Uchi Mawashi (${r.especialidad}), que lanza tras activar el Bloqueo`) : "") + (r.hacia ? ` hacia ${punto(r.hacia)}` : "");
     return [`Contra ${x.tecnica.nombre} (${x.tecnica.id}) de ${x.atacante}: ${que}.`];
   });
   const suyos = (c.movimientos ?? []).filter((m) => m.quien === c.participantes.find((x) => x.esPJ)?.nombre).map((m) => m.segundo);
@@ -653,7 +692,12 @@ export function describirPlan(c: Combate): string[] {
   else if (plan.mover) lineas.push(`Se mueve a ${punto(plan.mover)} ${plan.cuando === "despues" ? "al final del turno" : "después de reaccionar y antes de actuar"}.`);
   const pj = c.participantes.find((x) => x.esPJ);
   // Lo que ya lanzó el motor al enviar el jugador su mensaje no se repite (turno-pj.ts).
-  plan.acciones?.filter((t) => t !== choque && !(plan.jugado && t.lanzada)).forEach((t, i) => lineas.push(`Acción ${i + 1}: ${/^(CLAVADA|CONCENTRARSE|OCULTARSE|TOQUE|REMEDIO|OLFATEAR)/.test(t.id) ? "" : "lanza "}${como(t)}${t.segundo ? `, en el segundo ${t.segundo} (espera: «segundo» ${t.segundo})` : ""}${pj && refuerzaCon(pj, t.id) ? " (con reaccion: refuerza el choque en el que está)" : ""}.`));
+  plan.acciones?.filter((t) => t !== choque && !(plan.jugado && t.lanzada)).forEach((t, i) => lineas.push(`Acción ${i + 1}: ${/^(CLAVADA|CONCENTRARSE|OCULTARSE|TOQUE|REMEDIO|OLFATEAR|LIBERARSE)/.test(t.id) ? "" : "lanza "}${como(t)}${t.segundo ? `, en el segundo ${t.segundo} (espera: «segundo» ${t.segundo})` : ""}${pj && refuerzaCon(pj, t.id) ? " (con reaccion: refuerza el choque en el que está)" : ""}.`));
+  // Lo que va detrás del Golpe Rápido, ya lanzado, depende de cómo se resuelva (maniobras.ts).
+  for (const x of plan.jugado ? (plan.acciones ?? []).filter((t) => t.lanzada).flatMap((t) => t.con ?? []) : []) {
+    if (x.veces) lineas.push(`Tras resolver su Golpe Rápido, si no han entablado, encadena ${x.veces} más con Rensoku Dageki: usar_tecnica TAIJ001R con ["${x.id}"] y las mismas mejoras, resolviendo cada uno.`);
+    else if (x.id === "TAIJ202E") lineas.push(`Si su Golpe Rápido da en el entablado, detrás va Ichi-Ni: usar_tecnica TAIJ002R con ["${x.id}"]${conMejoras({ mejoras: x.mejoras })}.`);
+  }
   return lineas;
 }
 

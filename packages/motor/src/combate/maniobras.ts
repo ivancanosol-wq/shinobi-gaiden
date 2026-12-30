@@ -19,6 +19,7 @@ import { calcularFormula } from "../pasivas.js";
 import { aplicarEfecto, liberar, recibir, type ResultadoAtaque, RESTA_LESION } from "./ataque.js";
 import { ID_BLOQUEO, ID_ESQUIVA, ID_KAWARIMI, ID_POSTURA, type Combate, type EfectoActivo, type Participante, type TecnicaLanzada } from "./base.js";
 import { BRAZO } from "./cuerpo-ajeno.js";
+import { RESISTE_CON } from "./comparativas.js";
 import { extremidadDe } from "./manos.js";
 import { romperEntablado } from "./entablar.js";
 import { GOLPE_FUERTE, GOLPE_RAPIDO } from "./golpes.js";
@@ -181,6 +182,10 @@ const conSellos = (t: { id: string; naturaleza: string }) => !/^(TAIJ|BUKI|DEFE|
 /** Sellos que hay que reunir con Sekkō Inyō. */
 const sellosMinimos = (p: Participante) => Math.max(1, formula(p, "7-MDES"));
 
+/** Sekkō Inyō: ya tiene hechos los sellos de ese jutsu. */
+export const sellosListos = (p: Participante, t: { id: string; naturaleza: string }): boolean =>
+  !p.entablado && !!p.sellos && p.sellos >= sellosMinimos(p) && !!p.especialidades?.includes(SEKKO) && conSellos(t);
+
 /** Lo que no gasta acción, con su nota (null: gasta la suya). Gasta los sellos reunidos. */
 export function sinAccion(p: Participante, t: { id: string; naturaleza: string }, con: string[]): string | null {
   const x = ids(con);
@@ -188,9 +193,10 @@ export function sinAccion(p: Participante, t: { id: string; naturaleza: string }
   if (t.id === DAGEKI) return "Forma parte del Agarre: no gasta acción.";
   if (t.id === ID_KAWARIMI) return "Es su forma de esquivar: no gasta acción, solo el movimiento al esquivar.";
   if (t.id === UCHI_MAWASHI) return "Va con el Bloqueo: no gasta acción aparte.";
+  if (t.id in RESISTE_CON) return "Va con el intento de resistir o de liberarse: no gasta otra acción.";
   if (t.id === JIHI || t.id === RANHANSHA) return "Es instantáneo: no gasta acción.";
   if (t.id === BUBUN && p.especialidades?.includes(BUBUN_SOSA)) return "Bubun Sōsa: es instantáneo, no gasta acción.";
-  if (!p.entablado && p.sellos && p.sellos >= sellosMinimos(p) && p.especialidades?.includes(SEKKO) && conSellos(t)) {
+  if (sellosListos(p, t)) {
     delete p.sellos;
     return "Sekkō Inyō: ya llevaba hechos los sellos, no gasta acción.";
   }
@@ -226,14 +232,15 @@ export function prepararManiobra(c: Combate | undefined, p: Participante, t: Tec
       notas.push(`${s.como}: puede hacerlo sin que se vea (tirada_sigilo) y no gasta su Hide del turno`);
     }
   }
-  delete p.trasRapido;
+  // Defenderse en medio no corta la cadena.
+  if (!noSonLaSiguiente().includes(t.id)) delete p.trasRapido;
   if (t.id === GOLPE_RAPIDO && !p.entablado) {
     p.cadena = x.includes(RENSOKU) ? (p.cadena ?? 0) + 1 : 0;
     if (x.includes(RENSOKU)) {
       t.encadenado = true;
       notas.push(`Rensoku Dageki: golpe ${p.cadena} de ${Math.max(1, formula(p, "MDESx1"))} encadenados; ${p.nombre} avanza con el rival al empujarlo`);
     }
-  } else delete p.cadena;
+  } else if (!noSonLaSiguiente().includes(t.id)) delete p.cadena;
   if (x.includes(KENSEI)) {
     t.finta = p.entablado ? "dentro" : "fuera";
     if (t.finta === "fuera") {
