@@ -45,6 +45,8 @@ function seCancela(c: Combate, a: Participante, t: TecnicaLanzada): boolean {
 function corta(c: Combate, a: Participante, t: TecnicaLanzada, suya: TecnicaLanzada): "siempre" | "si lo desconcentra" | null {
   if (suya.choque && chocaComoNinjutsu(suya)) return null;
   if ((suya.id === GOLPE_RAPIDO || interrumpe(suya)) && seCancela(c, a, t)) return "siempre";
+  // El Tsūga o el Nikudan Sensha, aunque ya girara de antes (Ivan, 29-12-2026).
+  if (interrumpe(suya) && t.taladro) return "siempre";
   return sePrepara(t) && (interrumpe(suya) || (dañoDe(suya) > 0 && !chocaComoNinjutsu(suya))) ? "si lo desconcentra" : null;
 }
 

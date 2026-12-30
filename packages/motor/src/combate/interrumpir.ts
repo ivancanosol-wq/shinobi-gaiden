@@ -68,13 +68,33 @@ const esta = (tabla: Record<string, RegExp | null>, t: Pick<TecnicaLanzada, "id"
 export const interrumpe = (t: Pick<TecnicaLanzada, "id" | "variante">): boolean => esta(INTERRUMPEN, t);
 export const sePrepara = (t: Pick<TecnicaLanzada, "id" | "variante">): boolean => esta(PREPARAN, t);
 
-/** Le han roto la concentración: lo que preparaba y aún no ha dado a nadie se pierde. */
+/**
+ * Le han roto la concentración: lo que preparaba y aún no ha dado a nadie se pierde. También lo que lleva un turno entero
+ * acumulando (`carga`) y lo que tenía declarado para los segundos siguientes, si se prepara (parada.ts; Ivan, 29-12-2026).
+ */
 export function perderPreparacion(c: Combate | undefined, p: Participante): string | null {
-  const suyas = (c?.pendientes ?? []).filter((x) => x.atacante === p.nombre && !x.pasado && !x.resueltoContra.length && !x.forcejeo && sePrepara(x.tecnica));
-  if (!c || !suyas.length) return null;
-  c.pendientes = c.pendientes!.filter((x) => !suyas.includes(x));
+  if (!c) return null;
+  const suyas = (c.pendientes ?? []).filter((x) => x.atacante === p.nombre && !x.pasado && !x.resueltoContra.length && !x.forcejeo && sePrepara(x.tecnica));
+  const nombres = suyas.map((x) => x.tecnica.nombre);
+  if (suyas.length) c.pendientes = c.pendientes!.filter((x) => !suyas.includes(x));
   for (const x of suyas) if (p.mantenidas.some((m) => m.id === x.tecnica.id)) desactivarMantenida(p, x.tecnica.id);
-  return `${p.nombre} pierde ${suyas.map((x) => x.tecnica.nombre).join(" y ")}: aún lo estaba preparando.`;
+  if (p.carga) {
+    nombres.push(p.carga.nombre);
+    delete p.carga;
+  }
+  const e = c.enCurso;
+  if (e) {
+    const luego = e.acciones.filter((a) => a.cae > e.segundo && (p.esPJ ? !a.lanza.clon : a.lanza.clon === p.nombre) && sePrepara({ id: a.lanza.id, variante: a.lanza.variante }));
+    e.acciones = e.acciones.filter((a) => !luego.includes(a));
+    nombres.push(...luego.map((a) => a.lanza.nombre));
+    for (const plan of e.rivales) {
+      const van = plan.acciones.filter((a) => a.segundo > e.segundo && a.herramienta === "tecnica_npc" && normal(String(a.entrada.npc ?? plan.npc)) === normal(p.nombre) && sePrepara({ id: String(a.entrada.id ?? "").trim().toUpperCase(), variante: typeof a.entrada.variante === "string" ? a.entrada.variante : undefined }));
+      if (!van.length) continue;
+      plan.acciones = plan.acciones.filter((a) => !van.includes(a));
+      nombres.push(...van.map((a) => String(a.entrada.id)));
+    }
+  }
+  return nombres.length ? `${p.nombre} pierde ${nombres.join(" y ")}: aún lo estaba preparando.` : null;
 }
 
 /** Cuántos rayos de Reizā Sākasu le tocan: los 5, entre los rivales a los que llega. */

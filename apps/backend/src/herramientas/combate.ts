@@ -266,7 +266,8 @@ export async function antesDeDeclarar(ctx: ContextoHerramientas, c: Combate, p: 
   // Quien ganó al jugador en la iniciativa declara después que él: lo suyo es de este turno, que sigue abierto (Ivan, 25-12-2026).
   const despues = () => declaraDespues(c, p, c.participantes.find((x) => x.esPJ)!);
   if (despues()) {
-    if (!r.cerrar || r.cerrado) throw new ErrorHerramienta(aunNoDeclara(p));
+    // Si el turno se ha parado en cada segundo, lo suyo ya está jugado (segundo-a-segundo.ts; Ivan, 29-12-2026).
+    if (!r.cerrar || r.cerrado || (c.enCurso && !c.enCurso.atascado)) throw new ErrorHerramienta(aunNoDeclara(p));
     return null;
   }
   if (!r.cerrar || r.cerrado) return null;
@@ -1743,6 +1744,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         }
         return suma;
       };
+      // El turno por segundos ya las ha resuelto: entablarlas otra vez repetiría el golpe.
+      if (c.enCurso && !c.enCurso.atascado && c.planPJ?.jugado) throw new ErrorHerramienta('Este turno ya se ha jugado, golpes incluidos: cuéntalo como dice <combate>. Si se entabla, es con las maniobras del turno siguiente.');
       const suma = { a: await extra(a, d.tecnicasA), b: await extra(b, d.tecnicasB) };
       if (!c.pendientes?.some((x) => esperaAlJugador(c, x, ctx.respuesta?.id))) avanzar(c);
       const r = entablarTaijutsu(c, a.nombre, b.nombre, suma);

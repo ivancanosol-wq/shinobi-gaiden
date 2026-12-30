@@ -17,6 +17,8 @@ import type {
   HistoriaPJ,
   OpcionesDeTurno,
   PlanTurno,
+  PlanSegundo,
+  SegundoJugado,
   PreviaTurno,
   EstadoTienda,
   FichaPJ,
@@ -398,7 +400,7 @@ export function useTecnicaConMejoras(clave: string, id: string, mejoras: LanzaPl
 }
 
 /** Lo que no cambia el mapa: golpes, defensas básicas, armas y lo que no es una técnica. */
-const NO_CAMBIA_EL_MAPA = /^(TAIJ|DEFE|BUKI|CLAVADA|REMEDIO|CONCENTRARSE|OLFATEAR|MARCAR|TOQUE)/;
+const NO_CAMBIA_EL_MAPA = /^(TAIJ|DEFE|BUKI|CLAVADA|REMEDIO|CONCENTRARSE|OCULTARSE|OLFATEAR|MARCAR|TOQUE)/;
 /**
  * Cómo queda el mapa en cada segundo con lo que ya has decidido (Ivan, 28-12-2026): el muro que levantas en el 1 ya está
  * al elegir lo del 2, y el Tsūga te lleva. Lo calcula el motor, sin guardar nada; si falla, se sigue con el mapa de ahora.
@@ -433,6 +435,31 @@ export function usePlanTurno() {
   return useMutation({
     mutationFn: (plan: PlanTurno) => api<{ resumen: string; estado: EstadoPartida }>('/combate/plan', { method: 'POST', body: JSON.stringify(plan) }),
     onSuccess: (r) => cliente.setQueryData(claves.estado, r.estado),
+  });
+}
+
+/** Declarar un turno que se para en cada segundo (Ivan, 29-12-2026): si algún rival declara después que tú, declara ahora. */
+export function useDeclararTurno(alDeclarar: () => void) {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: (turno: { texto: string } & Pick<PlanTurno, 'reacciones' | 'acciones'>) => api<{ estado: EstadoPartida }>('/combate/turno', { method: 'POST', body: JSON.stringify(turno) }),
+    // Aquí y no en el `mutate`: al llegar el estado, la ventana que lo pidió ya no está.
+    onSuccess: (r) => {
+      alDeclarar();
+      cliente.setQueryData(claves.estado, r.estado);
+    },
+  });
+}
+
+/** Jugar un segundo: el motor hace lo de los dos bandos y devuelve cómo queda el mapa. Sin IA. */
+export function useJugarSegundo(alJugar: (jugado: SegundoJugado) => void) {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: (plan: PlanSegundo) => api<{ jugado: SegundoJugado; estado: EstadoPartida }>('/combate/segundo', { method: 'POST', body: JSON.stringify(plan) }),
+    onSuccess: (r) => {
+      alJugar(r.jugado);
+      cliente.setQueryData(claves.estado, r.estado);
+    },
   });
 }
 

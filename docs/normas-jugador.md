@@ -730,11 +730,13 @@ En tu primera misión, Claude sensei te lo enseña paso a paso con un muñeco de
 1. La app te enseña con cuántas acciones cuentas y el mapa. Cierra la ventana.
 2. Escribe en el chat, a tu manera, todo lo que quieres hacer: cómo reaccionas a cada ataque, qué técnicas lanzas y si esperas a algún segundo. A dónde te mueves lo eliges después en el mapa.
 3. Si algo no queda claro, la app te lo pregunta. También te avisa si no te llegan las acciones, y entonces se queda fuera lo último que hayas escrito, y si no dices cómo te defiendes de un ataque, te pregunta: esquivar, bloquear, una técnica o no defenderte.
-4. Después sale una ventana pequeña por cada cosa que falte por concretar: con qué mejoras o armas usas cada técnica, hacia dónde apuntas o esquivas y a dónde te mueves. Arriba, una franja de color te dice qué decides: rojo para apuntar, verde para moverte, azul para defenderte y morado para cómo usas la técnica. Van segundo a segundo: todo lo del 1, después lo del 2 y después lo del 3.
-   - **Una ventana por segundo:** al final de cada segundo en que te quede movimiento, la app te enseña lo que haces en él y tocas en el mapa a dónde vas, aunque no hayas escrito que te mueves. Puedes seguir sin moverte. Tus clones también se mueven ahí. El mapa de cada segundo ya lleva lo que has decidido antes: el muro que levantas, o el sitio al que te lleva el Tsūga.
+4. Si algún rival declara después que tú, decide lo suyo. Desde ahí, el turno se juega **segundo a segundo**. En cada uno sale una ventana pequeña por cada cosa que falte por concretar: con qué mejoras o armas usas cada técnica, hacia dónde apuntas o esquivas y a dónde te mueves. Arriba, una franja de color te dice qué decides: rojo para apuntar, verde para moverte, azul para defenderte y morado para cómo usas la técnica.
+   - **Se para en cada segundo:** cuando has concretado lo del 1, se hace a la vez lo tuyo y lo de los demás, y el mapa te enseña cómo queda: quién se ha movido, qué muro ha salido, qué te ha dado. Decides el 2 viendo eso, y luego el 3.
+   - **Moverte:** al final de cada segundo en que te quede movimiento, la app te enseña lo que haces en él y tocas en el mapa a dónde vas, aunque no hayas escrito que te mueves. Puedes seguir sin moverte. Tus clones también se mueven ahí.
+   - **Si sigues en el Tsūga,** cada segundo la app te lo dice y te deja deshacerlo sin gastar acción. Giras hasta que acaba ese segundo, y en el siguiente ya puedes usar otras técnicas. Mientras giras solo puedes usar las de tu clan; si habías escrito otra, pasa al segundo siguiente al deshacerlo.
    - **Cada segundo** empieza donde acabaste el anterior. Si en uno gastas tu movimiento en esquivar o bloquear, en ese no andas.
    - **Las acciones, por escrito:** en estas ventanas no puedes añadir ninguna que no hayas escrito.
-5. Cuando lo resuelves todo, tu mensaje llega al narrador.
+5. Tras el segundo 3, el narrador cuenta lo que ha pasado.
 
 #### Apuntar
 
@@ -818,7 +820,7 @@ Es una pelea cuerpo a cuerpo a piedra, papel o tijera. Es opcional y no se puede
 
 1. **Llegas a tu rival:** tiene que estar a lo que avanzas en un segundo, la mitad de tu Velocidad en metros. Se mira después de que reaccione: si se aleja a tiempo, fallas.
 2. **Cada uno elige un golpe sin que el otro lo sepa.** No gasta tu Hide del turno.
-3. **Se enseñan los dos y se comparan.** Quien gana aplica el suyo.
+3. **Se enseñan los dos y se comparan,** si os golpeáis el uno al otro en el mismo segundo. Quien gana aplica el suyo.
 
 <!-- dibujo: taijutsu -->
 
@@ -838,7 +840,7 @@ Es una pelea cuerpo a cuerpo a piedra, papel o tijera. Es opcional y no se puede
 
 - **Acción sigilosa:** quien se oculta tira 1d20 + su Sigilo, y el rival, 1d20 + el suyo. Si el rival saca **menos**, no se entera; si **iguala o supera**, lo descubre. En combate todos están atentos: tira aquel contra quien va la acción, sin que tenga que buscar.
 - **Golpe que no se ve venir:** si el rival no lo descubre, no puede esquivarlo, bloquearlo, chocar con él ni desviarlo, ni siquiera en Postura Defensiva. Solo Mugen Hanshoku deja esquivarlo. A ti te pasa lo mismo. Vale para un golpe y hasta el final del turno.
-- **Tu Hide:** declaras que tienes una acción oculta y la escribes marcada como [HIDE]. Claude juega a sus NPC como si no la conocieran hasta que se revele. Puedes hacer uno por turno, cuenta como una de tus 3 acciones y su Chakra se paga al declararlo. Si fallas la tirada, se revela.
+- **Tu Hide:** declaras que tienes una acción oculta y la escribes marcada como [HIDE]. Claude juega a sus NPC como si no la conocieran hasta que se revele. Puedes hacer uno por turno, cuenta como una de tus 3 acciones y su Chakra se paga al declararlo. La app tira tu Sigilo en el segundo en que lo haces. Si fallas la tirada, se revela.
 - **Hide de un NPC:** Claude te cuenta todo lo que hacen los NPC, menos lo que hagan con un Hide que supere tu tirada: eso lo descubres cuando se resuelve.
 - **Buscar:** al final de su turno, quien sospeche que hay alguien oculto hace la misma tirada; si iguala o supera, lo descubre.
 - **Lo que cambia la tirada:** los dōjutsu, las técnicas sensoriales y la Postura Defensiva del rival restan Sigilo a quien se oculta. Algunas técnicas cuentan si te ven de frente o por la espalda: Uso De Herramientas y Kaze No Kage restan de frente, y Reikyori Mizudeppō suma de cerca contra quien te da la espalda.
@@ -1146,7 +1148,7 @@ Si un estado ya dice lo mismo que otro, solo sale el que manda. Los que llevan i
 - <!-- estado: dormido --> **Dormido:** no puedes moverte ni actuar los turnos que diga la técnica. Cualquier daño te despierta, también el del veneno.
 - <!-- estado: piedra --> **Petrificación:** tu cuerpo se vuelve de piedra. Primero las piernas: no te mueves ni esquivas. Después el torso: solo lanzas técnicas que no sean de Taijutsu ni de armas. Al final, todo: no puedes hacer nada. Si es una ilusión, puedes liberarte. La espuma que se endurece te petrifica entero de golpe.
 - <!-- estado: cayendo --> **Cayendo:** estás en el aire sin volar, porque te han lanzado, empujado o te has quedado sin suelo. Pasas un turno entero con 1 sola acción y 0 de movimiento, para usar una técnica que te libre o lo que quieras. Si después aún no has llegado abajo y hay pared, te agarras con 1 de movimiento. Si llegas abajo, recibes 1 de Daño por cada metro (sección 13.11). El estado dice cuántos te quedan.
-- <!-- estado: aturdido --> **Aturdido:** 1 acción y 1 de movimiento por turno, desde el turno siguiente al golpe. Si te aturden dos veces, cuenta lo que más dure.
+- <!-- estado: aturdido --> **Aturdido:** en el turno del golpe no haces nada más en los segundos que quedan; después, 1 acción y 1 de movimiento por turno. Si te aturden dos veces, cuenta lo que más dure.
 - <!-- estado: desarmado --> **Desarmado:** tu arma sale volando. Para atacar con un arma empuñada gastas antes 1 acción en volver a empuñar. Las armas que son parte de tu cuerpo no te las pueden quitar.
 
 ### 14.5 Los que te debilitan
@@ -1168,7 +1170,7 @@ Si un estado ya dice lo mismo que otro, solo sale el que manda. Los que llevan i
 - <!-- estado: controlado --> **Bajo control:** otro decide lo que hace tu cuerpo. No puedes atacar a quien te controla, salvo que la técnica diga otra cosa, y nunca te puede obligar a quitarte la vida.
 - <!-- estado: sordo --> **Sordo:** no oyes, y a cambio no te afectan los genjutsus que entran por el oído. También te libras de los que ya sufrías.
 - <!-- estado: silencio --> **En silencio:** no puedes usar ni mantener técnicas que necesiten la voz. El resto, igual que siempre.
-- <!-- estado: girando --> **Girando:** sigues en el Tsūga o en el Gatsūga, aunque no te muevas. Hasta que lo deshagas pagas su Chakra cada turno, puedes volver a embestir con 1 acción y solo puedes usar jutsus de tu clan. Al deshacerlo queda 1 turno en cooldown.
+- <!-- estado: girando --> **Girando:** sigues en el Tsūga o en el Gatsūga, aunque no te muevas. Hasta que lo deshagas pagas su Chakra cada turno, puedes volver a embestir con 1 acción y solo puedes usar jutsus de tu clan. Al deshacerlo queda 1 turno en cooldown. Si te da una técnica que interrumpe, o te aturden, te inmovilizan o no puedes actuar, dejas de girar.
 - <!-- estado: concentrado --> **Concentrado:** puedes concentrarte en cualquier turno tuyo. Cada segundo gasta 1 acción; el primero te da la regeneración normal del turno (4 × Tenketsu), sin pagarla aparte, y cada uno más, 2 × Tenketsu si nada te rompe la concentración. Mientras tanto no usas técnicas ni te mueves, y no puedes esquivar ni bloquear los ataques que te lleguen justo después. Se rompe si quedas aturdido, inmovilizado, inconsciente o cayendo, con un golpe que te quite el 20 % de tu Vida máxima o con técnicas como Horobi No Uta y Hauringuurufu. Lo mismo corta los genjutsus que mantengas y las técnicas mantenidas que piden concentración.
 
 ### 14.7 Cómo te libras y qué se anula

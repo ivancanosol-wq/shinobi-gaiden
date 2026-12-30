@@ -50,6 +50,7 @@ import {
   ninkenLibres,
   CLONES_CONCENTRADOS,
   CONCENTRARSE,
+  OCULTARSE,
   motivoCuatroPatas,
   motivoTecnicaDeClon,
   motivoSellos,
@@ -597,6 +598,11 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       if (marcan.length) tecnicas.push({ id: ID_MARCAR, nombre: `Marcar a los rivales a ${radioDeMarca(c, marcan[0]!)} m o menos de tu Ninken (Shuryō Mark)`, arbol: 'Rastro del Ninken', chakra: 0, apunta: false, clones: marcan.map((x) => x.nombre) });
     }
     tecnicas.push(...deConcentrarse(c, yo));
+    // Moverse oculto (13.6): solo tiene su segundo cuando el turno va segundo a segundo.
+    if (c.iniciativas && c.mapa) {
+      const no = yo.hides ? 'Ya has hecho tu Hide de este turno.' : (yo.aturdido ? 'Estás aturdido.' : motivoInmovilizado(yo));
+      tecnicas.push({ id: OCULTARSE, nombre: 'Moverte oculto (Hide)', arbol: 'Sigilo', chakra: 0, apunta: false, ...(no ? { motivo: no } : {}) });
+    }
   }
   const { inventario } = await inventarioDe(datos.inventario, rutaDocs);
   const lleva = Object.entries(inventario).flatMap(([categoria, l]) => l.map((o) => ({ nombre: o.nombre, categoria }))).filter((o) => o.nombre !== VASIJA);

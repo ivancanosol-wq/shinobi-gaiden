@@ -2,11 +2,11 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import cors from '@fastify/cors';
-import { ataquesContraPJ, maximoDeNinken, moverPJ, panelCombate, planearPJ, ponerTate, prepararAntes, seguirPlan, soltarHilo, type PlanPJ, nivelPorExp, tratoPorVinculo, type Combate } from '@shinobi/motor';
+import { ataquesContraPJ, maximoDeNinken, moverPJ, panelCombate, planearPJ, ponerTate, prepararAntes, porSegundos, SEGUNDOS, seguirPlan, soltarHilo, type LanzaPlan, type PlanPJ, nivelPorExp, tratoPorVinculo, type Combate } from '@shinobi/motor';
 import Fastify from 'fastify';
 
 import type { VerificarToken } from './auth.js';
-import { abrirChat, estaConectado, iniciarAprendizaje, iniciarSesion, turno, type ContextoTurno } from './chat.js';
+import { abrirChat, estaConectado, iniciarAprendizaje, iniciarSesion, declararEnSegundos, turno, type ContextoTurno } from './chat.js';
 import { comprobarObjetivo, entradaAprendizaje, motivoNoDisponible, opcionesApp, tirarElementoNuevo } from './aprendizaje.js';
 import { MISION_PRISMA } from './herramientas/sesion.js';
 import type { DatosSesion } from './datos-sesion.js';
@@ -14,7 +14,8 @@ import { cifrar, descifrar } from './cifrado.js';
 import { gastoMicro } from './gasto.js';
 import { leerTurno } from './leer-turno.js';
 import { enLeccion, leerLeccion } from './leccion.js';
-import { ErrorNarrador, type Narrador } from './claude.js';
+import { ErrorHerramienta, ErrorNarrador, type Narrador } from './claude.js';
+import { guardandoAlFinal, jugarSegundo } from './segundo-a-segundo.js';
 import { MODOS, type Datos, type DatosJugador } from './datos.js';
 import { leerPrevia, previaDelTurno } from './previa.js';
 import { lanzarDelPlan, loQueLleva, opcionesDeTurno, tecnicaConMejoras, type ConMejoras, type OpcionesDeTurno, type TecnicaCombate } from './tecnicas-combate.js';
@@ -524,7 +525,12 @@ export function construirServidor(depsRecibidas: Dependencias) {
         };
         // Claude puede haber cambiado la partida (por ejemplo, guardar la ficha): el estado va con la respuesta.
         return conTurno(reply, req.jugadorId, partida.id, modo, leerId(req.body?.id), contenido.trim(), async () => {
-          if (!leccion && (modo === 'SESION' || modo === 'APRENDIZAJE')) await empezarPlan(deps.sesion, partida.id);
+          if (!leccion && (modo === 'SESION' || modo === 'APRENDIZAJE')) {
+            // Con el turno a medias, primero se juegan sus segundos (segundo-a-segundo.ts).
+            const e = ((await deps.sesion.contexto(partida.id)).mision?.estado as { combate?: Combate } | undefined)?.combate?.enCurso;
+            if (e && !e.acabado && e.segundo < SEGUNDOS) throw new ErrorNarrador(409, 'Tienes un turno a medias: termina sus segundos en la ventana del combate.');
+            await empezarPlan(deps.sesion, partida.id);
+          }
           return turno(ctx, modo, contenido.trim());
         },
         );
@@ -855,10 +861,48 @@ export function construirServidor(depsRecibidas: Dependencias) {
       try {
         const r = await leerTurno(deps.redactorPara(apiKey), texto, await opcionesDeTurno(ficha, c, deps.rutaDocs), panelCombate(c));
         await deps.datos.sumarGasto(req.jugadorId, gastoMicro(r.modelo, r.uso));
-        return r.lectura;
+        return { ...r.lectura, ...(porSegundos(c) && c.mapa ? { segundoASegundo: true } : {}) };
       } catch (error) {
         if (error instanceof ErrorNarrador) throw new ErrorConMotivo(error.estado, error.message);
         throw error;
+      }
+    });
+
+    /**
+     * El turno que se para en cada segundo (Ivan, 29-12-2026; segundo-a-segundo.ts): el jugador ya ha dicho en las
+     * ventanas lo que faltaba por saber y esto lo da por declarado. Si alguien declara después que él, declara aquí.
+     */
+    privado.post<{ Body: { texto?: unknown; reacciones?: unknown; acciones?: unknown } | undefined }>('/combate/turno', async (req) => {
+      const texto = typeof req.body?.texto === 'string' ? req.body.texto.trim() : '';
+      if (!texto || texto.length > LARGO_MAXIMO_MENSAJE) throw new ErrorConMotivo(400, 'Escribe lo que haces.');
+      const { mision, c, ficha } = await combateDelJugador(req.jugadorId);
+      if (!ficha || enLeccion(mision)) throw new ErrorConMotivo(409, 'Este turno no va segundo a segundo.');
+      const opciones = await opcionesDeTurno(ficha, c, deps.rutaDocs);
+      const datos = leerDeclarado(req.body, opciones);
+      const apiKey = await claveDe(req.jugadorId);
+      if (!apiKey) throw await sinClave(req.jugadorId);
+      const partida = await deps.datos.partidaDe(req.jugadorId);
+      const modo = mision.tipo === 'APRENDIZAJE' ? 'APRENDIZAJE' : 'SESION';
+      await conMotivo(() => declararEnSegundos({ datos: deps.datos, narrador: deps.narradorPara(apiKey), rutaDocs: deps.rutaDocs, partida, jugadorId: req.jugadorId, sesion: deps.sesion }, modo, { texto, ...datos }));
+      return { estado: await estadoDe(req.jugadorId) };
+    });
+
+    /** Un segundo: lo que concreta el jugador en el mapa; el motor hace y resuelve lo de los dos bandos. Sin IA. */
+    privado.post<{ Body: unknown }>('/combate/segundo', async (req) => {
+      const { c, ficha } = await combateDelJugador(req.jugadorId);
+      if (!ficha || !c.enCurso) throw new ErrorConMotivo(409, 'No has declarado este turno.');
+      // La app dice cuál cree que toca: un toque repetido no juega el siguiente.
+      if ((req.body as { segundo?: unknown } | null)?.segundo !== c.enCurso.segundo + 1) throw new ErrorConMotivo(409, 'Ese segundo ya se ha jugado.');
+      const plan = await leerPlan(req.body, await opcionesDeTurno(ficha, c, deps.rutaDocs), (con) => tecnicaConMejoras(ficha, c, deps.rutaDocs, con));
+      const partida = await deps.datos.partidaDe(req.jugadorId);
+      if (JUGANDO.has(partida.id)) throw new ErrorConMotivo(409, 'Este segundo ya se está jugando.');
+      JUGANDO.add(partida.id);
+      try {
+        const estado = await deps.sesion.contexto(partida.id);
+        const jugado = await conMotivo(() => guardandoAlFinal({ sesion: deps.sesion, partida, estado, rutaDocs: deps.rutaDocs }, (ctx) => jugarSegundo(ctx, { ...plan, ...((req.body as { dejaDeGirar?: unknown }).dejaDeGirar === true ? { dejaDeGirar: true as const } : {}) })));
+        return { jugado, estado: await estadoDe(req.jugadorId) };
+      } finally {
+        JUGANDO.delete(partida.id);
       }
     });
 
@@ -922,6 +966,60 @@ function leerMejoras(cuerpo: unknown): ConMejoras | null {
   const { id, mejoras, prestadas } = (cuerpo ?? {}) as { id?: unknown; mejoras?: unknown; prestadas?: unknown };
   const numeros = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is number => Number.isInteger(x)).slice(0, 6) : []);
   return typeof id === 'string' ? { id, mejoras: numeros(mejoras), prestadas: numeros(prestadas) } : null;
+}
+
+/** Partidas con un segundo jugándose: dos toques seguidos no lo juegan dos veces. */
+const JUGANDO = new Set<string>();
+
+/** Lo que rechaza el motor o Claude, como error con su motivo. */
+async function conMotivo<T>(hacer: () => Promise<T>): Promise<T> {
+  try {
+    return await hacer();
+  } catch (e) {
+    if (e instanceof ErrorHerramienta) throw new ErrorConMotivo(400, e.message);
+    if (e instanceof ErrorNarrador) throw new ErrorConMotivo(e.estado, e.message);
+    throw e;
+  }
+}
+
+/**
+ * Lo declarado al empezar el turno. Con qué variante, con qué mejoras y hacia dónde se elige en su segundo, así que aquí solo
+ * se comprueba que tiene esas técnicas; el resto lo mira el motor entonces (leerPlan).
+ */
+function leerDeclarado(cuerpo: unknown, o: OpcionesDeTurno): { reacciones: PlanPJ['reacciones']; acciones: LanzaPlan[] } {
+  const d = (cuerpo ?? {}) as { reacciones?: unknown; acciones?: unknown };
+  const lanza = (v: unknown): LanzaPlan => {
+    const x = (v ?? {}) as Record<string, unknown>;
+    const t = o.tecnicas.find((y) => y.id === x.id);
+    if (!t) throw new ErrorConMotivo(400, 'No tienes esa técnica.');
+    const con = leerMejoras(v)!;
+    const objetos = Array.isArray(x.objetos) ? x.objetos.filter((y): y is string => typeof y === 'string').slice(0, 10) : [];
+    const clon = typeof x.clon === 'string' && x.clon ? x.clon : undefined;
+    const entera = lanzarDelPlan(o, {
+      ...con,
+      ...(typeof x.variante === 'string' ? { variante: x.variante } : {}),
+      ...(objetos.length ? { objetos } : {}),
+      ...(typeof x.sello === 'string' ? { sello: x.sello } : {}),
+      ...(x.sombra === true ? { sombra: true as const } : {}),
+      ...(typeof x.ventaja === 'string' && x.ventaja ? { ventaja: x.ventaja } : {}),
+      ...(typeof x.cantidad === 'number' ? { cantidad: x.cantidad } : {}),
+      ...(clon ? { clon } : {}),
+      ...(typeof x.segundo === 'number' ? { segundo: x.segundo } : {}),
+    });
+    const oculta = x.oculta === true ? { oculta: true as const } : {};
+    if (!('motivo' in entera)) return { ...entera, ...oculta };
+    // Le falta algo por elegir: se elige en su segundo.
+    const segundo = typeof x.segundo === 'number' && Number.isInteger(x.segundo) && x.segundo >= 1 && x.segundo <= SEGUNDOS ? { segundo: x.segundo } : {};
+    const cantidad = typeof x.cantidad === 'number' && Number.isInteger(x.cantidad) && x.cantidad >= 0 && x.cantidad < 100 ? { cantidad: x.cantidad } : {};
+    return { id: t.id, nombre: t.nombre, apunta: t.apunta, ...(t.choca ? { choca: true as const } : {}), ...(objetos.length ? { objetos } : {}), ...(clon ? { clon } : {}), ...segundo, ...cantidad, ...oculta };
+  };
+  const reacciones = (Array.isArray(d.reacciones) ? d.reacciones.slice(0, 50) : []).map((v) => {
+    const r = (v ?? {}) as { ataque?: unknown; defensa?: unknown; lanza?: unknown; con?: unknown };
+    const defensa = (['esquiva', 'bloqueo', 'tecnica', 'ninguna'] as const).find((x) => x === r.defensa);
+    if (typeof r.ataque !== 'number' || !defensa) throw new ErrorConMotivo(400, 'Esa reacción no vale.');
+    return { ataque: r.ataque, defensa, ...(defensa === 'tecnica' ? { lanza: lanza(r.lanza) } : {}), ...(typeof r.con === 'number' ? { con: r.con } : {}) };
+  });
+  return { reacciones, acciones: (Array.isArray(d.acciones) ? d.acciones.slice(0, 10) : []).map(lanza) };
 }
 
 /** El plan que manda la app: se comprueba la forma; si cabe en el turno, lo dice el motor. */

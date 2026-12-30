@@ -31,12 +31,12 @@ import { TENKKENRO, TURNOS_FUEGO_EN_ARENA, enArena, murosDeKanji } from "./arena
 import { derribar } from "./gigante.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { conPendiente } from "./base.js";
-import { efectosAlCuerpo, objetivoDe, perderVida, radioDeArea, recibir, type ResultadoAtaque } from "./ataque.js";
+import { efectosAlCuerpo, estaInconsciente, objetivoDe, perderVida, radioDeArea, recibir, type ResultadoAtaque } from "./ataque.js";
 import { cambiaLaLuz, dañoDe, resistenciaDe } from "./medidores.js";
 import { ALCANCE_CUERPO, dentroDe, esCuerpoACuerpo, distanciaEntre, distanciaPlana, empujar, miraA, motivoNoSeMueve, noLlega, obstaculoEntre, rangoDe, posicionEntre, type ElementoMapa } from "./posiciones.js";
 import { OLA } from "./satetsu.js";
 import { puntosDeVision } from "./comparativas.js";
-import { buscarParticipante, dañoSi, delBandoPJ, normal, valorDe } from "./preparar.js";
+import { buscarParticipante, dañoSi, delBandoPJ, motivoNoActua, normal, valorDe } from "./preparar.js";
 import { elementoLanzada } from "./resistencias.js";
 import { apoyoDe, asentar, derribable, enCupula, encimaDe, type Punto } from "./ruta.js";
 import { esEmbestida } from "./sapos-serpientes.js";
@@ -293,7 +293,7 @@ export const deAhoraDe = (c: Combate, nombre: string) => (e: ElementoMapa): bool
 export const rompible = (e: ElementoMapa): boolean => e.jutsu?.resistencia !== undefined;
 
 export function nombreNuevo(c: Combate, nombre: string): string {
-  const hay = new Set((c.mapa?.elementos ?? []).map((e) => e.nombre));
+  const hay = new Set([...(c.mapa?.elementos ?? []), ...(c.porLevantar ?? []).map((x) => x.elemento)].map((e) => e.nombre));
   let n = 1;
   while (hay.has(n > 1 ? `${nombre} ${n}` : nombre)) n++;
   return n > 1 ? `${nombre} ${n}` : nombre;
@@ -365,6 +365,37 @@ function levantarMuro(c: Combate, p: Participante, t: TecnicaLanzada, mantiene: 
   if (e.aspecto === "fuego") cambiaLaLuz(c);
   t.enMapa = true;
   return [`${t.nombre}: queda en el mapa, en (${e.x}, ${e.y}), ${enMetros(ancho)} m de ancho y ${alto} de alto, ${resistencia} de Resistencia${d.turnos ? `, ${d.turnos} turno${d.turnos > 1 ? "s" : ""}` : ""} (nombre: «${e.nombre}»)${recoge}`];
+}
+
+/**
+ * Un muro corta el paso desde su segundo (Ivan, 29-12-2026): el que se declara para uno que aún no toca se guarda y no
+ * estorba a los de antes. `antes`: lo que ya había en el mapa. Las montañas y lo que ya sostiene a alguien se quedan puestos.
+ */
+export function guardarHastaSuSegundo(c: Combate, p: Participante, antes: ElementoMapa[], segundo: number): string | null {
+  if (!c.iniciativas || !c.mapa || segundo <= (c.segundo ?? 0) + 1) return null;
+  const van = jutsus(c).filter((e) => !antes.includes(e) && e.jutsu!.de === p.nombre && e.tipo === "obstaculo" && e.aspecto !== "montaña" && !e.jutsu!.recogidos?.length && !c.participantes.some((q) => q.pos && dentroDe(q.pos, e)));
+  if (!van.length) return null;
+  c.mapa.elementos = c.mapa.elementos.filter((e) => !van.includes(e));
+  c.porLevantar = [...(c.porLevantar ?? []), ...van.map((elemento) => ({ segundo, elemento }))];
+  return `${van.map((e) => e.nombre).join(", ")}: se levanta en el segundo ${segundo}; antes no estorba.`;
+}
+/** Los que tocan en ese segundo. El de quien ya no puede actuar no llega a salir. */
+export function levantarLosDelSegundo(c: Combate, s: number): string[] {
+  const van = (c.porLevantar ?? []).filter((x) => x.segundo <= s);
+  if (!van.length) return [];
+  const quedan = c.porLevantar!.filter((x) => x.segundo > s);
+  if (quedan.length) c.porLevantar = quedan;
+  else delete c.porLevantar;
+  return van.map(({ elemento: e }) => {
+    const p = buscarParticipante(c, e.jutsu!.de);
+    const no = !p || estaInconsciente(p) || p.escapado || !!motivoNoActua(p) || (e.jutsu!.mantenida && !p.mantenidas.some((m) => m.id === e.jutsu!.id));
+    if (no || !c.mapa) return `${e.nombre} no llega a levantarse.`;
+    c.mapa.elementos.push(e);
+    // Quien se ha puesto ahí mientras tanto queda encima.
+    for (const q of c.participantes) if (q.pos && !(q.pos.z ?? 0) && dentroDe(q.pos, e)) q.pos = encimaDe(c.mapa.elementos, q.pos);
+    if (e.aspecto === "fuego") cambiaLaLuz(c);
+    return `Se levanta ${e.nombre}.`;
+  });
 }
 
 // ---- Cúpulas ----

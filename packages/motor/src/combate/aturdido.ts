@@ -1,8 +1,8 @@
 /**
  * Combate: Aturdido y lo que antes se llamaba Presencia (Ivan, 24-12-2026).
  *
- * Aturdido: «1 acción y 1 movimiento». Se aplica en los turnos siguientes al golpe, enteros, porque en
- * el del golpe la víctima ya ha podido actuar. Lo dejan:
+ * Aturdido: «1 acción y 1 movimiento». Se aplica en los turnos siguientes al golpe, enteros, y en el del golpe corta los
+ * segundos que quedan: la acción que le deja es la del segundo en que le dan (Ivan, 29-12-2026). Lo dejan:
  * - Funshashiki Kasoku Kōgeki (TENB102E): 3 segundos, un turno, con un crítico (sueltas-npc.ts).
  * - Ketsueki Onsen (KIRKAT) desde nivel 3: tres turnos; lo pone su efecto «Aturdido 3 turnos» (sueltas.ts).
  * - Otakebi (SUZU201E): a quien golpea el muro con su cuerpo o un arma empuñada, un turno.
@@ -66,6 +66,23 @@ export function trasElGolpe(c: Combate, atq: Participante, obj: Participante, t:
   const sordo = t.id === AO ? (doble ? 2 : 0) : !centro || !obj.pos || distanciaEntre(centro, obj.pos) < 5 ? 1 : 0;
   if (sordo) aplicarEfecto(obj, { nombre: SORDO, valor: sordo, nivel: null, turnos: sordo + 1, origen: t.id, tecnica: t.nombre });
   return `La explosión deja a ${obj.nombre} con ${valor} de ${VISION}, este turno y ${doble ? "los 2 siguientes" : "el siguiente"}${sordo ? `, y sordo ${enTurnos(sordo)}` : ""}.`;
+}
+
+/**
+ * A quien aturden a mitad de turno se le acaba ahí: lo que tenía preparado para los segundos siguientes, moverse incluido, no
+ * lo hace (Ivan, 29-12-2026). Devuelve a quiénes.
+ */
+export function aturdirDesdeYa(c: Combate): Participante[] {
+  const van = c.participantes.filter((p) => !p.aturdido && p.efectos.some((e) => e.nombre === ATURDIDO));
+  for (const p of van) {
+    Object.assign(p, { aturdido: true, acciones: Math.max(1, p.acciones ?? 0), segundosMovidos: Math.max(1, p.segundosMovidos ?? 0) });
+    delete p.saltados;
+    c.movimientos = c.movimientos?.filter((m) => m.quien !== p.nombre);
+    c.porLevantar = c.porLevantar?.filter((x) => x.elemento.jutsu?.de !== p.nombre);
+  }
+  if (!c.movimientos?.length) delete c.movimientos;
+  if (!c.porLevantar?.length) delete c.porLevantar;
+  return van;
 }
 
 /** Al empezar el turno: quién lo pasa aturdido. */

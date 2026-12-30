@@ -28,7 +28,7 @@ const chakraDe = (id: typeof ID_ESQUIVA | typeof ID_BLOQUEO): number => (id === 
 export const enGuardia = (c: Combate, p: Participante): boolean => posturaVale(p, c.turno) && !estaInconsciente(p) && movimientosMaximos(p) > 0 && !motivoInmovilizado(p) && !motivoConcentrado(p);
 
 /** El sitio más cercano que lo saca de ese ataque, en un segundo. */
-function dondeSeAparta(c: Combate, p: Participante, x: Pendiente): Punto | null {
+export function dondeSeAparta(c: Combate, p: Participante, x: Pendiente): Punto | null {
   if (!p.pos) return null;
   const max = metrosPorSegundo(p, c);
   const a = buscarParticipante(c, x.atacante)?.pos ?? p.pos;

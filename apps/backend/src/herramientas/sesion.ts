@@ -69,6 +69,7 @@ import {
   CENTRO_USUARIO,
   colocarEnMontaña,
   fijarCentro,
+  guardarHastaSuSegundo,
   blancoDelCentro,
   sacaClones,
   textoBlanco,
@@ -245,6 +246,7 @@ import {
   avisoDeCopia,
   gestoQueImita,
   ponerEnSuSitio,
+  segundoDe,
   porSegundos,
   segundoDelPlan,
   yaHabiaDeclarado,
@@ -2104,7 +2106,10 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         yo.enElSegundo = hueco;
       }
       try {
-        const r = await conTodo(d, () => h.ejecutar(e, ...resto));
+        const habia = [...(c.mapa?.elementos ?? [])];
+        const r0 = await conTodo(d, () => h.ejecutar(e, ...resto));
+        const saldra = reaccion ? null : guardarHastaSuSegundo(c, yo, habia, segundoDe(c, yo));
+        const r = saldra && r0 && typeof r0 === 'object' && !Array.isArray(r0) ? { ...r0, muro: saldra } : r0;
         const imitan = avisoDeCopia(c, yo);
         return (cierre || imitan) && r && typeof r === 'object' && !Array.isArray(r) ? { ...(cierre ? { turnoCerrado: cierre } : {}), ...r, ...(imitan ? { imitan } : {}) } : r;
       } catch (error) {

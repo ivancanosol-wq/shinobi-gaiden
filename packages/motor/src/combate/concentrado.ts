@@ -32,6 +32,7 @@ import { ataquesContraPJ } from "./plan.js";
 import { distanciaEntre } from "./posiciones.js";
 import { atributosEnCombate, buscarParticipante, delBandoPJ, modDe, motivoInmovilizado, normal, valorDe } from "./preparar.js";
 import { desactivarMantenida } from "./tecnicas.js";
+import { cortarGiro } from "./tsuga.js";
 
 /** En las ventanas del turno va en la lista como una técnica más; `cantidad`, los segundos. */
 export const CONCENTRARSE = "CONCENTRARSE";
@@ -167,6 +168,8 @@ export function desconcentrarAlGolpear(c: Combate, atq: Participante, obj: Parti
   // Lo que aún preparaba se pierde con lo mismo que rompe la concentración (interrumpir.ts).
   const aturdido = obj.efectos.some((e) => e.nombre === "Aturdido" && e.origen === t.id) && r.receptor === obj.nombre;
   if (corta || fuerte || aturdido || obj.efectos.some((e) => e.nombre === SIN_CONCENTRACION) || estaInconsciente(obj) || obj.cayendo || motivoInmovilizado(obj)) notas.push(perderPreparacion(c, obj));
+  // El Tsūga dura varios segundos: interrumpirlo lo para (Ivan, 29-12-2026).
+  if (corta) notas.push(cortarGiro(c, obj, true));
   return notas.filter(Boolean).join(" ") || null;
 }
 

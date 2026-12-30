@@ -119,6 +119,8 @@ import {
   type DefensaActiva,
   type Pendiente,
   type PlanPJ,
+  type ReaccionPlan,
+  type AccionDelPJ,
   puedePreparar,
 } from "./combate.js";
 
@@ -478,6 +480,8 @@ export interface PanelCombate {
   preparadas?: string[];
   /** Ataques que esperan la reacción del PJ. */
   contraTi: string[];
+  /** El turno que se para en cada segundo (parada.ts): el último jugado, lo que escribió y lo que le queda por concretar. */
+  enCurso?: { segundo: number; texto: string; reacciones: ReaccionPlan[]; acciones: AccionDelPJ[]; sucesos: string[]; acabado?: true };
   /** Los choques del PJ que siguen, y si puede reforzar su jutsu (choque.ts). */
   choques?: string[];
 }
@@ -553,6 +557,7 @@ export function panelCombate(c: Combate): PanelCombate {
     ...(pj && porSegundos(c) ? { orden: ordenAlDeclarar(c).map((p) => nombreALaVista(c, p)), despuesDeTi: ordenAlDeclarar(c).filter((p) => !delBandoPJ(c, p) && declaraDespues(c, p, pj)).map((p) => nombreALaVista(c, p)) } : {}),
     ...(pj ? { defensa: defensaDelPJ(pj) } : {}),
     ...(c.planPJ ? { plan: c.planPJ } : {}),
+    ...(c.enCurso ? { enCurso: { segundo: c.enCurso.segundo, texto: c.enCurso.texto, reacciones: c.enCurso.reacciones, acciones: c.enCurso.acciones, sucesos: c.enCurso.sucesos ?? [], ...(c.enCurso.acabado ? { acabado: true as const } : {}) } } : {}),
     ...(tate ? { tate } : {}),
     ...(giro ? { giro: { nombre: giro.medias?.length || /gats/i.test(giro.forma ?? "") ? "Gatsūga" : "Tsūga", chakra: giro.porTurno - parteDelGatsuga(giro.porTurno, giro.medias?.length ?? 0) * (giro.medias?.length ?? 0) } } : {}),
     ...(puedePreparar(c) ? { preparar: true as const } : {}),

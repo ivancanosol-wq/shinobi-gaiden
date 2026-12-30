@@ -4,7 +4,7 @@
  * las ventanas y resuelve los ataques contra el PJ con la defensa que puso. Usa las mismas herramientas
  * que el narrador, así que el motor lo comprueba igual; lo que no sale queda dicho para el narrador.
  */
-import { CONCENTRARSE, ID_BLOQUEO, ID_CHOQUE, ID_ESQUIVA, buscarParticipante, declaraDespues, delBandoPJ, estaInconsciente, type Combate, type LanzaPlan } from '@shinobi/motor';
+import { CONCENTRARSE, OCULTARSE, ID_BLOQUEO, ID_CHOQUE, ID_ESQUIVA, buscarParticipante, declaraDespues, delBandoPJ, estaInconsciente, type Combate, type LanzaPlan } from '@shinobi/motor';
 import { ErrorHerramienta, type LlamadaHerramienta } from './claude.js';
 import { combateDe, guardarCombate } from './herramientas/combate.js';
 import { herramientasSesion, type ContextoHerramientas } from './herramientas/sesion.js';
@@ -19,9 +19,9 @@ export interface TurnoDelPJ {
 }
 
 /** Lo que no es una técnica (herramientas, concentrarse, órdenes al Ninken…) lo sigue haciendo el narrador. */
-const esTecnica = (t: LanzaPlan): boolean => !t.id.includes(':') && t.id !== CONCENTRARSE;
+const esTecnica = (t: LanzaPlan): boolean => !t.id.includes(':') && t.id !== CONCENTRARSE && t.id !== OCULTARSE;
 
-const entradaDe = (t: LanzaPlan, reaccion: boolean): Record<string, unknown> => ({
+export const entradaDe = (t: LanzaPlan, reaccion: boolean): Record<string, unknown> => ({
   id: t.id,
   ...(t.clon ? { npc: t.clon } : { modo: 'activar', extra: 0, motivo: 'Lo que eligió el jugador en las ventanas' }),
   mejoras: (t.mejoras ?? []).filter((x) => !x.de).map((x) => x.indice),
@@ -33,7 +33,7 @@ const entradaDe = (t: LanzaPlan, reaccion: boolean): Record<string, unknown> => 
 });
 
 /** Un resultado en una línea: lo que dice el motor, sin el detalle que el narrador no necesita. */
-function resumen(r: unknown): string {
+export function resumen(r: unknown): string {
   if (typeof r === 'string') return r;
   const o = (r ?? {}) as Record<string, unknown>;
   const partes = ['resumen', 'tecnica', 'nivel', 'coste', 'efectos', 'va_contra', 'notas', 'avisos']
