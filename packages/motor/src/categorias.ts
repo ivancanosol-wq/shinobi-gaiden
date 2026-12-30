@@ -1297,7 +1297,8 @@ const OBJETOS: Record<string, string> = {
 
 /**
  * Lo que se hace sin ser una técnica (Ivan, 30-12-2026). Rastrear y Marcar las permiten Yoshi No Ko (INUZ002R) y
- * Shuryō Mark (INUZ203E), que siguen siendo técnicas; las que usan un objeto llevan también su tipo.
+ * Shuryō Mark (INUZ203E), que siguen siendo técnicas; las que usan un objeto llevan también su tipo. Combinar objetos (atar
+ * hilo, sello o bomba de humo a un arma), sellos, trampas y remedios son usos de Uso De Herramientas (BUKI003R): Bukijutsu.
  */
 const ACCIONES: Record<string, string> = {
   "Moverse": "Acción · Movimiento · Físico · Instantáneo · Usuario",
@@ -1313,11 +1314,11 @@ const ACCIONES: Record<string, string> = {
   "Limpiarse": "Acción · Defensa · Físico · Instantáneo · Usuario",
   "Volver a empuñar": "Acción · Apoyo · Físico · Instantáneo · Usuario",
   "Recoger un arma": "Acción · Apoyo · Físico · Instantáneo · Melee · Usuario",
-  "Atar": "Acción · Herramienta · Apoyo · Físico · Instantáneo · Usuario",
-  "Colocar un sello": "Acción · Herramienta · Ataque · Físico · Instantáneo · Melee · Área · Círculo · Aliados · Enemigos",
-  "Colocar una trampa": "Acción · Trampa · Ataque · Sigilo · Físico · Instantáneo · Rango · Objetivo único · Enemigos",
-  "Usar el botiquín": "Acción · Herramienta · Apoyo · Físico · Instantáneo · Melee · Objetivo único · Usuario · Aliados",
-  "Usar analgésicos": "Acción · Herramienta · Apoyo · Físico · Instantáneo · Melee · Objetivo único · Usuario · Aliados",
+  "Combinar objetos": "Acción · Herramienta · Bukijutsu · Apoyo · Físico · Instantáneo · Usuario",
+  "Colocar un sello": "Acción · Herramienta · Bukijutsu · Ataque · Físico · Instantáneo · Melee · Área · Círculo · Aliados · Enemigos",
+  "Colocar una trampa": "Acción · Trampa · Bukijutsu · Ataque · Sigilo · Físico · Instantáneo · Rango · Objetivo único · Enemigos",
+  "Usar el botiquín": "Acción · Herramienta · Bukijutsu · Apoyo · Físico · Instantáneo · Melee · Objetivo único · Usuario · Aliados",
+  "Usar analgésicos": "Acción · Herramienta · Bukijutsu · Apoyo · Físico · Instantáneo · Melee · Objetivo único · Usuario · Aliados",
   "Tomar una píldora": "Acción · Herramienta · Apoyo · Físico · Instantáneo · Usuario",
 };
 
