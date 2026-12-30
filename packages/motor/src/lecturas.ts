@@ -36,6 +36,7 @@ const LECTURAS: Record<string, [RegExp, string] | [RegExp, string][]> = {
   // Surudoi Ha y Chishi Doku: sus mejoras (efectos-texto.ts).
   INLO002R: [[/^por turno al dano latente$/, "de Daño por Turno 3 turnos"], [/^de velocidad un turno$/, "de Reducción de Velocidad"]],
   INAR002R: [/^metros de alcance$/, "de Rango"],
+  INAR003R: [/^al cck del usuario para la comparacion$/, "de Inmovilización"], // Presa firme y Presa fuerte
   TOKA002R: [/^de dano al chocar$/, "de Daño al estrellarse"],
   INMU002R: [/^de chakra( drenado)? por turno$/, "de Chakra que quita el virus"], // Gaidoku Kanshou (virus.ts)
   INTO002R: [/^de dano$/, "de Daño a golpes blancos y taijutsus"], // Tsume

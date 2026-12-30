@@ -268,7 +268,9 @@ export function reduccionDeteccionDe(efectos: EfectoCalculado[]): number {
 
 /** Normas 14: Inmovilización [X]: sin acciones de movimiento hasta liberarse (13.8). */
 export function inmovilizacion(p: Participante): number {
-  return p.efectos.filter((e) => e.nombre === "Inmovilización").reduce((s, e) => Math.max(s, e.valor), 0);
+  // Puede ser negativo: Supaidāshiruku retiene con Control de Chakra −15.
+  const x = p.efectos.filter((e) => e.nombre === "Inmovilización").map((e) => e.valor);
+  return x.length ? Math.max(...x) : 0;
 }
 
 /** Abrazo que sufre (Hebi Hime): quién lo tiene agarrado y los turnos que le quedan antes de asfixiarse. */

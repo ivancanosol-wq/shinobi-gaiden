@@ -101,6 +101,63 @@ describe('agarres de los clanes de NPC (Ivan, 22-12-2026)', () => {
   });
 });
 
+describe('Inmovilización que solo decía el texto (Ivan, 30-12-2026: «Agarre ya es inmovilizar»)', () => {
+  it('Supaidāshiruku: Fuerza contra Control de Chakra −15, +10 por turno atrapado', async () => {
+    const { s, r, lanza, da } = await preparar();
+    await lanza(r, 'INAR003R');
+    expect(da(r, s).resumen).toMatch(/Control de Chakra de Ren −15/);
+    expect(motivoInmovilizado(s)).toMatch(/apresado por Supaidāshiruku/);
+    expect(resistir(r, s, 'control_fisico', true)).toMatchObject({ atacante: 65, defensor: 40, gana: 'atacante' });
+    s.atrapado = 3;
+    expect(resistir(r, s, 'control_fisico', true)).toMatchObject({ atacante: 65, defensor: 70, gana: 'defensor' });
+  });
+
+  it('Presa firme y Presa fuerte suman a su comparativa', async () => {
+    const t = await tecnicaParaUso(rutaDocs, 'INAR003R', true);
+    if ('motivo' in t) throw new Error(t.motivo);
+    const { s, r, c, da } = await preparar();
+    const m = mejorasPedidas(t, [0, 1]);
+    if ('motivo' in m) throw new Error(m.motivo);
+    const uso = usoDeTecnica(t, m, 'activar', atributosEnCombate(r));
+    if ('motivo' in uso) throw new Error(uso.motivo);
+    registrarTecnica(r, lanzada(t, uso, atributosEnCombate(r)), { combate: c });
+    da(r, s);
+    expect(resistir(r, s, 'control_fisico', true).atacante).toBe(80);
+  });
+
+  it('Kurosutorappu: suelta sola a los 3 turnos', async () => {
+    const { c, s, r, lanza, da } = await preparar();
+    await lanza(r, 'INAR302E');
+    da(r, s);
+    expect(resistir(r, s, 'control_fisico', true).atacante).toBe(65);
+    for (let i = 0; i < 3; i++) {
+      finDeTurno(c);
+      expect(motivoInmovilizado(s)).toMatch(/Kurosutorappu/);
+    }
+    finDeTurno(c);
+    expect(motivoInmovilizado(s)).toBeNull();
+  });
+
+  it('Gomurōpu: golpea o atrapa, con −10', async () => {
+    const { s, r, lanza, da } = await preparar();
+    await lanza(r, 'KAZA001R', 'Golpear');
+    da(r, s);
+    expect(s.vida).toBe(960);
+    expect(motivoInmovilizado(s)).toBeNull();
+    await lanza(r, 'KAZA001R', 'Atrapar');
+    da(r, s);
+    expect(s.vida).toBe(960);
+    expect(resistir(r, s, 'control_fisico', true).atacante).toBe(70);
+  });
+
+  it('Kasugai Saru: 2 segundos del turno siguiente sin moverse', async () => {
+    const { s, r, lanza, da } = await preparar();
+    await lanza(r, 'INMO302E');
+    da(r, s);
+    expect(s.efectos.find((e) => e.nombre === 'Inmovilizado unos segundos')?.valor).toBe(2);
+  });
+});
+
 describe('coste extra de Chakra y Nekomata (Ivan, 22-12-2026)', () => {
   it('Chakra No Seiyaku: +20 el turno siguiente y se acaba', async () => {
     const { c, s, r, lanza, da } = await preparar();
