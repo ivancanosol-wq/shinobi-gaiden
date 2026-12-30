@@ -1036,12 +1036,14 @@ describe("bonos de Daño a otras técnicas (patrón 12)", () => {
     finDeTurno(c);
     finDeTurno(c);
     expect(c.campo).toEqual([]);
-    // Ryōshi No Rakuin: la flecha deja la marca; otra técnica luego hace +6.
-    registrarTecnica(t!, tec("YOIC202E", "Ryōshi No Rakuin", "Especialidad", 0, [[6, "de Daño Adicional Recibido"]]), { combate: c });
+    // Ryōshi No Rakuin: la flecha deja la marca; otra técnica luego hace un 60 % más.
+    registrarTecnica(t!, tec("YOIC202E", "Ryōshi No Rakuin", "Especialidad", 0, [[60, "de Daño aumentado a otras técnicas"]]), { combate: c });
     registrarTecnica(t!, tec("YOIC001R", "Flecha", "Bukijutsu", 1, [[10, "de Daño"]]), { combate: c });
     expect(resolverAtaque(c, "Takeo", "Ren", "ninguna")).toMatchObject({ daño: 10 });
     registrarTecnica(t!, tec("YOIC002R", "Otra flecha", "Bukijutsu", 1, [[10, "de Daño"]]), { combate: c });
-    expect(resolverAtaque(c, "Takeo", "Ren", "ninguna")).toMatchObject({ daño: 16 });
+    const antes = r!.vida;
+    expect(resolverAtaque(c, "Takeo", "Ren", "ninguna")).toMatchObject({ manta: expect.stringContaining("(60 %): 10 pasan a ser 16") });
+    expect(antes - r!.vida).toBe(16);
   });
 });
 

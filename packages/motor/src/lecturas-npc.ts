@@ -28,7 +28,7 @@ export const EFECTO_NPC: Record<string, string> = {
   TENB303E: `${["Salud", "Velocidad", "Tenketsu", "Sigilo"].map((sin) => `20 de ${["Salud", "Velocidad", "Tenketsu", "Sigilo"].filter((x) => x !== sin).join(", ").replace(/, (\w+)$/, " y $1")} - 20 de Daño recibido menos (Aberración salvo ${sin})`).join(" - ")} - [CCKx2] de Daño (Taren Fujizuho)`,
   HYOT202E: "[CCKx1] de Resistencia que rompe",
   TENR303E: "80 de Metros de barrera",
-  NAGA003R: ["[CCK/2] de Daño - [MCCKx2] de Daño por Turno 5 turnos - 10 de Reducción de Velocidad, Destreza y Sigilo (5 turnos) (Doku Hebi)", ...["Ai Samui", "Ai Samui brazo", "Ai Samui pierna"].map((v) => `[CCK/2] de Daño - 20 de Porcentaje de fragilidad${/brazo/.test(v) ? " - 1 de Brazo incapacitado 1 turno" : /pierna/.test(v) ? " - 1 de Pierna incapacitada 1 turno" : ""} (${v})`)].join(" - "),
+  NAGA003R: ["[CCK/2] de Daño - [MCCKx2] de Daño por Turno 5 turnos - 10 de Reducción de Velocidad, Destreza y Sigilo (5 turnos) (Doku Hebi)", ...["Ai Samui", "Ai Samui brazo", "Ai Samui pierna"].map((v) => `[CCK/2] de Daño - 20 de Daño aumentado${/brazo/.test(v) ? " - 1 de Brazo incapacitado 1 turno" : /pierna/.test(v) ? " - 1 de Pierna incapacitada 1 turno" : ""} (${v})`)].join(" - "),
   NAGA101B: "5 de Ventaja al Liberarse (Rasgos) - 5 de Ventaja al Liberarse - 5 de Metros de alcance cuerpo a cuerpo (Nan No Kaizō)",
   EMAK202E: "1 de Clon de tinta (Sumi Bunshin) - 1 de Cortina de tinta (Sumigasumi)",
   // Bonos a otras técnicas (patrón 12).
@@ -61,7 +61,7 @@ export const EFECTO_NPC: Record<string, string> = {
   OTEN101B: EFECTO_KIKOU,
   // Mecánica propia en combate/clanes-npc.ts.
   RAKA101B: EFECTO_RAKANKEN,
-  SUZU101E: "[CCK/2] de Daño - 15 de Empuje hasta fuera - [MCCKx1] de Resistencia perdida",
+  SUZU101E: "[CCK/2] de Daño - 15 de Empuje hasta fuera - [MCCKx3] de Daño aumentado",
   IZUN301E: "1 de Evasión (Suto Rakki) - [CCKx1] de Daño devorado (Houshoku Bakemono)",
   NAGA203E: "[MCCKx2] de Curación - 1 de Muda de piel",
   TENR102E: "[CCKx1,5] de Daño (Tenrou) - 1 de Resurrección (Tensei)",

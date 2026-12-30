@@ -36,7 +36,7 @@ import { contagiar } from "./virus.js";
 import { confundirAlGolpear, motivoUnaVez, motivoYaSufrida } from "./confusion.js";
 import { motivoKaigan } from "./kaigan.js";
 import { ATURDIDO, dañoDeLaViuda, trasElGolpe, noLoSorprende } from "./aturdido.js";
-import { FRAGIL, PUERTAS, aturdir, conFragilidad, dañoTrasLaTinta, moverPuertas } from "./sueltas-npc.js";
+import { PUERTAS, aturdir, dañoTrasLaTinta, moverPuertas } from "./sueltas-npc.js";
 import { golpeDeAceite } from "./aceite.js";
 import { conHadae, golpeDePactos } from "./pactos.js";
 import { alTocarle, alteradoDe, despertar, esAlterado, esDeOido, masLargo, motivoInmune, trasAlterar } from "./alterados.js";
@@ -46,7 +46,7 @@ import { COSTE_EXTRA, dejarPoza } from "./clima.js";
 import { atacarMuro, chocarConMuros, marcarTerreno, moverTerreno, objetivoMuro, ponTerreno, sitioDeLlamas } from "./terreno.js";
 import { contraArmas, dañoSegunMaterial } from "./materiales.js";
 import { devolverGoma, esGoma, reflejoDeGoma } from "./goma.js";
-import { SIN_RESISTENCIA, empujeHastaFuera, evadeComoGato, marcarConTenrou } from "./clanes-npc.js";
+import { empujeHastaFuera, evadeComoGato, marcarConTenrou } from "./clanes-npc.js";
 import { avanzarConElRival, trasManiobra } from "./maniobras.js";
 import { alBloquear, alcanceDeEsquiva, desaparecer, esquivaLoOculto, menosEmpuje, potencialMaximo, quienLoProtege, reaccionarAlSigilo, suavizar, trasBloquear } from "./defensas.js";
 import { cancelarConGolpeRapido, sigiloDeKageShuriken, sigiloDeKawamawari, sigiloDeManiobra, sigiloTrasGolpeFuerte, trasGolpeFuerte } from "./golpes.js";
@@ -60,6 +60,7 @@ import { ajustarVeneno, cambiarDeTrampa, trasPicar } from "./insectos-trampa.js"
 import { atraparConGatos, moverCascabeles, SHURYO } from "./cascabeles.js";
 import { atraviesaAlFantasma } from "./oso-fantasma.js";
 import { babosaPara } from "./babosas.js";
+import { DAÑO_AUMENTADO, conDañoAumentado } from "./dano-aumentado.js";
 import { SANPO } from "./sanpo.js";
 import { relevarCuerpo } from "./copias.js";
 import { esDePolvo, moverPolvo } from "./polvo.js";
@@ -279,10 +280,10 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
       suma.set("Abrazo", { nombre: "Abrazo", valor: 2, turnos: null });
       continue;
     }
-    // Bakuonpa (clanes-npc.ts): lo que pierde de Resistencia, 2 turnos.
-    const sinResistencia = /^resistencia perdida(?: \((\d+) turnos\))?$/.exec(t);
-    if (sinResistencia) {
-      suma.set(SIN_RESISTENCIA, { nombre: SIN_RESISTENCIA, valor: e.valor, turnos: Number(sinResistencia[1] ?? 2) + 1 });
+    // Daño aumentado [X] %: 2 turnos, además de este, o los que diga (dano-aumentado.ts).
+    const aumentado = /^dano aumentado(?: \((\d+) turnos?\))?$/.exec(t);
+    if (aumentado) {
+      suma.set(DAÑO_AUMENTADO, { nombre: DAÑO_AUMENTADO, valor: (suma.get(DAÑO_AUMENTADO)?.valor ?? 0) + e.valor, turnos: Number(aumentado[1] ?? 2) + 1 });
       continue;
     }
     // Con «2 turnos» se suelta solo al acabar esos turnos enteros (Kamu, Iwazaru; seres.ts).
@@ -302,11 +303,6 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
       const nombre = `${t[0]!.toUpperCase()}${miembro[1]!.slice(1)}`;
       if (miembro[2] === " amputada") amputados.push(amputada(nombre));
       else suma.set(nombre, { nombre, valor: e.valor, turnos: miembro[2] ? parseInt(miembro[2]) + 1 : 3 });
-      continue;
-    }
-    // Ai Samui (sueltas-npc.ts): la zona tocada recibe más daño.
-    if (t === "porcentaje de fragilidad") {
-      suma.set(FRAGIL, { nombre: FRAGIL, valor: e.valor, turnos: 3 });
       continue;
     }
     const [primera = "", ...resto] = t.split(/\s+/);
@@ -544,16 +540,15 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
     efectos = [];
   }
   // Dōka (DOKA101B): el material aguanta mejor unas cosas y peor otras (materiales.ts).
-  if (t) daño = conFragilidad(p, dañoSegunMaterial(p, t, daño));
+  if (t) daño = dañoSegunMaterial(p, t, daño);
+  const aumentado = t ? conDañoAumentado(p, t, daño) : undefined;
+  if (aumentado) daño = aumentado.daño;
   // Koujin, Gomu (DOKA103E): la mitad del Taijutsu vuelve a quien golpea (goma.ts).
   const goma = reflejoDeGoma(p, t, daño);
   if (goma) {
     daño -= goma;
     p.reflejado = goma;
   }
-  // Kame Koukaku (INTO301E): el caparazón reduce cada golpe, más por la espalda (posiciones.ts).
-  if (t && daño > 0) daño = Math.max(0, daño - caparazon(p, espalda));
-  if (t && daño > 0) daño = Math.max(0, daño - menosPorGolpe(p));
   // Voluntad de Fuego (SARU101B): resta a cada golpe que recibe (medidores.ts).
   if (t && daño > 0 && p.voluntad) daño = Math.max(0, daño - p.voluntad);
   // Hari Bunshin (clones.ts).
@@ -631,17 +626,36 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
     daño = tate.daño;
     efectos = [];
   }
-  // Bendición (Miko Okage): una ofensiva de daño necesita superarla para aplicar sus efectos.
-  const bendicion = Math.max(0, ...p.efectos.filter((e) => e.nombre === "Bendición").map((e) => e.valor));
-  if (t && haceDaño && bendicion && daño <= bendicion) efectos = [];
-  if (t) efectos = conResistencias(p, efectos, t);
   // Katsuyu Bunretsu: la babosa que lleva para el daño antes que la Vida (babosas.ts).
   let babosa: string | undefined;
   if (t && daño > 0) {
     const b = babosaPara(p, daño);
     daño = b.daño;
     babosa = b.frase;
+    if (!daño) efectos = [];
   }
+  // Normas 14: el Escudo del Gigante y cualquier Resistencia que pare el daño antes que la Vida.
+  if (p.escudo && daño > 0) {
+    const para = Math.min(p.escudo, daño);
+    p.escudo -= para;
+    daño -= para;
+    if (t && !daño) efectos = [];
+  }
+  // La armadura que resta siempre va detrás de las que se gastan, y solo cuenta la mayor (Ivan, 30-12-2026).
+  let resta: string | undefined;
+  if (t && daño > 0) {
+    const a = armaduraQueResta(p, espalda);
+    if (a.valor > 0) {
+      const para = Math.min(a.valor, daño);
+      daño -= para;
+      resta = `${a.tecnica} resta ${para} de daño${daño ? "" : ": no llega al cuerpo"}`;
+      if (!daño) efectos = [];
+    }
+  }
+  // Bendición (Miko Okage): una ofensiva de daño necesita superarla para aplicar sus efectos.
+  const bendicion = Math.max(0, ...p.efectos.filter((e) => e.nombre === "Bendición").map((e) => e.valor));
+  if (t && haceDaño && bendicion && daño <= bendicion) efectos = [];
+  if (t) efectos = conResistencias(p, efectos, t);
   // Ōkami No Mamori (INLO303E; Ivan, 21-12-2026): mientras la mantiene, el lobo resta su valor al
   // primer golpe de cada turno que le llega; lo que sobra se pierde y los efectos entran igual.
   let lobo: string | undefined;
@@ -653,12 +667,6 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
       p.guardiaUsada = true;
       lobo = `${g.tecnica}: el lobo absorbe ${para} de daño`;
     }
-  }
-  // Normas 14: el Escudo del Gigante para el daño antes que la Vida.
-  if (p.escudo && daño > 0) {
-    const para = Math.min(p.escudo, daño);
-    p.escudo -= para;
-    daño -= para;
   }
   // Yamata: la mitad se la lleva la serpiente (sapos-serpientes.ts).
   let yamata: string | undefined;
@@ -686,7 +694,7 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
     ...(yaA0 && daño > 0 ? { muerte: true } : {}),
     ...(dado !== undefined ? { dado } : {}),
     ...(critico ? { critico } : {}),
-    ...(transito || manta || arena || puesta || tate || amortiguado || babosa || lobo || yamata || fantasma || arroja || elemento || hadae?.frase ? { manta: [elemento ?? "", transito ? `${t!.nombre} atraviesa a ${p.nombre}, deshecho en arena: no le hace nada` : "", arroja ? `A ${p.nombre} no le hacen nada las armas arrojadizas sin chakra` : "", fantasma ? `${t!.nombre} atraviesa a ${p.nombre}, que es fantasmal: no le hace nada` : "", hadae?.frase, amortiguado, manta, arena?.frase, puesta?.frase, tate?.frase, babosa, lobo, yamata].filter(Boolean).join("; ") } : {}),
+    ...(transito || manta || arena || puesta || tate || amortiguado || babosa || lobo || resta || aumentado?.frase || yamata || fantasma || arroja || elemento || hadae?.frase ? { manta: [elemento ?? "", transito ? `${t!.nombre} atraviesa a ${p.nombre}, deshecho en arena: no le hace nada` : "", arroja ? `A ${p.nombre} no le hacen nada las armas arrojadizas sin chakra` : "", fantasma ? `${t!.nombre} atraviesa a ${p.nombre}, que es fantasmal: no le hace nada` : "", hadae?.frase, aumentado?.frase, amortiguado, manta, arena?.frase, puesta?.frase, tate?.frase, babosa, resta, lobo, yamata].filter(Boolean).join("; ") } : {}),
   };
 }
 
@@ -709,8 +717,16 @@ export function pielDe(p: Participante): number {
   for (const m of p.mantenidas) for (const e of m.efectos ?? []) total += Number(PIEL.exec(normal(e.tipo).trim())?.[1] ?? 0);
   return total;
 }
-/** «[X] de Daño recibido menos» de sus mantenidas: resta a cada golpe (Shachihoko, IZUN203E; Senninka Completo, TENB203E). */
-export const menosPorGolpe = (p: Participante) => p.mantenidas.reduce((s, m) => s + valorDe(m.efectos ?? [], /^de dano recibido menos$/), 0);
+/**
+ * La Armadura (la que resta siempre lo mismo a cada golpe y no se gasta): «[X] de Daño recibido menos» de sus
+ * mantenidas (Rakanken, Shachihoko, Senninka Completo, los materiales de Dōka) y el caparazón de Kame Koukaku
+ * (posiciones.ts). Con varias, solo la mayor (Ivan, 30-12-2026).
+ */
+export function armaduraQueResta(p: Participante, espalda: boolean): { valor: number; tecnica: string } {
+  const todas = p.mantenidas.map((m) => ({ valor: valorDe(m.efectos ?? [], /^de dano recibido menos$/), tecnica: m.nombre }));
+  todas.push({ valor: caparazon(p, espalda), tecnica: "Kame Koukaku" });
+  return todas.reduce((a, b) => (b.valor > a.valor ? b : a));
+}
 /**
  * Nekomata Mode (IZUN303E; Ivan, 22-12-2026: «perfecto»): mientras lo mantiene, cada golpe suyo que
  * hace daño le da [CCK/2] de Vida y 25 de Chakra; ese Chakra lo pierde el rival (no más del que tiene).
@@ -1708,11 +1724,9 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
   const espalda = !!pos.espalda;
   // Patrón 10: daño extra contra quien ya sangra o tiene una Lesión.
   const herido = obj.efectos.some((e) => /^(sangrado|lesion)/.test(normal(e.nombre)));
-  // Ryōshi No Rakuin: la marca suma a lo que recibe de otras técnicas.
-  const marcado = obj.efectos.filter((e) => (e.nombre === "Marca" && e.origen !== t.id) || e.nombre === SIN_RESISTENCIA).reduce((s, e) => s + e.valor, 0);
   // Reducción de Daño (Yasui, ICHI201E): quien la sufre hace menos daño con cada golpe.
   const amansado = atq.efectos.filter((e) => e.nombre === "Reducción de Daño").reduce((s, e) => s + e.valor, 0);
-  const bruto = Math.max(0, dañoDe(t) + (herido ? dañoSi(t, "heridos") : 0) + (dañoDe(t) > 0 ? marcado + dañoTrasLaTinta(atq, obj) + dañoDeLaViuda(atq, obj) + dañoDeShuryo(c, atq, obj, t) : 0) - (dañoDe(t) > 0 ? amansado : 0) - gastado);
+  const bruto = Math.max(0, dañoDe(t) + (herido ? dañoSi(t, "heridos") : 0) + (dañoDe(t) > 0 ? dañoTrasLaTinta(atq, obj) + dañoDeLaViuda(atq, obj) + dañoDeShuryo(c, atq, obj, t) : 0) - (dañoDe(t) > 0 ? amansado : 0) - gastado);
   // Normas 14: el daño de un Diminuto se calcula al 50 %.
   const daño = atq.tamano === "diminuto" ? Math.floor(bruto / 2) : bruto;
   // Zutsū Uchi: con cualquier defensa por medio, el golpe no llega limpio a la cabeza.
@@ -1721,7 +1735,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
   efectos.push(...efectosDeParo(t, sangra(obj)));
   if (atq.marca) {
     // La marca va con esta técnica: solo queda si llega al cuerpo, y se gasta igual si falla.
-    efectos.push({ nombre: "Marca", valor: atq.marca.valor, nivel: null, turnos: 3, origen: t.id });
+    efectos.push({ nombre: DAÑO_AUMENTADO, valor: atq.marca.valor, nivel: null, turnos: 3, origen: t.id, deOtras: true, tecnica: atq.marca.tecnica });
     delete atq.marca;
   }
 

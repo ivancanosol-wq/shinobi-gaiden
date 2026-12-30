@@ -8,7 +8,7 @@ import { motivoGirando, puedeDejarDeGirar, retomarTsuga } from "./tsuga.js";
 import { abrirCampo, declararIlusion, esGenjutsu, esIlusion, kaiAOtros, sumarALaIlusion } from "./ilusiones.js";
 import { apuntarCreada, reforzarArmas } from "./armas-creadas.js";
 import { TSUGA, enfriarShikyaku, esPosturaAnimal, morder, POSTURA_HUMANA, SHIKYAKU, motivoCuatroPatas, prepararShikyaku, prepararSotoro, prepararTsuga, prepararYoshi, usarNinken, vaFundido } from "./ninken.js";
-import { esArmadura, ponerArmadura } from "./armaduras.js";
+import { esArmadura, ponerArmadura, quitarArmadura } from "./armaduras.js";
 import { masEsquiva, prepararZigzag, sumarEsquiva, quemarseConCadenas, sumarBrazos } from "./efectos-texto.js";
 import { motivoSinVoz } from "./alterados.js";
 import { SHUNPO, ajustarRyoiki, prepararShunpo } from "./yuki.js";
@@ -658,7 +658,7 @@ export function nubesAlFinal(c: Combate): string[] {
  * puesto hasta el final del combate (bono, manta o contraataque; Ivan, 16-12-2026).
  */
 export function desactivarTecnica(p: Participante, id: string): boolean {
-  if (desactivarMantenida(p, id)) return true;
+  if (desactivarMantenida(p, id) || quitarArmadura(p, id)) return true;
   const antes = p.efectos.length;
   for (const e of p.efectos) if (e.origen === id && e.aumento && !e.de) moverAumento(p, e.aumento, -1);
   p.efectos = p.efectos.filter((e) => !(e.origen === id && (e.bono || (e.aumento && !e.de) || e.nombre === "Manta" || e.nombre === "Contraataque")));

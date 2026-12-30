@@ -767,6 +767,8 @@ export function motivoNoSeMueve(p: Participante): string | null {
   if (p.efectos.some((e) => e.nombre === "Encerrado")) return `${p.nombre} está encerrado en la carne: no se puede mover hasta romperla.`;
   if (p.cayendo && !p.cayendo.puede && !enVuelo(p)) return `${p.nombre} está cayendo: no se puede mover${p.cayendo.pared ? " hasta el turno siguiente, en el que puede agarrarse" : ""}. Con su acción puede usar una técnica que lo libre.`;
   if (p.agarradoPor) return `${p.nombre} está agarrado por ${p.agarradoPor} (Agarre del entablado): no se puede alejar.`;
+  const rigida = p.armaduras?.find((x) => x.id === "KIDO202E");
+  if (rigida) return `${p.nombre} no puede moverse con ${rigida.tecnica}: es un bloque duro. Puede quitársela (desactivar_tecnica).`;
   return motivoQuieto(p);
 }
 

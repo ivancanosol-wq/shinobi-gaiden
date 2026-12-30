@@ -383,6 +383,9 @@ function efectosSueltos(efecto: string, atr: Atr, nivel: number): EfectoCalculad
       const menos = /^[−-](\[[^\[\]]+\]) de (Fuerza|Destreza|Velocidad|Sigilo)(?: (\d+) turnos?)?$/i.exec(p);
       if (menos) p = `${menos[1]} de Reducción de ${menos[2]}${menos[3] ? ` (${menos[3]} turnos)` : ""}`;
       else if (/^\+\[/.test(p) && !/^\+\[[^\[\]]+\] de daño$/i.test(p)) p = p.slice(1);
+      // «+5 al CCK del usuario para la comparación» (Presa firme, Presa fuerte): lo que suma a quien retiene.
+      const presa = /^\+(\d+) (al CCK del usuario para la comparaci[oó]n)$/i.exec(p);
+      if (presa) return [{ valor: Number(presa[1]), tipo: presa[2]! }];
       const m = /^\[([^\[\]]+)\]\s*(.*)$/.exec(p);
       if (!m) return [{ valor: null, tipo: calcularEfecto(p, atr) }];
       let valor = calcularFormula(m[1]!, atr);

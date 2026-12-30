@@ -163,7 +163,6 @@ export function empujeHastaFuera(de: Participante, a: Participante, efectos: Efe
   const fuera = valorDe(efectos, /^de empuje hasta fuera$/);
   return fuera ? Math.max(0, Math.round((fuera - (de.pos && a.pos ? distanciaPlana(de.pos, a.pos) : 0)) * 10) / 10) : 0;
 }
-export const SIN_RESISTENCIA = "Resistencia perdida";
 
 // ---- Tenrou: el sello hexagonal ----
 
