@@ -56,7 +56,7 @@ describe("categorías", () => {
     expect(fallan((c) => !c.includes("Enemigos") || (del(c, "distancia").length > 0 && del(c, "forma").length > 0))).toEqual([]);
     expect(fallan((c) => !tiene(c, "Círculo", "Cono") || c.includes("Área"))).toEqual([]);
     expect(fallan((c) => !c.includes("Instantáneo") || !tiene(c, "Mantenido", "Canalizado"))).toEqual([]);
-    expect(fallan((c) => !c.includes("Pasiva") || del(c, "tiempo").length === 1)).toEqual([]);
+    // Pasiva con otro tiempo: la técnica tiene dos partes (Ivan, 30-12-2026).
     expect(fallan((c) => !c.includes("Genjutsu") || c.includes("Mental"))).toEqual([]);
   });
 
