@@ -299,6 +299,9 @@ export function motivoNoActua(p: Participante, naturaleza?: string): string | nu
   return motivoCuerpoAjeno(p, naturaleza) ?? motivoImita(p);
 }
 
+/** Bajo un control físico que Ugoki no deja que sea total: se mueve y golpea cuerpo a cuerpo, pero no se defiende (RESI102E). */
+export const torpe = (p: Participante): boolean => p.efectos.some((e) => e.nombre === "Ugoki") && !motivoNoActua(p, "Taijutsu");
+
 /** Por qué no puede moverse, esquivar ni bloquear: lo anterior o una Inmovilización. */
 export function motivoInmovilizado(p: Participante, naturaleza?: string): string | null {
   const nada = motivoNoActua(p, naturaleza);

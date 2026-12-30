@@ -128,7 +128,8 @@ export function entablarTaijutsu(
   const extraEsp = conVentaja
     ? reglasDe(gana).flatMap((r) => (r.regla.entablarConVentaja?.maniobra === t.id ? efectosDe(r.regla.entablarConVentaja.añade, atributosEnCombate(gana), t.nivel) : []))
     : [];
-  const efectos = efectosAlCuerpo([...t.efectos, ...extraEsp], t.id);
+  // Zutsū Uchi solo vale fuera del entablado: si el golpe acaba en uno, no marea.
+  const efectos = efectosAlCuerpo([...(t.cabeza ? t.efectos.filter((e) => !/mareo/i.test(e.tipo)) : t.efectos), ...extraEsp], t.id);
   if (t.id === "TAIJ003R") {
     // Sekkō Inyō: un sello en vez de la ventaja.
     if (t.sello) gana.sellos = (gana.sellos ?? 0) + 1;

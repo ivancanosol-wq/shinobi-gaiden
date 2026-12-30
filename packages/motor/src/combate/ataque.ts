@@ -493,6 +493,11 @@ export function liberar(p: Participante): boolean {
   return p.efectos.length < antes;
 }
 
+const masNivelContraEsquiva = (atq: Participante, t: TecnicaLanzada) => (dañoDe(t) > 0 ? reglasDe(atq).reduce((s, r) => s + (r.regla.nivelContraEsquiva ?? 0), 0) : 0);
+/** Nivel que tiene que alcanzar la Esquiva para evitarla. */
+export const nivelContraEsquiva = (c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada): number =>
+  Math.min(5, t.nivel + masNivelContraEsquiva(atq, t) + (t.hilo ? 1 : 0)) - menosNivelDeTsuga(c, atq, obj, t);
+
 /** Normas 13.2 y 6.2: PV, Chakra o una estadística de cuerpo a 0 → inconsciente. */
 export function estaInconsciente(p: Participante): boolean {
   const c = p.cuerpoActual;
@@ -1731,8 +1736,8 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     if (t.pegadoA === obj.nombre) return { motivo: motivoPegado(obj) };
     if (obj.tamano === "gigante" && !atacaComoGigante(c, atq, t)) return { motivo: `${obj.nombre} es Gigante: no puede esquivar ofensivas de quien no lo es (normas 14).` };
     // Yokushi Gainen (UCHI302E): sus jutsus ofensivos cuentan más nivel contra la Esquiva, sin pasar de 5.
-    const masNivel = dañoDe(t) > 0 ? reglasDe(atq).reduce((s, r) => s + (r.regla.nivelContraEsquiva ?? 0), 0) : 0;
-    const nivelT = Math.min(5, t.nivel + masNivel + (t.hilo ? 1 : 0)) - menosNivelDeTsuga(c, atq, obj, t);
+    const masNivel = masNivelContraEsquiva(atq, t);
+    const nivelT = nivelContraEsquiva(c, atq, obj, t);
     const alcance = alcanceDeEsquiva(obj, t.nivel === 0 ? 0 : nivelT);
     if (nivelT > alcance.nivel) {
       return { motivo: `${obj.kawarimi ? "El Kawarimi" : "La Esquiva"} de ${obj.nombre} es de nivel ${alcance.nivel} y ${t.nombre} es de nivel ${nivelT}${masNivel ? " (Yokushi Gainen)" : t.hilo ? " (+1 por el hilo metálico)" : ""}: no puede esquivarla (normas 13.4).` };

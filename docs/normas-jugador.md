@@ -788,7 +788,7 @@ Las conocen todos los ninjas.
 | Golpe Rápido | 5 | [FUE/2] de daño. Puede cancelar un jutsu a distancia (13.7). |
 | Golpe Fuerte | 15 | [FUEx1] de daño. Si da, tu siguiente ataque es sigiloso. |
 | Agarre | 35, y 25 por turno | Control físico con [FUEx1] de comparativa (13.8). |
-| Ataque Arrojadizo | Nada | [FUE/2] de daño, a [MFUEx5] metros. |
+| Ataque Arrojadizo | Nada | [FUE/2] de daño, a [MFUEx10] metros. |
 
 - **Golpe Fuerte:** si da sin que lo paren, tu siguiente ataque contra ese rival es sigiloso, sin gastar un Hide. La app tira el Sigilo sola (13.6). Lo pierdes si antes atacas a otro o si pasa el turno siguiente.
 - **Varias armas a la vez:** puedes lanzar varias si la suma de sus tamaños no supera [MDES]. Una pequeña vale 1, una mediana 2 y una grande 3. Cada arma extra sube 1 el nivel del lanzamiento.
@@ -820,7 +820,7 @@ Es una pelea cuerpo a cuerpo a piedra, papel o tijera. Es opcional y no se puede
 
 1. **Llegas a tu rival:** tiene que estar a lo que avanzas en un segundo, la mitad de tu Velocidad en metros. Se mira después de que reaccione: si se aleja a tiempo, fallas.
 2. **Cada uno elige un golpe sin que el otro lo sepa.** No gasta tu Hide del turno.
-3. **Se enseñan los dos y se comparan,** si os golpeáis el uno al otro en el mismo segundo. Quien gana aplica el suyo.
+3. **Se enseñan los dos y se comparan,** si os golpeáis el uno al otro en el mismo segundo. Quien gana aplica el suyo. Si tu rival no había lanzado ninguno contra ti, no hay pelea que comparar: tu golpe va como un ataque normal y puede esquivarlo o bloquearlo.
 
 <!-- dibujo: taijutsu -->
 
