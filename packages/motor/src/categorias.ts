@@ -846,7 +846,7 @@ const TECNICAS: Record<string, string> = {
   BUKI101E: "Técnica · Bukijutsu · Ataque · Físico · Instantáneo · Pasiva · Melee · Objetivo único · Enemigos",
   BUKI102E: "Técnica · Bukijutsu · Ataque · Físico · Instantáneo · Pasiva · Melee · Área · Círculo · Enemigos",
   BUKI103E: "Técnica · Bukijutsu · Apoyo · Físico · Pasiva · Usuario",
-  BUKI002R: "Técnica · Bukijutsu · Ataque · Físico · Instantáneo · Rango · Proyectil · Enemigos",
+  BUKI002R: "Técnica · Bukijutsu · Ataque · Defensa · Físico · Instantáneo · Rango · Proyectil · Enemigos",
   BUKI201E: "Técnica · Bukijutsu · Ataque · Físico · Instantáneo · Pasiva · Rango · Proyectil · Área · Círculo · Enemigos",
   BUKI202E: "Técnica · Bukijutsu · Ataque · Sigilo · Físico · Instantáneo · Pasiva · Rango · Proyectil · Enemigos",
   BUKI203E: "Técnica · Bukijutsu · Apoyo · Físico · Pasiva · Usuario",
