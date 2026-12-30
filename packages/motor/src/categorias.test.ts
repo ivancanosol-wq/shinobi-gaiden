@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CORTA_INTERRUMPIR, cumple, atributosDeObjeto, atributosDeTecnica, CON_EXCEPCION, ACCIONES_CLASIFICADAS, categoriasDeAccion, categoriasDeObjeto, categoriasDeTecnica, GRUPOS, OBJETOS_CLASIFICADOS, TECNICAS_CLASIFICADAS, CLANES, type Categoria, type Grupo } from "./categorias.js";
-import { ESTADOS_MALOS, NOMBRES_CON_ESTADO, type EstadoMalo } from "./categorias-estados.js";
+import { ESTADOS_BUENOS, ESTADOS_MALOS, NOMBRES_CON_ESTADO, type EstadoMalo } from "./categorias-estados.js";
 import { esDeOido, necesitaVoz } from "./combate/alterados.js";
 import { TECNICAS_QUE_CORTAN } from "./cortes.js";
 import { CON_SELLOS_SEGUN, llevaSellos } from "./combate/manos.js";
@@ -79,9 +79,12 @@ describe("categorías", () => {
   it("Estado, Buff y Daño por Turno salen de lo que deja cada una (Ivan, 30-12-2026)", () => {
     expect(NOMBRES_CON_ESTADO.filter((n) => !todas.some(([x]) => x === n))).toEqual([]);
     const deja = (n: string, ...e: EstadoMalo[]) => e.some((x) => { const l: { tecnicas: string; otros?: readonly string[] } = ESTADOS_MALOS[x]; return l.tecnicas.split(" ").includes(n) || !!l.otros?.includes(n); });
-    expect(fallan((c, n) => c.includes("Estado") === deja(n, ...(Object.keys(ESTADOS_MALOS) as EstadoMalo[])))).toEqual([]);
-    // Los estados malos son de un enemigo; lo que da un Buff, para uno mismo o un aliado.
-    expect(fallan((c) => !c.includes("Estado") || c.includes("Enemigos"))).toEqual([]);
+    const malo = (n: string) => deja(n, ...(Object.keys(ESTADOS_MALOS) as EstadoMalo[]));
+    const bueno = (n: string) => Object.values(ESTADOS_BUENOS).some((l: { tecnicas: string; otros?: readonly string[] }) => l.tecnicas.split(" ").includes(n) || !!l.otros?.includes(n));
+    expect(fallan((c, n) => c.includes("Estado") === (malo(n) || bueno(n)))).toEqual([]);
+    // Los malos son de un enemigo; los buenos son siempre un Buff.
+    expect(fallan((c, n) => !malo(n) || c.includes("Enemigos"))).toEqual([]);
+    expect(fallan((c, n) => !bueno(n) || c.includes("Buff"))).toEqual([]);
     expect(fallan((c) => !c.includes("Buff") || (tiene(c, "Usuario", "Aliados") && tiene(c, "Apoyo", "Defensa", "Movimiento", "Sigilo", "Visión")))).toEqual([]);
     expect(fallan((c) => !c.includes("Daño por Turno") || c.includes("Ataque"))).toEqual([]);
     expect(fallan((c, n) => !deja(n, "Sangrando") || c.includes("Corte"))).toEqual([]);
@@ -89,7 +92,7 @@ describe("categorías", () => {
     const DEBILITAN: EstadoMalo[] = ["Debilitado", "Ralentizado", "Vulnerable", "Restringido", "Tenketsu bloqueados", "Brazo inútil", "Pierna inútil", "Confundido", "Mareado", "Visión reducida", "Ciego", "Sordo", "Mudo"];
     expect(fallan((c, n) => !deja(n, ...DEBILITAN) || c.includes("Debilitar"))).toEqual([]);
     expect(categoriasDeTecnica("PAKU001R")).toEqual(expect.arrayContaining(["Daño por Turno", "Estado"]));
-    expect(categoriasDeTecnica("INAV003R")).toContain("Buff");
+    expect(categoriasDeTecnica("INAV003R")).toEqual(expect.arrayContaining(["Buff", "Estado"]));
   });
 
   it("Todo la llevan todas, y cada clan las suyas", () => {

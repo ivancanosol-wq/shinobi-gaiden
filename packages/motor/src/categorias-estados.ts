@@ -1,14 +1,15 @@
 /**
  * Lo que deja cada técnica, objeto o acción, para tres categorías que salen de aquí y no se escriben una a una en
  * `categorias.ts` (Ivan, 30-12-2026):
- * - «Estado»: deja a alguien en un estado malo. Cuál es lo dice el efecto, no la categoría (Ivan, 30-12-2026).
+ * - «Estado»: deja a alguien en un estado, malo (Envenenado) o bueno (Volando). Cuál es lo dice el efecto, no la
+ *   categoría (Ivan, 30-12-2026).
  * - «Buff»: da un estado bueno (Volando, Oculto, Inmune…) o una mejora que dura (estadísticas, Daño adicional,
  *   Resistencia a…). Curar y recuperar Chakra son solo Apoyo.
  * - «Daño por Turno»: quita Vida turno a turno, por Quemadura, Veneno, Corrosión, Infección o porque sí.
  *
  * Solo cuenta lo que hace la propia técnica, en cualquiera de sus formas; no lo que añade a otras, ni la penalización de quien
  * la usa, ni lo que causa todo jutsu de su elemento (la Lesión de un Katon va en el jutsu base). Clon, Original, Ninken,
- * Invocado y Visible no son ni Estado ni Buff.
+ * Invocado y Visible no cuentan: ni buenos ni malos.
  */
 
 /** Estado malo → quién lo deja: IDs, objetos y acciones. Solo para saber quién lleva «Estado». */
@@ -83,6 +84,23 @@ export const ESTADOS_MALOS = {
 } as const satisfies Record<string, { tecnicas: string; otros?: readonly string[] }>;
 export type EstadoMalo = keyof typeof ESTADOS_MALOS;
 
+/** Estado bueno → quién lo da. Los llevan también en `BUFF`. */
+export const ESTADOS_BUENOS = {
+  "Oculto": { tecnicas: "DOKA002R DOTO003R GENKAK GENMEI HEIZ001R HEIZ103E INGA001R INGT303E INMU303E KIRNIN SARU002R SPAR003R " +
+      "SUIT103E TERU001R TERU101B TERU101E YIN302E", otros: ["Bomba de humo", "Manta de Camuflaje", "Ocultarse"] },
+  "Volando": { tecnicas: "AKIM101E ARAS203E EMAK003R EMAK103E HEIZ303E INAV003R INAV103E INMU303E IWADOT JIKI202E KAMI003R KUJA102E " +
+      "ORIG202E RYOT002R TOKA303E" },
+  "Concentrado": { tecnicas: "", otros: ["Concentrarse"] },
+  "En Postura Defensiva": { tecnicas: "DEFE101B" },
+  "Girando": { tecnicas: "INUZ003R INUZ301E INUZ302E INUZ303E" },
+  "Protegido con armadura": { tecnicas: "INOS003R INTO003R MIRO201E TENB203E" },
+  "Protegido con destructible": { tecnicas: "AKIM002R ARAS002R HOSH001R IBUR001R INMO303E INSA301E INSE001R INTO001R JIKI002R KAGU102E KAMI201E KIDO202E " +
+      "KONJ002R KONJ203E MAKI103E RAKA002R RAKA203E RYOT301E SHOK002R SPBA003R SPLO003R SPMO003R SPSA003R TENB201E " +
+      "TOKA003R YANG002R YANG201E" },
+  "Inmune": { tecnicas: "IBUR001R INTO003R SPLO003R TENR101B" },
+  "Gigante": { tecnicas: "AKIM201E HOZU201E INUZ103E JIKI203E" },
+} as const satisfies Record<string, { tecnicas: string; otros?: readonly string[] }>;
+
 /** Los que ya quitan Vida cada turno: quien los deja lleva Daño por Turno. */
 const ESTADOS_CON_DAÑO: readonly EstadoMalo[] = ["Quemado", "Envenenado", "Corroído", "Infectado"];
 
@@ -119,13 +137,14 @@ const BUFF = {
 };
 
 type Lista = { tecnicas: string; otros?: readonly string[] };
-const conjunto = (l: Lista): Set<string> => new Set([...l.tecnicas.split(" "), ...(l.otros ?? [])]);
+const conjunto = (l: Lista): Set<string> => new Set([...l.tecnicas.split(" ").filter(Boolean), ...(l.otros ?? [])]);
 const porEstado = (Object.entries(ESTADOS_MALOS) as [EstadoMalo, Lista][]).map(([e, l]) => [e, conjunto(l)] as const);
+const conEstadoBueno = new Set(Object.values(ESTADOS_BUENOS).flatMap((l: Lista) => [...conjunto(l)]));
 const conDaño = conjunto(DAÑO_POR_TURNO);
 const conBuff = conjunto(BUFF);
 
 /** Todos los nombres de estas tablas, para comprobar que existen. */
-export const NOMBRES_CON_ESTADO: readonly string[] = [...new Set([...porEstado.flatMap(([, s]) => [...s]), ...conDaño, ...conBuff])];
+export const NOMBRES_CON_ESTADO: readonly string[] = [...new Set([...porEstado.flatMap(([, s]) => [...s]), ...conEstadoBueno, ...conDaño, ...conBuff])];
 
 export type CategoriaDeEstado = "Daño por Turno" | "Buff" | "Estado";
 
@@ -135,6 +154,6 @@ export const categoriasDeEstado = (clave: string): CategoriaDeEstado[] => {
   return [
     ...(conDaño.has(clave) || estados.some((e) => ESTADOS_CON_DAÑO.includes(e)) ? (["Daño por Turno"] as const) : []),
     ...(conBuff.has(clave) ? (["Buff"] as const) : []),
-    ...(estados.length ? (["Estado"] as const) : []),
+    ...(estados.length || conEstadoBueno.has(clave) ? (["Estado"] as const) : []),
   ];
 };
