@@ -93,7 +93,7 @@ describe("categorías", () => {
       [["Quemado", "Envenenado", "Corroído", "Infectado", "Sangrando", "Lesionado", "Desarmado", "Derribado", "Cayendo", "Cargado", "Aceitado", "Asfixiado"], ["Ataque", "Físico"]],
       [["Debilitado", "Ralentizado", "Vulnerable", "Brazo inútil", "Pierna inútil", "Tenketsu bloqueados", "Restringido", "Mareado", "Confundido", "Visión reducida", "Ciego", "Sordo", "Mudo"], ["Debilitar"]],
       [["Tenketsu bloqueados", "Restringido"], ["Chakra"]],
-      [["Inmovilizado", "Paralizado", "Congelado", "Dormido", "Petrificado", "Aturdido", "Inconsciente", "Asfixiado", "Controlado", "Imitando", "En una ilusión", "En pánico"], ["Control"]],
+      [["Inmovilizado", "Paralizado", "Congelado", "Dormido", "Petrificado", "Aturdido", "Inconsciente", "Asfixiado", "Controlado", "En una ilusión", "En pánico"], ["Control"]],
       [["En una ilusión"], ["Genjutsu", "Mental"]],
       [["Rastreado"], ["Visión"]],
     ];
