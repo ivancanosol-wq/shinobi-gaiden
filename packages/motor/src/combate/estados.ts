@@ -10,6 +10,7 @@ import { UNOS_SEGUNDOS } from "./aldea.js";
 import { ILUSION } from "./babas.js";
 import { CONCIENCIA } from "./confusion.js";
 import { AMNESIA, CONTROL_MENTAL, DECAIMIENTO, DOLOR, MARIONETA, PANICO, PETRIFICADO, POSESION } from "./cuerpo-ajeno.js";
+import { DAÑO_AUMENTADO } from "./dano-aumentado.js";
 import { textoCayendo } from "./huecos.js";
 import { APLASTADO, PARALIZADO, PARO } from "./sapos-serpientes.js";
 import { ENCERRADO } from "./suelos.js";
@@ -19,7 +20,7 @@ import { SUELO_HELADO } from "./yuki.js";
 
 /** Los que ya conocían las apps del 24-12-2026: a esas no les puede llegar otro. */
 export type EstadoVisible = "veneno" | "sangrado" | "lesion" | "quemadura" | "paralisis" | "inmovil" | "confusion" | "asfixia" | "cayendo";
-export type EstadoNuevo = "congelado" | "dormido" | "sordo" | "silencio" | "aturdido" | "concentrado" | "postura" | "piedra" | "paro" | "miedo" | "controlado" | "ilusion" | "infeccion" | "mareo" | "vision" | "restriccion" | "bloqueo" | "desarmado" | "aceite" | "girando" | "lento" | "debil";
+export type EstadoNuevo = "congelado" | "dormido" | "sordo" | "silencio" | "aturdido" | "concentrado" | "postura" | "piedra" | "paro" | "miedo" | "controlado" | "ilusion" | "infeccion" | "mareo" | "vision" | "restriccion" | "bloqueo" | "desarmado" | "aceite" | "girando" | "lento" | "debil" | "vulnerable";
 export type Estado = EstadoVisible | EstadoNuevo;
 
 type Prueba = (e: EfectoActivo) => boolean;
@@ -56,6 +57,7 @@ const estados = (): [Estado, Prueba][] => [
   ["silencio", llamado(SILENCIO)],
   ["sordo", llamado(SORDO)],
   ["vision", llamado("Reducción de Visión")],
+  ["vulnerable", llamado(DAÑO_AUMENTADO)],
   ["restriccion", llamado("Restricción")],
   ["bloqueo", llamado("Bloqueo")],
   ["desarmado", llamado("Desarmado")],

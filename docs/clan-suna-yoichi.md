@@ -52,7 +52,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). El nivel 1 de una rama
   - **Efecto:** [MCCKx2] de Coste Añadido a las Técnicas del Afectado
 - **Ryoushi No Rakuin** (Especialidad · Nivel cero · 10 de Chakra · YOIC202E)
   - Se ejecuta junto a una flecha del Amanoyumi Shiro o sus variantes: el usuario concentra chakra extra que forma una marca sobre el proyectil. Si impacta, deja en el objetivo una marca ligeramente perceptible que agrava el daño que recibe de otras técnicas durante 3 turnos; después se desvanece.
-  - **Efecto:** [MCCKx1] de Daño Adicional Recibido
+  - **Efecto:** [MCCKx3] % de Daño aumentado de otras técnicas
 - **Hayai Shotto / Chāji Shotto** (Especialidad · Nivel 1 · 20 de Chakra · YOIC203E)
   - Dos formas de modular la canalización de la flecha, incompatibles entre sí. En la forma Hayai, el usuario crea cualquier flecha del Amanoyumi Shiro y sus variantes a una velocidad extraordinaria, sin el segundo de canalización, a cambio de perder alcance. En la forma Chāji, aplica una mayor canalización de chakra y aumenta la formación unos segundos a cambio de más daño en el proyectil.
   - **Efecto:** [MCCKx2] de Daño por Segundo Extra de Canalización (máximo 2)

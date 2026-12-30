@@ -438,8 +438,8 @@ Cada uno usa el molde de clan (jutsu base, 3 ramas, y en cada rama un jutsu, has
 **Especialidades**
 
 - **Bakuonpa** (Especialidad · Nivel 2 · 25 de Chakra · SUZU101E)
-  - Ondas que impactan contra todos los presentes y los empujan fuera de los 15 m del jutsu; quien las recibe de lleno pierde [MCCKx1] de Resistencia 2 turnos.
-  - **Efecto:** [CCK/2] de Daño - Empuje fuera de 15 m
+  - Ondas que impactan contra todos los presentes y los empujan fuera de los 15 m del jutsu; quien las recibe de lleno queda con Daño aumentado 2 turnos.
+  - **Efecto:** [CCK/2] de Daño - Empuje fuera de 15 m - [MCCKx3] % de Daño aumentado 2 turnos
 - **Iya Naoto / Nakigoe** (Especialidad · Nivel 3 · 50 de Chakra · 45 de Chakra · SUZU102E)
   - Iya Naoto: libera la onda con un movimiento de los cabellos con chakra; resonancia concentrada de gran alcance que destruye todo a su paso. Nakigoe: silbido focalizado casi imperceptible que revienta los oídos de un objetivo y lo deja sordo 2 turnos.
   - **Efecto:** [CCKx1] de Daño - [CCKx1] de Resistencia contra defensas y armaduras (Iya Naoto) · [CCKx1] de Daño y [MINTx1] de Reducción de Sigilo (Nakigoe)
@@ -1282,8 +1282,8 @@ Cada uno usa el molde de clan (jutsu base, 3 ramas, y en cada rama un jutsu, has
   - Mejora del filo interno: con chakra, la cuchilla se dispara a gran velocidad y atraviesa rocas con facilidad; va a +[MDESx1] de Destreza y hace un ruido mecánico antes de activarse.
   - **Efecto:** [CCKx1] de Daño - Atraviesa rocas
 - **Kami No Ame** (Especialidad · Nivel 4 · 60 de Chakra · HIGA302E)
-  - Apunta el paraguas al cielo: una bola de chakra negro sube hasta 50 m y explota; sobre un área de 25 m de radio llueven proyectiles envenenados. Hacen daño por turno y restan resistencia física durante 3 turnos. No afecta al creador, sí a aliados en el radio; no se puede chocar, solo cubrirse. Aplicar el veneno varias veces reduce la duración.
-  - **Efecto:** [MCCKx2] de Daño por Turno - [MCCKx1] de Reducción de Resistencia (3 turnos)
+  - Apunta el paraguas al cielo: una bola de chakra negro sube hasta 50 m y explota; sobre un área de 25 m de radio llueven proyectiles envenenados. Hacen daño por turno y dejan Daño aumentado durante 3 turnos. No afecta al creador, sí a aliados en el radio; no se puede chocar, solo cubrirse. Aplicar el veneno varias veces reduce la duración.
+  - **Efecto:** [MCCKx2] de Daño por Turno - [MCCKx3] % de Daño aumentado 3 turnos
 
 **Mejoras**
 

@@ -487,10 +487,10 @@ export function darBonos(p: Participante, t: TecnicaLanzada, mantiene: boolean, 
     notas.push(`${t.nombre}: ${cuanto} para ${a.map((x) => x.nombre).join(", ")}${dura ? `, ${dura}` : ""}`);
   }
   // Ryōshi No Rakuin: la siguiente técnica que impacte deja la marca.
-  const marca = valorDe(t.efectos, /^de dano adicional recibido$/);
+  const marca = valorDe(t.efectos, /^de dano aumentado a otras tecnicas$/);
   if (marca > 0) {
     p.marca = { valor: marca, tecnica: t.nombre };
-    notas.push(`${t.nombre}: la siguiente técnica que impacte deja la marca (+${marca} de Daño de otras técnicas durante 3 turnos)`);
+    notas.push(`${t.nombre}: la siguiente técnica que impacte deja la marca (${marca} % de Daño aumentado de otras técnicas durante 3 turnos)`);
   }
   return notas;
 }

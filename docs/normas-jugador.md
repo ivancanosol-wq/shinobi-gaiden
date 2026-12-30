@@ -1159,6 +1159,7 @@ Si un estado ya dice lo mismo que otro, solo sale el que manda. Los que llevan i
 - <!-- estado: restriccion --> **Restricción:** limita el nivel de los jutsus que puedes usar. Si te pasas, se te bloquea 1 Tenketsu por cada nivel de más.
 - <!-- estado: vision --> **Visión reducida:** te cuesta más descubrir a quien se oculta (sección 14.8). Quedarte ciego es tener 10.
 - <!-- estado: lento --> **Velocidad reducida:** pierdes ese número de Velocidad mientras dure la técnica o, si es instantánea, hasta el final del turno siguiente.
+- <!-- estado: vulnerable --> **Daño aumentado:** cada golpe que te llega te quita ese tanto por ciento de más. Si te lo ponen dos veces, se suma: un 12 % y un 20 % son un 32 %. El Daño por Turno no sube. La marca de Ryōshi No Rakuin cuenta para todas las técnicas menos la que la deja.
 - <!-- estado: debil --> **Atributos reducidos:** lo mismo con cualquier otro atributo o estadística. También es el icono de la Reducción de Daño: cada golpe que das hace ese número menos. Si una técnica dice «Fuerza o Destreza», quien la usa elige una, y sus mejoras van a esa misma.
 - <!-- estado: aceite --> **Aceite inflamable:** llevas aceite pegado. El próximo Katon que te alcance lo hace estallar.
 
@@ -1245,7 +1246,13 @@ El Rocoso suma [CCK/2] a los jutsus Doton que ya tienen Resistencia y deja la es
 
 **Postura Defensiva:** el turno en que la activas esquiva o bloquea sola lo que te llegue, te cuesta menos descubrir a quien te ataca a escondidas y puedes usar el Kawarimi (sección 13.4).
 
-**Resistencias que restan X a cada golpe o efecto:**
+**Armaduras:** te cubren y valen contra cualquier golpe. Hay dos clases:
+
+- **Armadura [X]:** resta X a cada golpe y no se gasta. Si llevas varias, solo cuenta la mayor.
+- **Armadura destructible [X]:** para el daño antes que tu Vida y se va gastando hasta romperse. Si llevas varias, se suman.
+- **Las dos a la vez:** primero se gasta la destructible y después resta la otra. Si paran todo el daño del golpe, tampoco te entra ningún efecto; si pasa algo, te entran.
+
+**Resistencias que restan X a cada golpe o efecto:** no son armaduras, es tu propio cuerpo, y solo valen contra lo que nombran.
 
 - **Al Veneno o al Sangrado:** a ese efecto al recibirlo; en el Sangrado, antes de mirar su nivel.
 - **A Katon,** de los Pakura: a los golpes de Katon.
@@ -1279,7 +1286,6 @@ Las demás, como «al Humo» o «al Sellar», valen solo en lo que explica su t�
 
 - **Mejoras de varias estadísticas:** «Fuerza y Resistencia» o «Velocidad y Percepción» dan X a cada una. Esa Resistencia para el daño antes que la Vida. «Velocidad y Destreza de Aliados», del Presto, se la da a tus aliados mientras lo mantengas, también a las invocaciones de tu bando. La jalea real, a quien la toma, 3 turnos.
 - **Bonos de Daño a otras técnicas:** «de Daño Katon», «a Taijutsu», «del Clan»… Se suman a las técnicas de ese tipo que hacen daño, mientras dure la que los da. Si no se mantiene, los turnos que diga; «en las próximas 3 Ofensivas» son las 3 siguientes que hacen daño. Los de una pasiva valen todo el combate.
-- **Daño Adicional Recibido:** marca al objetivo, que recibe ese daño de más de otras técnicas durante 3 turnos.
 - **Daño o Resistencia:** suma al Daño si la técnica hace daño, y a la Resistencia si crea o defiende. «Daño y Resistencia» suma a los dos. «Daño o Resistencia del Clan» hace lo mismo con las técnicas de tu clan, y «Resistencia en Defensas Jiton», solo con esas defensas.
 - **«(con [técnica])»:** solo cuenta si mantienes esa técnica, como el Raiton Chakura Mōdo de los Yotsuki. Si no, vale el número de fuera del paréntesis, si lo hay.
 - **Daño extra al combinar con Katon:** se suma al siguiente Katon que se combine con él ese turno.

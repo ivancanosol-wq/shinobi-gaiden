@@ -127,7 +127,8 @@ export const EFECTO_CON_FORMAS: Record<string, string> = {
   INGT201E: "[MDESx1] de Reducción de Sigilo - 2 de turnos sin poder salir",
   INSA102E: "[MDESx1] de freno en la ciénaga",
   KONJ003R: "[MDESx1] de Reducción de Velocidad",
-  HIGA302E: "[MCCKx2] de Daño por Turno - [MCCKx1] de Resistencia perdida (3 turnos)",
+  YOIC202E: "[MCCKx3] de Daño aumentado a otras técnicas",
+  HIGA302E: "[MCCKx2] de Daño por Turno - [MCCKx3] de Daño aumentado (3 turnos)",
   // Lo que viene después.
   INAR002R: "[CCKx1] de Daño - [CCK/4] de Vida al turno siguiente - [CCK/4] de Chakra al turno siguiente",
   INLO202E: "[CCKx1] de Daño - 20 de porcentaje de Chakra de más",

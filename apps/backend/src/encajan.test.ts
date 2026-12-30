@@ -444,8 +444,10 @@ describe('Segunda parte (Ivan, 24-12-2026: «Si»): daño y efectos que solo dec
     await d.lanza(d.s, 'HIGA302E');
     d.da(d.s, 'Ren');
     expect(efecto(d.r, 'Daño por Turno')?.valor).toBe(4);
-    d.golpe(d.k, 'Ninjutsu');
-    expect(d.da(d.k, 'Ren').daño).toBe(12);
+    d.golpe(d.k, 'Ninjutsu', { efectos: [{ valor: 100, tipo: 'de Daño' }] });
+    const antes = d.r.vida;
+    d.da(d.k, 'Ren');
+    expect(antes - d.r.vida).toBe(106); // [MCCKx3] % más, con MCCK 2
   });
 
   it('Seigen solo atrapa si su Control de Chakra supera la Fuerza', async () => {
