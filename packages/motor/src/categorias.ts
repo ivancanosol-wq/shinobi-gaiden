@@ -7,8 +7,7 @@
  * contradice. Las de los grupos `distancia` y `forma` faltan si no va contra nadie ni cubre un sitio. Las de aldea
  * reúnen varias formas y llevan las de la principal.
  *
- * Además llevan atributos (`atributosDe…`, al final): los ataques, si se esquivan, se bloquean y chocan; las canalizadas
- * y mantenidas, si se interrumpen. Salen de las categorías; a mano solo van las excepciones.
+ * Los ataques llevan además tres atributos (`atributosDe…`, al final): si se esquivan, se bloquean y chocan. Salen de las categorías; a mano solo van las excepciones.
  */
 
 export const GRUPOS = {
@@ -1374,10 +1373,9 @@ export const categoriasDeAccion = (nombre: string): Categoria[] => partir(ACCION
  * Cómo es la propia técnica, no lo que hace: por eso no son efectos (Ivan, 30-12-2026). Esquivable, bloqueable y chocable
  * los llevan los ataques y los genjutsus que van contra alguien, salvo las pasivas y las trampas (al saltar, cuenta lo que
  * llevan dentro). Un control sin daño que no es genjutsu no los lleva: se compara el atributo que diga (reglas-motor 13.8).
- * Interrumpible, solo las canalizadas, las de concentración y las mantenidas, sean o no ataques: son las únicas que se
- * pueden interrumpir (Ivan, 30-12-2026). Cancelar un jutsu recién lanzado (13.7) es cosa del Golpe Rápido, no de esto.
+ * No hay un «interrumpible»: el efecto que corta dice qué categorías corta (`cumple`; Ivan, 30-12-2026).
  */
-export const ATRIBUTOS = ["esquivable", "bloqueable", "chocable", "interrumpible"] as const;
+export const ATRIBUTOS = ["esquivable", "bloqueable", "chocable"] as const;
 export type NombreAtributo = (typeof ATRIBUTOS)[number];
 export interface Atributo {
   /** «Sí» en chocable: con Choque (DEFE003R). «Sin Choque»: choca sin lanzarlo antes. */
@@ -1387,8 +1385,7 @@ export interface Atributo {
   /** El «No» solo es para defensas de ese nivel o menos. */
   hastaNivel?: "puntos de visión sobre el objetivo";
 }
-/** Falta el que esa técnica no lleva. */
-export type Atributos = Partial<Record<NombreAtributo, Atributo>>;
+export type Atributos = Record<NombreAtributo, Atributo>;
 export interface AtributosDeParte {
   /** Sin ella, la técnica entera; con ella, solo esa parte. */
   parte?: string;
@@ -1409,12 +1406,10 @@ function porCategoria(c: Categoria[]): Atributos {
   if (c.includes("Genjutsu")) return { esquivable: NO, bloqueable: NO, chocable: NO };
   return { esquivable: SI, bloqueable: SI, chocable: c.includes("Ninjutsu") ? SI : CON_SAKIDORI };
 }
-const seCorta = (c: Categoria[]): Atributos =>
-  !c.includes("Acción") && (c.includes("Canalizado") || c.includes("Concentración") || c.includes("Mantenido")) ? { interrumpible: SI } : {};
 const losLleva = (c: Categoria[]): boolean =>
   c.includes("Enemigos") && (c.includes("Ataque") || c.includes("Genjutsu")) && !c.includes("Pasiva") && !c.includes("Trampa") && !c.includes("Acción");
 
-type Excepcion = { parte?: string; desdeNivel?: number } & Atributos;
+type Excepcion = { parte?: string; desdeNivel?: number } & Partial<Atributos>;
 /** ID o nombre del objeto → en qué se aparta de sus categorías, según su texto. Lo que no se dice, como toque por categoría. */
 const EXCEPCIONES: Record<string, Excepcion> = {
   TAIJ101B: { esquivable: CON_UKE_NAGASHI, bloqueable: CON_UKE_NAGASHI }, // Entablar Taijutsu
@@ -1441,13 +1436,25 @@ export const CON_EXCEPCION: readonly string[] = Object.keys(EXCEPCIONES);
 /** Uno por la técnica entera y, si solo se aparta una parte, otro por esa parte. Vacío si no los lleva. */
 function atributos(clave: string, c: Categoria[]): AtributosDeParte[] {
   const e = EXCEPCIONES[clave];
-  const entera = { ...(losLleva(c) ? porCategoria(c) : {}), ...seCorta(c) };
-  const conAlguno = Object.keys(entera).length ? [{ atributos: entera }] : [];
+  const conAlguno = losLleva(c) ? [{ atributos: porCategoria(c) }] : [];
   if (!e) return conAlguno;
   const { parte, desdeNivel, ...cambia } = e;
-  const base = { ...porCategoria(c), ...seCorta(c) };
+  const base = porCategoria(c);
   const suya = { ...(parte ? { parte } : {}), ...(desdeNivel ? { desdeNivel } : {}), atributos: { ...base, ...cambia } };
   return parte || desdeNivel ? [...conAlguno, suya] : [suya];
 }
 export const atributosDeTecnica = (id: string): AtributosDeParte[] => atributos(id.replace(/:.*$/, ""), categoriasDeTecnica(id));
 export const atributosDeObjeto = (nombre: string): AtributosDeParte[] => atributos(nombre, categoriasDeObjeto(nombre));
+
+// ---- A qué técnicas llega un efecto ----
+
+/**
+ * Un efecto nombra las categorías a las que llega (Ivan, 30-12-2026). Cada elemento de la lista vale por sí solo; los de
+ * dentro de uno hacen falta todos a la vez: `[["Canalizado"], ["Mantenido", "Concentración"]]` son las canalizadas y las
+ * mantenidas que además piden concentración.
+ */
+export type Alcanza = readonly (readonly Categoria[])[];
+export const cumple = (c: readonly Categoria[], alcanza: Alcanza): boolean => alcanza.some((juntas) => juntas.every((x) => c.includes(x)));
+
+/** Lo que interrumpe corta las canalizadas y, como rompe la concentración, todas las que la piden, mantenidas o no. */
+export const CORTA_INTERRUMPIR: Alcanza = [["Canalizado"], ["Concentración"]];
