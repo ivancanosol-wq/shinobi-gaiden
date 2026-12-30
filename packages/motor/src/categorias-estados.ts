@@ -1,7 +1,7 @@
 /**
  * Lo que deja cada técnica, objeto o acción, para tres categorías que salen de aquí y no se escriben una a una en
  * `categorias.ts` (Ivan, 30-12-2026):
- * - «Estado» y «Estado Dormido»: deja a alguien en un estado malo. «Estado» engloba todos.
+ * - «Estado»: deja a alguien en un estado malo. Cuál es lo dice el efecto, no la categoría (Ivan, 30-12-2026).
  * - «Buff»: da un estado bueno (Volando, Oculto, Inmune…) o una mejora que dura (estadísticas, Daño adicional,
  *   Resistencia a…). Curar y recuperar Chakra son solo Apoyo.
  * - «Daño por Turno»: quita Vida turno a turno, por Quemadura, Veneno, Corrosión, Infección o porque sí.
@@ -11,7 +11,7 @@
  * Invocado y Visible no son ni Estado ni Buff.
  */
 
-/** Estado malo → quién lo deja: IDs, objetos y acciones. */
+/** Estado malo → quién lo deja: IDs, objetos y acciones. Solo para saber quién lleva «Estado». */
 export const ESTADOS_MALOS = {
   "Quemado": { tecnicas: "HIGA202E INSA002R KAZA203E PAKU001R PAKU002R PAKU101B PAKU101E PAKU102E PAKU103E SHOK001R SUNNIN TENB202E TENR001R " +
       "TENR101E TOKA303E" },
@@ -127,15 +127,14 @@ const conBuff = conjunto(BUFF);
 /** Todos los nombres de estas tablas, para comprobar que existen. */
 export const NOMBRES_CON_ESTADO: readonly string[] = [...new Set([...porEstado.flatMap(([, s]) => [...s]), ...conDaño, ...conBuff])];
 
-export type CategoriaDeEstado = "Daño por Turno" | "Buff" | "Estado" | `Estado ${EstadoMalo}`;
+export type CategoriaDeEstado = "Daño por Turno" | "Buff" | "Estado";
 
-/** Daño por Turno, Buff, Estado y cada «Estado X» de esa técnica (ID), objeto o acción (nombre). */
+/** Daño por Turno, Buff y Estado de esa técnica (ID), objeto o acción (nombre). */
 export const categoriasDeEstado = (clave: string): CategoriaDeEstado[] => {
   const estados = porEstado.filter(([, s]) => s.has(clave)).map(([e]) => e);
   return [
     ...(conDaño.has(clave) || estados.some((e) => ESTADOS_CON_DAÑO.includes(e)) ? (["Daño por Turno"] as const) : []),
     ...(conBuff.has(clave) ? (["Buff"] as const) : []),
     ...(estados.length ? (["Estado"] as const) : []),
-    ...estados.map((e) => `Estado ${e}` as const),
   ];
 };
