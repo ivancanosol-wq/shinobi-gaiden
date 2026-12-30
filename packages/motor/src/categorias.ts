@@ -1,5 +1,5 @@
 /**
- * Categorías de cada técnica y cada objeto (Ivan, 30-12-2026): dicen en general qué es, para que una regla se aplique
+ * Categorías de cada técnica, cada objeto y cada acción (Ivan, 30-12-2026): dicen en general qué es, para que una regla se aplique
  * a todas las de un tipo sin nombrarlas una a una. Lo que hacen a quien alcanzan (Sangrado, Empuje, Interrumpe,
  * Armadura…) son efectos y no van aquí. Todavía no lo usa ninguna regla del combate.
  *
@@ -9,8 +9,8 @@
  */
 
 export const GRUPOS = {
-  /** Qué es. */
-  tipo: ["Técnica", "Arma", "Herramienta", "Trampa"],
+  /** Qué es. Acción: lo que se hace en combate sin ser una técnica ni un objeto (Ivan, 30-12-2026). */
+  tipo: ["Técnica", "Arma", "Herramienta", "Trampa", "Acción"],
   arte: ["Ninjutsu", "Taijutsu", "Genjutsu", "Bukijutsu", "Dōjutsu", "Senjutsu", "Invocación"],
   naturaleza: ["Yin", "Yang", "Fuego", "Agua", "Tierra", "Rayo", "Viento"],
   /** Para qué sirve. */
@@ -1295,11 +1295,39 @@ const OBJETOS: Record<string, string> = {
   "Porta Kunais": "Herramienta · Apoyo · Físico · Pasiva · Usuario",
 };
 
+/**
+ * Lo que se hace sin ser una técnica (Ivan, 30-12-2026). Rastrear y Marcar las permiten Yoshi No Ko (INUZ002R) y
+ * Shuryō Mark (INUZ203E), que siguen siendo técnicas; las que usan un objeto llevan también su tipo.
+ */
+const ACCIONES: Record<string, string> = {
+  "Moverse": "Acción · Movimiento · Físico · Instantáneo · Usuario",
+  "Agarrarse a la pared": "Acción · Defensa · Movimiento · Físico · Instantáneo · Usuario",
+  "Ocultarse": "Acción · Sigilo · Físico · Instantáneo · Usuario",
+  "Buscar": "Acción · Visión · Físico · Instantáneo · Rango · Objetivo único · Enemigos",
+  "Rastrear": "Acción · Visión · Físico · Instantáneo · Rango · Objetivo único · Enemigos",
+  "Marcar": "Acción · Visión · Físico · Instantáneo · Rango · Objetivo único · Enemigos",
+  "Concentrarse": "Acción · Apoyo · Chakra · Concentración · Usuario",
+  "Regenerar Chakra": "Acción · Apoyo · Chakra · Instantáneo · Usuario",
+  "Meditar": "Acción · Senjutsu · Apoyo · Chakra · Instantáneo · Usuario",
+  "Liberarse": "Acción · Defensa · Físico · Mental · Instantáneo · Usuario",
+  "Limpiarse": "Acción · Defensa · Físico · Instantáneo · Usuario",
+  "Volver a empuñar": "Acción · Apoyo · Físico · Instantáneo · Usuario",
+  "Recoger un arma": "Acción · Apoyo · Físico · Instantáneo · Melee · Usuario",
+  "Atar": "Acción · Herramienta · Apoyo · Físico · Instantáneo · Usuario",
+  "Colocar un sello": "Acción · Herramienta · Ataque · Físico · Instantáneo · Melee · Área · Círculo · Aliados · Enemigos",
+  "Colocar una trampa": "Acción · Trampa · Ataque · Sigilo · Físico · Instantáneo · Rango · Objetivo único · Enemigos",
+  "Usar el botiquín": "Acción · Herramienta · Apoyo · Físico · Instantáneo · Melee · Objetivo único · Usuario · Aliados",
+  "Usar analgésicos": "Acción · Herramienta · Apoyo · Físico · Instantáneo · Melee · Objetivo único · Usuario · Aliados",
+  "Tomar una píldora": "Acción · Herramienta · Apoyo · Físico · Instantáneo · Usuario",
+};
+
 const partir = (texto: string | undefined): Categoria[] => (texto ? (texto.split(" · ") as Categoria[]) : []);
 
 export const TECNICAS_CLASIFICADAS: readonly string[] = Object.keys(TECNICAS);
 export const OBJETOS_CLASIFICADOS: readonly string[] = Object.keys(OBJETOS);
+export const ACCIONES_CLASIFICADAS: readonly string[] = Object.keys(ACCIONES);
 
 /** Vacío si no está clasificada. Vale el ID con forma («TERU203E:2»). */
 export const categoriasDeTecnica = (id: string): Categoria[] => partir(TECNICAS[id.replace(/:.*$/, "")]);
 export const categoriasDeObjeto = (nombre: string): Categoria[] => partir(OBJETOS[nombre]);
+export const categoriasDeAccion = (nombre: string): Categoria[] => partir(ACCIONES[nombre]);

@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { categoriasDeObjeto, categoriasDeTecnica, GRUPOS, OBJETOS_CLASIFICADOS, TECNICAS_CLASIFICADAS, type Categoria, type Grupo } from "./categorias.js";
+import { ACCIONES_CLASIFICADAS, categoriasDeAccion, categoriasDeObjeto, categoriasDeTecnica, GRUPOS, OBJETOS_CLASIFICADOS, TECNICAS_CLASIFICADAS, type Categoria, type Grupo } from "./categorias.js";
 import { PREPARAN } from "./combate/interrumpir.js";
 import { esGenjutsu } from "./combate/ilusiones.js";
 
@@ -17,6 +17,7 @@ const objetos = [...leer("objetos.md").matchAll(/^### (.+?)\s*$/gm)].map((m) => 
 const todas: [string, Categoria[]][] = [
   ...TECNICAS_CLASIFICADAS.map((id): [string, Categoria[]] => [id, categoriasDeTecnica(id)]),
   ...OBJETOS_CLASIFICADOS.map((n): [string, Categoria[]] => [n, categoriasDeObjeto(n)]),
+  ...ACCIONES_CLASIFICADAS.map((n): [string, Categoria[]] => [n, categoriasDeAccion(n)]),
 ];
 const del = (c: Categoria[], g: Grupo) => c.filter((x) => (GRUPOS[g] as readonly string[]).includes(x));
 const fallan = (regla: (c: Categoria[], nombre: string) => boolean) => todas.filter(([n, c]) => !regla(c, n)).map(([n]) => n);
@@ -38,6 +39,11 @@ describe("categorías", () => {
   it("todas dicen qué son, para qué sirven, cómo afectan, su tiempo y a quién", () => {
     for (const g of ["tipo", "papel", "afecta", "tiempo", "aQuien"] as const) expect(fallan((c) => del(c, g).length > 0), g).toEqual([]);
     expect(fallan((c) => !c.includes("Técnica") || del(c, "arte").length > 0)).toEqual([]);
+  });
+
+  it("Acción la llevan las acciones, y ninguna técnica ni objeto", () => {
+    expect(ACCIONES_CLASIFICADAS.filter((n) => !categoriasDeAccion(n).includes("Acción") || categoriasDeAccion(n).includes("Técnica"))).toEqual([]);
+    expect(fallan((c, n) => ACCIONES_CLASIFICADAS.includes(n) || !c.includes("Acción"))).toEqual([]);
   });
 
   it("no se contradicen", () => {
