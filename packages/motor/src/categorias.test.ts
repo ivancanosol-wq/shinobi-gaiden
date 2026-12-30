@@ -1,0 +1,67 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { categoriasDeObjeto, categoriasDeTecnica, GRUPOS, OBJETOS_CLASIFICADOS, TECNICAS_CLASIFICADAS, type Categoria, type Grupo } from "./categorias.js";
+import { PREPARAN } from "./combate/interrumpir.js";
+import { esGenjutsu } from "./combate/ilusiones.js";
+
+const carpeta = new URL("../../../docs/", import.meta.url);
+const leer = (f: string) => readFileSync(new URL(f, carpeta), "utf8");
+/** El ID cierra el paréntesis de datos de cada técnica; alguna lleva una nota detrás («· Arrojadiza»). */
+const ids = new Set(
+  readdirSync(carpeta)
+    .filter((f) => /^(clan|elemento|tecnicas)-.*\.md$/.test(f))
+    .flatMap((f) => [...leer(f).matchAll(/^\s*- \*\*.+?\*\*\s*\(.+?·\s*([A-Z]{3,4}\d{3}[A-Z]|[A-Z]{6})\b/gm)].map((m) => m[1]!)),
+);
+const objetos = [...leer("objetos.md").matchAll(/^### (.+?)\s*$/gm)].map((m) => m[1]!);
+
+const todas: [string, Categoria[]][] = [
+  ...TECNICAS_CLASIFICADAS.map((id): [string, Categoria[]] => [id, categoriasDeTecnica(id)]),
+  ...OBJETOS_CLASIFICADOS.map((n): [string, Categoria[]] => [n, categoriasDeObjeto(n)]),
+];
+const del = (c: Categoria[], g: Grupo) => c.filter((x) => (GRUPOS[g] as readonly string[]).includes(x));
+const fallan = (regla: (c: Categoria[], nombre: string) => boolean) => todas.filter(([n, c]) => !regla(c, n)).map(([n]) => n);
+const tiene = (c: Categoria[], ...x: Categoria[]) => x.some((y) => c.includes(y));
+
+describe("categorías", () => {
+  it("están todas las técnicas y objetos de los documentos, y ninguno de más", () => {
+    expect(ids.size).toBeGreaterThan(1000);
+    expect([...ids].filter((id) => !TECNICAS_CLASIFICADAS.includes(id))).toEqual([]);
+    expect(TECNICAS_CLASIFICADAS.filter((id) => !ids.has(id))).toEqual([]);
+    expect([...OBJETOS_CLASIFICADOS].sort()).toEqual([...objetos].sort());
+  });
+
+  it("solo usan categorías de la lista, sin repetir", () => {
+    const lista = Object.values(GRUPOS).flat() as string[];
+    expect(fallan((c) => c.every((x) => lista.includes(x)) && new Set(c).size === c.length)).toEqual([]);
+  });
+
+  it("todas dicen qué son, para qué sirven, cómo afectan, su tiempo y a quién", () => {
+    for (const g of ["tipo", "papel", "afecta", "tiempo", "aQuien"] as const) expect(fallan((c) => del(c, g).length > 0), g).toEqual([]);
+    expect(fallan((c) => !c.includes("Técnica") || del(c, "arte").length > 0)).toEqual([]);
+  });
+
+  it("no se contradicen", () => {
+    // Un ataque o un control va contra alguien, y lo que va contra alguien tiene distancia y forma.
+    expect(fallan((c) => !tiene(c, "Ataque", "Control") || c.includes("Enemigos"))).toEqual([]);
+    expect(fallan((c) => !c.includes("Enemigos") || (del(c, "distancia").length > 0 && del(c, "forma").length > 0))).toEqual([]);
+    expect(fallan((c) => !tiene(c, "Círculo", "Cono") || c.includes("Área"))).toEqual([]);
+    expect(fallan((c) => !c.includes("Instantáneo") || !tiene(c, "Mantenido", "Canalizado"))).toEqual([]);
+    expect(fallan((c) => !c.includes("Pasiva") || del(c, "tiempo").length === 1)).toEqual([]);
+    expect(fallan((c) => !c.includes("Genjutsu") || c.includes("Mental"))).toEqual([]);
+  });
+
+  it("dicen lo mismo que ya hace el motor", () => {
+    expect(TECNICAS_CLASIFICADAS.filter((id) => esGenjutsu({ id, naturaleza: "" }) && !categoriasDeTecnica(id).includes("Genjutsu"))).toEqual([]);
+    expect(Object.keys(PREPARAN).filter((id) => !categoriasDeTecnica(id).includes("Concentración"))).toEqual([]);
+    expect(["INUZ003R", "AKIM002R"].filter((id) => !categoriasDeTecnica(id).includes("Canalizado"))).toEqual([]);
+  });
+
+  it("los ejemplos que vio Ivan", () => {
+    expect(categoriasDeTecnica("INUZ003R")).toEqual(["Técnica", "Taijutsu", "Ataque", "Movimiento", "Físico", "Canalizado", "Mantenido", "Melee", "Línea", "Enemigos"]);
+    expect(categoriasDeTecnica("TAIJ002R")).toEqual(["Técnica", "Taijutsu", "Ataque", "Físico", "Instantáneo", "Melee", "Objetivo único", "Enemigos"]);
+    expect(categoriasDeTecnica("NARA101B")).toEqual(["Técnica", "Ninjutsu", "Yin", "Control", "Físico", "Mantenido", "Rango", "Línea", "Enemigos"]);
+    expect(categoriasDeTecnica("DOTO001R")).toEqual(["Técnica", "Ninjutsu", "Tierra", "Defensa", "Terreno", "Físico", "Instantáneo", "Melee", "Usuario"]);
+    expect(categoriasDeTecnica("HYUG101B")).toEqual(["Técnica", "Dōjutsu", "Visión", "Chakra", "Mantenido", "Rango", "Usuario"]);
+    expect(categoriasDeObjeto("Bomba de humo")).toEqual(["Herramienta", "Sigilo", "Físico", "Instantáneo", "Rango", "Área", "Círculo", "Aliados", "Enemigos"]);
+  });
+});
