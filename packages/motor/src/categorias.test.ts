@@ -86,7 +86,7 @@ describe("categorías", () => {
   });
 
   it("los ejemplos que vio Ivan", () => {
-    expect(categoriasDeTecnica("INUZ003R")).toEqual(["Técnica", "Taijutsu", "Ataque", "Movimiento", "Físico", "Canalizado", "Mantenido", "Melee", "Línea", "Enemigos", "Clan Inuzuka", "Todo"]);
+    expect(categoriasDeTecnica("INUZ003R")).toEqual(["Técnica", "Taijutsu", "Ataque", "Movimiento", "Físico", "Canalizado", "Mantenido", "Melee", "Línea", "Enemigos", "Corte", "Clan Inuzuka", "Todo"]);
     expect(categoriasDeTecnica("TAIJ002R")).toEqual(["Técnica", "Taijutsu", "Ataque", "Físico", "Instantáneo", "Melee", "Objetivo único", "Enemigos", "Todo"]);
     expect(categoriasDeTecnica("NARA101B")).toEqual(["Técnica", "Ninjutsu", "Yin", "Control", "Físico", "Mantenido", "Rango", "Línea", "Enemigos", "Clan Nara", "Todo"]);
     expect(categoriasDeTecnica("DOTO001R")).toEqual(["Técnica", "Ninjutsu", "Tierra", "Defensa", "Terreno", "Físico", "Instantáneo", "Melee", "Usuario", "Sellos", "Todo"]);
