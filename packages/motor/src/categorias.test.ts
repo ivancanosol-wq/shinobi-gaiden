@@ -48,7 +48,7 @@ describe("categorías", () => {
 
   it("no se contradicen", () => {
     // Un ataque o un control va contra alguien, y lo que va contra alguien tiene distancia y forma.
-    expect(fallan((c) => !tiene(c, "Ataque", "Control") || c.includes("Enemigos"))).toEqual([]);
+    expect(fallan((c) => !tiene(c, "Ataque", "Control", "Debilitar") || c.includes("Enemigos"))).toEqual([]);
     expect(fallan((c) => !c.includes("Enemigos") || (del(c, "distancia").length > 0 && del(c, "forma").length > 0))).toEqual([]);
     expect(fallan((c) => !tiene(c, "Círculo", "Cono") || c.includes("Área"))).toEqual([]);
     expect(fallan((c) => !c.includes("Instantáneo") || !tiene(c, "Mantenido", "Canalizado"))).toEqual([]);
@@ -68,6 +68,6 @@ describe("categorías", () => {
     expect(categoriasDeTecnica("NARA101B")).toEqual(["Técnica", "Ninjutsu", "Yin", "Control", "Físico", "Mantenido", "Rango", "Línea", "Enemigos"]);
     expect(categoriasDeTecnica("DOTO001R")).toEqual(["Técnica", "Ninjutsu", "Tierra", "Defensa", "Terreno", "Físico", "Instantáneo", "Melee", "Usuario"]);
     expect(categoriasDeTecnica("HYUG101B")).toEqual(["Técnica", "Dōjutsu", "Visión", "Chakra", "Mantenido", "Rango", "Usuario"]);
-    expect(categoriasDeObjeto("Bomba de humo")).toEqual(["Herramienta", "Sigilo", "Físico", "Instantáneo", "Rango", "Área", "Círculo", "Aliados", "Enemigos"]);
+    expect(categoriasDeObjeto("Bomba de humo")).toEqual(["Herramienta", "Debilitar", "Sigilo", "Físico", "Instantáneo", "Rango", "Área", "Círculo", "Aliados", "Enemigos"]);
   });
 });
