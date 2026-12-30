@@ -124,6 +124,7 @@ import {
   necesitaChoque,
   refuerzaCon,
   esChoetsu,
+  esLiberarse,
   metrosDeSalto,
   puedeTaiso,
   unidadesLibres,
@@ -165,6 +166,20 @@ import {
   type Sombra,
   type TecnicaLanzada,
   SEGUNDOS,
+  acompanantes,
+  buscarParticipante,
+  enPie,
+  idDeLiberarse,
+  motivoJuntas,
+  motivoUchi,
+  nombreALaVista,
+  retenidoPor,
+  sellosListos,
+  torpe,
+  delBandoPJ,
+  UCHI_MAWASHI,
+  type Acompanante,
+  type ConPlan,
   costeDeComer,
   especialidadesPrestadas,
   motivoSeComeSolo,
@@ -212,6 +227,8 @@ export interface FormaDeLanzar {
   separa?: number;
   /** Enshō Tsūga: si lo inicia un Ninken, lo que avanza él y, en su Gatsūga con Sōretsu, los otros Ninken. */
   porClon?: Record<string, { chakra: number; alcance: number; ninkens?: { nombre: string; alcance: number }[]; juntos?: true }>;
+  /** Un golpe cuerpo a cuerpo: va a quien se diga, sin apuntar. */
+  cuerpo?: true;
   /** Ataca (motor: esOfensiva). */
   ofensiva?: true;
   /** Un ninjutsu: para defenderse con él hay que lanzar antes Choque (normas 13.7). */
@@ -237,6 +254,25 @@ export interface ConMejoras {
   mejoras: number[];
   prestadas: number[];
 }
+/** Una especialidad de Taijutsu que puede ir con el golpe (acompanantes.ts del motor; Ivan, 29-12-2026). */
+export interface AcompananteCombate extends Acompanante {
+  /** Lo que cuesta de más; en Rensoku Dageki, cada golpe, sin las mejoras. */
+  chakra: number;
+  /** Las que puede poner a la defensa de Uke Nagashi o al Golpe Fuerte de Ichi-Ni. */
+  mejoras?: MejoraCombate[];
+}
+/** La Esquiva o el Bloqueo, con lo que se elige al reaccionar (Ivan, 29-12-2026). */
+export interface DefensaCombate {
+  /** Ya la tiene puesta: ni se paga ni se le añaden mejoras. */
+  activa?: true;
+  chakra: number;
+  /** Nivel de la Esquiva o Resistencia del Bloqueo, sin mejoras. */
+  valor: number;
+  /** `sube`: lo que añade a ese valor. */
+  mejoras: (MejoraCombate & { sube: number })[];
+  /** Kawarimi No Jutsu o Uchi Mawashi, si la tiene. `valor`: el nivel al que llega o el daño que desvía. */
+  especialidad?: { id: 'DEFE101E' | 'DEFE202E'; nombre: string; detalle: string; chakra: number; valor: number; motivo?: string };
+}
 export interface TecnicaCombate extends FormaDeLanzar {
   id: string;
   nombre: string;
@@ -257,11 +293,19 @@ export interface TecnicaCombate extends FormaDeLanzar {
   clones?: string[];
   /** Sus Ninken que ahora no pueden, y por qué. */
   noPueden?: { nombre: string; motivo: string }[];
+  /** Lo que puede ir con el golpe. */
+  con?: AcompananteCombate[];
+  /** A quién puede darle, si hay más de un rival a la vista. */
+  contra?: string[];
+  /** Ya lleva hechos los sellos (Sekkō Inyō): no gasta acción. */
+  gratis?: true;
   /** Por qué no puede ahora (cooldown). */
   motivo?: string;
 }
 export interface OpcionesDeTurno {
   tecnicas: TecnicaCombate[];
+  /** Cómo puede esquivar y bloquear. */
+  defensas?: { esquiva?: DefensaCombate; bloqueo?: DefensaCombate };
   /** Armas y herramientas que lleva encima. */
   herramientas: { nombre: string; cantidad: number; arroja: boolean; /** Es un arma: a ella se atan el hilo, el sello o la bomba de humo. */ arma?: true; /** Sale de su cuerpo: no se la pueden quitar. */ cuerpo?: true; /** Valor de Tamaño al arrojarla. */ peso?: number; ventajas?: ArmaConVentajas['ventajas']; soloEmpunada?: true }[];
   /** Lo que ya lleva atado y si atar le sale gratis (Kōgu No Ketsugō): cuánto le cuesta lo demás. */
@@ -274,7 +318,8 @@ const DE_RADIO = /^de radio( central| al impactar| de area|\/rango)?$/;
 /** Se eligen en las ventanas aparte. */
 /** Kyōyū Kankaku se hace con otros dos y Kage Shuriken es la «sombra» de un lanzamiento. */
 const APARTE_GRATIS = ['YAMA303E', 'BUKI202E'];
-const APARTE = [ID_ESQUIVA, ID_BLOQUEO];
+/** La Esquiva, el Bloqueo, el Kawarimi y Uchi Mawashi se eligen al reaccionar (defensas); las Resistencias, al liberarse. */
+const APARTE = [ID_ESQUIVA, ID_BLOQUEO, ID_KAWARIMI, UCHI_MAWASHI, 'RESI001R', 'RESI002R', 'RESI003R'];
 
 function comoVa(t: TecnicaLanzada, chakra: number, herramientas: boolean, yo?: Combate['participantes'][number], conDaño = false): FormaDeLanzar {
   // Un agujero, una grieta o una montaña: dónde se abre o se levanta (huecos.ts del motor).
@@ -298,6 +343,7 @@ function comoVa(t: TecnicaLanzada, chakra: number, herramientas: boolean, yo?: C
     // Reforzar el jutsu de un choque no va a ningún sitio nuevo.
     apunta: !(yo && refuerzaCon(yo, t.id)) && (herramientas || (!t.centroUsuario && deLejos)),
     ...(esOfensiva(t) ? { ofensiva: true as const } : {}),
+    ...(cuerpo && esOfensiva(t) && !herramientas && !t.centroUsuario ? { cuerpo: true as const } : {}),
     ...(yo && necesitaChoque(yo, conDaño ? { ...t, efectos: [...t.efectos, { valor: 1, tipo: 'de Daño' }] } : t) ? { choca: true as const } : {}),
     ...(alcance ? { alcance } : {}),
     ...(radio ? { radio } : {}),
@@ -329,6 +375,14 @@ export async function opcionesDeTurno(f: FichaCombate, c: Combate, rutaDocs: str
 
 /** La misma técnica con las mejoras que elige: su Chakra, su Rango y su Radio (Ivan, 22-12-2026). */
 export async function tecnicaConMejoras(f: FichaCombate, c: Combate, rutaDocs: string, con: ConMejoras): Promise<TecnicaCombate | { motivo: string }> {
+  if (esLiberarse(con.id)) {
+    // Las mejoras son de su Resistencia: solo suman su Chakra.
+    const o = await opcionesDeTurno(f, c, rutaDocs);
+    const t = o.tecnicas.find((x) => x.id === con.id);
+    const van = con.mejoras.map((i) => t?.mejoras?.find((m) => m.indice === i));
+    if (!t || con.prestadas.length || van.some((m) => !m)) return { motivo: 'No tienes esa mejora para liberarte.' };
+    return { ...t, chakra: van.reduce((n, m) => n + m!.chakra, 0) };
+  }
   const r = await calcular(f, c, rutaDocs, con);
   if ('motivo' in r) return r;
   return r.tecnicas[0] ?? { motivo: 'No tienes esa técnica.' };
@@ -344,7 +398,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
   const cooldown = (id: string, naturaleza: string) => {
     const cargando = yo ? motivoCargando(yo, id, naturaleza) : null;
     if (cargando) return { motivo: cargando };
-    const maniobra = yo ? (motivoManiobra(c, yo, id, []) ?? (id === ID_KAWARIMI ? motivoKawarimi(yo, c.turno) : null)) : null;
+    const maniobra = yo ? (motivoManiobra(c, yo, id, []) ?? (torpe(yo) ? motivoNoActua(yo, naturaleza) : null)) : null;
     if (maniobra) return { motivo: maniobra };
     const aparte = yo ? (motivoTsuga(c, yo, id) ?? motivoCuatroPatas(yo, id) ?? motivoSellos(yo, { id, naturaleza }, [], c.turno) ?? motivoSanpo(c, yo, id)) : null;
     if (aparte) return { motivo: aparte };
@@ -355,6 +409,26 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
   const prestadasAhora = especialidadesPrestadas(yo);
   const especialidades = [...(await especialidadesDelPJ(f.datos, rutaDocs)), ...prestadasAhora];
   const grandes = especialidades.includes(OGATA_NO_KIRYU) ? await armasGrandes(datos.inventario, rutaDocs) : [];
+  /** El Chakra de esa técnica sin mejoras, sus efectos y las mejoras que ha comprado: para lo que se elige junto a otra cosa. */
+  const suya = async (id: string): Promise<{ nombre: string; chakra: number; efectos: { valor: number | null; tipo: string }[]; mejoras: MejoraCombate[] } | null> => {
+    const t = await tecnicaParaUso(rutaDocs, id);
+    if ('motivo' in t) return null;
+    const enFicha = comprobarEnFicha(f.datos, t, [], prestadasAhora);
+    if ('motivo' in enFicha) return null;
+    const uso = usoDeTecnica(t, [], 'activar', atr, enFicha.arboles, 0, tope);
+    if ('motivo' in uso) return null;
+    return { nombre: t.tecnica.nombre, chakra: uso.chakra, efectos: uso.efectos, mejoras: mejorasCompradas(f.datos, t).map((m) => paraElegir(m, atr, numeroDeNivel(t.datos.nivel))) };
+  };
+  const rivales = yo ? [...new Set(c.participantes.filter((x) => enPie(x) && !delBandoPJ(c, x) && aLaVista(c, yo, x)).map((x) => nombreALaVista(c, x)))] : [];
+  const conGolpe = async (id: string): Promise<AcompananteCombate[]> =>
+    Promise.all(
+      (yo ? acompanantes(c, yo, id) : []).map(async (a) => {
+        const ella = await suya(a.id);
+        const otra = a.defensa ? await suya(a.defensa === 'bloqueo' ? ID_BLOQUEO : ID_ESQUIVA) : a.id === 'TAIJ202E' ? await suya('TAIJ002R') : a.maximo ? await suya(id) : null;
+        const puesta = !!a.defensa && !!yo![a.defensa];
+        return { ...a, chakra: (ella?.chakra ?? 0) + (puesta ? 0 : (otra?.chakra ?? 0)), ...(otra?.mejoras.length && !puesta && !a.maximo ? { mejoras: otra.mejoras } : {}) };
+      }),
+    );
   for (const doc of (await tecnicasPJ(rutaDocs)).values()) {
     if (con && doc.id !== con.id) continue;
     if (!suyos.has(doc.documento) || APARTE.includes(doc.id)) continue;
@@ -529,6 +603,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     const base = variantes[0] ?? (variantesDe(t.efecto).length ? null : forma(t));
     if (con && !base) return { motivo };
     if (!base) continue;
+    const van = await conGolpe(doc.id);
     tecnicas.push({
       id: doc.id,
       nombre: doc.nombre,
@@ -539,6 +614,9 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       ...(base.radio ? { radio: base.radio } : {}),
       ...(base.ofensiva ? { ofensiva: true as const } : {}),
       ...(base.choca ? { choca: true as const } : {}),
+      ...(van.length ? { con: van } : {}),
+      ...(base.cuerpo && rivales.length > 1 ? { contra: rivales } : {}),
+      ...(yo && sellosListos(yo, { id: doc.id, naturaleza: t.datos.naturaleza }) ? { gratis: true as const } : {}),
       ...(base.recta ? { recta: true as const } : {}),
       ...(base.porClon ? { porClon: base.porClon } : {}),
       ...(base.proyectiles ? { proyectiles: base.proyectiles } : {}),
@@ -572,7 +650,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     });
     const base = variantes[0] ?? forma(null);
     if (!base) continue;
-    tecnicas.push({ id: t.id, arbol: t.clase === 'aldea' ? (t.aldea ?? 'Aldea') : 'Generales', ...base, nombre: t.nombre, ...(variantes.length ? { variantes } : {}), ...cooldown(t.id, t.naturaleza) });
+    tecnicas.push({ id: t.id, arbol: t.clase === 'aldea' ? (t.aldea ?? 'Aldea') : 'Generales', ...base, nombre: t.nombre, ...(base.cuerpo && rivales.length > 1 ? { contra: rivales } : {}), ...(yo && sellosListos(yo, t) ? { gratis: true as const } : {}), ...(variantes.length ? { variantes } : {}), ...cooldown(t.id, t.naturaleza) });
   }
   tecnicas.push(...deClavadas(c));
   if (yo && puedeChasquear(c, yo)) tecnicas.push({ id: idDeClavada('chasquido', 0), nombre: 'Encender la ceniza con un chasquido', arbol: 'Ceniza', chakra: 0, apunta: false });
@@ -598,6 +676,15 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       if (marcan.length) tecnicas.push({ id: ID_MARCAR, nombre: `Marcar a los rivales a ${radioDeMarca(c, marcan[0]!)} m o menos de tu Ninken (Shuryō Mark)`, arbol: 'Rastro del Ninken', chakra: 0, apunta: false, clones: marcan.map((x) => x.nombre) });
     }
     tecnicas.push(...deConcentrarse(c, yo));
+    // Liberarse de quien lo retiene (13.8), con las mejoras de su Resistencia.
+    for (const x of retenidoPor(c, yo)) {
+      const r = await suya(RESISTENCIA[x.tipo]!);
+      const de = buscarParticipante(c, x.de)!;
+      const van = tecnicas.length;
+      tecnicas.push({ id: idDeLiberarse(x.tipo, nombreALaVista(c, de)), nombre: `Liberarte de ${nombreALaVista(c, de)} (${x.que})`, arbol: 'Resistencia', chakra: 0, apunta: false, ...(r?.mejoras.length && !(yo.cooldowns[RESISTENCIA[x.tipo]!] ?? 0) ? { mejoras: r.mejoras } : {}), ...(x.motivo ? { motivo: x.motivo } : {}) });
+      // Dos rivales que se ven iguales: uno solo en la lista.
+      if (tecnicas.slice(0, van).some((t) => t.id === tecnicas[van]!.id)) tecnicas.pop();
+    }
     // Moverse oculto (13.6): solo tiene su segundo cuando el turno va segundo a segundo.
     if (c.iniciativas && c.mapa) {
       const no = yo.hides ? 'Ya has hecho tu Hide de este turno.' : (yo.aturdido ? 'Estás aturdido.' : motivoInmovilizado(yo));
@@ -625,7 +712,64 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     tecnicas,
     herramientas: [...creadas.map((o) => ({ arroja: false, ...o, arma: true as const })), ...[...new Map(lleva.map((o) => [o.nombre, o])).values()].map((o) => ({ nombre: o.nombre, cantidad: Math.max(1, unidadesDe(inventario, comoSeUsa(o.nombre)?.gasta ?? o.nombre)), arroja: o.categoria !== 'herramientas' && !!comoSeUsa(o.nombre) && seArroja(comoSeUsa(o.nombre)!, quien.clan === 'sarutobi'), ...(o.categoria === 'herramientas' ? {} : { arma: true as const, ...comoArma(o.nombre) }) }))],
     ata,
+    ...(yo ? { defensas: await comoSeDefiende(yo, c, suya) } : {}),
   };
+}
+
+const RESISTENCIA: Record<string, string> = { control_fisico: 'RESI001R', control_mental: 'RESI002R', ilusion: 'RESI003R' };
+
+/** La Esquiva y el Bloqueo con sus mejoras, y la especialidad que va con cada una (Ivan, 29-12-2026). */
+async function comoSeDefiende(
+  yo: Combate['participantes'][number],
+  c: Combate,
+  suya: (id: string) => Promise<{ nombre: string; chakra: number; efectos: { valor: number | null; tipo: string }[]; mejoras: MejoraCombate[] } | null>,
+): Promise<NonNullable<OpcionesDeTurno['defensas']>> {
+  const de = async (id: string, puesta: number | undefined, base: (e: { valor: number | null; tipo: string }[]) => number, sube: RegExp, esp: { id: 'DEFE101E' | 'DEFE202E'; detalle: string; motivo: string | null }): Promise<DefensaCombate | undefined> => {
+    const t = await suya(id);
+    if (!t) return undefined;
+    const e = yo.especialidades?.includes(esp.id) ? await suya(esp.id) : null;
+    return {
+      ...(puesta === undefined ? {} : { activa: true as const }),
+      chakra: puesta === undefined ? t.chakra : 0,
+      valor: puesta ?? base(t.efectos),
+      mejoras: puesta === undefined ? t.mejoras.map((m) => ({ ...m, sube: Number(sube.exec(m.efecto)?.[1] ?? 0) })) : [],
+      ...(e ? { especialidad: { id: esp.id, nombre: e.nombre, detalle: esp.detalle, chakra: e.chakra, valor: e.efectos.find((x) => /m[aá]ximo|desviado/i.test(x.tipo))?.valor ?? 0, ...(esp.motivo ? { motivo: esp.motivo } : {}) } } : {}),
+    };
+  };
+  const esquiva = await de(ID_ESQUIVA, yo.esquiva?.nivel, () => 1, /^\+?(\d+) de nivel/i, { id: ID_KAWARIMI, detalle: 'Te cambias por un objeto: no pagas la Esquiva ni gasta acción, y si dejan de verte tu siguiente acción es sigilosa. Pide la Postura Defensiva este turno', motivo: motivoKawarimi(yo, c.turno) });
+  const bloqueo = await de(ID_BLOQUEO, yo.bloqueo?.resistencia, (e) => e.find((x) => /resistencia/i.test(x.tipo))?.valor ?? 0, /^\+?(\d+) de resistencia/i, { id: UCHI_MAWASHI, detalle: 'Contra un ataque físico directo, desvía el daño que venga de sus mejoras y, cuerpo a cuerpo, se lo devuelve', motivo: motivoUchi({ ...yo, bloqueo: yo.bloqueo ?? { resistencia: 1 } } as typeof yo, UCHI_MAWASHI) });
+  return { ...(esquiva ? { esquiva } : {}), ...(bloqueo ? { bloqueo } : {}) };
+}
+
+/** Lo elegido para una defensa: sus mejoras compradas y su especialidad, o el motivo. */
+export function defensaDelPlan(o: OpcionesDeTurno, defensa: 'esquiva' | 'bloqueo', mejoras: number[], especialidad: string | undefined): { mejoras?: { indice: number; nombre: string }[]; especialidad?: 'DEFE101E' | 'DEFE202E' } | { motivo: string } {
+  const d = o.defensas?.[defensa];
+  const van = mejoras.map((i) => d?.mejoras.find((m) => m.indice === i));
+  if (van.some((m) => !m) || new Set(mejoras).size !== mejoras.length) return d?.activa ? {} : { motivo: `No tienes esa mejora para ${defensa === 'esquiva' ? 'la Esquiva' : 'el Bloqueo'}.` };
+  const esp = especialidad ? d?.especialidad : undefined;
+  // El motivo lo comprueba el motor: la Postura puede ir en este mismo turno.
+  if (especialidad && esp?.id !== especialidad) return { motivo: 'No tienes esa especialidad para defenderte así.' };
+  if (esp?.id === 'DEFE101E' && van.length) return { motivo: 'El Kawarimi no lleva mejoras: se hace en vez de activar la Esquiva.' };
+  return { ...(van.length ? { mejoras: van.map((m) => ({ indice: m!.indice, nombre: m!.nombre })) } : {}), ...(esp ? { especialidad: esp.id } : {}) };
+}
+
+/** Lo que pide que vaya con el golpe, comprobado. */
+export interface ConPedido { id: string; veces?: number; defensa?: string; mejoras?: number[] }
+function conDelPlan(t: TecnicaCombate, pide: ConPedido[]): ConPlan[] | { motivo: string } {
+  const van: ConPlan[] = [];
+  for (const x of pide) {
+    const a = t.con?.find((y) => y.id === x.id && (!y.defensa || y.defensa === x.defensa));
+    if (!a) return { motivo: `Esa especialidad no va con ${t.nombre}.` };
+    if (a.motivo) return { motivo: `${a.nombre}: ${a.motivo}` };
+    if (van.some((y) => y.id === x.id)) return { motivo: motivoJuntas([x, x].map((y) => ({ id: y.id }))) ?? `${a.nombre} solo va una vez.` };
+    const veces = a.maximo ? (x.veces ?? 1) : undefined;
+    if (veces !== undefined && (!Number.isInteger(veces) || veces < 1 || veces > a.maximo!)) return { motivo: `${a.nombre}: de 1 a ${a.maximo} golpes más.` };
+    const mejoras = (x.mejoras ?? []).map((i) => a.mejoras?.find((m) => m.indice === i));
+    if (mejoras.some((m) => !m) || new Set(x.mejoras).size !== (x.mejoras ?? []).length) return { motivo: `No tienes esa mejora para ${a.nombre}.` };
+    van.push({ id: a.id, nombre: a.nombre, ...(veces ? { veces } : {}), ...(a.defensa ? { defensa: a.defensa } : {}), ...(mejoras.length ? { mejoras: mejoras.map((m) => ({ indice: m!.indice, nombre: m!.nombre })) } : {}) });
+  }
+  const no = motivoJuntas(van);
+  return no ? { motivo: no } : van;
 }
 
 /** Concentrarse, él o sus clones (Ivan, 24-12-2026): en la lista como una técnica más, sin Chakra. */
@@ -723,7 +867,7 @@ function motivoDeMas(o: OpcionesDeTurno, t: TecnicaCombate, objetos: string[], v
 export const cantidadPara = (unidad: { minimo?: number } | undefined, n: number | undefined): { cantidad?: number } => (unidad && n && (n > 1 || unidad.minimo === 0) ? { cantidad: n } : {});
 
 /** Lo que pide la app, comprobado con lo que tiene el PJ; el alcance y el nombre los pone el servidor. */
-export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: string; hacia?: LanzaPlan['hacia']; haciaNinken?: LanzaPlan['haciaNinken']; objetos?: string[]; cantidad?: number; mejoras?: number[]; prestadas?: number[]; sello?: string; clon?: string; sombra?: boolean; ventaja?: string; segundo?: number }): LanzaPlan | { motivo: string } {
+export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: string; hacia?: LanzaPlan['hacia']; haciaNinken?: LanzaPlan['haciaNinken']; objetos?: string[]; cantidad?: number; mejoras?: number[]; prestadas?: number[]; sello?: string; clon?: string; sombra?: boolean; ventaja?: string; segundo?: number; con?: ConPedido[]; contra?: string }): LanzaPlan | { motivo: string } {
   const t = o.tecnicas.find((x) => x.id === v.id);
   if (!t) return { motivo: 'No tienes esa técnica.' };
   // Lo que a él no le deja (un cooldown), a su clon sí.
@@ -760,6 +904,10 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
   if (elegidas.some((m) => !m)) return { motivo: `No tienes esa mejora para ${t.nombre}.` };
   const deMas = motivoDeMas(o, t, v.objetos ?? [], v);
   if (deMas) return { motivo: deMas };
+  if (v.con?.length && v.clon) return { motivo: 'Tus especialidades de Taijutsu van con tus golpes, no con los de otro.' };
+  const van = conDelPlan(t, v.con ?? []);
+  if ('motivo' in van) return van;
+  if (v.contra && !t.contra?.includes(v.contra)) return { motivo: `${v.contra} no está a la vista.` };
   const pedidos = (v.objetos ?? []).map((nombre) => ({ nombre, arma: !!o.herramientas.find((x) => x.nombre === nombre)?.arma }));
   const cosas = motivoSinArma(t.id, pedidos) ?? (t.id === ID_USO_HERRAMIENTAS ? motivoCosas(pedidos, extraDe(elegidas.map((m) => m!))) : null);
   if (cosas) return { motivo: cosas };
@@ -776,6 +924,9 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
     ...(f.choca ? { choca: true as const } : {}),
     ...(f.expande ? { expande: true as const } : {}),
     ...(v.clon ? { clon: v.clon } : {}),
+    ...(van.length ? { con: van } : {}),
+    ...(v.contra ? { contra: v.contra } : {}),
+    ...(t.gratis && !v.clon ? { gratis: true as const } : {}),
     // «Espero al segundo 3»: las acciones que deja pasar las cuenta el motor (plan.ts).
     ...(v.segundo && Number.isInteger(v.segundo) && v.segundo > 0 && v.segundo <= SEGUNDOS ? { segundo: v.segundo } : {}),
     ...(f.apunta && v.hacia ? { hacia: v.hacia } : {}),

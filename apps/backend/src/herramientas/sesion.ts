@@ -279,6 +279,7 @@ import {
   type RangoShinobi as RangoShinobiMotor,
   ID_KAWARIMI,
   activaInstinto,
+  RESISTE_CON,
   motivoKawarimi,
   motivoRequisito,
 } from '@shinobi/motor';
@@ -2367,7 +2368,7 @@ function motivoChoque(c: Combate, p: Participante, t: TecnicaLanzada, reaccion: 
  */
 function accionEnCombate(p: Participante, id: string, reaccion: boolean, nivel: number, mantener: boolean, quienActua: Participante = p, naturaleza = '', con: string[] = [], variante?: string): string | null {
   // Jihi y Ranhansha se usan estando atrapado.
-  const inm = activaInstinto(id) ? null : (motivoNoActua(p, naturaleza) ?? motivoCargando(p, id, naturaleza));
+  const inm = activaInstinto(id) || id in RESISTE_CON ? null : (motivoNoActua(p, naturaleza) ?? motivoCargando(p, id, naturaleza));
   if (inm && !mantener) throw new ErrorHerramienta(inm);
   // Lo que lanza una trampa al saltar no gasta acción (trampas.ts, 19-12-2026).
   if (!mantener && !reaccion && quienActua.trampaDisparada !== undefined) {

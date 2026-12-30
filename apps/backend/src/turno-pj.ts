@@ -4,7 +4,7 @@
  * las ventanas y resuelve los ataques contra el PJ con la defensa que puso. Usa las mismas herramientas
  * que el narrador, así que el motor lo comprueba igual; lo que no sale queda dicho para el narrador.
  */
-import { CONCENTRARSE, OCULTARSE, ID_BLOQUEO, ID_CHOQUE, ID_ESQUIVA, buscarParticipante, declaraDespues, delBandoPJ, estaInconsciente, type Combate, type LanzaPlan } from '@shinobi/motor';
+import { CONCENTRARSE, OCULTARSE, ID_BLOQUEO, ID_CHOQUE, ID_ESQUIVA, ID_KAWARIMI, UCHI_MAWASHI, buscarParticipante, declaraDespues, delBandoPJ, estaInconsciente, type Combate, type LanzaPlan, type Participante } from '@shinobi/motor';
 import { ErrorHerramienta, type LlamadaHerramienta } from './claude.js';
 import { combateDe, guardarCombate } from './herramientas/combate.js';
 import { herramientasSesion, type ContextoHerramientas } from './herramientas/sesion.js';
@@ -21,6 +21,36 @@ export interface TurnoDelPJ {
 /** Lo que no es una técnica (herramientas, concentrarse, órdenes al Ninken…) lo sigue haciendo el narrador. */
 const esTecnica = (t: LanzaPlan): boolean => !t.id.includes(':') && t.id !== CONCENTRARSE && t.id !== OCULTARSE;
 
+const RENSOKU = 'TAIJ103E';
+const ICHI_NI = 'TAIJ202E';
+/** Las especialidades que se declaran en el mismo golpe; Rensoku Dageki e Ichi-Ni van en los de después. */
+const conElGolpe = (t: LanzaPlan): string[] => (t.con ?? []).map((x) => x.id).filter((id) => id !== RENSOKU && id !== ICHI_NI);
+
+/** Un golpe más de la cadena, con las mismas mejoras y en la misma acción. */
+export const golpeDeCadena = (t: LanzaPlan): Record<string, unknown> => ({ ...entradaDe({ ...t, con: undefined }, false), con: [RENSOKU] });
+/** Los golpes de más que ha pedido. */
+export const golpesDeMas = (t: LanzaPlan): number => t.con?.find((x) => x.id === RENSOKU)?.veces ?? 0;
+/** El Golpe Fuerte de Ichi-Ni, si lo ha pedido. */
+export function golpeDeIchiNi(t: LanzaPlan): Record<string, unknown> | null {
+  const x = t.con?.find((y) => y.id === ICHI_NI);
+  return x ? { ...entradaDe({ id: 'TAIJ002R', nombre: 'Golpe Fuerte', apunta: false, ...(x.mejoras ? { mejoras: x.mejoras } : {}) }, false), con: [ICHI_NI] } : null;
+}
+/** Uke Nagashi: la defensa que activa antes del golpe, si no la tiene ya. */
+export function defensaDeUke(t: LanzaPlan, p: Participante): { que: string; entrada: Record<string, unknown> } | null {
+  const x = t.con?.find((y) => y.defensa);
+  return !x || p[x.defensa!] ? null : { que: x.defensa === 'bloqueo' ? 'el Bloqueo' : 'la Esquiva', entrada: activarDefensa(x.defensa!, x.mejoras) };
+}
+export const activarDefensa = (defensa: 'esquiva' | 'bloqueo', mejoras: { indice: number }[] = []): Record<string, unknown> => ({
+  id: defensa === 'bloqueo' ? ID_BLOQUEO : ID_ESQUIVA,
+  modo: 'activar',
+  mejoras: mejoras.map((m) => m.indice),
+  extra: 0,
+  motivo: `${defensa === 'bloqueo' ? 'Bloqueo' : 'Esquiva'} que eligió el jugador en las ventanas`,
+  reaccion: true,
+});
+/** Lo que va con la defensa: Kawarimi, en vez de la Esquiva; Uchi Mawashi, detrás del Bloqueo. */
+export const conLaDefensa = (id: string): Record<string, unknown> => ({ id, modo: 'activar', mejoras: [], extra: 0, motivo: 'Va con la defensa que eligió el jugador', reaccion: true });
+
 export const entradaDe = (t: LanzaPlan, reaccion: boolean): Record<string, unknown> => ({
   id: t.id,
   ...(t.clon ? { npc: t.clon } : { modo: 'activar', extra: 0, motivo: 'Lo que eligió el jugador en las ventanas' }),
@@ -29,6 +59,7 @@ export const entradaDe = (t: LanzaPlan, reaccion: boolean): Record<string, unkno
   ...(t.variante ? { variante: t.variante } : {}),
   ...(t.objetos?.length ? { objetos: t.objetos } : {}),
   ...(t.cantidad ? { cantidad: t.cantidad } : {}),
+  ...(conElGolpe(t).length ? { con: conElGolpe(t) } : {}),
   ...(reaccion ? { reaccion: true } : {}),
 });
 
@@ -82,6 +113,8 @@ export async function jugarTurnoDelPJ(ctx: ContextoHerramientas): Promise<TurnoD
   // 2. Lo que lanza, en el orden en que lo eligió; con Kage Shuriken, otra vez en su sombra.
   for (const t of acciones) {
     if (t === choque) continue;
+    const uke = defensaDeUke(t, combateDe(ctx)!.participantes.find((p) => p.esPJ)!);
+    if (uke) await usar('usar_tecnica', uke.entrada, `${pj.nombre} activa ${uke.que} para Uke Nagashi`);
     const salio = await lanzar(t, false);
     if (salio && t.sombra) await usar('usar_tecnica', { ...entradaDe({ ...t, id: 'BUKI202E', variante: undefined, mejoras: [] }, false) }, `${pj.nombre} lo repite en su sombra (Kage Shuriken)`);
   }
@@ -119,8 +152,12 @@ async function defenderse(
     const atacante = buscarParticipante(c, x.atacante);
     if (!atacante || delBandoPJ(c, atacante)) return;
     const que = `${x.tecnica.nombre} de ${x.atacante} contra ${nombrePJ}`;
-    if (defensa === 'esquiva' && !yo.esquiva && !(await usar('usar_tecnica', { id: ID_ESQUIVA, modo: 'activar', mejoras: [], extra: 0, motivo: 'Esquiva elegida en las ventanas', reaccion: true }, `${nombrePJ} activa la Esquiva`))) return;
-    if (defensa === 'bloqueo' && !yo.bloqueo && !(await usar('usar_tecnica', { id: ID_BLOQUEO, modo: 'activar', mejoras: [], extra: 0, motivo: 'Bloqueo elegido en las ventanas', reaccion: true }, `${nombrePJ} activa el Bloqueo`))) return;
+    const kawarimi = igual.especialidad === ID_KAWARIMI;
+    if (kawarimi && !yo.kawarimi && !(await usar('usar_tecnica', conLaDefensa(ID_KAWARIMI), `${nombrePJ} hace el Kawarimi No Jutsu`))) return;
+    if (defensa === 'esquiva' && !kawarimi && !yo.esquiva && !(await usar('usar_tecnica', activarDefensa('esquiva', igual.mejoras), `${nombrePJ} activa la Esquiva`))) return;
+    if (defensa === 'bloqueo' && !yo.bloqueo && !(await usar('usar_tecnica', activarDefensa('bloqueo', igual.mejoras), `${nombrePJ} activa el Bloqueo`))) return;
+    // Si no le sale, bloquea igual.
+    if (igual.especialidad === UCHI_MAWASHI && !yo.desvia) await usar('usar_tecnica', conLaDefensa(UCHI_MAWASHI), `${nombrePJ} usa Uchi Mawashi`);
     const ok = await usar('resolver_ataque', { atacante: x.atacante, objetivo: nombrePJ, defensa, tecnica: x.tecnica.id }, `${que}, ${defensa === 'ninguna' ? 'sin defenderse' : defensa}`, true);
     if (!ok) return;
   }

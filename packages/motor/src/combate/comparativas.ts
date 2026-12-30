@@ -71,12 +71,12 @@ export function umbralUgoki(p: Participante): { umbral: number; velocidad: numbe
   return m ? { umbral: valorDe(m.efectos!, UMBRAL), velocidad: valorDe(m.efectos!, /^de velocidad( perdida)?$/) } : { umbral: 0, velocidad: 0 };
 }
 /** Se mueve con torpeza bajo el control (Ugoki): resta su Velocidad hasta liberarse o dejar de mantenerlo. */
-export function ponerTorpeza(p: Participante): void {
+export function ponerTorpeza(p: Participante, de?: string): void {
   const { velocidad } = umbralUgoki(p);
   if (p.efectos.some((e) => e.nombre === "Ugoki")) return;
   const aumento = { velocidad: -velocidad };
   moverAumento(p, aumento, 1);
-  p.efectos.push({ nombre: "Ugoki", valor: velocidad, nivel: null, turnos: null, tecnica: "Ugoki", aumento });
+  p.efectos.push({ nombre: "Ugoki", valor: velocidad, nivel: null, turnos: null, tecnica: "Ugoki", aumento, ...(de ? { lanzador: de } : {}) });
 }
 export function quitarTorpeza(p: Participante): void {
   const e = p.efectos.find((x) => x.nombre === "Ugoki");
@@ -137,7 +137,7 @@ export function resistir(
   const gana = ganaComparativa(valorAtq, valorDef);
   const u = umbralUgoki(defensor);
   const torpe = tipo === "control_fisico" && gana === "atacante" && u.umbral > 0 && valorAtq - valorDef <= u.umbral;
-  if (torpe) ponerTorpeza(defensor);
+  if (torpe) ponerTorpeza(defensor, atacante.nombre);
   else if (gana === "atacante") quitarTorpeza(defensor);
   return {
     atacante: valorAtq,

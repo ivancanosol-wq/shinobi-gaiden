@@ -18,7 +18,7 @@ import { ErrorHerramienta, ErrorNarrador, type Narrador } from './claude.js';
 import { guardandoAlFinal, jugarSegundo } from './segundo-a-segundo.js';
 import { MODOS, type Datos, type DatosJugador } from './datos.js';
 import { leerPrevia, previaDelTurno } from './previa.js';
-import { lanzarDelPlan, loQueLleva, opcionesDeTurno, tecnicaConMejoras, type ConMejoras, type OpcionesDeTurno, type TecnicaCombate } from './tecnicas-combate.js';
+import { defensaDelPlan, lanzarDelPlan, type ConPedido, loQueLleva, opcionesDeTurno, tecnicaConMejoras, type ConMejoras, type OpcionesDeTurno, type TecnicaCombate } from './tecnicas-combate.js';
 import { especialidadesDelPJ } from './especialidades.js';
 import { leerNinken, ninkenDeFicha } from './ninken.js';
 import { calcularEstado, leerAtributos, tienePuntosSinRepartir } from './estado.js';
@@ -1004,6 +1004,7 @@ function leerDeclarado(cuerpo: unknown, o: OpcionesDeTurno): { reacciones: PlanP
       ...(typeof x.ventaja === 'string' && x.ventaja ? { ventaja: x.ventaja } : {}),
       ...(typeof x.cantidad === 'number' ? { cantidad: x.cantidad } : {}),
       ...(clon ? { clon } : {}),
+      ...leerCon(x),
       ...(typeof x.segundo === 'number' ? { segundo: x.segundo } : {}),
     });
     const oculta = x.oculta === true ? { oculta: true as const } : {};
@@ -1011,16 +1012,41 @@ function leerDeclarado(cuerpo: unknown, o: OpcionesDeTurno): { reacciones: PlanP
     // Le falta algo por elegir: se elige en su segundo.
     const segundo = typeof x.segundo === 'number' && Number.isInteger(x.segundo) && x.segundo >= 1 && x.segundo <= SEGUNDOS ? { segundo: x.segundo } : {};
     const cantidad = typeof x.cantidad === 'number' && Number.isInteger(x.cantidad) && x.cantidad >= 0 && x.cantidad < 100 ? { cantidad: x.cantidad } : {};
-    return { id: t.id, nombre: t.nombre, apunta: t.apunta, ...(t.choca ? { choca: true as const } : {}), ...(objetos.length ? { objetos } : {}), ...(clon ? { clon } : {}), ...segundo, ...cantidad, ...oculta };
+    return { id: t.id, nombre: t.nombre, apunta: t.apunta, ...(t.choca ? { choca: true as const } : {}), ...(objetos.length ? { objetos } : {}), ...(clon ? { clon } : {}), ...(t.gratis && !clon ? { gratis: true as const } : {}), ...segundo, ...cantidad, ...oculta };
   };
   const reacciones = (Array.isArray(d.reacciones) ? d.reacciones.slice(0, 50) : []).map((v) => {
     const r = (v ?? {}) as { ataque?: unknown; defensa?: unknown; lanza?: unknown; con?: unknown };
     const defensa = (['esquiva', 'bloqueo', 'tecnica', 'ninguna'] as const).find((x) => x === r.defensa);
     if (typeof r.ataque !== 'number' || !defensa) throw new ErrorConMotivo(400, 'Esa reacción no vale.');
-    return { ataque: r.ataque, defensa, ...(defensa === 'tecnica' ? { lanza: lanza(r.lanza) } : {}), ...(typeof r.con === 'number' ? { con: r.con } : {}) };
+    return { ataque: r.ataque, defensa, ...(defensa === 'tecnica' ? { lanza: lanza(r.lanza) } : {}), ...(defensa === 'esquiva' || defensa === 'bloqueo' ? leerDefensa(o, defensa, v) : {}), ...(typeof r.con === 'number' ? { con: r.con } : {}) };
   });
-  return { reacciones, acciones: (Array.isArray(d.acciones) ? d.acciones.slice(0, 10) : []).map(lanza) };
+  return { reacciones, acciones: soloUnaGratis((Array.isArray(d.acciones) ? d.acciones.slice(0, 10) : []).map(lanza)) };
 }
+
+const deLista = (v: unknown): number[] => (Array.isArray(v) ? v.filter((x): x is { indice: number } => typeof (x as { indice?: unknown } | null)?.indice === 'number').map((x) => x.indice) : []);
+/** Las especialidades que van con el golpe y contra quién va (Ivan, 29-12-2026). */
+function leerCon(v: Record<string, unknown>): { con?: ConPedido[]; contra?: string } {
+  const con = (Array.isArray(v.con) ? v.con.slice(0, 6) : []).flatMap((q): ConPedido[] => {
+    const x = (q ?? {}) as Record<string, unknown>;
+    return typeof x.id === 'string' ? [{ id: x.id, ...(typeof x.veces === 'number' ? { veces: x.veces } : {}), ...(typeof x.defensa === 'string' ? { defensa: x.defensa } : {}), mejoras: deLista(x.mejoras) }] : [];
+  });
+  return { ...(con.length ? { con } : {}), ...(typeof v.contra === 'string' && v.contra ? { contra: v.contra } : {}) };
+}
+/** Las mejoras y la especialidad de la Esquiva o el Bloqueo. */
+function leerDefensa(o: OpcionesDeTurno | null, defensa: 'esquiva' | 'bloqueo', v: unknown): ReturnType<typeof defensaDelPlan> {
+  const r = (v ?? {}) as { mejoras?: unknown; especialidad?: unknown };
+  const mejoras = deLista(r.mejoras);
+  const especialidad = typeof r.especialidad === 'string' && r.especialidad ? r.especialidad : undefined;
+  if (!o || (!mejoras.length && !especialidad)) return {};
+  const d = defensaDelPlan(o, defensa, mejoras, especialidad);
+  if ('motivo' in d) throw new ErrorConMotivo(400, d.motivo);
+  return d;
+}
+/** Los sellos de Sekkō Inyō solo le ahorran la acción a la primera. */
+const soloUnaGratis = (acciones: LanzaPlan[]): LanzaPlan[] => {
+  const primera = acciones.find((t) => t.gratis);
+  return acciones.map((t) => (t.gratis && t !== primera ? { ...t, gratis: undefined } : t));
+};
 
 /** El plan que manda la app: se comprueba la forma; si cabe en el turno, lo dice el motor. */
 async function leerPlan(cuerpo: unknown, opciones: OpcionesDeTurno | null, conMejoras: (con: ConMejoras) => Promise<TecnicaCombate | { motivo: string }>): Promise<PlanPJ> {
@@ -1055,6 +1081,7 @@ async function leerPlan(cuerpo: unknown, opciones: OpcionesDeTurno | null, conMe
       ...(typeof t.cantidad === 'number' ? { cantidad: t.cantidad } : {}),
       ...(typeof t.clon === 'string' && t.clon ? { clon: t.clon } : {}),
       ...(typeof t.segundo === 'number' ? { segundo: t.segundo } : {}),
+      ...leerCon(v as Record<string, unknown>),
       ...(Array.isArray(t.objetos) ? { objetos: t.objetos.filter((x): x is string => typeof x === 'string').slice(0, 10) } : {}),
     });
     if ('motivo' in l) throw new ErrorConMotivo(400, l.motivo);
@@ -1067,7 +1094,7 @@ async function leerPlan(cuerpo: unknown, opciones: OpcionesDeTurno | null, conMe
     if (typeof r.ataque !== 'number' || !defensa) throw new ErrorConMotivo(400, 'Esa reacción no vale.');
     if (defensa === 'tecnica') return { ataque: r.ataque, defensa, lanza: await lanza(r.lanza) };
     const hacia = punto(r.hacia);
-    return { ataque: r.ataque, defensa, ...(hacia ? { hacia } : {}) };
+    return { ataque: r.ataque, defensa, ...(hacia ? { hacia } : {}), ...(defensa === 'ninguna' ? {} : leerDefensa(opciones, defensa, v)) };
   }));
   const mover = punto(d.mover);
   const pasos = (Array.isArray(d.pasos) ? d.pasos.slice(0, 60) : []).map((v) => {
@@ -1076,7 +1103,7 @@ async function leerPlan(cuerpo: unknown, opciones: OpcionesDeTurno | null, conMe
     if (typeof x.segundo !== 'number' || !hacia) throw new ErrorConMotivo(400, 'Ese movimiento no vale.');
     return { segundo: x.segundo, hacia, ...(typeof x.clon === 'string' && x.clon ? { clon: x.clon } : {}) };
   });
-  const acciones = await Promise.all((Array.isArray(d.acciones) ? d.acciones.slice(0, 10) : []).map(lanza));
+  const acciones = soloUnaGratis(await Promise.all((Array.isArray(d.acciones) ? d.acciones.slice(0, 10) : []).map(lanza)));
   return { reacciones, ...(acciones.length ? { acciones } : {}), ...(pasos.length ? { pasos } : {}), ...(mover ? { mover, cuando: d.cuando === 'despues' ? ('despues' as const) : ('antes' as const) } : {}) };
 }
 

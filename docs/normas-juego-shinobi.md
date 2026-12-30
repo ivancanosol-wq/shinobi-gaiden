@@ -933,7 +933,7 @@ Detalle: `reglas-motor` 13.4.
 ### 13.5 Entablar Taijutsu
 
 - Es opcional, cuerpo a cuerpo, y no se esquiva ni se bloquea (salvo con Uke Nagashi). Piedra, papel o tijera: Golpe Rápido vence a Agarre, Agarre a Golpe Fuerte y Golpe Fuerte a Golpe Rápido.
-- Cada uno lanza antes su maniobra con `usar_tecnica` o `tecnica_npc` (la del NPC, sin saber la del PJ) y se resuelve con `entablar_taijutsu`. Las elecciones son secretas y no gastan el Hide. En el turno que se juega segundo a segundo lo resuelve el motor: dos golpes, uno contra otro, en el mismo segundo.
+- Cada uno lanza antes su maniobra con `usar_tecnica` o `tecnica_npc` (la del NPC, sin saber la del PJ) y se resuelve con `entablar_taijutsu`. Las elecciones son secretas y no gastan el Hide. En el turno que se juega segundo a segundo lo resuelve el motor: dos golpes, uno contra otro, en el mismo segundo. Si el rival no había lanzado ninguno, el golpe va como un ataque normal, con su esquiva o su bloqueo.
 - El motor mide la distancia, compara y rompe el entablado si se separan.
 
 Detalle: `reglas-motor` 13.5.
@@ -1455,6 +1455,8 @@ La historia es larga y Claude puede perder el hilo. Para mantener la coherencia 
 ## 20. Estado del trabajo
 
 Normas completas y revisadas, y todos los documentos de técnicas resumidos. Tarea abierta: **blindar las normas** cuando el usuario las dé por cerradas: añadir entonces la norma de que las normas no se pueden cambiar, en `normas-juego-shinobi.md` y en `normas-jugador.md`. `normas-jugador.md` es la versión de este documento que la app muestra en «Normas del juego»: cada cambio de una norma que el jugador ve se copia también allí. Las tareas nuevas se anotan aquí y en el punto 7 de `indice.md`.
+
+Decisión del 29 de diciembre (entablar, 13.5, de Ivan: «Tu golpe va como ataque normal»): si alguien entabla y el rival no había preparado maniobra, su golpe se resuelve como un ataque normal. De Claude, al llevar las técnicas de academia a las ventanas del turno: Rensoku Dageki sale si no han entablado e Ichi-Ni si sí, y se pueden pedir las dos; Kensei No Mōi no se junta con otra; Uke Nagashi se declara con el golpe y, sin entablado, no hace nada; Zutsū Uchi no marea si el golpe acaba en entablado; el Kawarimi no lleva las mejoras de la Esquiva; intentar liberarse gasta 1 acción en total, con la Resistencia que lleve.
 
 Decisión del 29 de diciembre (13.1, de Ivan): el turno se para en cada segundo y enseña el resultado en el mapa, sin preguntar por escrito; lo que declara el rival también se hace en su segundo. El Tsūga sigue hasta que se deshace: deshecho en el segundo 1, en el 2 ya se pueden usar otras técnicas, y mientras se gira valen las del clan. De Claude: deshacerlo no gasta acción y deja el cooldown normal; lo escrito para ese segundo pasa al siguiente; los NPC que declaran después del jugador deciden sus tres segundos de una vez; defenderse con una técnica ocupa el segundo del ataque; un golpe cuerpo a cuerpo sin objetivo va contra el rival más cercano. También de Ivan: aturdir en un segundo quita lo de los siguientes, interrumpir para el Tsūga y lo que dura varios segundos, y un muro corta el paso desde su segundo. De Claude: un Golpe Rápido no para un Tsūga que ya giraba; en ese turno, dos golpes de Taijutsu uno contra otro en el mismo segundo se entablan solos; el Hide se tira al lanzarla o al empezar a moverse; y Kage Shuriken sale en dos segundos seguidos, y el segundo se pierde si en él se bloquea o se usa una técnica para defenderse.
 

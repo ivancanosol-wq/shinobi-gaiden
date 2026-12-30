@@ -1,9 +1,9 @@
-import { ALCANCE_RECOGER, ID_CHOQUE, ID_USO_HERRAMIENTAS, MARGEN_PROYECTIL, accionDeEmpunar, accionesDeAtar, encimaDe, enLinea, esSello, extraDe, lineasDeCono, motivoCosas, motivoSinArma, motivoSombra, obstaculoEntre, partesDeArma, porElArma, seCopia, soloColoca, ventajasCon, COSTE_CHAKURA_TO, type Combate } from '@shinobi/motor';
+import { ALCANCE_RECOGER, ID_CHOQUE, ID_USO_HERRAMIENTAS, MARGEN_PROYECTIL, accionDeEmpunar, accionesDeAtar, encimaDe, enLinea, esSello, extraDe, lineasDeCono, motivoCosas, motivoJuntas, motivoSinArma, motivoSombra, obstaculoEntre, partesDeArma, porElArma, seCopia, soloColoca, ventajasCon, COSTE_CHAKURA_TO, type Combate } from '@shinobi/motor';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useOpcionesDeTurno, useTecnicaConMejoras } from '@/api/consultas';
-import type { FormaDeLanzar, LanzaPlan, MapaPanel, PanelCombate, TecnicaCombate } from '@/api/tipos';
+import type { AcompananteCombate, ConPlan, FormaDeLanzar, LanzaPlan, MapaPanel, MejoraCombate, PanelCombate, TecnicaCombate } from '@/api/tipos';
 import { Boton } from '@/components/boton';
 import { MarcoDeClase } from '@/components/clase-de-ventana';
 import { Mapa } from '@/components/junto-al-mapa';
@@ -13,6 +13,8 @@ import { contarPreparadas, nombreDePreparada } from '@/components/preparar-herra
 import { useTema } from '@/components/tema';
 import { espacio, radio } from '@/theme';
 
+/** En la lista como una técnica más, pero sin Chakra que enseñar. */
+export const SIN_CHAKRA = /^(CONCENTRARSE|OCULTARSE|TOQUE|REMEDIO|OLFATEAR|LIBERARSE)/;
 const sinTildes = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 /** Cómo va una técnica declarada: con sus mejoras, su variante y lo que lleva. */
@@ -57,7 +59,7 @@ export function ElegirTecnica({ clave, contra, quedan = 3, onElegir, onCancelar 
   const [busca, setBusca] = useState('');
   const lista = (opciones.data?.tecnicas ?? []).filter((t) => !(contra && t.id === ID_CHOQUE) && sinTildes(`${t.nombre} ${t.arbol}`).includes(sinTildes(busca.trim())));
   const conChoque = (t: TecnicaCombate) => !!contra && !!t.choca && !contra.conChoque && !contra.noChoca;
-  const detalle = (t: TecnicaCombate) => (/^(CONCENTRARSE|OCULTARSE|TOQUE|REMEDIO|OLFATEAR)/.test(t.id) ? t.arbol : `${t.arbol} · ${t.chakra} de Chakra${conChoque(t) ? ' · antes, Choque: 2 acciones' : ''}`);
+  const detalle = (t: TecnicaCombate) => (SIN_CHAKRA.test(t.id) ? t.arbol : `${t.arbol} · ${t.chakra} de Chakra${t.gratis ? ' · sellos ya hechos, sin gastar acción' : ''}${conChoque(t) ? ' · antes, Choque: 2 acciones' : ''}`);
   const motivo = (t: TecnicaCombate) => (contra && t.choca && contra.noChoca ? contra.noChoca : conChoque(t) && quedan < 2 ? 'Antes hay que lanzar Choque y solo te queda 1 acción.' : t.clones ? undefined : t.motivo);
   return (
     <>
@@ -73,7 +75,7 @@ export function ElegirTecnica({ clave, contra, quedan = 3, onElegir, onCancelar 
       {opciones.data && !lista.length ? <Text style={texto.suave}>No tienes ninguna técnica con ese nombre.</Text> : null}
       <View style={styles.fila}>
         {lista.map((t) => (
-          <Opcion key={t.id} titulo={t.nombre} detalle={detalle(t)} motivo={motivo(t)} elegida={false} onPress={() => onElegir({ id: t.id, nombre: t.nombre, apunta: t.apunta, ...(t.choca ? { choca: true } : {}) })} />
+          <Opcion key={t.id} titulo={t.nombre} detalle={detalle(t)} motivo={motivo(t)} elegida={false} onPress={() => onElegir({ id: t.id, nombre: t.nombre, apunta: t.apunta, ...(t.choca ? { choca: true } : {}), ...(t.gratis ? { gratis: true } : {}) })} />
         ))}
       </View>
       <Boton titulo="Volver" variante="secundario" onPress={onCancelar} />
@@ -85,7 +87,7 @@ export function ElegirTecnica({ clave, contra, quedan = 3, onElegir, onCancelar 
 const soloClones = (t: TecnicaCombate) => !!t.motivo || /^(TOQUE:CLON$|OLFATEAR:)/.test(t.id);
 
 /** Si hay algo que decidir de cómo se usa: variante, mejoras, con qué o cuántas. */
-export const seAjusta = (t: TecnicaCombate | undefined) => !!t && !!(t.variantes || t.mejoras || t.herramientas || t.canaliza || t.clones || (t.unidad?.maximo ?? 1) > 1);
+export const seAjusta = (t: TecnicaCombate | undefined) => !!t && !!(t.variantes || t.mejoras || t.herramientas || t.canaliza || t.clones || t.con || t.contra || (t.unidad?.maximo ?? 1) > 1);
 
 /** Cómo usa una técnica ya declarada: su variante, sus mejoras, con qué y cuántas manda. */
 export function AjustarTecnica({ clave, base, lanza, segundo = 1, libres, onListo }: { clave: string; base: TecnicaCombate; lanza: LanzaPlan; /** En cuál sale. */ segundo?: number; /** Acciones que le quedan para esta técnica, con la suya. */ libres: number; onListo: (t: LanzaPlan) => void }) {
@@ -98,6 +100,10 @@ export function AjustarTecnica({ clave, base, lanza, segundo = 1, libres, onList
   const [sello, setSello] = useState<NonNullable<LanzaPlan['sello']>>(lanza.sello ?? 'al_llegar');
   const [repite, setRepite] = useState(!!lanza.sombra);
   const [pideVentaja, setVentaja] = useState<string | undefined>(lanza.ventaja);
+  /** Las especialidades de Taijutsu que van con el golpe, y a quién va (Ivan, 29-12-2026). Son suyas: su clon no las usa. */
+  const [suyas, setCon] = useState<ConPlan[]>(lanza.con ?? []);
+  const [contra, setContra] = useState<string | undefined>(lanza.contra);
+  const con = clon ? [] : suyas;
   const { ata, tecnica = base, forma = base, herramientas, arrojadas, error, calculando } = useForma(clave, { id: base.id, variante: variante ?? undefined, mejoras, cantidad: cuantasPide, objetos, clon });
   /** Las que manda: algunas técnicas tienen un mínimo (Sen'Eijashu, 3). */
   const manda = Math.max(Math.min(cuantasPide, forma.unidad?.maximo ?? 1), forma.unidad?.minimo ?? 1);
@@ -134,7 +140,9 @@ export function AjustarTecnica({ clave, base, lanza, segundo = 1, libres, onList
   const puesta = (m: { indice: number; de?: string }) => mejoras.some((x) => x.indice === m.indice && x.de === m.de);
   const falta =
     error?.message ??
-    (tecnica.variantes && !variante
+    (base.contra && !contra
+      ? 'Elige contra quién va.'
+      : tecnica.variantes && !variante
       ? 'Elige cómo la usas.'
       : tecnica.herramientas && herramientas.length && !objetos.length
         ? 'Elige con qué.'
@@ -152,16 +160,32 @@ export function AjustarTecnica({ clave, base, lanza, segundo = 1, libres, onList
                 ? `Lanzarlo y repetirlo gasta ${2 + atar} acciones y te ${libres === 1 ? 'queda 1' : `quedan ${Math.max(0, libres)}`}.`
                 : null);
   const metros = (n: number) => Math.round(n * 10) / 10;
+  const esa = (a: AcompananteCombate) => con.find((x) => x.id === a.id && x.defensa === a.defensa);
+  /** Cada golpe de Rensoku Dageki lleva las mejoras del primero. */
+  const porMejoras = (base.mejoras ?? []).reduce((n, m) => n + (puesta(m) ? m.chakra : 0), 0);
+  const chakraDe = (a: AcompananteCombate) => (a.chakra + (a.maximo ? porMejoras : 0)) * (esa(a)?.veces ?? 1) + (a.mejoras ?? []).reduce((n, m) => n + (esa(a)?.mejoras?.some((x) => x.indice === m.indice) ? m.chakra : 0), 0);
+  const porCon = (base.con ?? []).reduce((n, a) => n + (esa(a) ? chakraDe(a) : 0), 0);
+  const cambiarCon = (a: AcompananteCombate, x: ConPlan | null) => setCon([...con.filter((y) => !(y.id === a.id && y.defensa === a.defensa)), ...(x ? [x] : [])]);
 
   return (
     <>
       <Text style={[texto.cuerpo, { fontWeight: '700' }]}>
-        {/^(CONCENTRARSE|OCULTARSE|TOQUE|REMEDIO|OLFATEAR)/.test(base.id) ? base.nombre : `${(forma.chakra + (forma.unidad?.chakra ?? 0) * manda + (forma.unidad?.deMas && manda > forma.unidad.deMas.desde ? forma.unidad.deMas.chakra : 0) + (ventaja ? COSTE_CHAKURA_TO : 0)) * (sombra ? 2 : 1)} de Chakra`}
+        {SIN_CHAKRA.test(base.id) ? `${base.nombre}${porMejoras ? `: ${porMejoras} de Chakra` : ''}` : `${(forma.chakra + (forma.unidad?.chakra ?? 0) * manda + (forma.unidad?.deMas && manda > forma.unidad.deMas.desde ? forma.unidad.deMas.chakra : 0) + (ventaja ? COSTE_CHAKURA_TO : 0)) * (sombra ? 2 : 1) + porCon} de Chakra`}
       </Text>
       {forma.alcance || forma.radio ? (
         <Text style={texto.suave}>
           {[forma.alcance ? `Llega a ${metros(llegaEn({ ...forma, alcances: forma.alcances ?? base.variantes?.[0]?.alcances }, segundo)!)} m` : null, forma.radio ? `Radio de ${metros(forma.radio)} m` : null].filter(Boolean).join(' · ')}
         </Text>
+      ) : null}
+      {base.contra ? (
+        <>
+          <Text style={texto.cuerpo}>¿Contra quién va?</Text>
+          <View style={styles.fila}>
+            {base.contra.map((n) => (
+              <Opcion key={n} titulo={n} elegida={contra === n} onPress={() => setContra(n)} />
+            ))}
+          </View>
+        </>
       ) : null}
       {base.variantes ? (
         <View style={styles.fila}>
@@ -184,6 +208,33 @@ export function AjustarTecnica({ clave, base, lanza, segundo = 1, libres, onList
               />
             ))}
           </View>
+        </>
+      ) : null}
+      {base.con && !clon ? (
+        <>
+          <Text style={texto.cuerpo}>¿Con alguna especialidad? No gastan otra acción.</Text>
+          <View style={styles.fila}>
+            {base.con.map((a) => {
+              const esta = esa(a);
+              const una: ConPlan = { id: a.id, nombre: a.nombre, ...(a.maximo ? { veces: 1 } : {}), ...(a.defensa ? { defensa: a.defensa } : {}) };
+              return <Opcion key={`${a.id}${a.defensa ?? ''}`} titulo={a.nombre} detalle={`${a.detalle}.${a.chakra ? ` +${chakraDe(a)} de Chakra` : ''}`} motivo={a.motivo ?? (esta ? null : motivoJuntas([...con, una]))} elegida={!!esta} onPress={() => cambiarCon(a, esta ? null : una)} />;
+            })}
+          </View>
+          {base.con.map((a) => {
+            const esta = esa(a);
+            if (!esta) return null;
+            return (
+              <View key={`${a.id}${a.defensa ?? ''}`} style={{ gap: espacio.s }}>
+                {a.maximo && a.maximo > 1 ? <Contador titulo="Golpes de más" valor={esta.veces ?? 1} maximo={a.maximo} onCambio={(veces) => cambiarCon(a, { ...esta, veces })} /> : null}
+                {a.mejoras ? (
+                  <>
+                    <Text style={texto.cuerpo}>{a.defensa ? `¿Con qué mejoras ${a.defensa === 'bloqueo' ? 'del Bloqueo' : 'de la Esquiva'}?` : '¿Con qué mejoras el Golpe Fuerte?'}</Text>
+                    <Mejoras lista={a.mejoras} puestas={esta.mejoras ?? []} onCambio={(mejoras) => cambiarCon(a, { ...esta, mejoras })} />
+                  </>
+                ) : null}
+              </View>
+            );
+          })}
         </>
       ) : null}
       {tecnica.herramientas ? (
@@ -292,6 +343,9 @@ export function AjustarTecnica({ clave, base, lanza, segundo = 1, libres, onList
             ...(lanza.oculta ? { oculta: true as const } : {}),
             ...(ventaja ? { ventaja } : {}),
             ...(clon ? { clon } : {}),
+            ...(con.length ? { con } : {}),
+            ...(contra && base.contra ? { contra } : {}),
+            ...(base.gratis && !clon ? { gratis: true as const } : {}),
             ...(forma.unidad && manda > (forma.unidad.minimo === 0 ? 0 : 1) ? { cantidad: manda } : {}),
             // Lo que ya había apuntado; si con esto no llega, se vuelve a tocar.
             ...(forma.apunta && lanza.hacia ? { hacia: lanza.hacia } : {}),
@@ -376,6 +430,18 @@ export function ApuntarTecnica({ clave, mapa, atacante, lanza, segundo = 1, onAp
       ) : null}
       {turno ? <Boton titulo="Cambiar la anterior" variante="secundario" onPress={() => setPuestas(puestas.slice(0, -1))} /> : null}
     </>
+  );
+}
+
+/** Mejoras de una técnica para marcar: ninguna, una o varias. */
+export function Mejoras({ lista, puestas, motivo, onCambio }: { lista: MejoraCombate[]; puestas: { indice: number; nombre: string }[]; motivo?: string | null; onCambio: (m: { indice: number; nombre: string }[]) => void }) {
+  return (
+    <View style={styles.fila}>
+      {lista.map((m) => {
+        const esta = puestas.some((x) => x.indice === m.indice);
+        return <Opcion key={m.indice} titulo={m.nombre} detalle={[m.efecto === m.nombre ? null : m.efecto, `+${m.chakra} de Chakra`].filter(Boolean).join(' · ')} motivo={motivo} elegida={esta} onPress={() => onCambio(esta ? puestas.filter((x) => x.indice !== m.indice) : [...puestas, { indice: m.indice, nombre: m.nombre }])} />;
+      })}
+    </View>
   );
 }
 
