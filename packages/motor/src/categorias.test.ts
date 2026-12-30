@@ -59,6 +59,16 @@ describe("categorías", () => {
     expect(fallan((c) => !c.includes("Genjutsu") || c.includes("Mental"))).toEqual([]);
   });
 
+  it("la que hace Daño lleva Ataque (Ivan, 30-12-2026); el que suma a otras («+[X]») no cuenta", () => {
+    const conDaño = readdirSync(carpeta).filter((f) => /^(clan|elemento|tecnicas)-.*\.md$/.test(f)).flatMap((f) =>
+      leer(f).split(/\n(?=\s*- \*\*.+?\*\*\s*\()/).filter((x) => /\*\*Daño:\*\*[^\n+−]*\[/.test(x)).map((x) => x.match(/·\s*([A-Z]{3,4}\d{3}[A-Z]|[A-Z]{6})\b/)?.[1]).filter((id): id is string => !!id && ids.has(id)));
+    expect(conDaño.length).toBeGreaterThan(10);
+    expect(conDaño.filter((id) => !categoriasDeTecnica(id).includes("Ataque"))).toEqual([]);
+    // Las que lo hacen en una de sus formas o niveles también.
+    const EN_UNA_FORMA = ["SHOK301E", "KONDOT", "SUNTAI", "SUNSUI", "KIRSUI", "KIRDOT", "IWATAI", "KUMNIN", "OTEN301E", "EMAK101B", "TENR203E", "TENB303E", "SPTO302E", "NPCPSE", "NPCJUI"];
+    expect(EN_UNA_FORMA.filter((id) => !categoriasDeTecnica(id).includes("Ataque"))).toEqual([]);
+  });
+
   it("dicen lo mismo que ya hace el motor", () => {
     expect(TECNICAS_CLASIFICADAS.filter((id) => esGenjutsu({ id, naturaleza: "" }) && !categoriasDeTecnica(id).includes("Genjutsu"))).toEqual([]);
     expect(Object.keys(PREPARAN).filter((id) => !categoriasDeTecnica(id).includes("Concentración"))).toEqual([]);
