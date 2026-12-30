@@ -83,17 +83,17 @@ export const ESTADOS_MALOS = {
 } as const satisfies Record<string, { tecnicas: string; otros?: readonly string[] }>;
 export type EstadoMalo = keyof typeof ESTADOS_MALOS;
 
-/** Estado bueno → quién lo da. Los llevan también en `BUFF`. */
+/** Estado bueno → quién lo da. Quien está aquí lleva también Buff, sin repetirlo en `BUFF`. */
 export const ESTADOS_BUENOS = {
-  "Oculto": { tecnicas: "DOKA002R DOTO003R GENKAK GENMEI HEIZ001R HEIZ103E INGA001R INGT303E INMU303E KIRNIN SARU002R SPAR003R " +
+  "Oculto": { tecnicas: "DOKA002R DOTO003R GENKAK GENMEI HEIZ001R HEIZ103E INGA001R INGT303E INMU303E KIRNIN SARU002R SPAR003R SPAV303E " +
       "SUIT103E TERU001R TERU101B TERU101E YIN302E", otros: ["Bomba de humo", "Manta de Camuflaje", "Ocultarse"] },
   "Volando": { tecnicas: "AKIM101E ARAS203E EMAK003R EMAK103E HEIZ303E INAV003R INAV103E INMU303E IWADOT JIKI202E KAMI003R KUJA102E " +
       "ORIG202E RYOT002R TOKA303E" },
   "Concentrado": { tecnicas: "", otros: ["Concentrarse"] },
   "En Postura Defensiva": { tecnicas: "DEFE101B" },
   "Girando": { tecnicas: "INUZ003R INUZ301E INUZ302E INUZ303E" },
-  "Protegido con armadura": { tecnicas: "INOS003R INTO003R MIRO201E TENB203E" },
-  "Protegido con destructible": { tecnicas: "AKIM002R ARAS002R HOSH001R IBUR001R INMO303E INSA301E INSE001R INTO001R JIKI002R KAGU102E KAMI201E KIDO202E " +
+  "Protegido con armadura": { tecnicas: "INOS003R INTO003R INTO301E MIRO201E TENB203E TENB303E" },
+  "Protegido con destructible": { tecnicas: "ABUR102E AKIM002R ARAS002R HOSH001R IBUR001R INAR301E INMO303E INSA301E INSE001R INTO001R JIKI002R KAGU102E KAMI201E KIDO202E " +
       "KONJ002R KONJ203E MAKI103E RAKA002R RAKA203E RYOT301E SHOK002R SPBA003R SPLO003R SPMO003R SPSA003R TENB201E " +
       "TOKA003R YANG002R YANG201E" },
   "Inmune": { tecnicas: "IBUR001R INTO003R SPLO003R TENR101B" },
@@ -166,7 +166,7 @@ export const categoriasDeEstado = (clave: string): CategoriaDeEstado[] => {
   const estados = porEstado.filter(([, s]) => s.has(clave)).map(([e]) => e);
   return [
     ...(conDaño.has(clave) || estados.some((e) => ESTADOS_CON_DAÑO.includes(e)) ? (["Daño por Turno"] as const) : []),
-    ...(conBuff.has(clave) ? (["Buff"] as const) : []),
+    ...(conBuff.has(clave) || conEstadoBueno.has(clave) ? (["Buff"] as const) : []),
     ...(estados.length || conEstadoBueno.has(clave) || conTerreno.has(clave) ? (["Estado"] as const) : []),
   ];
 };
