@@ -35,7 +35,7 @@ describe("categorías", () => {
   });
 
   it("solo usan categorías de la lista, sin repetir", () => {
-    const lista = [...Object.values(GRUPOS).flat(), ...Object.values(CLANES).map((x) => `Clan ${x}`), "Todo"] as string[];
+    const lista = [...Object.values(GRUPOS).flat(), ...Object.values(CLANES).map((x) => `Clan ${x}`), "Elemental", "Todo"] as string[];
     expect(fallan((c) => c.every((x) => lista.includes(x)) && new Set(c).size === c.length)).toEqual([]);
   });
 
@@ -89,7 +89,7 @@ describe("categorías", () => {
     expect(categoriasDeTecnica("INUZ003R")).toEqual(["Técnica", "Taijutsu", "Ataque", "Movimiento", "Físico", "Canalizado", "Mantenido", "Melee", "Línea", "Enemigos", "Corte", "Clan Inuzuka", "Todo"]);
     expect(categoriasDeTecnica("TAIJ002R")).toEqual(["Técnica", "Taijutsu", "Ataque", "Físico", "Instantáneo", "Melee", "Objetivo único", "Enemigos", "Todo"]);
     expect(categoriasDeTecnica("NARA101B")).toEqual(["Técnica", "Ninjutsu", "Yin", "Control", "Físico", "Mantenido", "Rango", "Línea", "Enemigos", "Clan Nara", "Todo"]);
-    expect(categoriasDeTecnica("DOTO001R")).toEqual(["Técnica", "Ninjutsu", "Tierra", "Defensa", "Terreno", "Físico", "Instantáneo", "Melee", "Usuario", "Sellos", "Todo"]);
+    expect(categoriasDeTecnica("DOTO001R")).toEqual(["Técnica", "Ninjutsu", "Tierra", "Defensa", "Terreno", "Físico", "Instantáneo", "Melee", "Usuario", "Sellos", "Elemental", "Todo"]);
     expect(categoriasDeTecnica("HYUG101B")).toEqual(["Técnica", "Dōjutsu", "Visión", "Chakra", "Mantenido", "Rango", "Usuario", "Ojos", "Clan Hyūga", "Todo"]);
     expect(categoriasDeObjeto("Bomba de humo")).toEqual(["Herramienta", "Debilitar", "Sigilo", "Físico", "Instantáneo", "Rango", "Área", "Círculo", "Aliados", "Enemigos", "Todo"]);
   });
@@ -129,5 +129,11 @@ describe("categorías", () => {
     expect(["Katana", "Kunai", "Senbon", "Arco y Flechas"].every((n) => categoriasDeObjeto(n).includes("Corte"))).toBe(true);
     expect(["Bō", "Kanabō no Samehada", "Boomerang de Madera", "Sello explosivo"].some((n) => categoriasDeObjeto(n).includes("Corte"))).toBe(false);
     expect(fallan((c) => !c.includes("Corte") || !c.includes("Genjutsu"))).toEqual([]);
+  });
+
+  it("Elemental la lleva todo lo que tenga un elemento, también las mezclas", () => {
+    expect(fallan((c) => c.includes("Elemental") === tiene(c, "Fuego", "Agua", "Tierra", "Rayo", "Viento"))).toEqual([]);
+    expect(["KATO001R", "KAZA001R", "RYOT101B"].every((id) => categoriasDeTecnica(id).includes("Elemental"))).toBe(true);
+    expect(["NARA101B", "YANG201E", "TAIJ002R"].some((id) => categoriasDeTecnica(id).includes("Elemental"))).toBe(false);
   });
 });

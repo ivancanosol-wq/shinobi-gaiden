@@ -65,8 +65,15 @@ export const CLANES = {
 /** La llevan todas las técnicas, objetos y acciones: para lo que para o mejora «todo» (Ivan, 30-12-2026). */
 export const TODO = "Todo";
 
+/**
+ * Engloba los cinco elementos, para «Resistencia Elemental» (Ivan, 30-12-2026). Sale de la naturaleza: la lleva toda la que
+ * tenga alguno, también las mezclas (lava, hielo, Shakuton, Jinton). Yin y Yang no son elementos.
+ */
+export const ELEMENTAL = "Elemental";
+const ELEMENTOS_BASICOS: readonly string[] = ["Fuego", "Agua", "Tierra", "Rayo", "Viento"];
+
 export type Grupo = keyof typeof GRUPOS;
-export type Categoria = (typeof GRUPOS)[Grupo][number] | `Clan ${(typeof CLANES)[keyof typeof CLANES]}` | typeof TODO;
+export type Categoria = (typeof GRUPOS)[Grupo][number] | `Clan ${(typeof CLANES)[keyof typeof CLANES]}` | typeof TODO | typeof ELEMENTAL;
 
 /** ID de la técnica → sus categorías, en el orden de `GRUPOS`. */
 const TECNICAS: Record<string, string> = {
@@ -1359,8 +1366,11 @@ const ACCIONES: Record<string, string> = {
   "Tomar una píldora": "Acción · Herramienta · Apoyo · Físico · Instantáneo · Usuario",
 };
 
-const partir = (texto: string | undefined, clan?: string): Categoria[] =>
-  texto ? ([...texto.split(" · "), ...(clan ? [`Clan ${clan}`] : []), TODO] as Categoria[]) : [];
+const partir = (texto: string | undefined, clan?: string): Categoria[] => {
+  if (!texto) return [];
+  const c = texto.split(" · ");
+  return [...c, ...(c.some((x) => ELEMENTOS_BASICOS.includes(x)) ? [ELEMENTAL] : []), ...(clan ? [`Clan ${clan}`] : []), TODO] as Categoria[];
+};
 const clanDe = (id: string): string | undefined => (/\d/.test(id) ? (CLANES as Record<string, string>)[id.slice(0, 4)] : undefined);
 
 export const TECNICAS_CLASIFICADAS: readonly string[] = Object.keys(TECNICAS);
