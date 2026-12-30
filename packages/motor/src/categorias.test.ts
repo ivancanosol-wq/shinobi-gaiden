@@ -88,9 +88,18 @@ describe("categorías", () => {
     expect(fallan((c) => !c.includes("Buff") || (tiene(c, "Usuario", "Aliados") && tiene(c, "Apoyo", "Defensa", "Movimiento", "Sigilo", "Visión")))).toEqual([]);
     expect(fallan((c) => !c.includes("Daño por Turno") || c.includes("Ataque"))).toEqual([]);
     expect(fallan((c, n) => !deja(n, "Sangrando") || c.includes("Corte"))).toEqual([]);
-    // Bajan algo al rival sin quitarle el control.
-    const DEBILITAN: EstadoMalo[] = ["Debilitado", "Ralentizado", "Vulnerable", "Restringido", "Tenketsu bloqueados", "Brazo inútil", "Pierna inútil", "Confundido", "Mareado", "Visión reducida", "Ciego", "Sordo", "Mudo"];
-    expect(fallan((c, n) => !deja(n, ...DEBILITAN) || c.includes("Debilitar"))).toEqual([]);
+    // Lo que pone sí o sí cada efecto (documento «Efectos y estados», sección 2; Ivan, 30-12-2026).
+    const PIDEN: [EstadoMalo[], Categoria[]][] = [
+      [["Quemado", "Envenenado", "Corroído", "Infectado", "Sangrando", "Lesionado", "Desarmado", "Derribado", "Cayendo", "Cargado", "Aceitado", "Asfixiado"], ["Ataque", "Físico"]],
+      [["Debilitado", "Ralentizado", "Vulnerable", "Brazo inútil", "Pierna inútil", "Tenketsu bloqueados", "Restringido", "Mareado", "Confundido", "Visión reducida", "Ciego", "Sordo", "Mudo"], ["Debilitar"]],
+      [["Tenketsu bloqueados", "Restringido"], ["Chakra"]],
+      [["Inmovilizado", "Paralizado", "Congelado", "Dormido", "Petrificado", "Aturdido", "Inconsciente", "Asfixiado", "Controlado", "Imitando", "En una ilusión", "En pánico"], ["Control"]],
+      [["En una ilusión"], ["Genjutsu", "Mental"]],
+      [["Rastreado"], ["Visión"]],
+    ];
+    for (const [estados, piden] of PIDEN) for (const x of piden) expect(fallan((c, n) => !deja(n, ...estados) || c.includes(x)), `${x}: ${estados[0]}…`).toEqual([]);
+    // Curación es también Apoyo.
+    expect(fallan((c) => !c.includes("Curación") || (c.includes("Apoyo") && tiene(c, "Usuario", "Aliados")))).toEqual([]);
     expect(categoriasDeTecnica("PAKU001R")).toEqual(expect.arrayContaining(["Daño por Turno", "Estado"]));
     expect(categoriasDeTecnica("INAV003R")).toEqual(expect.arrayContaining(["Buff", "Estado"]));
   });
@@ -121,7 +130,7 @@ describe("categorías", () => {
     expect(categoriasDeTecnica("NARA101B")).toEqual(["Técnica", "Ninjutsu", "Yin", "Control", "Físico", "Mantenido", "Rango", "Línea", "Enemigos", "Estado", "Clan Nara", "Todo"]);
     expect(categoriasDeTecnica("DOTO001R")).toEqual(["Técnica", "Ninjutsu", "Tierra", "Defensa", "Terreno", "Físico", "Instantáneo", "Melee", "Usuario", "Sellos", "Elemental", "Todo"]);
     expect(categoriasDeTecnica("HYUG101B")).toEqual(["Técnica", "Dōjutsu", "Visión", "Chakra", "Mantenido", "Rango", "Usuario", "Ojos", "Buff", "Clan Hyūga", "Todo"]);
-    expect(categoriasDeObjeto("Bomba de humo")).toEqual(["Herramienta", "Debilitar", "Sigilo", "Físico", "Instantáneo", "Rango", "Área", "Círculo", "Aliados", "Enemigos", "Buff", "Estado", "Todo"]);
+    expect(categoriasDeObjeto("Bomba de humo")).toEqual(["Herramienta", "Debilitar", "Terreno", "Sigilo", "Físico", "Instantáneo", "Rango", "Área", "Círculo", "Aliados", "Enemigos", "Buff", "Estado", "Todo"]);
   });
 
   it("los atributos salen de las categorías, con sus excepciones", () => {
