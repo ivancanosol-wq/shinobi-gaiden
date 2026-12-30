@@ -100,6 +100,17 @@ export const ESTADOS_BUENOS = {
   "Gigante": { tecnicas: "AKIM201E HOZU201E INUZ103E JIKI203E" },
 } as const satisfies Record<string, { tecnicas: string; otros?: readonly string[] }>;
 
+/**
+ * Crean lava, llamas, agua o un hueco (también cráteres y grietas): quien se mete en ese terreno queda en un estado
+ * (Lesionado, Quemado, Asfixiado, Cayendo). Arena, barro y hielo solo son Terreno (Ivan, 30-12-2026).
+ */
+export const TERRENO_CON_ESTADO = {
+  lava: "KAZA003R KAZA203E KAZA301E KAZA302E",
+  llamas: "KATO202E KONKAT SPGA303E",
+  agua: "HOSH003R HOSH301E HOSH302E KIRSUI OTEN002R SUIT001R SUIT101E SUIT103E SUIT201E",
+  hueco: "ARAS303E DOKA003R DOTO103E INMO202E IWADOT KONKAT KONNIN KUMTAI TAJU203E TOKA203E YOTS203E",
+} as const;
+
 /** Los que ya quitan Vida cada turno: quien los deja lleva Daño por Turno. */
 const ESTADOS_CON_DAÑO: readonly EstadoMalo[] = ["Quemado", "Envenenado", "Corroído", "Infectado"];
 
@@ -141,11 +152,12 @@ type Lista = { tecnicas: string; otros?: readonly string[] };
 const conjunto = (l: Lista): Set<string> => new Set([...l.tecnicas.split(" ").filter(Boolean), ...(l.otros ?? [])]);
 const porEstado = (Object.entries(ESTADOS_MALOS) as [EstadoMalo, Lista][]).map(([e, l]) => [e, conjunto(l)] as const);
 const conEstadoBueno = new Set(Object.values(ESTADOS_BUENOS).flatMap((l: Lista) => [...conjunto(l)]));
+const conTerreno = conjunto({ tecnicas: Object.values(TERRENO_CON_ESTADO).join(" ") });
 const conDaño = conjunto(DAÑO_POR_TURNO);
 const conBuff = conjunto(BUFF);
 
 /** Todos los nombres de estas tablas, para comprobar que existen. */
-export const NOMBRES_CON_ESTADO: readonly string[] = [...new Set([...porEstado.flatMap(([, s]) => [...s]), ...conEstadoBueno, ...conDaño, ...conBuff])];
+export const NOMBRES_CON_ESTADO: readonly string[] = [...new Set([...porEstado.flatMap(([, s]) => [...s]), ...conEstadoBueno, ...conTerreno, ...conDaño, ...conBuff])];
 
 export type CategoriaDeEstado = "Daño por Turno" | "Buff" | "Estado";
 
@@ -155,6 +167,6 @@ export const categoriasDeEstado = (clave: string): CategoriaDeEstado[] => {
   return [
     ...(conDaño.has(clave) || estados.some((e) => ESTADOS_CON_DAÑO.includes(e)) ? (["Daño por Turno"] as const) : []),
     ...(conBuff.has(clave) ? (["Buff"] as const) : []),
-    ...(estados.length || conEstadoBueno.has(clave) ? (["Estado"] as const) : []),
+    ...(estados.length || conEstadoBueno.has(clave) || conTerreno.has(clave) ? (["Estado"] as const) : []),
   ];
 };

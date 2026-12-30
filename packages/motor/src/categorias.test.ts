@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CORTA_INTERRUMPIR, cumple, atributosDeObjeto, atributosDeTecnica, CON_EXCEPCION, ACCIONES_CLASIFICADAS, categoriasDeAccion, categoriasDeObjeto, categoriasDeTecnica, GRUPOS, OBJETOS_CLASIFICADOS, TECNICAS_CLASIFICADAS, CLANES, type Categoria, type Grupo } from "./categorias.js";
-import { ESTADOS_BUENOS, ESTADOS_MALOS, NOMBRES_CON_ESTADO, type EstadoMalo } from "./categorias-estados.js";
+import { ESTADOS_BUENOS, ESTADOS_MALOS, NOMBRES_CON_ESTADO, type EstadoMalo, TERRENO_CON_ESTADO } from "./categorias-estados.js";
 import { esDeOido, necesitaVoz } from "./combate/alterados.js";
 import { TECNICAS_QUE_CORTAN } from "./cortes.js";
 import { CON_SELLOS_SEGUN, llevaSellos } from "./combate/manos.js";
@@ -81,7 +81,8 @@ describe("categorías", () => {
     const deja = (n: string, ...e: EstadoMalo[]) => e.some((x) => { const l: { tecnicas: string; otros?: readonly string[] } = ESTADOS_MALOS[x]; return l.tecnicas.split(" ").includes(n) || !!l.otros?.includes(n); });
     const malo = (n: string) => deja(n, ...(Object.keys(ESTADOS_MALOS) as EstadoMalo[]));
     const bueno = (n: string) => Object.values(ESTADOS_BUENOS).some((l: { tecnicas: string; otros?: readonly string[] }) => l.tecnicas.split(" ").includes(n) || !!l.otros?.includes(n));
-    expect(fallan((c, n) => c.includes("Estado") === (malo(n) || bueno(n)))).toEqual([]);
+    const terreno = (n: string) => Object.values(TERRENO_CON_ESTADO).some((l) => l.split(" ").includes(n));
+    expect(fallan((c, n) => c.includes("Estado") === (malo(n) || bueno(n) || terreno(n)))).toEqual([]);
     // Los malos son de un enemigo; los buenos son siempre un Buff.
     expect(fallan((c, n) => !malo(n) || c.includes("Enemigos"))).toEqual([]);
     expect(fallan((c, n) => !bueno(n) || c.includes("Buff"))).toEqual([]);
@@ -98,6 +99,9 @@ describe("categorías", () => {
       [["Rastreado"], ["Visión"]],
     ];
     for (const [estados, piden] of PIDEN) for (const x of piden) expect(fallan((c, n) => !deja(n, ...estados) || c.includes(x)), `${x}: ${estados[0]}…`).toEqual([]);
+    // Lava, llamas, agua y hueco ponen Terreno, Estado y Físico (Ivan, 30-12-2026).
+    for (const [de, ids] of Object.entries(TERRENO_CON_ESTADO))
+      for (const id of ids.split(" ")) expect(categoriasDeTecnica(id), `${de}: ${id}`).toEqual(expect.arrayContaining(["Terreno", "Estado", "Físico"]));
     // Curación es también Apoyo.
     expect(fallan((c) => !c.includes("Curación") || (c.includes("Apoyo") && tiene(c, "Usuario", "Aliados")))).toEqual([]);
     expect(categoriasDeTecnica("PAKU001R")).toEqual(expect.arrayContaining(["Daño por Turno", "Estado"]));
