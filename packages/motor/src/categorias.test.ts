@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CORTA_INTERRUMPIR, cumple, atributosDeObjeto, atributosDeTecnica, CON_EXCEPCION, ACCIONES_CLASIFICADAS, categoriasDeAccion, categoriasDeObjeto, categoriasDeTecnica, GRUPOS, OBJETOS_CLASIFICADOS, TECNICAS_CLASIFICADAS, CLANES, type Categoria, type Grupo } from "./categorias.js";
 import { esDeOido, necesitaVoz } from "./combate/alterados.js";
+import { TECNICAS_QUE_CORTAN } from "./cortes.js";
 import { CON_SELLOS_SEGUN, llevaSellos } from "./combate/manos.js";
 import { PREPARAN } from "./combate/interrumpir.js";
 import { esGenjutsu } from "./combate/ilusiones.js";
@@ -121,5 +122,12 @@ describe("categorías", () => {
     expect([corta("HYUG101B"), corta("NARA101B"), corta("TAIJ002R")]).toEqual([false, false, false]); // mantenidas sin concentración e instantánea
     const juntas = [["Canalizado"], ["Mantenido", "Concentración"]] as const;
     expect([cumple(categoriasDeTecnica("UCHI002R"), juntas), cumple(categoriasDeTecnica("JIKI302E"), juntas), cumple(categoriasDeTecnica("HYUG101B"), juntas)]).toEqual([true, false, false]);
+  });
+
+  it("Corte la llevan las que ya cortan en el motor, y no lo contundente", () => {
+    expect([...TECNICAS_QUE_CORTAN].filter((id) => !categoriasDeTecnica(id).includes("Corte"))).toEqual([]);
+    expect(["Katana", "Kunai", "Senbon", "Arco y Flechas"].every((n) => categoriasDeObjeto(n).includes("Corte"))).toBe(true);
+    expect(["Bō", "Kanabō no Samehada", "Boomerang de Madera", "Sello explosivo"].some((n) => categoriasDeObjeto(n).includes("Corte"))).toBe(false);
+    expect(fallan((c) => !c.includes("Corte") || !c.includes("Genjutsu"))).toEqual([]);
   });
 });
