@@ -32,7 +32,11 @@ export const GRUPOS = {
   distancia: ["Melee", "Rango"],
   /** Un Círculo y un Cono son siempre también Área. */
   forma: ["Objetivo único", "Proyectil", "Área", "Círculo", "Cono", "Línea"],
-  aQuien: ["Usuario", "Aliados", "Enemigos"],
+  /**
+   * Amigable: llega a una zona y no tiene fuego amigo, porque su texto lo dice (Ivan, 30-12-2026). Sin ella, lo que cubre una
+   * zona alcanza a todo el que esté dentro, también a los aliados (reglas-motor 13.11).
+   */
+  aQuien: ["Usuario", "Aliados", "Enemigos", "Amigable"],
   /**
    * Con qué se hace (Ivan, 30-12-2026): los estados anulan categorías, sin nombrar técnicas. Mudo, Boca y Voz; un brazo
    * inútil o las manos ocupadas, Sellos; Ciego, Ojos.
@@ -84,7 +88,7 @@ const TECNICAS: Record<string, string> = {
   IBUR102E: "Técnica · Ninjutsu · Movimiento · Físico · Instantáneo · Usuario",
   IBUR103E: "Técnica · Ninjutsu · Control · Físico · Instantáneo · Rango · Objetivo único · Enemigos · Sellos",
   IBUR002R: "Técnica · Ninjutsu · Debilitar · Apoyo · Sigilo · Físico · Mantenido · Melee · Área · Círculo · Enemigos · Sellos",
-  IBUR201E: "Técnica · Ninjutsu · Ataque · Físico · Mantenido · Rango · Área · Círculo · Enemigos",
+  IBUR201E: "Técnica · Ninjutsu · Ataque · Físico · Mantenido · Rango · Área · Círculo · Enemigos · Amigable",
   IBUR202E: "Técnica · Ninjutsu · Defensa · Control · Físico · Mantenido · Melee · Área · Círculo · Usuario · Enemigos · Sellos",
   IBUR203E: "Técnica · Ninjutsu · Ataque · Debilitar · Sigilo · Físico · Chakra · Mantenido · Melee · Área · Círculo · Usuario · Enemigos",
   IBUR003R: "Técnica · Ninjutsu · Control · Físico · Mantenido · Melee · Objetivo único · Enemigos",
@@ -114,7 +118,7 @@ const TECNICAS: Record<string, string> = {
   KAMI002R: "Técnica · Ninjutsu · Defensa · Físico · Instantáneo · Melee · Usuario · Boca",
   KAMI201E: "Técnica · Ninjutsu · Ataque · Defensa · Físico · Instantáneo · Melee · Objetivo único · Usuario · Enemigos",
   KAMI202E: "Técnica · Ninjutsu · Apoyo · Físico · Mantenido · Usuario · Sellos",
-  KAMI203E: "Técnica · Ninjutsu · Ataque · Debilitar · Terreno · Creación · Físico · Instantáneo · Rango · Área · Círculo · Usuario · Enemigos · Sellos",
+  KAMI203E: "Técnica · Ninjutsu · Ataque · Debilitar · Terreno · Creación · Físico · Instantáneo · Rango · Área · Círculo · Usuario · Enemigos · Amigable · Sellos",
   KAMI003R: "Técnica · Ninjutsu · Ataque · Movimiento · Físico · Mantenido · Rango · Área · Círculo · Usuario · Enemigos",
   KAMI301E: "Técnica · Ninjutsu · Apoyo · Físico · Mantenido · Rango · Usuario",
   KAMI302E: "Técnica · Ninjutsu · Control · Apoyo · Físico · Instantáneo · Melee · Objetivo único · Usuario · Aliados · Enemigos · Boca · Sellos",
@@ -667,7 +671,7 @@ const TECNICAS: Record<string, string> = {
   SHIJ003R: "Técnica · Genjutsu · Debilitar · Mental · Concentración · Mantenido · Rango · Objetivo único · Enemigos · Oído",
   SHIJ301E: "Técnica · Genjutsu · Control · Mental · Concentración · Mantenido · Melee · Rango · Objetivo único · Enemigos · Oído",
   SHIJ302E: "Técnica · Genjutsu · Control · Debilitar · Mental · Concentración · Mantenido · Rango · Objetivo único · Enemigos · Oído",
-  SHIJ303E: "Técnica · Ninjutsu · Ataque · Debilitar · Apoyo · Físico · Instantáneo · Rango · Área · Círculo · Aliados · Enemigos · Corte",
+  SHIJ303E: "Técnica · Ninjutsu · Ataque · Debilitar · Apoyo · Físico · Instantáneo · Rango · Área · Círculo · Aliados · Enemigos · Amigable · Corte",
   // clan-suna-shoku
   SHOK101B: "Técnica · Ninjutsu · Apoyo · Físico · Pasiva · Usuario",
   SHOK001R: "Técnica · Ninjutsu · Ataque · Debilitar · Físico · Instantáneo · Rango · Proyectil · Enemigos · Sellos",
@@ -686,7 +690,7 @@ const TECNICAS: Record<string, string> = {
   TATS101B: "Técnica · Ninjutsu · Apoyo · Físico · Pasiva · Usuario",
   TATS001R: "Técnica · Ninjutsu · Viento · Ataque · Físico · Instantáneo · Melee · Área · Círculo · Enemigos · Corte",
   TATS101E: "Técnica · Ninjutsu · Viento · Ataque · Control · Debilitar · Físico · Mantenido · Rango · Objetivo único · Enemigos · Corte",
-  TATS102E: "Técnica · Ninjutsu · Viento · Ataque · Físico · Instantáneo · Rango · Área · Círculo · Enemigos",
+  TATS102E: "Técnica · Ninjutsu · Viento · Ataque · Físico · Instantáneo · Rango · Área · Círculo · Enemigos · Amigable",
   TATS103E: "Técnica · Ninjutsu · Viento · Ataque · Físico · Concentración · Mantenido · Rango · Área · Círculo · Enemigos · Sellos · Corte",
   TATS002R: "Técnica · Ninjutsu · Viento · Ataque · Físico · Instantáneo · Rango · Línea · Enemigos · Corte",
   TATS201E: "Técnica · Ninjutsu · Viento · Apoyo · Físico · Instantáneo · Rango · Proyectil · Usuario",
@@ -694,7 +698,7 @@ const TECNICAS: Record<string, string> = {
   TATS203E: "Técnica · Ninjutsu · Viento · Defensa · Físico · Instantáneo · Melee · Área · Círculo · Usuario · Aliados",
   TATS003R: "Técnica · Ninjutsu · Viento · Apoyo · Creación · Físico · Mantenido · Usuario",
   TATS301E: "Técnica · Ninjutsu · Viento · Creación · Físico · Mantenido · Usuario · Sellos · Corte",
-  TATS302E: "Técnica · Ninjutsu · Viento · Ataque · Físico · Concentración · Rango · Área · Círculo · Enemigos",
+  TATS302E: "Técnica · Ninjutsu · Viento · Ataque · Físico · Concentración · Rango · Área · Círculo · Enemigos · Amigable",
   TATS303E: "Técnica · Ninjutsu · Viento · Visión · Físico · Mantenido · Rango · Área · Círculo · Usuario · Sellos",
   // clan-suna-yoichi
   YOIC101B: "Técnica · Ninjutsu · Ataque · Creación · Físico · Instantáneo · Rango · Proyectil · Enemigos",
@@ -759,7 +763,7 @@ const TECNICAS: Record<string, string> = {
   RAIT102E: "Técnica · Ninjutsu · Rayo · Ataque · Físico · Instantáneo · Rango · Proyectil · Enemigos · Sellos",
   RAIT103E: "Técnica · Ninjutsu · Rayo · Ataque · Físico · Instantáneo · Rango · Proyectil · Enemigos · Sellos",
   RAIT002R: "Técnica · Ninjutsu · Rayo · Ataque · Físico · Instantáneo · Rango · Línea · Enemigos · Sellos · Suelo",
-  RAIT201E: "Técnica · Ninjutsu · Rayo · Ataque · Físico · Pasiva · Rango · Área · Círculo · Enemigos · Sellos",
+  RAIT201E: "Técnica · Ninjutsu · Rayo · Ataque · Físico · Pasiva · Rango · Área · Círculo · Enemigos · Amigable · Sellos",
   RAIT202E: "Técnica · Trampa · Ninjutsu · Rayo · Ataque · Físico · Instantáneo · Rango · Línea · Enemigos · Sellos · Suelo",
   RAIT203E: "Técnica · Ninjutsu · Rayo · Ataque · Físico · Pasiva · Rango · Línea · Enemigos · Sellos",
   RAIT003R: "Técnica · Ninjutsu · Rayo · Ataque · Movimiento · Físico · Mantenido · Melee · Objetivo único · Enemigos · Sellos",
@@ -871,7 +875,7 @@ const TECNICAS: Record<string, string> = {
   KONFUU: "Técnica · Ninjutsu · Yang · Viento · Ataque · Físico · Instantáneo · Rango · Proyectil · Área · Círculo · Cono · Enemigos · Corte",
   KONRAI: "Técnica · Ninjutsu · Yang · Rayo · Ataque · Movimiento · Físico · Instantáneo · Melee · Rango · Objetivo único · Proyectil · Área · Cono · Enemigos",
   SUNNIN: "Técnica · Ninjutsu · Yang · Ataque · Físico · Instantáneo · Rango · Proyectil · Enemigos · Boca · Ojos",
-  SUNGEN: "Técnica · Genjutsu · Yin · Debilitar · Mental · Instantáneo · Rango · Área · Círculo · Enemigos",
+  SUNGEN: "Técnica · Genjutsu · Yin · Debilitar · Mental · Instantáneo · Rango · Área · Círculo · Enemigos · Amigable",
   SUNTAI: "Técnica · Taijutsu · Yang · Apoyo · Físico · Instantáneo · Usuario",
   SUNKAT: "Técnica · Ninjutsu · Yang · Fuego · Ataque · Físico · Instantáneo · Rango · Área · Círculo · Enemigos",
   SUNSUI: "Técnica · Ninjutsu · Yin · Agua · Terreno · Físico · Instantáneo · Rango · Área · Círculo · Enemigos",
@@ -1088,7 +1092,7 @@ const TECNICAS: Record<string, string> = {
   OTEN201E: "Técnica · Ninjutsu · Agua · Creación · Físico · Mantenido · Usuario",
   OTEN202E: "Técnica · Ninjutsu · Agua · Defensa · Control · Físico · Instantáneo · Rango · Objetivo único · Usuario · Enemigos",
   OTEN003R: "Técnica · Ninjutsu · Viento · Ataque · Físico · Mantenido · Rango · Área · Círculo · Enemigos · Corte",
-  OTEN301E: "Técnica · Ninjutsu · Viento · Debilitar · Apoyo · Físico · Chakra · Mantenido · Melee · Área · Círculo · Aliados · Enemigos",
+  OTEN301E: "Técnica · Ninjutsu · Viento · Debilitar · Apoyo · Físico · Chakra · Mantenido · Melee · Área · Círculo · Aliados · Enemigos · Amigable",
   OTEN302E: "Técnica · Ninjutsu · Viento · Apoyo · Terreno · Físico · Mantenido · Melee · Área · Círculo · Usuario · Aliados · Enemigos",
   EMAK101B: "Técnica · Ninjutsu · Yin · Creación · Físico · Instantáneo · Usuario · Aliados",
   EMAK001R: "Técnica · Ninjutsu · Debilitar · Creación · Físico · Instantáneo · Rango · Objetivo único · Enemigos",
@@ -1115,7 +1119,7 @@ const TECNICAS: Record<string, string> = {
   RAKA301E: "Técnica · Taijutsu · Ataque · Físico · Instantáneo · Melee · Objetivo único · Enemigos",
   RAKA302E: "Técnica · Ninjutsu · Taijutsu · Ataque · Físico · Instantáneo · Melee · Rango · Objetivo único · Proyectil · Enemigos · Corte",
   RAKA303E: "Técnica · Ninjutsu · Taijutsu · Ataque · Físico · Concentración · Rango · Línea · Enemigos",
-  SUZU101B: "Técnica · Ninjutsu · Yin · Debilitar · Mental · Instantáneo · Melee · Área · Círculo · Aliados · Enemigos · Voz · Sellos · Oído",
+  SUZU101B: "Técnica · Ninjutsu · Yin · Debilitar · Mental · Instantáneo · Melee · Área · Círculo · Enemigos · Amigable · Voz · Sellos · Oído",
   SUZU001R: "Técnica · Ninjutsu · Ataque · Físico · Instantáneo · Rango · Objetivo único · Enemigos · Voz",
   SUZU101E: "Técnica · Ninjutsu · Ataque · Físico · Instantáneo · Rango · Área · Círculo · Enemigos · Voz",
   SUZU102E: "Técnica · Ninjutsu · Ataque · Debilitar · Físico · Instantáneo · Rango · Objetivo único · Enemigos · Boca",
@@ -1124,7 +1128,7 @@ const TECNICAS: Record<string, string> = {
   SUZU201E: "Técnica · Ninjutsu · Defensa · Físico · Instantáneo · Melee · Área · Círculo · Usuario · Voz",
   SUZU202E: "Técnica · Ninjutsu · Ataque · Debilitar · Físico · Mantenido · Melee · Área · Círculo · Enemigos · Voz",
   SUZU203E: "Técnica · Ninjutsu · Ataque · Físico · Instantáneo · Rango · Área · Círculo · Enemigos",
-  SUZU003R: "Técnica · Genjutsu · Debilitar · Mental · Instantáneo · Rango · Área · Círculo · Enemigos · Voz · Oído",
+  SUZU003R: "Técnica · Genjutsu · Debilitar · Mental · Instantáneo · Rango · Área · Círculo · Enemigos · Amigable · Voz · Oído",
   SUZU301E: "Técnica · Ninjutsu · Ataque · Debilitar · Físico · Instantáneo · Rango · Área · Círculo · Enemigos · Voz",
   SUZU302E: "Técnica · Genjutsu · Control · Mental · Concentración · Mantenido · Rango · Objetivo único · Enemigos · Voz · Oído",
   SUZU303E: "Técnica · Ninjutsu · Ataque · Control · Físico · Mantenido · Rango · Área · Círculo · Enemigos · Voz",

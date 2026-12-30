@@ -136,4 +136,10 @@ describe("categorías", () => {
     expect(["KATO001R", "KAZA001R", "RYOT101B"].every((id) => categoriasDeTecnica(id).includes("Elemental"))).toBe(true);
     expect(["NARA101B", "YANG201E", "TAIJ002R"].some((id) => categoriasDeTecnica(id).includes("Elemental"))).toBe(false);
   });
+
+  it("Amigable, solo lo que llega a una zona con enemigos", () => {
+    expect(fallan((c) => !c.includes("Amigable") || (c.includes("Enemigos") && tiene(c, "Área", "Línea")))).toEqual([]);
+    expect(categoriasDeTecnica("TATS102E")).toContain("Amigable"); // «para no afectar a aliados»
+    expect(["CHIN203E", "FUUT303E", "HIGA302E"].some((id) => categoriasDeTecnica(id).includes("Amigable"))).toBe(false); // también a los aliados
+  });
 });
