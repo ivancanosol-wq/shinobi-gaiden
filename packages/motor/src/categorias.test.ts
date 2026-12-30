@@ -94,22 +94,25 @@ describe("categorías", () => {
   });
 
   it("los atributos salen de las categorías, con sus excepciones", () => {
-    const v = (id: string, i = 0) => { const a = (atributosDeTecnica(id)[i] ?? atributosDeObjeto(id)[i])!.atributos; return [a.esquivable, a.bloqueable, a.chocable, a.interrumpible].map((x) => x.valor); };
-    expect(v("TAIJ002R")).toEqual(["Sí", "Sí", "No", "No"]);
-    expect(atributosDeTecnica("TAIJ002R")[0]!.atributos.chocable.salvo).toBe("DEFE301E");
-    expect(v("KATO001R")).toEqual(["Sí", "Sí", "Sí", "Sí"]);
-    expect(v("Kunai")).toEqual(["Sí", "Sí", "No", "No"]);
+    const v = (id: string, i = 0) => { const a = (atributosDeTecnica(id)[i] ?? atributosDeObjeto(id)[i])!.atributos; return [a.esquivable, a.bloqueable, a.chocable, a.interrumpible].map((x) => x?.valor ?? "—"); };
+    expect(v("TAIJ002R")).toEqual(["Sí", "Sí", "No", "—"]);
+    expect(atributosDeTecnica("TAIJ002R")[0]!.atributos.chocable!.salvo).toBe("DEFE301E");
+    expect(v("KATO001R")).toEqual(["Sí", "Sí", "Sí", "—"]);
+    expect(v("Kunai")).toEqual(["Sí", "Sí", "No", "—"]);
     expect(v("INUZ003R")).toEqual(["Sí", "Sí", "Sin Choque", "Sí"]);
-    expect(v("NAGA302E")).toEqual(["Sí", "No", "No", "Sí"]);
+    expect(v("NAGA302E")).toEqual(["Sí", "No", "No", "—"]);
     // Jishin y Sabaku Taisō: la técnica entera, como todas; solo cambia el nivel 5 y la onda de choque.
-    expect([v("KUMDOT"), v("KUMDOT", 1), atributosDeTecnica("KUMDOT")[1]!.desdeNivel]).toEqual([["Sí", "Sí", "Sí", "Sí"], ["Sí", "No", "Sí", "Sí"], 5]);
+    expect([v("KUMDOT"), v("KUMDOT", 1), atributosDeTecnica("KUMDOT")[1]!.desdeNivel]).toEqual([["Sí", "Sí", "Sí", "—"], ["Sí", "No", "Sí", "—"], 5]);
     expect([v("JIKI302E")[0], v("JIKI302E", 1)[0]]).toEqual(["Sí", "No"]);
     // Una defensa, una pasiva o una mejora propia no los lleva; el golpe del Ichigekishin, sí.
-    expect([atributosDeTecnica("DOTO001R"), atributosDeTecnica("HYUG101B")]).toEqual([[], []]);
+    expect(atributosDeTecnica("DOTO001R")).toEqual([]);
+    // Interrumpible, solo canalizadas, de concentración y mantenidas; también si no son ataques (Kagemane).
+    expect(v("NARA101B")).toEqual(["—", "—", "—", "Sí"]);
+    for (const id of TECNICAS_CLASIFICADAS) expect(atributosDeTecnica(id).some((a) => a.atributos.interrumpible), id).toBe(tiene(categoriasDeTecnica(id), "Canalizado", "Concentración", "Mantenido"));
     expect(atributosDeTecnica("HYUG301E").map((x) => x.parte)).toEqual(["el golpe al liberarse"]);
     for (const id of TECNICAS_CLASIFICADAS) {
       const c = categoriasDeTecnica(id);
-      if (c.includes("Genjutsu")) for (const a of atributosDeTecnica(id)) expect([a.atributos.esquivable.valor, a.atributos.bloqueable.valor, a.atributos.chocable.valor], id).toEqual(["No", "No", "No"]);
+      if (c.includes("Genjutsu")) for (const a of atributosDeTecnica(id)) for (const x of [a.atributos.esquivable, a.atributos.bloqueable, a.atributos.chocable]) expect(x?.valor ?? "No", id).toBe("No");
       if (c.includes("Ataque") && !c.includes("Pasiva") && !c.includes("Trampa")) expect(atributosDeTecnica(id).length, id).toBeGreaterThan(0);
     }
     expect(CON_EXCEPCION.filter((x) => !TECNICAS_CLASIFICADAS.includes(x) && !OBJETOS_CLASIFICADOS.includes(x))).toEqual([]);

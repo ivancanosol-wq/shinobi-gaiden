@@ -7,8 +7,8 @@
  * contradice. Las de los grupos `distancia` y `forma` faltan si no va contra nadie ni cubre un sitio. Las de aldea
  * reúnen varias formas y llevan las de la principal.
  *
- * Los ataques llevan además cuatro atributos (`atributosDe…`, al final): si se esquivan, se bloquean, chocan y se
- * interrumpen. Salen de las categorías; a mano solo van las excepciones.
+ * Además llevan atributos (`atributosDe…`, al final): los ataques, si se esquivan, se bloquean y chocan; las canalizadas
+ * y mantenidas, si se interrumpen. Salen de las categorías; a mano solo van las excepciones.
  */
 
 export const GRUPOS = {
@@ -1371,9 +1371,11 @@ export const categoriasDeAccion = (nombre: string): Categoria[] => partir(ACCION
 // ---- Atributos ----
 
 /**
- * Cómo es el propio ataque, no lo que hace: por eso no son efectos (Ivan, 30-12-2026). Los llevan los ataques y los
- * genjutsus que van contra alguien, salvo las pasivas y las trampas (al saltar, cuenta lo que llevan dentro). Un control
- * sin daño que no es genjutsu no los lleva: se compara el atributo que diga (reglas-motor 13.8).
+ * Cómo es la propia técnica, no lo que hace: por eso no son efectos (Ivan, 30-12-2026). Esquivable, bloqueable y chocable
+ * los llevan los ataques y los genjutsus que van contra alguien, salvo las pasivas y las trampas (al saltar, cuenta lo que
+ * llevan dentro). Un control sin daño que no es genjutsu no los lleva: se compara el atributo que diga (reglas-motor 13.8).
+ * Interrumpible, solo las canalizadas, las de concentración y las mantenidas, sean o no ataques: son las únicas que se
+ * pueden interrumpir (Ivan, 30-12-2026). Cancelar un jutsu recién lanzado (13.7) es cosa del Golpe Rápido, no de esto.
  */
 export const ATRIBUTOS = ["esquivable", "bloqueable", "chocable", "interrumpible"] as const;
 export type NombreAtributo = (typeof ATRIBUTOS)[number];
@@ -1385,7 +1387,8 @@ export interface Atributo {
   /** El «No» solo es para defensas de ese nivel o menos. */
   hastaNivel?: "puntos de visión sobre el objetivo";
 }
-export type Atributos = Record<NombreAtributo, Atributo>;
+/** Falta el que esa técnica no lleva. */
+export type Atributos = Partial<Record<NombreAtributo, Atributo>>;
 export interface AtributosDeParte {
   /** Sin ella, la técnica entera; con ella, solo esa parte. */
   parte?: string;
@@ -1403,15 +1406,15 @@ const SEGUN_VISION: Atributo = { valor: "No", hastaNivel: "puntos de visión sob
 
 /** Los que tocan por categoría (reglas-motor 13.4 a 13.8). */
 function porCategoria(c: Categoria[]): Atributos {
-  const corta = c.includes("Canalizado") || c.includes("Concentración");
-  if (c.includes("Genjutsu")) return { esquivable: NO, bloqueable: NO, chocable: NO, interrumpible: corta ? SI : NO };
-  const ninjutsu = c.includes("Ninjutsu");
-  return { esquivable: SI, bloqueable: SI, chocable: ninjutsu ? SI : CON_SAKIDORI, interrumpible: corta || (ninjutsu && c.includes("Rango")) ? SI : NO };
+  if (c.includes("Genjutsu")) return { esquivable: NO, bloqueable: NO, chocable: NO };
+  return { esquivable: SI, bloqueable: SI, chocable: c.includes("Ninjutsu") ? SI : CON_SAKIDORI };
 }
+const seCorta = (c: Categoria[]): Atributos =>
+  !c.includes("Acción") && (c.includes("Canalizado") || c.includes("Concentración") || c.includes("Mantenido")) ? { interrumpible: SI } : {};
 const losLleva = (c: Categoria[]): boolean =>
   c.includes("Enemigos") && (c.includes("Ataque") || c.includes("Genjutsu")) && !c.includes("Pasiva") && !c.includes("Trampa") && !c.includes("Acción");
 
-type Excepcion = { parte?: string; desdeNivel?: number } & Partial<Atributos>;
+type Excepcion = { parte?: string; desdeNivel?: number } & Atributos;
 /** ID o nombre del objeto → en qué se aparta de sus categorías, según su texto. Lo que no se dice, como toque por categoría. */
 const EXCEPCIONES: Record<string, Excepcion> = {
   TAIJ101B: { esquivable: CON_UKE_NAGASHI, bloqueable: CON_UKE_NAGASHI }, // Entablar Taijutsu
@@ -1438,11 +1441,13 @@ export const CON_EXCEPCION: readonly string[] = Object.keys(EXCEPCIONES);
 /** Uno por la técnica entera y, si solo se aparta una parte, otro por esa parte. Vacío si no los lleva. */
 function atributos(clave: string, c: Categoria[]): AtributosDeParte[] {
   const e = EXCEPCIONES[clave];
-  if (!e) return losLleva(c) ? [{ atributos: porCategoria(c) }] : [];
+  const entera = { ...(losLleva(c) ? porCategoria(c) : {}), ...seCorta(c) };
+  const conAlguno = Object.keys(entera).length ? [{ atributos: entera }] : [];
+  if (!e) return conAlguno;
   const { parte, desdeNivel, ...cambia } = e;
-  const base = porCategoria(c);
+  const base = { ...porCategoria(c), ...seCorta(c) };
   const suya = { ...(parte ? { parte } : {}), ...(desdeNivel ? { desdeNivel } : {}), atributos: { ...base, ...cambia } };
-  return (parte || desdeNivel) && losLleva(c) ? [{ atributos: base }, suya] : [suya];
+  return parte || desdeNivel ? [...conAlguno, suya] : [suya];
 }
 export const atributosDeTecnica = (id: string): AtributosDeParte[] => atributos(id.replace(/:.*$/, ""), categoriasDeTecnica(id));
 export const atributosDeObjeto = (nombre: string): AtributosDeParte[] => atributos(nombre, categoriasDeObjeto(nombre));
