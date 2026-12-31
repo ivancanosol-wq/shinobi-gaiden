@@ -19,6 +19,7 @@ export const GRUPOS = {
    * Taijutsu: técnica física. Ninjutsu: usa chakra; un muro con el que te defiendes también. Genjutsu: ilusiones (Ivan,
    * 30-12-2026). Un golpe físico que da forma a su chakra lleva los dos primeros.
    */
+  // Dōjutsu: la que lleva Ojos y es de un clan (Ivan, 31-12-2026).
   arte: ["Ninjutsu", "Taijutsu", "Genjutsu", "Bukijutsu", "Dōjutsu", "Senjutsu", "Invocación"],
   naturaleza: ["Yin", "Yang", "Fuego", "Agua", "Tierra", "Rayo", "Viento"],
   /** Para qué sirve. Debilitar: le baja algo al rival (estadísticas, visión, Chakra…) sin quitarle el control. Curación: devuelve Vida o Salud, o cierra heridas; lleva también Apoyo (Ivan, 30-12-2026). */
@@ -222,7 +223,7 @@ const TECNICAS: Record<string, string> = {
   AKIZ003R: "Técnica · Taijutsu · Defensa · Físico · Mantenido · Melee · Usuario · Aliados",
   AKIZ301E: "Técnica · Taijutsu · Apoyo · Creación · Físico · Pasiva · Usuario · Aliados",
   AKIZ302E: "Técnica · Taijutsu · Apoyo · Físico · Pasiva · Usuario",
-  AKIZ303E: "Técnica · Taijutsu · Apoyo · Físico · Pasiva · Usuario · Aliados · Ojos",
+  AKIZ303E: "Técnica · Taijutsu · Dōjutsu · Apoyo · Físico · Pasiva · Usuario · Aliados · Ojos",
   // clan-kiri-funato
   FUNA101B: "Técnica · Ninjutsu · Creación · Físico · Mantenido · Usuario",
   FUNA001R: "Técnica · Ninjutsu · Yang · Ataque · Físico · Instantáneo · Melee · Objetivo único · Enemigos",
@@ -376,8 +377,8 @@ const TECNICAS: Record<string, string> = {
   HYUG202E: "Técnica · Ninjutsu · Yang · Apoyo · Físico · Mantenido · Melee · Objetivo único · Usuario · Enemigos",
   HYUG203E: "Técnica · Ninjutsu · Yang · Ataque · Físico · Instantáneo · Rango · Objetivo único · Enemigos",
   HYUG003R: "Técnica · Ninjutsu · Taijutsu · Yang · Ataque · Físico · Chakra · Instantáneo · Melee · Objetivo único · Enemigos",
-  HYUG301E: "Técnica · Ninjutsu · Yang · Defensa · Físico · Chakra · Pasiva · Melee · Usuario · Ojos",
-  HYUG302E: "Técnica · Ninjutsu · Yang · Ataque · Debilitar · Físico · Chakra · Pasiva · Melee · Objetivo único · Enemigos · Ojos",
+  HYUG301E: "Técnica · Ninjutsu · Dōjutsu · Yang · Defensa · Físico · Chakra · Pasiva · Melee · Usuario · Ojos",
+  HYUG302E: "Técnica · Ninjutsu · Dōjutsu · Yang · Ataque · Debilitar · Físico · Chakra · Pasiva · Melee · Objetivo único · Enemigos · Ojos",
   HYUG303E: "Técnica · Ninjutsu · Yang · Ataque · Físico · Chakra · Instantáneo · Melee · Objetivo único · Enemigos",
   // clan-konoha-inuzuka
   INUZ101B: "Técnica · Ninjutsu · Creación · Físico · Pasiva · Usuario",
@@ -439,9 +440,9 @@ const TECNICAS: Record<string, string> = {
   UCHI101B: "Técnica · Dōjutsu · Yin · Visión · Creación · Chakra · Mantenido · Usuario · Ojos",
   UCHI102B: "Técnica · Dōjutsu · Yin · Visión · Creación · Chakra · Mantenido · Usuario · Ojos",
   UCHI001R: "Técnica · Genjutsu · Dōjutsu · Yin · Control · Debilitar · Mental · Concentración · Mantenido · Rango · Objetivo único · Enemigos · Ojos · Vista",
-  UCHI101E: "Técnica · Genjutsu · Yin · Control · Mental · Mantenido · Rango · Objetivo único · Enemigos · Ojos · Vista",
-  UCHI102E: "Técnica · Genjutsu · Yin · Apoyo · Mental · Instantáneo · Usuario · Ojos · Vista",
-  UCHI103E: "Técnica · Genjutsu · Yin · Defensa · Control · Mental · Instantáneo · Rango · Objetivo único · Enemigos · Ojos · Vista",
+  UCHI101E: "Técnica · Genjutsu · Dōjutsu · Yin · Control · Mental · Mantenido · Rango · Objetivo único · Enemigos · Ojos · Vista",
+  UCHI102E: "Técnica · Genjutsu · Dōjutsu · Yin · Apoyo · Mental · Instantáneo · Usuario · Ojos · Vista",
+  UCHI103E: "Técnica · Genjutsu · Dōjutsu · Yin · Defensa · Control · Mental · Instantáneo · Rango · Objetivo único · Enemigos · Ojos · Vista",
   UCHI002R: "Técnica · Dōjutsu · Yin · Control · Creación · Mental · Concentración · Mantenido · Rango · Objetivo único · Enemigos · Ojos · Vista",
   UCHI201E: "Técnica · Dōjutsu · Yin · Control · Visión · Mental · Instantáneo · Rango · Objetivo único · Enemigos · Ojos · Vista",
   UCHI202E: "Técnica · Dōjutsu · Yin · Visión · Creación · Mental · Instantáneo · Rango · Objetivo único · Enemigos · Ojos",
@@ -657,7 +658,7 @@ const TECNICAS: Record<string, string> = {
   PAKU202E: "Técnica · Ninjutsu · Fuego · Viento · Ataque · Debilitar · Físico · Mantenido · Rango · Proyectil · Línea · Enemigos",
   PAKU203E: "Técnica · Ninjutsu · Fuego · Viento · Ataque · Físico · Instantáneo · Rango · Área · Círculo · Enemigos",
   PAKU003R: "Técnica · Ninjutsu · Fuego · Viento · Apoyo · Físico · Instantáneo · Melee · Área · Círculo · Usuario · Aliados · Enemigos · Boca",
-  PAKU301E: "Técnica · Ninjutsu · Fuego · Viento · Visión · Físico · Mantenido · Rango · Usuario · Ojos",
+  PAKU301E: "Técnica · Ninjutsu · Dōjutsu · Fuego · Viento · Visión · Físico · Mantenido · Rango · Usuario · Ojos",
   PAKU302E: "Técnica · Ninjutsu · Fuego · Viento · Debilitar · Físico · Instantáneo · Melee · Área · Círculo · Aliados · Enemigos",
   PAKU303E: "Técnica · Ninjutsu · Fuego · Viento · Control · Debilitar · Físico · Mental · Instantáneo · Melee · Objetivo único · Enemigos",
   // clan-suna-shijin
@@ -685,7 +686,7 @@ const TECNICAS: Record<string, string> = {
   SHOK202E: "Técnica · Ninjutsu · Control · Debilitar · Apoyo · Físico · Mantenido · Melee · Área · Círculo · Usuario · Aliados · Enemigos · Sellos",
   SHOK203E: "Técnica · Ninjutsu · Apoyo · Visión · Físico · Mantenido · Melee · Área · Círculo · Usuario · Sellos",
   SHOK003R: "Técnica · Ninjutsu · Terreno · Físico · Mantenido · Rango · Área · Círculo · Usuario · Sellos",
-  SHOK301E: "Técnica · Ninjutsu · Ataque · Visión · Físico · Mantenido · Rango · Área · Círculo · Enemigos · Ojos",
+  SHOK301E: "Técnica · Ninjutsu · Dōjutsu · Ataque · Visión · Físico · Mantenido · Rango · Área · Círculo · Enemigos · Ojos",
   SHOK302E: "Técnica · Ninjutsu · Apoyo · Físico · Instantáneo · Usuario · Sellos",
   SHOK303E: "Técnica · Ninjutsu · Apoyo · Físico · Mantenido · Usuario · Sellos",
   // clan-suna-tatsumaki
@@ -1161,7 +1162,7 @@ const TECNICAS: Record<string, string> = {
   NAGA001R: "Técnica · Genjutsu · Control · Debilitar · Mental · Concentración · Mantenido · Rango · Objetivo único · Enemigos · Oído",
   NAGA101E: "Técnica · Genjutsu · Ataque · Control · Mental · Instantáneo · Rango · Objetivo único · Enemigos",
   NAGA102E: "Técnica · Genjutsu · Ataque · Control · Debilitar · Físico · Mental · Concentración · Mantenido · Rango · Objetivo único · Enemigos",
-  NAGA103E: "Técnica · Genjutsu · Control · Mental · Instantáneo · Rango · Objetivo único · Enemigos · Ojos · Vista",
+  NAGA103E: "Técnica · Genjutsu · Dōjutsu · Control · Mental · Instantáneo · Rango · Objetivo único · Enemigos · Ojos · Vista",
   NAGA002R: "Técnica · Ninjutsu · Yang · Ataque · Control · Físico · Mantenido · Rango · Objetivo único · Enemigos",
   NAGA201E: "Técnica · Ninjutsu · Yang · Ataque · Control · Debilitar · Físico · Instantáneo · Rango · Objetivo único · Enemigos",
   NAGA202E: "Técnica · Ninjutsu · Yang · Ataque · Control · Debilitar · Creación · Físico · Mantenido · Rango · Objetivo único · Enemigos",
