@@ -32,6 +32,7 @@
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | [2 + alcance del arma] |
+| ¿Con qué se hace? | Brazos |
 | ¿Cuánto Chakra? | 0 |
 | ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 1 |
@@ -56,6 +57,7 @@
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | [2 + alcance del arma] |
+| ¿Con qué se hace? | Brazos y Piernas y Boca |
 | ¿Cuánto Chakra? | 30 |
 | ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 1 |
@@ -92,7 +94,7 @@
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Siempre + Con Desarmada + Con un arma pequeña | Esta | Ahorrar acciones [0] de Volver a empuñar | Ninguno | Apoyo | Usuario | Ninguno | Siempre |
-| Al lanzarla | Ataque Empuñado | Manejar armas [MDESx1] | Opcional + En lugar de Manejar armas + Con manos libres | Ninguna | Usuario | Ninguno | Al momento |
+| Al lanzarla | Rama | Manejar armas [MDESx1] | Opcional + En lugar de Manejar armas + Con manos libres | Ninguna | Usuario | Ninguno | Al momento |
 
 ### Ryūha No Chūkei · BUKI102E
 
@@ -101,6 +103,7 @@
 | ¿Qué es? | Técnica, Bukijutsu, Especialidad |
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Melee, Área, Círculo |
+| ¿Con qué se hace? | Brazos |
 | ¿Cuánto Chakra? | 30 |
 | ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 1 |
@@ -125,6 +128,7 @@
 | ¿Cuánto dura? | Pasiva |
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | 2 |
+| ¿Con qué se hace? | Brazos |
 | ¿Cuánto Chakra? | 0 |
 | ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
@@ -136,7 +140,7 @@
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Al dar | Ataque Empuñado | Sumar efectos [1] de Arma empuñada | Opcional + A elegir + Acumulable | Apoyo | Usuario | Ninguno | Al momento |
+| Al dar | Rama | Sumar efectos [1] de Arma empuñada | Opcional + A elegir + Acumulable | Apoyo | Usuario | Ninguno | Al momento |
 | Al dar | Ryūha No Chūkei | Sumar efectos [1] de Arma empuñada | Opcional + A elegir + Acumulable | Apoyo | Usuario | Ninguno | Al momento |
 
 ### Ōgata No Kiryū · BUKI103E
@@ -167,6 +171,7 @@
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | [2 + alcance del arma] |
+| ¿Con qué se hace? | Brazos |
 | ¿Cuánto Chakra? | 0 |
 | ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
@@ -203,6 +208,7 @@
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Rango, Proyectil |
 | ¿Cuántos metros? | [MFUEx10 + alcance del arma] |
+| ¿Con qué se hace? | Brazos |
 | ¿Cuánto Chakra? | 0 |
 | ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 1 |
@@ -252,6 +258,7 @@
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Rango, Proyectil, Área, Círculo |
 | ¿Cuántos metros? | [MFUEx10 + alcance del arma] |
+| ¿Con qué se hace? | Brazos |
 | ¿Cuánto Chakra? | 30 |
 | ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 1 |
@@ -305,7 +312,7 @@
 | ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 1 |
 | ¿Qué nivel? | Cero |
-| ¿Con qué técnica va? | Ataque Arrojadizo |
+| ¿Con qué técnica va? | Rama |
 | ¿Cómo va con ella? | Además |
 | ¿Cooldown? | Ninguno |
 | ¿Cuántos se lanzan? | 1 por arma |
@@ -314,8 +321,8 @@
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Al lanzarla | Ataque Arrojadizo | Encadenar Ataque Arrojadizo [1] | Igual que el primero + En el segundo siguiente | Apoyo | Usuario | Ninguno | Al momento |
-| Al lanzarla | Ataque Arrojadizo | Sumar efectos de Golpe sigiloso | En Ataque Arrojadizo encadenado | Apoyo | Usuario | Ninguno | Al momento |
+| Al lanzarla | Rama | Encadenar Ataque Arrojadizo [1] | Igual que el primero + En el segundo siguiente | Apoyo | Usuario | Ninguno | Al momento |
+| Al lanzarla | Rama | Sumar efectos de Golpe sigiloso | En Ataque Arrojadizo encadenado | Apoyo | Usuario | Ninguno | Al momento |
 
 ### Kage Shuriken No Jutsu: armas pesadas · BUKI202P
 
@@ -375,8 +382,8 @@
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Al dar | Ataque Arrojadizo | Inmovilización | Ninguno | Control | Enemigos | Inmovilizado | Lo dice el estado |
-| Al dar | Ataque Arrojadizo | Comparativa [FUEx1] | Ninguno | Ninguna | Enemigos | Ninguno | Lo dice el estado |
+| Al dar | Rama | Inmovilización | Ninguno | Control | Enemigos | Inmovilizado | Lo dice el estado |
+| Al dar | Rama | Comparativa [FUEx1] | Ninguno | Ninguna | Enemigos | Ninguno | Lo dice el estado |
 
 ### Mejoras de la Rama 2
 
@@ -398,6 +405,7 @@
 | ¿Qué es? | Técnica, Bukijutsu, Rama |
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Usuario |
+| ¿Con qué se hace? | Brazos |
 | ¿Cuánto Chakra? | 0 |
 | ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
@@ -413,7 +421,6 @@
 | Al lanzarla | Herramienta | Usar objetos [1] | Ninguno | Ninguna | Usuario | Ninguno | Al momento |
 | Al lanzarla + Con Oculto | Herramienta | Ocultar Herramienta | Opcional | Apoyo, Sigilo, Buff | Usuario | Ninguno | Al momento |
 | Al lanzarla + Con Visible | Herramienta | Ocultar Herramienta | Opcional + Solo de 1 acción | Apoyo, Sigilo, Buff | Usuario | Ninguno | Al momento |
-| Al lanzarla + Con Visible | Herramienta | +[MINT-10] de Sigilo | En Ocultar | Apoyo, Buff | Usuario | Ninguno | Al momento |
 
 ### Shunkan Riyō · BUKI301E
 

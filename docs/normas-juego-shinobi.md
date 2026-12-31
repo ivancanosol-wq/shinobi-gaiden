@@ -1118,6 +1118,8 @@ Son las de las categorías, y se contestan con categorías. Todas contestan a to
 | Clan | La de su clan |
 | Qué deja | Estado, Buff, Daño por Turno |
 
+En «Con qué se hace», «Brazos y Piernas» quiere decir que basta con una: el motor usa la que esté sana, sin preguntar al jugador. Lo que va con otra técnica se hace con lo mismo que ella. «Dónde da» solo se contesta si el sitio cambia el efecto («Cabeza», en Zutsū Uchi).
+
 Lo que no es una categoría son sus datos: con qué técnica va, qué pide, nivel, Chakra, acciones, cooldown, cuántas veces se usa, si tiene tope, y, si lleva Rango, sus metros. Cómo se responde y qué la corta no se escribe: sale de la norma de sus categorías.
 
 Cada efecto contesta además cuándo, qué hace, a quién (Usuario, Aliados o Enemigos) y cuánto dura. Si pasa y termina, «Al momento»; si deja un estado que hay que curar, «Hasta que se cure».
@@ -1970,6 +1972,8 @@ Decisión del 31 de diciembre (condiciones de arma): se añaden a la lista de 14
 Decisión del 31 de diciembre (Ocultar, de Ivan): lo que escondes queda Oculto si ganas la tirada, y tú sigues como estabas.
 
 Decisión del 31 de diciembre (Henge, de Ivan): efecto Disfrazarse y estado Disfrazado, para Henge Yang, Henge Yin y Henka Busōshiki.
+
+Decisión del 31 de diciembre (herramientas a escondidas, de Ivan): usar una herramienta a la vista ya no cambia el Sigilo según se vea de frente o por la espalda; se quita «[MINT-10] de Sigilo al usarlo de frente» de Uso De Herramientas. Golpe Rápido y Golpe Fuerte van con Brazos o Piernas, sin que el jugador elija.
 
 Decisión del 31 de diciembre (brazos y piernas, de Ivan): categorías Brazos y Piernas, con las que se hace un golpe. Con un solo Brazo inútil se golpea con el sano; con los dos, no se usan técnicas de Brazos. Con las piernas, igual.
 

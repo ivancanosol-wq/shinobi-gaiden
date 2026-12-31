@@ -594,8 +594,8 @@ describe('Bukijutsu de academia', () => {
     await s.usa('BUKI003R', { objetos: ['Sello explosivo', 'Bomba de humo'], mejoras: [3] });
     const t = await sala([], lleva(['Sello explosivo', 'herramientas', 5]));
     await t.usa('BUKI003R', { objetos: ['Sello explosivo'], mejoras: [0, 1] });
-    // De frente, [MINT-10] = −6, y +2 de las mejoras.
-    expect(await t.h('tirada_sigilo', { personaje: 'Hinoka', buscador: 'Yami', reduccion: 0 })).toMatchObject({ oculto: expect.stringMatching(/\+2.*−?-6|-6.*\+2/) });
+    // +2 de las mejoras; de frente ya no resta (Ivan, 31-12-2026).
+    expect(await t.h('tirada_sigilo', { personaje: 'Hinoka', buscador: 'Yami', reduccion: 0 })).toMatchObject({ oculto: expect.stringMatching(/\+ ?2/) });
   });
 
   it('moverse oculto no arrastra la herramienta usada antes, y buscar no gasta nada (13.6)', async () => {
