@@ -1366,7 +1366,7 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 |---|---|---|---|---|---|
 | Resistencia [X] | Defensa, si protege a alguien | Lo que aguanta antes de romperse |  |  |  |
 | Esquivar [nivel X] | Defensa, Usuario | Un ataque de nivel X o menos no le da. Gasta 1 de movimiento y tanto potencial como el nivel de la Esquiva |  |  |  |
-| Chocar | Defensa, Usuario o Aliados | El siguiente Ninjutsu con Daño que lance en el turno choca con el que le llegue a él, o a un aliado que tenga a su alcance: gana el mayor y la diferencia sigue (13.7) |  |  |  |
+| Chocar | Defensa, Usuario o Aliados | El siguiente Ninjutsu con Daño que lance en el turno choca con el que le llegue a él, o a un aliado que tenga a su alcance: gana el mayor y la diferencia sigue (13.7). Si la técnica dice «Contra Arma», también choca así un arma con otra, sin lanzar Choque antes |  |  |  |
 | Umbral [X] | Defensa, Buff, Usuario | Si quien lo retiene no le gana por más de X, el estado no es total: la técnica dice qué puede hacer |  |  | Inmovilizado, Controlado o En una ilusión: no es total |
 | Rocoso | Defensa, Físico, Tierra | Suma [CCK/2] a la Resistencia de la estructura, que se queda en el campo |  |  |  |
 | Armadura [X] | Defensa, Buff, Estado, Físico, Usuario o Aliados | Cubre el cuerpo: cada golpe quita X menos | Protegido con armadura [X] |  |  |
@@ -1410,7 +1410,7 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Cambiar Tamaño [X] | Apoyo, Buff, Usuario | Su arma cuenta como si tuviera otro Tamaño: el doble, la mitad o X más. Cambia con él su Daño adicional, cuántas caben y qué armas desvía, salvo lo que excluya la técnica |  |  |  |
 | Usar objetos [X] | Bukijutsu | Usa X Herramientas en la misma acción, solas o unidas a un arma. Con Acumulable, X más |  |  |  |
 | Ocultar [qué] | Apoyo, Sigilo, Buff, Estado, Usuario | Tira Sigilo para que el rival no vea lo que nombra: un arma, un hilo, una trampa o una acción. El usuario no cambia de estado |  |  | Lo que nombra: Visible a Oculto, si gana la tirada |
-| Sumar efectos [de qué] | Apoyo, Usuario | Su ataque causa además los efectos que nombra |  |  |  |
+| Sumar efectos [de qué] | Apoyo, Usuario | Su ataque causa además los efectos que nombra. Con un número, solo esa cantidad |  |  |  |
 | Agotar | Ninguna: es el precio de la técnica | Al acabar, no puede atacar en el turno siguiente | Agotado, a quien la usa |  |  |
 | Crecer | Apoyo, Buff, Estado, Físico, Usuario | Aumenta el tamaño y la fuerza del cuerpo | Gigante |  |  |
 | Encoger | Apoyo, Buff, Estado, Físico, Usuario | Reduce el tamaño: más Sigilo y menos fuerza | Diminuto |  |  |
@@ -1956,7 +1956,7 @@ La historia es larga y Claude puede perder el hilo. Para mantener la coherencia 
 
 Normas completas y revisadas, y todos los documentos de técnicas resumidos. Tarea abierta: **blindar las normas** cuando el usuario las dé por cerradas: añadir entonces la norma de que las normas no se pueden cambiar, en `normas-juego-shinobi.md` y en `normas-jugador.md`. `normas-jugador.md` es la versión de este documento que la app muestra en «Normas del juego»: cada cambio de una norma que el jugador ve se copia también allí. Las tareas nuevas se anotan aquí y en el punto 7 de `indice.md`.
 
-Decisión del 31 de diciembre (Bukijutsu, efectos nuevos, de Ivan): Cambiar Tamaño, para las armas que cuentan como más grandes o más pequeñas; y Usar objetos, cuántas herramientas se usan en la misma acción. Un aumento puede ser también «de Nivel»: cada arma de más de un Ataque Arrojadizo sube 1 el suyo.
+Decisión del 31 de diciembre (Bukijutsu, efectos nuevos, de Ivan): Cambiar Tamaño, para las armas que cuentan como más grandes o más pequeñas; y Usar objetos, cuántas herramientas se usan en la misma acción. Un aumento puede ser también «de Nivel»: cada arma de más de un Ataque Arrojadizo sube 1 el suyo. Chocar vale también entre dos armas.
 
 Decisión del 31 de diciembre (matices, de Ivan): lista cerrada de matices en 14.1, con los nueve que pedía Bukijutsu.
 
