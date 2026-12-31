@@ -9,14 +9,13 @@ def d(*a, afecta='Físico', mov='0', **k):
     return r
 # (propuesta, casilla o None, expresión regular)
 PROPUESTAS = [
- (4, '¿Qué efecto?', r'Aumento de duración \[.+\]'),
  (5, '¿Qué efecto?', r'Dejar pasar \[.+\]'),
  (6, '¿Cuándo?', r'Al perder'), (6, '¿Con qué matiz?', r'Solo mejoras \+ Misma técnica \+ Salvo Aliados'),
  (7, '¿Qué efecto?', r'Daño adicional \[.+\] de Primer elemento|Sumar efectos de Técnica vencida'), (7, '¿Con qué matiz?', 'Contra Primer elemento'),
  (8, '¿Cuándo?', r'Al defenderse \+ Sin un rival a 10 metros'), (8, '¿Con qué matiz?', r'Mismo objetivo \+ En el mismo segundo'),
 ]
 # Para qué sirve cada efecto propuesto
-NUEVOS = {'Aumento de duración': {'Apoyo', 'Buff'}, 'Dejar pasar': set(), 'Daño adicional': {'Apoyo', 'Buff'}, 'Sumar efectos': {'Apoyo'}}
+NUEVOS = {'Dejar pasar': set(), 'Daño adicional': {'Apoyo', 'Buff'}, 'Sumar efectos': {'Apoyo'}}
 TB, TR, TE = [f'Técnica, Taijutsu, {p}' for p in ('Base', 'Rama', 'Especialidad')]
 NR, NE = 'Técnica, Ninjutsu, Rama', 'Técnica, Ninjutsu, Especialidad'
 sin = ('Ninguna', 'Ninguno')
@@ -47,7 +46,7 @@ SECCION = [
   ('Al defenderse + Sin un rival a 10 metros','Rama','Sigilo','Sin comparativa','Sigilo, Buff',U,N,'Final del turno siguiente'),
   ('Al defenderse + Con Oculto','Rama','Sumar efectos de Golpe sigiloso','En la siguiente acción','Apoyo',U,N,'Final del turno siguiente')],mov='1 por segundo'),
  d('DEFE102E','Mugen Hanshoku',TE,'Pasiva','Usuario','0','0','Cero',*sin,'Nada','Ninguno','Sin tope',[
-  ('Siempre','Rama','Aumento de duración [1 turno]','Ninguno',AB,U,N,'Siempre'),
+  ('Siempre','Rama','Aumento de duración [1]','Ninguno',AB,U,N,'Siempre'),
   ('En respuesta','Rama','Permitir Esquiva','Contra Golpe sigiloso','Apoyo',U,N,'Al momento'),
   ('En respuesta','Rama','Gastar [diferencia entre las dos tiradas de Sigilo] de Esquiva','Contra Golpe sigiloso','Ninguna',U,N,'El combate')]),
  d('DEFE103E','Kawamawari',TE,'Instantáneo','Usuario','0','0','Cero','Rama','Además','Nada','Ninguno','Sin tope',[

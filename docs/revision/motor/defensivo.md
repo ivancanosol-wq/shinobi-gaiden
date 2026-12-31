@@ -89,7 +89,7 @@
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Siempre | Rama | Aumento de duración [1 turno] | Ninguno | Apoyo, Buff | Usuario | Ninguno | Siempre |
+| Siempre | Rama | Aumento de duración [1] | Ninguno | Apoyo, Buff | Usuario | Ninguno | Siempre |
 | En respuesta | Rama | Permitir Esquiva | Contra Golpe sigiloso | Apoyo | Usuario | Ninguno | Al momento |
 | En respuesta | Rama | Gastar [diferencia entre las dos tiradas de Sigilo] de Esquiva | Contra Golpe sigiloso | Ninguna | Usuario | Ninguno | El combate |
 

@@ -1406,6 +1406,7 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Aumento de una estadística o atributo [X] | Apoyo, Buff, Usuario o Aliados | +X a lo que nombra. También «+[X] de Nivel»: sube el nivel de esa técnica al lanzarla |  |  |  |
 | Daño adicional [X] de [categoría] | Apoyo, Buff, Usuario o Aliados | +X al Daño de sus ataques de esa categoría |  |  |  |
 | Aumento de alcance [X] | Apoyo, Buff, Usuario o Aliados | +X metros al Rango o al Radio de sus técnicas |  |  |  |
+| Aumento de duración [X] | Apoyo, Buff, Usuario o Aliados | La técnica que nombra dura X turnos más |  |  |  |
 | Ventaja en comparativa [X] | Apoyo, Buff, Usuario o Aliados | +X a su comparativa al retener, liberarse o entablar, según diga la técnica |  |  |  |
 | Comparativa [X] | Ninguna: es el número con el que compara la técnica | Lo que pone al retener, resistir o entablar, en lugar de lo de 14.5 |  |  |  |
 | Abaratar técnicas [X] | Apoyo, Buff, Chakra, Usuario o Aliados | −X de Chakra al coste de sus técnicas, o de las que nombre |  |  |  |
@@ -1977,6 +1978,8 @@ Decisión del 31 de diciembre (condiciones de arma): se añaden a la lista de 14
 Decisión del 31 de diciembre (Ocultar, de Ivan): lo que escondes queda Oculto si ganas la tirada, y tú sigues como estabas.
 
 Decisión del 31 de diciembre (Henge, de Ivan): efecto Disfrazarse y estado Disfrazado, para Henge Yang, Henge Yin y Henka Busōshiki.
+
+Decisión del 31 de diciembre (Aumento de duración, de Ivan): efecto nuevo, como Aumento de alcance pero con turnos. Con Mugen Hanshoku, la Esquiva dura 1 turno más.
 
 Decisión del 31 de diciembre (Contra, de Ivan): el matiz «Contra» nombra también un nivel o un efecto.
 
