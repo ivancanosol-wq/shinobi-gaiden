@@ -2,7 +2,7 @@
 Uso: python3 comprobar.py taijutsu  ->  errores, o el .json y el .md de la sección."""
 import re, sys, json, os, importlib
 D = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, D)
-S = importlib.import_module(sys.argv[1]).SECCION
+MOD = importlib.import_module(sys.argv[1]); S = MOD.SECCION
 N = open(D + '/../../normas-juego-shinobi.md').read()
 sec = lambda a, b: N[N.index(a):N.index(b)]
 filas = lambda t: [[c.strip() for c in l.split('|')[1:-1]] for l in t.splitlines() if l.startswith('| ')]
@@ -14,7 +14,7 @@ CUANDO = ['Siempre','Al lanzarla','En respuesta','Al cruzarse','Al ganar','Al da
 HASTA = ['Al momento','Este turno','Final del turno siguiente','Siguiente comparativa','Mientras dure','Siempre','Lo dice el estado','El combate','La misión']
 MATIZ = ['Ninguno','Opcional','Acumulable','Solo mejoras','Mismo objetivo','Sin comparativa','Sin reintento','A elegir','En el siguiente Ataque','En la siguiente acción']
 FUN = ['Ataque','Defensa','Movimiento','Control','Debilitar','Apoyo','Curación','Terreno','Sigilo','Visión','Creación','Buff']
-TEC = {t['nombre'] for _, ts, _ in S for t in ts} | {'Esquiva', 'Bloqueo'}
+TEC = {t['nombre'] for _, ts, _ in S for t in ts} | {'Esquiva', 'Bloqueo'} | {f[0] for f in filas(sec('### 14.6 ', '### 14.7 ')) if len(f) == 6}
 CUERPO = {'Vida','Chakra','Fuerza','Destreza','Inteligencia','Control de Chakra','Velocidad','Salud','Sigilo'}
 fm = r'\[[^\[\]]+\]'
 num = lambda x: re.fullmatch(r'\d+', x) or re.fullmatch(fm, x)
@@ -37,7 +37,10 @@ def efecto(x):
     for pre, vale, e in [('Encadenar ', tec, 'Encadenar'), ('Permitir ', tec, 'Permitir'), ('Quitar cooldown de ', tec, 'Quitar cooldown'),
                          ('Sumar efectos de ', lambda y: y in EFE, 'Sumar efectos'), ('Quitar ', lambda y: y in EST, 'Quitar')]:
         if b.startswith(pre) and vale(b[len(pre):]): return e
-    m = re.fullmatch('(Acumular|Ahorrar acciones) ' + fm + ' de (.+)', x)
+    if b.startswith('Desviar ') and b[8:] in CATS: return 'Desviar'
+    if b.startswith('Ocultar ') and b[8:] in CATS: return 'Ocultar'
+    if b.startswith('Quitar cooldown de ') and b[19:] in CATS: return 'Quitar cooldown'
+    m = re.fullmatch('(Acumular|Ahorrar acciones|Daño adicional) ' + fm + ' de (.+)', x)
     if m and all(c in CATS or c in TEC for c in m[2].split(' + ')): return m[1]
 def lista(x): return all(all(c in CATS or c in TEC for c in p.split(' + ')) for p in x.split(' y '))
 def matiz(x):
@@ -55,6 +58,45 @@ P = {'¿Qué es?': cats, '¿Cómo afecta?': cats, '¿Cuánto dura?': cats, '¿Qu
  '¿Cuántas acciones?': num, '¿Qué nivel?': lambda x: x in ('Cero', 'Ninguno') or num(x), '¿Con qué técnica va?': lambda x: x == 'Ninguna' or all(tec(p) for p in x.split(' y ')),
  '¿Cómo va con ella?': lambda x: x in ('Ninguno', 'Además', 'En lugar de sus efectos'), '¿Qué pide?': lambda x: x == 'Nada' or all(map(cond, x.split(' + '))),
  '¿Cooldown?': lambda x: x in ('Ninguno', 'Lo dice el estado') or re.fullmatch(r'\d+ turnos?', x), '¿Cuántas veces?': veces}
+# Preguntas que trae cada categoría (aprobadas por Ivan, 31-12-2026): solo las contesta quien la lleva
+POR_CAT = {'Área': {'¿Desde dónde sale?': lambda x: x in ('Usuario', 'Objetivo', 'Donde cae', 'Usuario o delante'), '¿Cuánto cubre?': num},
+ 'Proyectil': {'¿Cuántos se lanzan?': lambda x: num(x) or x == '1 por arma'}, 'Trampa': {'¿Qué la hace saltar?': lambda x: x == 'Lo dice su objeto'}}
+P.update({q: f for d in POR_CAT.values() for q, f in d.items()})
+# Lo que está propuesto y sin aprobar: se cuenta aparte. Al aprobarse, pasa a las listas de arriba.
+PROP = getattr(MOD, 'PROPUESTAS', False)
+if PROP:
+    P['¿Con qué arma?'] = P['¿Cuánta munición gasta?'] = lambda x: None
+    POR_CAT['Bukijutsu'] = {'¿Con qué arma?': 1, '¿Cuánta munición gasta?': 1}
+def propuesta(q, x):
+    """El número de la propuesta con la que se entiende, o None."""
+    if not PROP: return None
+    if x in ('Combinar sello e hilo', 'Ahorrar acciones [0] de Combinar sello e hilo'): return 8
+    partes = x.split(' + ')
+    if q == '¿Con qué arma?': return 1 if x in ('Ninguna', 'Cualquiera', 'Shurikens o Fūma Shuriken') or re.fullmatch('(Una|Una o varias) (empuñada|arrojada)s?( pequeña| mediana| grande)?', x) else None
+    if q == '¿Cuánta munición gasta?': return 1 if x in ('0', '1', '1 por arma') else None
+    if q in ('¿De qué?', '¿Con qué técnica va?'): return 6 if x == 'Esta rama' else 2 if lista(x) else None
+    if q == '¿Cómo va con ella?': return 7 if x == 'Le da su forma' else None
+    if q in ('¿Cuándo?', '¿Qué pide?'):
+        nueva = lambda p: p in ('Con una sola arma', 'Con varias armas', 'Con una mano libre', 'Con el mismo Tamaño', 'Con más Tamaño', 'Al empezar el combate') or re.fullmatch('Con un arma (pequeña|mediana|grande)', p) or re.fullmatch('Con ' + fm + ' de (Fuerza|Destreza)', p)
+        return 3 if all(p in CUANDO or cond(p) or nueva(p) for p in partes) else None
+    if q in ('¿Con qué matiz?', '¿Cuántas veces?'):
+        nuevo = lambda p: p in ('Única en el turno', 'Con manos libres', 'Sin mejoras', 'Igual que el primero', 'En el segundo siguiente', 'Solo de 1 acción', 'En Manejar armas', 'En Ocultar') or re.fullmatch('Por cada arma( de más| pequeña| mediana| grande)?', p) or (p.startswith('Salvo ') and (p[6:] in CATS or p[6:] in EFE))
+        return 4 if all(matiz(p) or nuevo(p) for p in partes) else None
+    if q == '¿Qué efecto?': return nuevo_efecto(x)[1]
+def nuevo_efecto(x):
+    """(efecto de la tabla o categorías que pide, propuesta)"""
+    if re.fullmatch('Sumar efectos( ' + fm + ')? de (.+)', x) and x.split(' de ')[1] in CATS: return 'Sumar efectos', 2
+    if x.startswith('Permitir ') and x[9:] in CATS: return 'Permitir', 2
+    if x.endswith(' de Combinar sello e hilo'): return 'Ahorrar acciones', 8
+    if re.fullmatch('[−+]' + fm + ' de Nivel', x): return 'Aumento de una estadística o atributo', 5
+    if re.fullmatch(r'Cambiar Tamaño \[(\+\d|x\d|/\d)\]', x): return {'Apoyo', 'Buff'}, 5
+    if re.fullmatch('Usar objetos ' + fm, x): return set(), 5
+    return None, None
+con_prop = {}
+def falla(q, x, donde):
+    n = propuesta(q, x)
+    if n: con_prop.setdefault(n, []).append((donde, q, x))
+    else: mal.append((donde, q, x))
 COL = ['¿Cuándo?','¿De qué?','¿Qué efecto?','¿Con qué matiz?','¿Para qué sirve?','¿A quién?','¿Qué estado da?','¿Hasta cuándo?']
 C = [cuando, lambda x: x == 'Esta' or tec(x) or x in EST, efecto, matiz, lambda x: x == 'Ninguna' or cats(x), cats,
      lambda x: x == 'Ninguno' or all(e in EST for e in x.split(' o ')), lambda x: x in HASTA or (x.startswith('Mientras dure ') and x[13:].strip() in EST) or re.fullmatch(r'\d+ turnos?', x)]
@@ -63,8 +105,11 @@ def fila(n, f):
     global tot
     for q, ok, x in zip(COL, C, f):
         tot += 1
-        if not ok(x): mal.append((n, q, x))
-    e = efecto(f[2])
+        if not ok(x): falla(q, x, n)
+    e = efecto(f[2]) or (PROP and nuevo_efecto(f[2])[0])
+    if isinstance(e, set):
+        if set(f[4].split(', ')) - {'Ninguna'} != e: mal.append((n, 'para qué sirve no cuadra', f[2]))
+        return
     if e:  # lo que sirve y el estado que da tienen que ser los de su tabla
         pide = {c.strip() for c in EFE[e if e in EFE else base(e)][1].split('.')[0].split(',')} & set(FUN)
         pone = set(f[4].split(', ')) - {'Ninguna'}
@@ -78,10 +123,15 @@ for r, ts, ms in S:
     for x in ts:
         for q, v in x['preguntas'].items():
             tot += 1
-            if not P[q](v): mal.append((x['nombre'], q, v))
+            if not P[q](v): falla(q, v, x['nombre'])
+        lleva = set(', '.join([x['preguntas']['¿Qué es?'], x['preguntas']['¿Qué alcance tiene?']]).split(', '))
+        toca = {q for c in lleva for q in POR_CAT.get(c, {})}; tiene = {q for d in POR_CAT.values() for q in d} & set(x['preguntas'])
+        if toca != tiene: mal.append((x['nombre'], 'preguntas de sus categorías', f'sobran {tiene - toca}, faltan {toca - tiene}'))
         for f in x['efectos']: fila(x['nombre'], f)
     for m in ms: fila('Mejora ' + r, m[3]); tot += 3
-print(f'{tot} respuestas, {tot - len(mal)} entendidas'); [print('  ', *m, sep=' | ') for m in mal]
+np = sum(map(len, con_prop.values()))
+print(f'{tot} respuestas, {tot - len(mal) - np} entendidas' + (f', {np} solo con una propuesta sin aprobar' if np else ''))
+[print(f'   propuesta {k}: {len(v)}') for k, v in sorted(con_prop.items())]; [print('  ', *m, sep=' | ') for m in mal]
 if not mal:
     out = [dict(rama=r, tecnicas=[dict(x, efectos=[dict(zip(COL, f)) for f in x['efectos']]) for x in ts], mejoras=[dict(cuantas=m[0], nivel=m[1], chakra=m[2], **dict(zip(COL, m[3]))) for m in ms]) for r, ts, ms in S]
     json.dump(out, open(f'{D}/{sys.argv[1]}.json', 'w'), ensure_ascii=False, indent=1)
