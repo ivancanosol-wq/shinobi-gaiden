@@ -49,6 +49,11 @@ describe("categorías", () => {
     expect(fallan((c) => c.includes("Dōjutsu") === (c.includes("Técnica") && c.includes("Ojos") && c.some((x) => x.startsWith("Clan "))))).toEqual([]);
   });
 
+  it("todo Senpō es Senjutsu (Ivan, 31-12-2026)", () => {
+    expect(TECNICAS_CLASIFICADAS.filter((id) => categoriasDeTecnica(id).includes("Senpō")).length).toBe(48);
+    expect(fallan((c) => !c.includes("Senpō") || c.includes("Senjutsu"))).toEqual([]);
+  });
+
   it("Acción la llevan las acciones, y ninguna técnica ni objeto", () => {
     expect(ACCIONES_CLASIFICADAS.filter((n) => !categoriasDeAccion(n).includes("Acción") || categoriasDeAccion(n).includes("Técnica"))).toEqual([]);
     expect(fallan((c, n) => ACCIONES_CLASIFICADAS.includes(n) || !c.includes("Acción"))).toEqual([]);
