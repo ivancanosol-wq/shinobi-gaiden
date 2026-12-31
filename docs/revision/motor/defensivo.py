@@ -9,8 +9,6 @@ def d(*a, afecta='Físico', mov='0', **k):
     return r
 # (propuesta, casilla o None, expresión regular)
 PROPUESTAS = [
- (2, '¿Qué efecto?', r'Gastar \[.+\] de Esquiva'),
- (2, '¿Con qué matiz?', 'En lugar de Gastar'),
  (3, '¿Con qué matiz?', r'(.+ \+ )?Contra (nivel 0|Golpe sigiloso)'),
  (4, '¿Qué efecto?', r'Aumento de duración \[.+\]'),
  (5, '¿Qué efecto?', r'Dejar pasar \[.+\]'),
@@ -19,7 +17,7 @@ PROPUESTAS = [
  (8, '¿Cuándo?', r'Al defenderse \+ Sin un rival a 10 metros'), (8, '¿Con qué matiz?', r'Mismo objetivo \+ En el mismo segundo'),
 ]
 # Para qué sirve cada efecto propuesto
-NUEVOS = {'Gastar': set(), 'Aumento de duración': {'Apoyo', 'Buff'}, 'Dejar pasar': set(), 'Daño adicional': {'Apoyo', 'Buff'}, 'Sumar efectos': {'Apoyo'}}
+NUEVOS = {'Aumento de duración': {'Apoyo', 'Buff'}, 'Dejar pasar': set(), 'Daño adicional': {'Apoyo', 'Buff'}, 'Sumar efectos': {'Apoyo'}}
 TB, TR, TE = [f'Técnica, Taijutsu, {p}' for p in ('Base', 'Rama', 'Especialidad')]
 NR, NE = 'Técnica, Ninjutsu, Rama', 'Técnica, Ninjutsu, Especialidad'
 sin = ('Ninguna', 'Ninguno')

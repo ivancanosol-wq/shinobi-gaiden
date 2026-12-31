@@ -1412,6 +1412,7 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Ahorrar acciones [X] de [qué] | Apoyo, Usuario | Lo que nombra gasta X acciones, en vez de las suyas. 0 es gratis |  |  |  |
 | Encadenar [técnica] [X] | Apoyo, Usuario | Justo después lanza lo que nombra, X veces como mucho, sin gastar otra acción. Cada una paga su Chakra. Con «solo mejoras», no hace su efecto base, pero sí el de sus mejoras |  |  |  |
 | Acumular [X] de [qué] | Apoyo, Usuario | Guarda X puntos de lo que nombra, para otra fila de la técnica |  |  |  |
+| Gastar [X] de [qué] | Ninguna: es el precio de la técnica | Quita X puntos de los que guardó Acumular, o de los que nombra. Si no le quedan bastantes, no puede usarla |  |  |  |
 | Permitir [qué] | Apoyo, Usuario | Usa lo que nombra aunque su estado no le deje |  |  |  |
 | Quitar cooldown [de qué] | Apoyo, Usuario | Lo que nombra se puede volver a usar ya |  |  |  |
 | Manejar armas [X] | Bukijutsu | Usa a la vez las armas cuyos Tamaños sumen X como mucho: 1 la pequeña, 2 la mediana y 3 la grande |  |  |  |
@@ -1976,6 +1977,8 @@ Decisión del 31 de diciembre (condiciones de arma): se añaden a la lista de 14
 Decisión del 31 de diciembre (Ocultar, de Ivan): lo que escondes queda Oculto si ganas la tirada, y tú sigues como estabas.
 
 Decisión del 31 de diciembre (Henge, de Ivan): efecto Disfrazarse y estado Disfrazado, para Henge Yang, Henge Yin y Henka Busōshiki.
+
+Decisión del 31 de diciembre (Gastar, de Ivan): efecto nuevo, el contrario de Acumular. La Esquiva guarda sus puntos al activarla y los gasta al esquivar. No cambia ninguna regla.
 
 Decisión del 31 de diciembre (movimiento, de Ivan): toda técnica puede decir cuánto movimiento gasta. Esquivar, 1 por segundo; bloquear, 1 de movimiento y 1 acción por segundo. No cambia ninguna regla.
 

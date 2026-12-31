@@ -51,7 +51,7 @@ def efecto(x):
     if b.startswith('Desviar ') and nombra(b[8:]): return 'Desviar'
     if b.startswith('Ocultar ') and b[8:] in CATS: return 'Ocultar'
     if b.startswith('Quitar cooldown de ') and b[19:] in CATS: return 'Quitar cooldown'
-    m = re.fullmatch('(Acumular|Ahorrar acciones|Daño adicional) ' + fm + ' de (.+)', x)
+    m = re.fullmatch('(Acumular|Gastar|Ahorrar acciones|Daño adicional) ' + fm + ' de (.+)', x)
     if m and all(nombra(c) or c in TEC for c in re.split(r' \+ | y ', m[2])): return m[1]
     m = re.fullmatch('Sumar efectos( ' + fm + ')? de (.+)', x)
     if m and nombra(m[2]): return 'Sumar efectos'
