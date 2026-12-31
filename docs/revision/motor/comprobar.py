@@ -87,7 +87,6 @@ def nuevo_efecto(x):
     """(efecto de la tabla o categorías que pide, propuesta)"""
     if x.endswith(' de Combinar sello e hilo'): return 'Ahorrar acciones', 8
     if re.fullmatch('[−+]' + fm + ' de Nivel', x): return 'Aumento de una estadística o atributo', 5
-    if re.fullmatch('Usar objetos ' + fm, x): return set(), 5
     return None, None
 con_prop = {}
 def falla(q, x, donde):
