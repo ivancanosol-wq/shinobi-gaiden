@@ -36,7 +36,7 @@ def cuando(x): return all(p in CUANDO or cond(p) for p in x.split(' + ')) and an
 def efecto(x):
     if re.fullmatch('[−+]' + fm + ' a su comparativa', x): return 'Ventaja en comparativa'
     m = re.fullmatch('([−+])' + fm + ' de (.+)', x)
-    if m and m[2] in CUERPO: return 'Daño' if (m[1], m[2]) == ('−', 'Vida') else 'Aumento de una estadística o atributo' if m[1] == '+' else 'Reducción de una estadística o atributo'
+    if m and m[2] in CUERPO | {'Nivel'}: return 'Daño' if (m[1], m[2]) == ('−', 'Vida') else 'Aumento de una estadística o atributo' if m[1] == '+' else 'Reducción de una estadística o atributo'
     b = re.sub(' ?' + fm + '$', '', x)
     if b in EFE: return b
     for pre, vale, e in [('Encadenar ', tec, 'Encadenar'), ('Permitir ', lambda y: tec(y) or y in CATS, 'Permitir'), ('Quitar cooldown de ', tec, 'Quitar cooldown'),
@@ -86,7 +86,6 @@ def propuesta(q, x):
 def nuevo_efecto(x):
     """(efecto de la tabla o categorías que pide, propuesta)"""
     if x.endswith(' de Combinar sello e hilo'): return 'Ahorrar acciones', 8
-    if re.fullmatch('[−+]' + fm + ' de Nivel', x): return 'Aumento de una estadística o atributo', 5
     return None, None
 con_prop = {}
 def falla(q, x, donde):
