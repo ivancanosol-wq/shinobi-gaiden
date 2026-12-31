@@ -1415,7 +1415,7 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Aumento de alcance [X] | Apoyo, Buff, Usuario o Aliados | +X metros al Rango o al Radio de sus técnicas |  |  |  |
 | Aumento de duración [X] | Apoyo, Buff, Usuario o Aliados | La técnica que nombra dura X turnos más |  |  |  |
 | Ventaja en comparativa [X] | Apoyo, Buff, Usuario o Aliados | +X a su comparativa al retener, liberarse o entablar, según diga la técnica |  |  |  |
-| Umbral [X] | Apoyo, Buff, Usuario | Si quien lo retiene le gana por X o menos, el estado no es total: sabe que lo retienen, no obedece ni revela nada y solo hace lo que la técnica permita |  |  | Inmovilizado, Controlado o En una ilusión: no es total |
+| Umbral [X] | Apoyo, Buff, Usuario | Si quien lo retiene le gana por X o menos: sabe que lo retienen, no obedece ni revela nada y solo hace lo que la técnica permita. En una ilusión, conserva además lo que el genjutsu le deje hacer |  |  | Inmovilizado, Controlado o En una ilusión: no es total |
 | Comparativa [X] | Ninguna: es el número con el que compara la técnica | Lo que pone al retener, resistir o entablar, en lugar de lo de 14.5 |  |  |  |
 | Abaratar técnicas [X] | Apoyo, Buff, Chakra, Usuario o Aliados | −X de Chakra al coste de sus técnicas, o de las que nombre |  |  |  |
 | Ahorrar acciones [X] de [qué] | Apoyo, Usuario | Lo que nombra gasta X acciones, en vez de las suyas. 0 es gratis |  |  |  |
