@@ -1166,7 +1166,7 @@ Un efecto puede llevar uno o varios, unidos con «+». El número del efecto no 
 | En Rango, En Área | En un Aumento de alcance: alarga solo la distancia, o agranda solo el área |
 | En [técnica o efecto] | Solo cuenta para lo que nombra |
 | En el siguiente Ataque, En la siguiente acción, En el segundo siguiente | Vale para eso, no para lo de ahora |
-| Contra [categorías] | Solo contra lo que las lleve |
+| Contra [categorías, nivel o efecto] | Solo contra lo que las lleve, lo que sea de ese nivel o lo que cause ese efecto: «Contra nivel 0», «Contra Golpe sigiloso» |
 | Salvo [categoría o efecto] | Vale para todo menos eso |
 | Mismo objetivo | Solo contra el mismo |
 | Sin comparativa, Sin reintento, Sin mejoras | No se compara, no se repite el intento o no se le añaden mejoras |
@@ -1977,6 +1977,8 @@ Decisión del 31 de diciembre (condiciones de arma): se añaden a la lista de 14
 Decisión del 31 de diciembre (Ocultar, de Ivan): lo que escondes queda Oculto si ganas la tirada, y tú sigues como estabas.
 
 Decisión del 31 de diciembre (Henge, de Ivan): efecto Disfrazarse y estado Disfrazado, para Henge Yang, Henge Yin y Henka Busōshiki.
+
+Decisión del 31 de diciembre (Contra, de Ivan): el matiz «Contra» nombra también un nivel o un efecto.
 
 Decisión del 31 de diciembre (Gastar, de Ivan): efecto nuevo, el contrario de Acumular. La Esquiva guarda sus puntos al activarla y los gasta al esquivar. No cambia ninguna regla.
 

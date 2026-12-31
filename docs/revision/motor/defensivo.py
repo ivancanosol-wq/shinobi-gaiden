@@ -9,7 +9,6 @@ def d(*a, afecta='Físico', mov='0', **k):
     return r
 # (propuesta, casilla o None, expresión regular)
 PROPUESTAS = [
- (3, '¿Con qué matiz?', r'(.+ \+ )?Contra (nivel 0|Golpe sigiloso)'),
  (4, '¿Qué efecto?', r'Aumento de duración \[.+\]'),
  (5, '¿Qué efecto?', r'Dejar pasar \[.+\]'),
  (6, '¿Cuándo?', r'Al perder'), (6, '¿Con qué matiz?', r'Solo mejoras \+ Misma técnica \+ Salvo Aliados'),

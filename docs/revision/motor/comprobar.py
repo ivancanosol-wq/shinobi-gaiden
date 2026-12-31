@@ -56,6 +56,8 @@ def efecto(x):
     m = re.fullmatch('Sumar efectos( ' + fm + ')? de (.+)', x)
     if m and nombra(m[2]): return 'Sumar efectos'
 def lista(x): return all(all(c in CATS or c in TEC for c in p.split(' + ')) for p in x.split(' y '))
+# «Contra» nombra también un nivel o un efecto (Ivan, 31-12-2026)
+contra = lambda x: lista(x) or x in EFE or re.fullmatch(r'nivel \d+', x)
 def matiz(x):
     def uno(p):
         if p in MATIZ or re.fullmatch(r'\d+ vez por (turno|combate|misión)', p): return True
@@ -65,8 +67,8 @@ def matiz(x):
         if p.startswith('Salvo '): return p[6:] in CATS or p[6:] in EFE
         if p.startswith('En lugar de '): return p[12:] in EFE
         return p.startswith('En ') and (tec(p[3:]) or p[3:] in EFE or p[3:] in CATS)
-    if ' + Contra ' in x: a, b = x.split(' + Contra '); return matiz(a) and lista(b)
-    if x.startswith('Contra '): return lista(x[7:])
+    if ' + Contra ' in x: a, b = x.split(' + Contra '); return matiz(a) and contra(b)
+    if x.startswith('Contra '): return contra(x[7:])
     return all(uno(p) for p in x.split(' + '))
 veces = lambda x: x == 'Sin tope' or (x.split()[0].isdigit() and matiz(x))
 P = {'¿Qué es?': cats, '¿Cómo afecta?': cats, '¿Cuánto dura?': cats, '¿Qué alcance tiene?': cats,
