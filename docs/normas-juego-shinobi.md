@@ -1448,6 +1448,7 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Reaparecer [X] | Movimiento, Usuario | Pasa a un sitio a X metros como mucho, también a través de muros y sin gastar movimiento. Lo libra de lo que llega en ese segundo, salvo un área que cubra el sitio nuevo. |  |  |  |
 | Enterrarse | Movimiento, Buff, Estado, Tierra, Usuario | Se mete bajo tierra, donde casi nada le alcanza |  |  | En el suelo a Bajo tierra |
 | Tsūga | Movimiento, Ataque, Buff, Estado, Físico, Clan Inuzuka, Usuario, Enemigos | Gira en línea recta y golpea a quien se cruza. Puede seguir girando cada turno | Girando |  |  |
+| Escapar | Movimiento, Usuario | Sale del combate |  |  |  |
 
 #### Sigilo y Visión
 
@@ -1992,7 +1993,7 @@ Decisión del 31 de diciembre (Ocultar, de Ivan): lo que escondes queda Oculto s
 
 Decisión del 31 de diciembre (Henge, de Ivan): efecto Disfrazarse y estado Disfrazado, para Henge Yang, Henge Yin y Henka Busōshiki.
 
-Decisión del 31 de diciembre (manejar objetos, de Ivan): efectos nuevos Colocar, Unir, Recoger y Pegar. Pegar es un Ataque que se puede esquivar; los otros tres, Apoyo.
+Decisión del 31 de diciembre (manejar objetos, de Ivan): efectos nuevos Colocar, Unir, Recoger y Pegar. Pegar es un Ataque que se puede esquivar; los otros tres, Apoyo. Escapar, «sale del combate», para Huir; cuándo lo consigue lo dice la acción, como hasta ahora (13.10).
 
 Decisión del 31 de diciembre (categorías de las acciones, de Ivan): llevan Requisito las que piden algo, Brazos las que se hacen con las manos (con los dos brazos inútiles no se pueden usar) y Buff el Botiquín y los analgésicos.
 
