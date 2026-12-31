@@ -69,7 +69,6 @@ SECCION = [
  a('Invocar','Invocación, Creación',[f('Invocar',sirve='Creación',estado='Invocado o Jefe invocado',hasta='Lo dice el estado')],con='Sellos',chakra='[el de la técnica]')], []),
 ]
 OBJETO = '(Herramienta|Arma|Trampa|Sello explosivo|Hilo metálico|Tetsubishi)'
-# Sin aprobar: 4, Renunciar a; 5, condiciones con cosas del mapa.
-NUEVOS = {'Renunciar a': set()}
-PROPUESTAS = [(4,'¿Qué efecto?','Renunciar a Defensa'),
+# Sin aprobar: 5, condiciones con cosas del mapa.
+PROPUESTAS = [
  (5,'¿Qué pide?','(Con \\w+ \\+ )?Con (una pared|agua|un arma) a 2 metros'),(5,'¿Qué pide?','Con un objeto (encima|colocado|unido)|Con una técnica en marcha')]

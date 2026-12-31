@@ -1423,6 +1423,7 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Encadenar [técnica] [X] | Apoyo, Usuario | Justo después lanza lo que nombra, X veces como mucho, sin gastar otra acción. Cada una paga su Chakra. Con «solo mejoras», no hace su efecto base, pero sí el de sus mejoras |  |  |  |
 | Acumular [X] de [qué] | Apoyo, Usuario | Guarda X puntos de lo que nombra, para otra fila de la técnica |  |  |  |
 | Gastar [X] de [qué] | Ninguna: es el precio de la técnica | Quita X puntos de los que guardó Acumular, o de los que nombra. Si no le quedan bastantes, no puede usarla |  |  |  |
+| Renunciar a [categoría] | Ninguna: es el precio de la técnica | El usuario no usa lo que lleve esa categoría, durante el tiempo que diga la técnica |  |  |  |
 | Permitir [qué] | Apoyo, Usuario | Usa lo que nombra aunque su estado no le deje |  |  |  |
 | Quitar cooldown [de qué] | Apoyo, Usuario | Lo que nombra se puede volver a usar ya |  |  |  |
 | Manejar armas [X] | Bukijutsu | Usa a la vez las armas cuyos Tamaños sumen X como mucho: 1 la pequeña, 2 la mediana y 3 la grande |  |  |  |
@@ -1994,7 +1995,7 @@ Decisión del 31 de diciembre (Ocultar, de Ivan): lo que escondes queda Oculto s
 
 Decisión del 31 de diciembre (Henge, de Ivan): efecto Disfrazarse y estado Disfrazado, para Henge Yang, Henge Yin y Henka Busōshiki.
 
-Decisión del 31 de diciembre (manejar objetos, de Ivan): efectos nuevos Colocar, Unir, Recoger y Pegar. Pegar es un Ataque que se puede esquivar; los otros tres, Apoyo. Escapar, «sale del combate», para Huir; cuándo lo consigue lo dice la acción, como hasta ahora (13.10). Deshacer, para Dejar una técnica, que es gratis.
+Decisión del 31 de diciembre (manejar objetos, de Ivan): efectos nuevos Colocar, Unir, Recoger y Pegar. Pegar es un Ataque que se puede esquivar; los otros tres, Apoyo. Escapar, «sale del combate», para Huir; cuándo lo consigue lo dice la acción, como hasta ahora (13.10). Deshacer, para Dejar una técnica, que es gratis. Renunciar a [categoría], el precio de Regenerar Chakra: ese segundo, sin Defensa.
 
 Decisión del 31 de diciembre (categorías de las acciones, de Ivan): llevan Requisito las que piden algo, Brazos las que se hacen con las manos (con los dos brazos inútiles no se pueden usar) y Buff el Botiquín y los analgésicos.
 
