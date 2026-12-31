@@ -1986,7 +1986,7 @@ Decisión del 31 de diciembre (Ocultar, de Ivan): lo que escondes queda Oculto s
 
 Decisión del 31 de diciembre (Henge, de Ivan): efecto Disfrazarse y estado Disfrazado, para Henge Yang, Henge Yin y Henka Busōshiki.
 
-Decisión del 31 de diciembre (Mugen Hanshoku, de Ivan): el golpe que no ve venir se le revela y el jugador decide si lo esquiva; si lo hace, se paga siempre la diferencia de Sigilo, que se pierde el resto del combate. Sustituye a pagarla solo si no llega el potencial (25 de diciembre, de Claude), que es lo que aún hace el motor.
+Decisión del 31 de diciembre (Mugen Hanshoku, de Ivan): la app no avisa del golpe que no se ve venir: el jugador elige a ciegas en qué segundo esquiva. Si ahí llega uno, se paga siempre la diferencia de Sigilo, que se pierde el resto del combate. Sustituye a pagarla solo si no llega el potencial (25 de diciembre, de Claude), que es lo que aún hace el motor.
 
 Decisión del 31 de diciembre (Kawarimi No Jutsu, de Ivan): paga los 20 de Chakra de la Esquiva, si no estaba ya activa ese turno. El motor de hoy no los cobra.
 
