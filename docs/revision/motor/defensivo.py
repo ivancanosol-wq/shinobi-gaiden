@@ -36,7 +36,7 @@ SECCION = [
   ('Al defenderse + Con Oculto','Rama','Sumar efectos de Golpe sigiloso','En la siguiente acción','Apoyo',U,N,'Final del turno siguiente')]),
  d('DEFE102E','Mugen Hanshoku',TE,'Pasiva','Usuario','0','0','Cero',*sin,'Nada','Ninguno','Sin tope',[
   ('Siempre','Rama','Aumento de duración [1]','Ninguno',AB,U,N,'Siempre'),
-  ('En respuesta','Rama','Permitir Esquiva','Contra Golpe sigiloso','Apoyo',U,N,'Al momento'),
+  ('En respuesta','Rama','Permitir Esquiva','A ciegas + Contra Golpe sigiloso','Apoyo',U,N,'Al momento'),
   ('En respuesta','Rama','Gastar [diferencia entre las dos tiradas de Sigilo] de Esquiva','Contra Golpe sigiloso','Ninguna',U,N,'El combate')]),
  d('DEFE103E','Kawamawari',TE,'Instantáneo','Usuario','0','0','Cero','Rama','Además','Nada','Ninguno','Sin tope',[
   ('En respuesta','Rama','Avanzar [0]','En lugar de Avanzar + Salvo Área','Movimiento',U,N,'Al momento'),

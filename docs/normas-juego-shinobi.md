@@ -1163,6 +1163,7 @@ Un efecto puede llevar uno o varios, unidos con «+». El número del efecto no 
 | Matiz | Qué quiere decir |
 |---|---|
 | Opcional | El jugador elige si lo usa |
+| A ciegas | El jugador elige en qué segundo lo usa, sin que la app le avise de si le llega algo. Si no llega nada, solo pierde el movimiento de ese segundo |
 | Acumulable | Se suma a lo que ya haya de ese efecto |
 | A elegir | El jugador elige cuál de los que nombra |
 | En lugar de [efecto] | Sustituye a ese efecto |
@@ -1988,7 +1989,7 @@ Decisión del 31 de diciembre (Henge, de Ivan): efecto Disfrazarse y estado Disf
 
 Decisión del 31 de diciembre (En Postura Defensiva, de Ivan): el estado dice ya todo lo que hace. No cambia ninguna regla.
 
-Decisión del 31 de diciembre (Mugen Hanshoku, de Ivan): la app no avisa del golpe que no se ve venir: el jugador elige a ciegas en qué segundo esquiva. Si ahí llega uno, se paga siempre la diferencia de Sigilo, que se pierde el resto del combate. Sustituye a pagarla solo si no llega el potencial (25 de diciembre, de Claude), que es lo que aún hace el motor.
+Decisión del 31 de diciembre (Mugen Hanshoku, de Ivan): la app no avisa del golpe que no se ve venir: el jugador elige a ciegas en qué segundo esquiva. Si ahí llega uno, se paga siempre la diferencia de Sigilo, que se pierde el resto del combate. Sustituye a pagarla solo si no llega el potencial (25 de diciembre, de Claude), que es lo que aún hace el motor. Se escribe con el matiz nuevo «A ciegas».
 
 Decisión del 31 de diciembre (Kawarimi No Jutsu, de Ivan): paga los 20 de Chakra de la Esquiva, si no estaba ya activa ese turno. El motor de hoy no los cobra.
 
