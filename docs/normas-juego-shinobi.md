@@ -1097,25 +1097,28 @@ Si una técnica se puede esquivar, bloquear o chocar no es un efecto: lo dicen s
 
 #### Las preguntas que contesta toda técnica
 
-Todas contestan a todas, sin dejar ninguna en blanco. Vale igual para las acciones.
+Son las de las categorías, y se contestan con categorías. Todas contestan a todas: si no lleva ninguna de esa pregunta, se dice «Ninguna». Vale igual para las acciones, las armas y las herramientas.
 
-| De la técnica | Qué se contesta |
+| Pregunta | Categorías con las que se contesta |
 |---|---|
-| Cómo se usa | Se lanza, funciona sola o va con otra |
-| Cuándo se puede usar | Siempre, o con qué estado, distancia o condición |
-| Qué nivel tiene | De cero a 5: es lo que mira la Esquiva |
-| Cuánto cuesta | Su Chakra y sus acciones |
-| Cuánto tarda en volver | Sus turnos de cooldown, o ninguno |
-| A quién y hasta dónde | El objetivo y los metros |
-| Cómo se responde | Defensa, Choque, una comparativa o nada. Sale de sus categorías |
-| Qué la corta | Sale de sus categorías, más lo que diga la técnica |
+| Qué es | Técnica, Arma, Herramienta, Trampa, Acción |
+| Arte | Ninjutsu, Taijutsu, Genjutsu, Bukijutsu, Dōjutsu, Senjutsu, Senpō, Invocación |
+| Naturaleza | Yin, Yang, Fuego, Agua, Tierra, Rayo, Viento, Elemental |
+| Para qué sirve | Ataque, Defensa, Movimiento, Control, Debilitar, Apoyo, Curación, Terreno, Sigilo, Visión, Creación |
+| Cómo afecta | Físico, Mental, Chakra |
+| Tiempo | Instantáneo, Canalizado, Concentración, Mantenido, Pasiva |
+| Distancia | Melee, Rango |
+| Forma | Objetivo único, Proyectil, Área, Círculo, Cono, Línea |
+| A quién | Usuario, Aliados, Enemigos, Amigable |
+| Con qué se hace | Boca, Voz, Sellos, Ojos |
+| Por dónde entra | Vista, Oído, Suelo |
+| Cómo hiere | Corte |
+| Clan | La de su clan |
+| Qué deja | Estado, Buff, Daño por Turno |
 
-| De cada efecto | Qué se contesta |
-|---|---|
-| Cuándo | Uno de la tabla de abajo |
-| Qué hace | Un efecto de 14.3, con su número |
-| A quién | Usuario, rival, aliado o los dos |
-| Cuánto dura | Al momento, sus turnos o hasta qué |
+Lo que no es una categoría son sus datos: con qué técnica va, qué pide, nivel, Chakra, acciones, cooldown y, si lleva Rango, sus metros. Cómo se responde y qué la corta no se escribe: sale de la norma de sus categorías.
+
+Cada efecto contesta además cuándo, qué hace, a quién (Usuario, Aliados o Enemigos) y cuánto dura. Si pasa y termina, «Al momento»; si deja un estado que hay que curar, «Hasta que se cure».
 
 #### Cuándo se aplica cada efecto
 
@@ -1140,7 +1143,6 @@ El cuándo sale siempre de esta tabla, y las filas de una técnica van en este o
 - Se le suma con «+» lo que haga falta: Con [estado], Sin [estado], Con ventaja, Con un rival a X metros, Con [X] [acumulados], de noche… Tienen que cumplirse todas.
 - «En lugar de»: el usuario elige entre esa fila y la que nombra.
 - «Va con»: la técnica no se lanza sola. Se declara con la que nombra, en su misma acción, y se pagan las dos.
-- «Al momento»: el efecto pasa y termina. Si deja un estado que hay que curar, dura «hasta que se cure».
 
 #### Niveles: básico, medio y crítico
 
