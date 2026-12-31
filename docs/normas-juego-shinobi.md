@@ -1474,17 +1474,7 @@ Estando Entablado, estas técnicas hacen lo que dice esta tabla en lugar de lo s
 - Mismo golpe: gana el que hace más Daño; con dos Agarres, quien tiene más Fuerza. No cuentan las mejoras de comparativa.
 - Ninguno de los tres tiene cooldown. Lo demás (armas, jutsus, objetos) se usa como siempre.
 
-| Especialidad | Va con | Qué hace estando Entablado |
-|---|---|---|
-| Uke Nagashi | Golpe Rápido | Permitir Esquiva y Bloqueo. Si el Bloqueo para todo el Daño, o la Esquiva lo evita: Encadenar Golpe Rápido [1], con +[MDESx1] a su comparativa. Un Agarre solo se puede esquivar |
-| Kensei No Mōi | Golpe Rápido | Solo si ese golpe iba a ganar, y en su lugar: tu siguiente acción de este turno es un Golpe sigiloso. Si quieres, Quitar Entablado |
-| Rensoku Dageki | Golpe Rápido | No se usa |
-| Zutsū Uchi | Golpe Fuerte | No se usa |
-| Ichi-Ni | Golpe Rápido | Al ganar: Encadenar Golpe Fuerte [1], como Golpe sigiloso. No se compara: el rival se defiende de él con Esquiva o Bloqueo, si supera el Sigilo. Si da: Quitar Entablado |
-| Kansetsu Uchi | Golpe Fuerte | Al ganar con ventaja y dar limpio: Lesión [MFUEx1] |
-| Sekkō Inyō | Agarre | Al ganar: guardas 1 sello, en lugar del + a la comparativa. Al acabar Entablado con [7-MDES] sellos: una técnica con Sellos no gasta acción, hasta el final del turno siguiente. Los Agarres no tienen que ser seguidos. Una vez por Entablado |
-| Kansetsu Dageki | Agarre | Al ganar con ventaja, si quieres: Lesión [MFUEx1], en lugar del + a la comparativa |
-| Kōsoku Shime | Agarre | No se usa |
+Las especialidades dicen ellas mismas si piden estar Entablado y qué hacen entonces.
 
 #### Estás más débil
 
@@ -1933,7 +1923,7 @@ Decisión del 31 de diciembre (acciones y trampas, de Ivan): las acciones van co
 
 Decisión del 31 de diciembre (academia, primer grupo revisado; de Claude): efectos nuevos Entablar, Esquivar, Chocar, Umbral, Ahorrar acciones, Quitar cooldown, Sumar efectos, Agotar, Comparativa, Llevar consigo, Permitir, Manejar armas, Ocultar, Encadenar y Acumular; estados nuevos Entablado y Agotado. Golpe sigiloso pide ganar la tirada de Sigilo. Lo que da cada técnica está en `docs/revision/`.
 
-Decisión del 31 de diciembre (cómo lee el motor una técnica, de Ivan): cada técnica va en filas con su «cuándo», de una lista cerrada (14.1). Entablar Taijutsu es la base del árbol, no algo que se lanza: es Pasiva y da Entablado cuando dos golpes se cruzan. Lo que cambia estando entablado lo establece el estado Entablado, no cada técnica: lleva en 14.4 lo que hacen ahí los tres golpes y las nueve especialidades (Ivan). De Claude: el Agarre se paga una sola vez estando entablado.
+Decisión del 31 de diciembre (cómo lee el motor una técnica, de Ivan): cada técnica va en filas con su «cuándo», de una lista cerrada (14.1). Entablar Taijutsu es la base del árbol, no algo que se lanza: es Pasiva y da Entablado cuando dos golpes se cruzan. Lo que cambia estando entablado lo establece el estado Entablado, no cada técnica: lleva en 14.4 lo que hacen ahí los tres golpes (Ivan). Lo que hace cada especialidad está en ella, con su «Con Entablado», no en el estado (Ivan). De Claude: el Agarre se paga una sola vez estando entablado.
 
 Decisión del 31 de diciembre (cierre de Taijutsu, de Ivan): el Golpe Fuerte de Ichi-Ni no se compara, el rival se defiende de él; efecto Sujetar y estado Sujetado, para el Agarre estando entablado; Encadenar puede decir «solo mejoras», Golpe sigiloso «mismo objetivo» y Lesión «acumulable»; cada técnica contesta también cuántas veces se usa. Los nombres son de Claude.
 
