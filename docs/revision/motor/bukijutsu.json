@@ -284,7 +284,7 @@
      "¿Qué nivel?": "1",
      "¿Con qué técnica va?": "Ninguna",
      "¿Cómo va con ella?": "Ninguno",
-     "¿Qué pide?": "Nada",
+     "¿Qué pide?": "Requisito [Tamaño del arma] de Modificador de Fuerza",
      "¿Cooldown?": "Ninguno",
      "¿Cuántas veces?": "1 vez por turno + Por cada arma",
      "¿Desde dónde sale?": "Usuario o delante",
@@ -293,16 +293,6 @@
      "¿Cuánta munición gasta?": "0"
     },
     "efectos": [
-     {
-      "¿Cuándo?": "Al lanzarla",
-      "¿De qué?": "Esta",
-      "¿Qué efecto?": "Manejar armas [MFUEx1]",
-      "¿Con qué matiz?": "Con manos libres",
-      "¿Para qué sirve?": "Ninguna",
-      "¿A quién?": "Usuario",
-      "¿Qué estado da?": "Ninguno",
-      "¿Hasta cuándo?": "Al momento"
-     },
      {
       "¿Cuándo?": "Al dar",
       "¿De qué?": "Esta",
@@ -905,7 +895,7 @@
     },
     "efectos": [
      {
-      "¿Cuándo?": "Al lanzarla + Con [25] de Fuerza + Con una sola arma",
+      "¿Cuándo?": "Al lanzarla + Requisito [25] de Fuerza + Con una sola arma",
       "¿De qué?": "Bukijutsu",
       "¿Qué efecto?": "Manejar armas [2]",
       "¿Con qué matiz?": "Opcional + En lugar de Manejar armas",
@@ -915,7 +905,7 @@
       "¿Hasta cuándo?": "Al momento"
      },
      {
-      "¿Cuándo?": "Al lanzarla + Con [75] de Fuerza + Con una sola arma",
+      "¿Cuándo?": "Al lanzarla + Requisito [75] de Fuerza + Con una sola arma",
       "¿De qué?": "Bukijutsu",
       "¿Qué efecto?": "Manejar armas [3]",
       "¿Con qué matiz?": "Opcional + En lugar de Manejar armas",

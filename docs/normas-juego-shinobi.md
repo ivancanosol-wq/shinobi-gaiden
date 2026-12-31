@@ -1145,7 +1145,8 @@ El cuándo sale siempre de esta tabla, y las filas de una técnica van en este o
 | Al librarse el rival | Justo cuando se iba a soltar |
 | Al acabar | Cuando termina la técnica o el estado que nombra |
 
-- Se le suma con «+» lo que haga falta: Con [estado], Sin [estado], Con ventaja, Con un rival a X metros, Con [X] [acumulados], Con una sola arma, Con varias armas, Con un arma pequeña, mediana o grande, Con el mismo Tamaño o Con más Tamaño que el arma del rival, Con una mano libre, Con [X] de una estadística, de noche… Tienen que cumplirse todas.
+- Se le suma con «+» lo que haga falta: Con [estado], Sin [estado], Con ventaja, Con un rival a X metros, Con [X] [acumulados], Con una sola arma, Con varias armas, Con un arma pequeña, mediana o grande, Con el mismo Tamaño o Con más Tamaño que el arma del rival, Con una mano libre, Requisito [X] de [atributo], de noche… Tienen que cumplirse todas.
+- **Requisito [X] de [atributo]:** hay que tener X o más de ese atributo, o de su modificador si lo dice. El motor lo mira antes de lanzar y, si no llegas, no te deja usarla. Si vale para toda la técnica, va en «Qué pide»; si es solo para una parte, en el «Cuándo» de esa fila.
 - «En lugar de»: el usuario elige entre esa fila y la que nombra.
 - Base, Rama y Especialidad, dichas en un efecto, son siempre las suyas: su base, su rama y las especialidades de su rama, nunca las de otro árbol. Una mejora que sirve en toda su rama dice «Rama y Especialidad».
 - «Va con»: la técnica no se lanza sola. Se declara con la que nombra, en su misma acción, y se pagan las dos.
@@ -1974,7 +1975,7 @@ Decisión del 31 de diciembre (Ocultar, de Ivan): lo que escondes queda Oculto s
 
 Decisión del 31 de diciembre (Henge, de Ivan): efecto Disfrazarse y estado Disfrazado, para Henge Yang, Henge Yin y Henka Busōshiki.
 
-Decisión del 31 de diciembre (Ryūha No Chūkei, de Ivan): el arma tiene que caber en el Modificador de Fuerza, como en el Ataque Empuñado.
+Decisión del 31 de diciembre (requisitos, de Ivan): «Requisito [X] de [atributo]» para lo que pide un atributo. Kōshoku No Sōjutsu, 25 o 75 de Fuerza. Ryūha No Chūkei, el Tamaño del arma en Modificador de Fuerza, como en el Ataque Empuñado.
 
 Decisión del 31 de diciembre (mejoras de Rango, de Ivan): las del Ataque Arrojadizo alargan solo la distancia y no agrandan el área de Shuriken Kage Bunshin. Llevan el matiz «En Rango».
 

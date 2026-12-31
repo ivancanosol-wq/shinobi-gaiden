@@ -29,6 +29,9 @@ def cond(p):
     if m and m[2] in EST: return True
     if p in ('Con una sola arma', 'Con varias armas', 'Con una mano libre', 'Con el mismo Tamaño', 'Con más Tamaño') or re.fullmatch('Con un arma (pequeña|mediana|grande)', p): return True
     if p == 'Con ventaja' or re.fullmatch(r'Con un rival a \d+ metros', p): return True
+    # Requisito de un atributo (Ivan, 31-12-2026): sin él no se puede usar
+    m = re.fullmatch('Requisito ' + fm + ' de (?:Modificador de )?(.+)', p)
+    if m: return m[1] in CUERPO
     m = re.fullmatch('Con ' + fm + ' de (.+)', p)
     if m: return m[1] in CATS or m[1] in EFE or m[1] in CUERPO
     return p.startswith('Tener ') and p[6:] in TEC

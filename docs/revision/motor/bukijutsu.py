@@ -35,8 +35,7 @@ SECCION = [
  b('BUKI101P','Tōmei Sōbi: arma oculta',TE,'Pasiva','Usuario','0','0','1',*sin,'Tener Tōmei Sōbi','Ninguno','Sin tope',[
   ('Siempre + Con Desarmada + Con un arma pequeña',X,'Ahorrar acciones [0] de Volver a empuñar','Ninguno','Apoyo',U,N,'Siempre'),
   ('Al lanzarla','Rama','Manejar armas [MDESx1]','Opcional + En lugar de Manejar armas + Con manos libres','Ninguna',U,N,'Al momento')],arma=EM),
- b('BUKI102E','Ryūha No Chūkei',TE,'Instantáneo','Melee, Área, Círculo','30','1','1',*sin,'Nada','Ninguno',CADA,[
-  ('Al lanzarla',X,'Manejar armas [MFUEx1]','Con manos libres','Ninguna',U,N,'Al momento'),
+ b('BUKI102E','Ryūha No Chūkei',TE,'Instantáneo','Melee, Área, Círculo','30','1','1',*sin,'Requisito [Tamaño del arma] de Modificador de Fuerza','Ninguno',CADA,[
   ('Al dar',X,'−[FUEx1] de Vida','Ninguno','Ataque',E,N,'Al momento'),
   ('Al dar',X,'Sumar efectos [1] de Arma empuñada','A elegir','Apoyo',U,N,'Al momento')],
   arma='Una empuñada',**{SALE:'Usuario o delante',CUBRE:'[MDESx1 + alcance del arma]'}),
@@ -80,8 +79,8 @@ SECCION = [
  b('BUKI202P','Kage Shuriken No Jutsu: armas pesadas',TE,'Pasiva','Usuario','0','0','Cero',*sin,'Tener Kage Shuriken No Jutsu','Ninguno','Sin tope',[
   ('Al lanzarla','Bukijutsu + Rango','Cambiar Tamaño [+1]','Por cada arma mediana + Salvo Manejar armas',AB,U,N,'Al momento')],arma=AR),
  b('BUKI203E','Kōshoku No Sōjutsu',TE,'Pasiva','Usuario','0','0','Cero',*sin,'Nada','Ninguno','Sin tope',[
-  ('Al lanzarla + Con [25] de Fuerza + Con una sola arma','Bukijutsu','Manejar armas [2]','Opcional + En lugar de Manejar armas','Ninguna',U,N,'Al momento'),
-  ('Al lanzarla + Con [75] de Fuerza + Con una sola arma','Bukijutsu','Manejar armas [3]','Opcional + En lugar de Manejar armas','Ninguna',U,N,'Al momento')],arma='Cualquiera'),
+  ('Al lanzarla + Requisito [25] de Fuerza + Con una sola arma','Bukijutsu','Manejar armas [2]','Opcional + En lugar de Manejar armas','Ninguna',U,N,'Al momento'),
+  ('Al lanzarla + Requisito [75] de Fuerza + Con una sola arma','Bukijutsu','Manejar armas [3]','Opcional + En lugar de Manejar armas','Ninguna',U,N,'Al momento')],arma='Cualquiera'),
  b('BUKI203P','Kōshoku No Sōjutsu: arma clavada',TE,'Pasiva','Objetivo único','0','0','Cero',*sin,'Tener Kōshoku No Sōjutsu','Ninguno','Sin tope',[
   ('Al dar','Rama','Inmovilización','Ninguno','Control',E,'Inmovilizado','Lo dice el estado'),
   ('Al dar','Rama','Comparativa [FUEx1]','Ninguno','Ninguna',E,N,'Lo dice el estado')],arma='Una arrojada grande')],

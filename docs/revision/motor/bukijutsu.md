@@ -108,6 +108,7 @@
 | ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 1 |
 | ¿Qué nivel? | 1 |
+| ¿Qué pide? | Requisito [Tamaño del arma] de Modificador de Fuerza |
 | ¿Cooldown? | Ninguno |
 | ¿Cuántas veces? | 1 vez por turno + Por cada arma |
 | ¿Desde dónde sale? | Usuario o delante |
@@ -117,7 +118,6 @@
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Al lanzarla | Esta | Manejar armas [MFUEx1] | Con manos libres | Ninguna | Usuario | Ninguno | Al momento |
 | Al dar | Esta | −[FUEx1] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
 | Al dar | Esta | Sumar efectos [1] de Arma empuñada | A elegir | Apoyo | Usuario | Ninguno | Al momento |
 
@@ -362,8 +362,8 @@
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Al lanzarla + Con [25] de Fuerza + Con una sola arma | Bukijutsu | Manejar armas [2] | Opcional + En lugar de Manejar armas | Ninguna | Usuario | Ninguno | Al momento |
-| Al lanzarla + Con [75] de Fuerza + Con una sola arma | Bukijutsu | Manejar armas [3] | Opcional + En lugar de Manejar armas | Ninguna | Usuario | Ninguno | Al momento |
+| Al lanzarla + Requisito [25] de Fuerza + Con una sola arma | Bukijutsu | Manejar armas [2] | Opcional + En lugar de Manejar armas | Ninguna | Usuario | Ninguno | Al momento |
+| Al lanzarla + Requisito [75] de Fuerza + Con una sola arma | Bukijutsu | Manejar armas [3] | Opcional + En lugar de Manejar armas | Ninguna | Usuario | Ninguno | Al momento |
 
 ### Kōshoku No Sōjutsu: arma clavada · BUKI203P
 
