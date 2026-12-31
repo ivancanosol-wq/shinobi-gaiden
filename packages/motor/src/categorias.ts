@@ -48,9 +48,14 @@ export const GRUPOS = {
   aQuien: ["Usuario", "Aliados", "Enemigos", "Amigable"],
   /**
    * Con qué se hace (Ivan, 30-12-2026): los estados anulan categorías, sin nombrar técnicas. Mudo, Boca y Voz; un brazo
-   * inútil o las manos ocupadas, Sellos; Ciego, Ojos.
+   * inútil o las manos ocupadas, Sellos; los dos brazos o las dos piernas inútiles, Brazos o Piernas; Ciego, Ojos.
    */
-  usa: ["Boca", "Voz", "Sellos", "Ojos"],
+  usa: ["Boca", "Voz", "Sellos", "Ojos", "Brazos", "Piernas"],
+  /**
+   * Requisito: pide algo para usarse, un atributo, un estado u otra técnica (Ivan, 31-12-2026). Lo que ya pide otra categoría
+   * (Ojos, Sellos…) no la lleva por eso. Con Brazos y Piernas, puesta de momento en las acciones; en las técnicas, según se revisa cada sección.
+   */
+  pide: ["Requisito"],
   /** Por dónde entra: a un Ciego no le afectan los genjutsus de Vista; a un Sordo, los de Oído; a quien vuela, lo de Suelo. */
   entra: ["Vista", "Oído", "Suelo"],
   /**
@@ -1359,36 +1364,42 @@ const OBJETOS: Record<string, string> = {
 const ACCIONES: Record<string, string> = {
   // Mordisco: Daño y Sangrado; no es solo del Ninken, también puede usarlo otra técnica (Ivan, 31-12-2026). Sin Boca: un Mudo también muerde.
   "Moverse": "Acción · Movimiento · Físico · Instantáneo · Usuario",
-  "Levantarse": "Acción · Apoyo · Físico · Instantáneo · Usuario",
-  "Agarrarse a la pared": "Acción · Apoyo · Físico · Instantáneo · Usuario",
+  "Levantarse": "Acción · Requisito · Apoyo · Físico · Instantáneo · Usuario",
+  "Agarrarse a la pared": "Acción · Requisito · Apoyo · Físico · Instantáneo · Usuario · Brazos",
   "Huir": "Acción · Movimiento · Físico · Instantáneo · Usuario",
   "Ocultarse": "Acción · Sigilo · Físico · Instantáneo · Usuario",
   "Buscar": "Acción · Visión · Físico · Instantáneo · Rango · Objetivo único · Enemigos",
-  "Rastrear": "Acción · Visión · Físico · Instantáneo · Rango · Objetivo único · Enemigos",
-  "Marcar": "Acción · Visión · Físico · Instantáneo · Rango · Objetivo único · Enemigos",
-  "Mordisco": "Acción · Ataque · Taijutsu · Corte · Físico · Instantáneo · Melee · Objetivo único · Enemigos",
+  "Rastrear": "Acción · Requisito · Visión · Físico · Instantáneo · Rango · Objetivo único · Enemigos",
+  "Marcar": "Acción · Requisito · Visión · Físico · Instantáneo · Rango · Objetivo único · Enemigos",
+  "Mordisco": "Acción · Requisito · Ataque · Taijutsu · Corte · Físico · Instantáneo · Melee · Objetivo único · Enemigos",
   "Concentrarse": "Acción · Apoyo · Chakra · Concentración · Usuario",
   "Regenerar Chakra": "Acción · Apoyo · Chakra · Instantáneo · Usuario",
   "Meditar": "Acción · Senjutsu · Apoyo · Chakra · Concentración · Usuario",
-  "Liberarse": "Acción · Apoyo · Físico · Mental · Instantáneo · Usuario",
-  "Quitarse algo de encima": "Acción · Apoyo · Físico · Instantáneo · Usuario",
-  "Limpiarse": "Acción · Apoyo · Físico · Instantáneo · Usuario",
-  "Volver a empuñar": "Acción · Apoyo · Físico · Instantáneo · Usuario",
-  "Recoger un arma": "Acción · Apoyo · Físico · Instantáneo · Melee · Usuario",
-  "Combinar objetos": "Acción · Herramienta · Bukijutsu · Apoyo · Físico · Instantáneo · Usuario",
-  "Combinar sello e hilo": "Acción · Herramienta · Bukijutsu · Apoyo · Físico · Instantáneo · Usuario",
-  "Colocar un sello": "Acción · Herramienta · Bukijutsu · Apoyo · Físico · Instantáneo · Melee · Usuario",
-  "Pegar un sello a un rival": "Acción · Herramienta · Bukijutsu · Ataque · Físico · Instantáneo · Melee · Objetivo único · Enemigos",
-  "Detonar un sello": "Acción · Herramienta · Bukijutsu · Ataque · Físico · Instantáneo · Rango · Área · Círculo · Aliados · Enemigos",
-  "Tirar del hilo": "Acción · Bukijutsu · Ataque · Físico · Instantáneo · Rango · Línea · Enemigos",
-  "Soltar o coger el hilo": "Acción · Herramienta · Bukijutsu · Apoyo · Físico · Instantáneo · Usuario",
-  "Lanzar una bomba de humo": "Acción · Herramienta · Bukijutsu · Terreno · Control · Debilitar · Físico · Instantáneo · Rango · Área · Círculo · Aliados · Enemigos",
-  "Colocar una trampa": "Acción · Trampa · Herramienta · Bukijutsu · Apoyo · Físico · Instantáneo · Usuario",
-  "Usar el Botiquín": "Acción · Herramienta · Bukijutsu · Apoyo · Curación · Físico · Instantáneo · Melee · Objetivo único · Usuario · Aliados",
-  "Usar analgésicos": "Acción · Herramienta · Bukijutsu · Apoyo · Físico · Instantáneo · Melee · Objetivo único · Usuario · Aliados",
+  "Liberarse": "Acción · Requisito · Apoyo · Físico · Mental · Instantáneo · Usuario",
+  "Quitarse algo de encima": "Acción · Requisito · Apoyo · Físico · Instantáneo · Usuario · Brazos",
+  "Limpiarse": "Acción · Requisito · Apoyo · Físico · Instantáneo · Usuario",
+  "Empuñar un arma": "Acción · Requisito · Apoyo · Físico · Instantáneo · Usuario · Brazos",
+  "Volver a empuñar": "Acción · Requisito · Apoyo · Físico · Instantáneo · Usuario · Brazos",
+  "Guardar un arma": "Acción · Requisito · Apoyo · Físico · Instantáneo · Usuario · Brazos",
+  "Recoger un arma": "Acción · Requisito · Apoyo · Físico · Instantáneo · Melee · Usuario · Brazos",
+  "Combinar objetos": "Acción · Herramienta · Bukijutsu · Apoyo · Físico · Instantáneo · Usuario · Brazos",
+  "Combinar sello e hilo": "Acción · Herramienta · Bukijutsu · Apoyo · Físico · Instantáneo · Usuario · Brazos",
+  "Colocar un sello": "Acción · Herramienta · Bukijutsu · Apoyo · Físico · Instantáneo · Melee · Usuario · Brazos",
+  "Pegar un sello a un rival": "Acción · Herramienta · Bukijutsu · Ataque · Físico · Instantáneo · Melee · Objetivo único · Enemigos · Brazos",
+  "Detonar un sello": "Acción · Requisito · Herramienta · Bukijutsu · Ataque · Físico · Instantáneo · Rango · Área · Círculo · Aliados · Enemigos",
+  "Tirar del hilo": "Acción · Requisito · Bukijutsu · Ataque · Físico · Instantáneo · Rango · Línea · Enemigos · Brazos",
+  "Soltar o coger el hilo": "Acción · Requisito · Herramienta · Bukijutsu · Apoyo · Físico · Instantáneo · Usuario · Brazos",
+  "Lanzar una bomba de humo": "Acción · Herramienta · Bukijutsu · Terreno · Control · Debilitar · Físico · Instantáneo · Rango · Área · Círculo · Aliados · Enemigos · Brazos",
+  "Colocar una trampa": "Acción · Trampa · Herramienta · Bukijutsu · Apoyo · Físico · Instantáneo · Usuario · Brazos",
+  "Usar el Botiquín": "Acción · Herramienta · Bukijutsu · Apoyo · Curación · Físico · Instantáneo · Melee · Objetivo único · Usuario · Aliados · Brazos",
+  "Usar analgésicos": "Acción · Herramienta · Bukijutsu · Apoyo · Físico · Instantáneo · Melee · Objetivo único · Usuario · Aliados · Brazos",
   "Tomar una píldora": "Acción · Herramienta · Apoyo · Físico · Instantáneo · Usuario",
   "Invocar": "Acción · Invocación · Creación · Físico · Instantáneo · Usuario · Sellos",
-  "Dejar una técnica": "Acción · Apoyo · Chakra · Instantáneo · Usuario",
+  "Dejar una técnica": "Acción · Requisito · Apoyo · Chakra · Instantáneo · Usuario",
+  "Reforzar el Choque": "Acción · Requisito · Ninjutsu · Apoyo · Chakra · Instantáneo · Usuario",
+  "Cortar un jutsu": "Acción · Requisito · Taijutsu · Control · Físico · Instantáneo · Melee · Objetivo único · Enemigos",
+  "Llevar al agarrado": "Acción · Requisito · Taijutsu · Control · Físico · Instantáneo · Melee · Objetivo único · Enemigos",
+  "Tirar al agarrado": "Acción · Requisito · Taijutsu · Ataque · Apoyo · Físico · Instantáneo · Melee · Objetivo único · Enemigos",
 };
 
 const partir = (texto: string | undefined, clave: string, clan?: string, puesto?: string): Categoria[] => {

@@ -40,7 +40,7 @@ export const ESTADOS_MALOS = {
   "Dormido": { tecnicas: "SHIJ302E SHOK202E" },
   "Petrificado": { tecnicas: "INTO103E NAGA003R NAGA301E NAGA302E" },
   "Aturdido": { tecnicas: "INAV303E KIRKAT SUZU201E TENB102E" },
-  "Derribado": { tecnicas: "DOKA003R INOS001R KUSA303E MAKI303E SPOS303E TATS102E YOTS203E" },
+  "Derribado": { tecnicas: "DOKA003R INOS001R KUSA303E MAKI303E SPOS303E TATS102E YOTS203E", otros: ["Tirar al agarrado"] },
   "Desarmado": { tecnicas: "TAJU002R YOTS202E YOTS303E" },
   "Inconsciente": { tecnicas: "INAV303E INBA202E INSE003R INSE103E INTO202E YAMA101B" },
   "Controlado": { tecnicas: "NARA101B NARA101E NARA103E NARA201E NARA202E NARA303E AKIZ002R HYUG001R IZUN302E KODO101E KODO201E KUJA301E NAGA103E SHII103E TERU201E UCHI002R UCHI101E UCHI103E UCHI201E " +
@@ -150,7 +150,7 @@ const BUFF = {
     "TENB201E TENB203E TENB303E TENR101B TENR203E TERU001R TERU101B TERU101E TERU102E TOKA003R TOKA101B TOKA101E " +
     "TOKA202E TOKA302E TOKA303E UCHI101B UCHI102B UCHI302E YAMA303E YANG002R YANG201E YANG303E YIN302E YOTS101B " +
     "YUKI002R YUKI202E",
-  otros: ["Bomba de humo", "Manta de Camuflaje", "Concentrarse", "Ocultarse"],
+  otros: ["Bomba de humo", "Manta de Camuflaje", "Concentrarse", "Ocultarse", "Usar el Botiquín", "Usar analgésicos"],
 };
 
 type Lista = { tecnicas: string; otros?: readonly string[] };
