@@ -4,7 +4,7 @@ AB = 'Apoyo, Buff'
 def t(id, nombre, que, dura, alcance, chakra, acciones, nivel, va, como, pide, cooldown, veces, efectos, porTurno='0', metros='Ninguno'):
     return dict(id=id, nombre=nombre, preguntas={
         '¿Qué es?': que, '¿Cómo afecta?': 'Físico', '¿Cuánto dura?': dura, '¿Qué alcance tiene?': alcance, '¿Cuántos metros?': metros,
-        '¿Cuánto Chakra?': chakra, '¿Cuánto Chakra por turno?': porTurno, '¿Cuántas acciones?': acciones, '¿Qué nivel?': nivel,
+        '¿Cuánto Chakra?': chakra, '¿Cuánto Chakra por turno?': porTurno, '¿Cuánto tarda en prepararse?': 'Nada', '¿Cuántas acciones?': acciones, '¿Qué nivel?': nivel,
         '¿Con qué técnica va?': va, '¿Cómo va con ella?': como, '¿Qué pide?': pide, '¿Cooldown?': cooldown, '¿Cuántas veces?': veces}, efectos=efectos)
 TB, TR, TE, AC = 'Técnica, Taijutsu, Base', 'Técnica, Taijutsu, Rama', 'Técnica, Taijutsu, Especialidad', 'Acción, Taijutsu'
 M1 = 'Melee, Objetivo único'

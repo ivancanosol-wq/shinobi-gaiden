@@ -8,6 +8,7 @@
 | ¿Cuánto dura? | Pasiva |
 | ¿Qué alcance tiene? | Usuario |
 | ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | Cero |
 | ¿Cooldown? | Ninguno |
@@ -32,6 +33,7 @@
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | 2 |
 | ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 1 |
 | ¿Qué nivel? | 1 |
 | ¿Cooldown? | Ninguno |
@@ -55,6 +57,7 @@
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | 2 |
 | ¿Cuánto Chakra? | 30 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 1 |
 | ¿Qué nivel? | 1 |
 | ¿Cooldown? | Ninguno |
@@ -78,6 +81,7 @@
 | ¿Cuánto dura? | Pasiva |
 | ¿Qué alcance tiene? | Usuario |
 | ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | 1 |
 | ¿Qué pide? | Tener Tōmei Sōbi |
@@ -98,6 +102,7 @@
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Melee, Área, Círculo |
 | ¿Cuánto Chakra? | 30 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 1 |
 | ¿Qué nivel? | 1 |
 | ¿Cooldown? | Ninguno |
@@ -121,6 +126,7 @@
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | 2 |
 | ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | 1 |
 | ¿Qué pide? | Tener Ryūha No Chūkei |
@@ -141,6 +147,7 @@
 | ¿Cuánto dura? | Pasiva |
 | ¿Qué alcance tiene? | Usuario |
 | ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | Cero |
 | ¿Qué pide? | Sin Brazo inútil |
@@ -161,6 +168,7 @@
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | 2 |
 | ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | Ninguno |
 | ¿Con qué técnica va? | Ninjutsu + Ataque |
@@ -196,6 +204,7 @@
 | ¿Qué alcance tiene? | Rango, Proyectil |
 | ¿Cuántos metros? | [MFUEx10] |
 | ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 1 |
 | ¿Qué nivel? | Cero |
 | ¿Cooldown? | Ninguno |
@@ -219,6 +228,7 @@
 | ¿Qué alcance tiene? | Rango, Proyectil |
 | ¿Cuántos metros? | [MFUEx10] |
 | ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | Ninguno |
 | ¿Con qué técnica va? | Ataque Arrojadizo |
@@ -243,6 +253,7 @@
 | ¿Qué alcance tiene? | Rango, Proyectil, Área, Círculo |
 | ¿Cuántos metros? | [MFUEx10] |
 | ¿Cuánto Chakra? | 30 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 1 |
 | ¿Qué nivel? | 1 |
 | ¿Cooldown? | Ninguno |
@@ -269,6 +280,7 @@
 | ¿Cuánto dura? | Pasiva |
 | ¿Qué alcance tiene? | Usuario |
 | ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | 1 |
 | ¿Qué pide? | Tener Shuriken Kage Bunshin No Jutsu |
@@ -289,6 +301,7 @@
 | ¿Qué alcance tiene? | Rango, Proyectil |
 | ¿Cuántos metros? | [MFUEx10] |
 | ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 1 |
 | ¿Qué nivel? | Cero |
 | ¿Con qué técnica va? | Ataque Arrojadizo |
@@ -311,6 +324,7 @@
 | ¿Cuánto dura? | Pasiva |
 | ¿Qué alcance tiene? | Usuario |
 | ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | Cero |
 | ¿Qué pide? | Tener Kage Shuriken No Jutsu |
@@ -330,6 +344,7 @@
 | ¿Cuánto dura? | Pasiva |
 | ¿Qué alcance tiene? | Usuario |
 | ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | Cero |
 | ¿Cooldown? | Ninguno |
@@ -349,6 +364,7 @@
 | ¿Cuánto dura? | Pasiva |
 | ¿Qué alcance tiene? | Objetivo único |
 | ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | Cero |
 | ¿Qué pide? | Tener Kōshoku No Sōjutsu |
@@ -382,6 +398,7 @@
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Usuario |
 | ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | Cero |
 | ¿Con qué técnica va? | Herramienta |
@@ -405,6 +422,7 @@
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Usuario |
 | ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | Cero |
 | ¿Con qué técnica va? | Herramienta |
@@ -425,6 +443,7 @@
 | ¿Cuánto dura? | Pasiva |
 | ¿Qué alcance tiene? | Usuario |
 | ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | Cero |
 | ¿Cooldown? | Ninguno |
@@ -443,6 +462,7 @@
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Usuario |
 | ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | Ninguno |
 | ¿Con qué técnica va? | Colocar una trampa |
@@ -467,6 +487,7 @@
 | ¿Cuánto dura? | Pasiva |
 | ¿Qué alcance tiene? | Usuario |
 | ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | Cero |
 | ¿Cooldown? | Ninguno |

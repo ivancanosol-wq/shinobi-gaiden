@@ -9,6 +9,7 @@
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | [Velocidad/2], 2 como poco |
 | ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | Cero |
 | ¿Cooldown? | Lo dice el estado |
@@ -29,6 +30,7 @@
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | 2 |
 | ¿Cuánto Chakra? | 5 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 1 |
 | ¿Qué nivel? | Cero |
 | ¿Cooldown? | 1 turno |
@@ -46,6 +48,7 @@
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | 2 |
 | ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | Ninguno |
 | ¿Con qué técnica va? | Golpe Rápido |
@@ -66,6 +69,7 @@
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | 2 |
 | ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | Cero |
 | ¿Con qué técnica va? | Golpe Rápido |
@@ -88,6 +92,7 @@
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Usuario |
 | ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | 1 |
 | ¿Con qué técnica va? | Golpe Rápido |
@@ -111,6 +116,7 @@
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | 2 |
 | ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | Cero |
 | ¿Con qué técnica va? | Golpe Rápido |
@@ -144,6 +150,7 @@
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | 2 |
 | ¿Cuánto Chakra? | 15 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 1 |
 | ¿Qué nivel? | 1 |
 | ¿Cooldown? | 1 turno |
@@ -162,6 +169,7 @@
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | 2 |
 | ¿Cuánto Chakra? | 15 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | 1 |
 | ¿Con qué técnica va? | Golpe Fuerte |
@@ -182,6 +190,7 @@
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | 2 |
 | ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | Cero |
 | ¿Con qué técnica va? | Golpe Rápido |
@@ -204,6 +213,7 @@
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | 2 |
 | ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | Cero |
 | ¿Qué pide? | Con Entablado |
@@ -234,6 +244,7 @@
 | ¿Cuántos metros? | 2 |
 | ¿Cuánto Chakra? | 35 |
 | ¿Cuánto Chakra por turno? | 25 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 1 |
 | ¿Qué nivel? | 1 |
 | ¿Cooldown? | 1 turno |
@@ -253,6 +264,7 @@
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | 2 |
 | ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | Ninguno |
 | ¿Con qué técnica va? | Agarre |
@@ -273,6 +285,7 @@
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | 2 |
 | ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | Ninguno |
 | ¿Con qué técnica va? | Agarre y Golpe Fuerte |
@@ -293,6 +306,7 @@
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Usuario |
 | ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | Cero |
 | ¿Con qué técnica va? | Agarre |
@@ -314,6 +328,7 @@
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | 2 |
 | ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | Cero |
 | ¿Cooldown? | Ninguno |
@@ -335,6 +350,7 @@
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | 2 |
 | ¿Cuánto Chakra? | 15 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | 1 |
 | ¿Con qué técnica va? | Agarre |
@@ -356,6 +372,7 @@
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | 2 |
 | ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | 1 |
 | ¿Qué pide? | Tener Kōsoku Shime + Sin Entablado |
