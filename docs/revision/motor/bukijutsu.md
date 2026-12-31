@@ -186,12 +186,12 @@
 
 | ¿Cuántas hay? | ¿Qué nivel? | ¿Cuánto Chakra? | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Cero | 10 | Al dar | Esta rama | −[MDESx1] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
-| 1 | 1 | 15 | Al dar | Esta rama | −[MDESx2] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
-| 1 | 1 | 20 | Al dar | Esta rama | −[MDESx3] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
-| 1 | Cero | 10 | Al dar | Esta rama | −[MFUEx1] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
-| 1 | 1 | 15 | Al dar | Esta rama | −[MFUEx2] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
-| 1 | 1 | 20 | Al dar | Esta rama | −[MFUEx3] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
+| 1 | Cero | 10 | Al dar | Rama y Especialidad | −[MDESx1] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
+| 1 | 1 | 15 | Al dar | Rama y Especialidad | −[MDESx2] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
+| 1 | 1 | 20 | Al dar | Rama y Especialidad | −[MDESx3] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
+| 1 | Cero | 10 | Al dar | Rama y Especialidad | −[MFUEx1] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
+| 1 | 1 | 15 | Al dar | Rama y Especialidad | −[MFUEx2] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
+| 1 | 1 | 20 | Al dar | Rama y Especialidad | −[MFUEx3] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
 
 ## Rama 2
 
@@ -381,12 +381,12 @@
 
 | ¿Cuántas hay? | ¿Qué nivel? | ¿Cuánto Chakra? | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Cero | 10 | Al dar | Esta rama | −[MFUEx1] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
-| 1 | 1 | 15 | Al dar | Esta rama | −[MFUEx2] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
-| 1 | 1 | 20 | Al dar | Esta rama | −[MFUEx3] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
-| 1 | Cero | 10 | Al lanzarla | Esta rama | Aumento de alcance [MDESx1] | Ninguno | Apoyo, Buff | Usuario | Ninguno | Al momento |
-| 1 | 1 | 20 | Al lanzarla | Esta rama | Aumento de alcance [MDESx2] | Ninguno | Apoyo, Buff | Usuario | Ninguno | Al momento |
-| 1 | 1 | 30 | Al lanzarla | Esta rama | Aumento de alcance [MDESx3] | Ninguno | Apoyo, Buff | Usuario | Ninguno | Al momento |
+| 1 | Cero | 10 | Al dar | Rama y Especialidad | −[MFUEx1] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
+| 1 | 1 | 15 | Al dar | Rama y Especialidad | −[MFUEx2] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
+| 1 | 1 | 20 | Al dar | Rama y Especialidad | −[MFUEx3] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
+| 1 | Cero | 10 | Al lanzarla | Rama y Especialidad | Aumento de alcance [MDESx1] | Ninguno | Apoyo, Buff | Usuario | Ninguno | Al momento |
+| 1 | 1 | 20 | Al lanzarla | Rama y Especialidad | Aumento de alcance [MDESx2] | Ninguno | Apoyo, Buff | Usuario | Ninguno | Al momento |
+| 1 | 1 | 30 | Al lanzarla | Rama y Especialidad | Aumento de alcance [MDESx3] | Ninguno | Apoyo, Buff | Usuario | Ninguno | Al momento |
 
 ## Rama 3
 
@@ -504,6 +504,6 @@
 
 | ¿Cuántas hay? | ¿Qué nivel? | ¿Cuánto Chakra? | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Cero | 15 | Al lanzarla | Esta rama | +[1] de Sigilo | En Ocultar | Apoyo, Buff | Usuario | Ninguno | Al momento |
-| 2 | 1 | 15 | Al lanzarla | Esta rama | +[1] de Sigilo | En Ocultar | Apoyo, Buff | Usuario | Ninguno | Al momento |
-| 3 | 1 | 15 | Al lanzarla | Esta rama | Usar objetos [1] | Acumulable | Ninguna | Usuario | Ninguno | Al momento |
+| 1 | Cero | 15 | Al lanzarla | Rama y Especialidad | +[1] de Sigilo | En Ocultar | Apoyo, Buff | Usuario | Ninguno | Al momento |
+| 2 | 1 | 15 | Al lanzarla | Rama y Especialidad | +[1] de Sigilo | En Ocultar | Apoyo, Buff | Usuario | Ninguno | Al momento |
+| 3 | 1 | 15 | Al lanzarla | Rama y Especialidad | Usar objetos [1] | Acumulable | Ninguna | Usuario | Ninguno | Al momento |

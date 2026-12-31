@@ -1145,7 +1145,7 @@ El cuándo sale siempre de esta tabla, y las filas de una técnica van en este o
 
 - Se le suma con «+» lo que haga falta: Con [estado], Sin [estado], Con ventaja, Con un rival a X metros, Con [X] [acumulados], Con una sola arma, Con varias armas, Con un arma pequeña, mediana o grande, Con el mismo Tamaño o Con más Tamaño que el arma del rival, Con una mano libre, Con [X] de una estadística, de noche… Tienen que cumplirse todas.
 - «En lugar de»: el usuario elige entre esa fila y la que nombra.
-- «Esta» y «Esta rama»: a qué técnica se aplica. «Esta rama» vale para la técnica de la rama y sus especialidades, y para ninguna otra. Una mejora la dice así cuando sirve en toda su rama.
+- Base, Rama y Especialidad, dichas en un efecto, son siempre las suyas: su base, su rama y las especialidades de su rama, nunca las de otro árbol. Una mejora que sirve en toda su rama dice «Rama y Especialidad».
 - «Va con»: la técnica no se lanza sola. Se declara con la que nombra, en su misma acción, y se pagan las dos.
 
 #### Con qué matiz
@@ -1270,9 +1270,9 @@ Cada técnica lleva todas las que cumpla.
 | Chakra | Actúa sobre el Chakra | Afecta al Chakra o a los Tenketsu. Puede ir con Físico, como el Puño Suave |
 | Corte | Corta, se clava o perfora |   |
 | Clan | Es de ese clan, como Clan Nara |   |
-| Base | La primera técnica de un árbol | Si es Pasiva funciona sola; si no, hay que activarla |
-| Rama | El jutsu de una rama | Aplica siempre la Base de su árbol |
-| Especialidad | Mejora el jutsu de su rama o le da otra forma | Va con la Rama de la que cuelga |
+| Base | La primera técnica de un árbol | Si es Pasiva funciona sola; si no, hay que activarla. Nombrada en un efecto, es la de su mismo árbol |
+| Rama | El jutsu de una rama | Aplica siempre la Base de su árbol. Nombrada en un efecto, es la de su misma rama |
+| Especialidad | Mejora el jutsu de su rama o le da otra forma | Va con la Rama de la que cuelga. Nombrada en un efecto, son las de su misma rama |
 | Dōjutsu | Técnica de los ojos de un clan | Entran las que llevan Ojos + Clan + Técnica |
 | Senjutsu | Usa la energía natural | Entran las que reúnen o usan chakra natural. Solo las usa quien tiene un pacto |
 | Senpō | Técnica del modo Sennin | Solo se usa con un estado Sennin |
@@ -1959,7 +1959,7 @@ Normas completas y revisadas, y todos los documentos de técnicas resumidos. Tar
 
 Decisión del 31 de diciembre (Bukijutsu, efectos nuevos, de Ivan): Cambiar Tamaño, para las armas que cuentan como más grandes o más pequeñas; y Usar objetos, cuántas herramientas se usan en la misma acción. Un aumento puede ser también «de Nivel»: cada arma de más de un Ataque Arrojadizo sube 1 el suyo. Chocar vale también entre dos armas.
 
-Decisión del 31 de diciembre (mejoras de una rama, de Ivan): las mejoras que sirven en toda su rama dicen «Esta rama», porque con categorías valdrían también en técnicas de otros clanes, como el Mecanismo de Senbon.
+Decisión del 31 de diciembre (Base, Rama y Especialidad, de Ivan): cuando un efecto las nombra, remiten a su propia base, rama o especialidades. Así, las mejoras que sirven en toda su rama dicen «Rama y Especialidad» y no alcanzan a otras técnicas.
 
 Decisión del 31 de diciembre (matices, de Ivan): lista cerrada de matices en 14.1, con los nueve que pedía Bukijutsu.
 

@@ -92,7 +92,7 @@ def falla(q, x, donde):
     if n: con_prop.setdefault(n, []).append((donde, q, x))
     else: mal.append((donde, q, x))
 COL = ['¿Cuándo?','¿De qué?','¿Qué efecto?','¿Con qué matiz?','¿Para qué sirve?','¿A quién?','¿Qué estado da?','¿Hasta cuándo?']
-C = [cuando, lambda x: x in ('Esta', 'Esta rama') or tec(x) or x in EST or lista(x), efecto, matiz, lambda x: x == 'Ninguna' or cats(x), cats,
+C = [cuando, lambda x: x == 'Esta' or tec(x) or x in EST or lista(x), efecto, matiz, lambda x: x == 'Ninguna' or cats(x), cats,
      lambda x: x == 'Ninguno' or all(e in EST for e in x.split(' o ')), lambda x: x in HASTA or (x.startswith('Mientras dure ') and x[13:].strip() in EST) or re.fullmatch(r'\d+ turnos?', x)]
 tot, mal = 0, []
 def fila(n, f):
