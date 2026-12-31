@@ -1,0 +1,1612 @@
+[
+ {
+  "rama": "Moverse",
+  "tecnicas": [
+   {
+    "id": "",
+    "nombre": "Moverse",
+    "preguntas": {
+     "¿Qué es?": "Acción, Movimiento",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "0",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope",
+     "¿Cuánto movimiento gasta?": "1 por segundo"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Avanzar [Velocidad/2]",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Movimiento",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Levantarse",
+    "preguntas": {
+     "¿Qué es?": "Acción, Apoyo, Requisito",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "0",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Con Derribado",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope",
+     "¿Cuánto movimiento gasta?": "1"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Quitar Derribado",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Agarrarse a la pared",
+    "preguntas": {
+     "¿Qué es?": "Acción, Apoyo, Requisito",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Brazos",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "0",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Con Cayendo + Con una pared a 2 metros",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope",
+     "¿Cuánto movimiento gasta?": "1"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Quitar Cayendo",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Huir",
+    "preguntas": {
+     "¿Qué es?": "Acción, Movimiento",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al acabar",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Comparativa [Velocidad]",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al ganar",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Escapar",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Movimiento",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al acabar + Con Oculto",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Escapar",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Movimiento",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   }
+  ],
+  "mejoras": []
+ },
+ {
+  "rama": "Verse y esconderse",
+  "tecnicas": [
+   {
+    "id": "",
+    "nombre": "Ocultarse",
+    "preguntas": {
+     "¿Qué es?": "Acción, Sigilo, Buff, Estado",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Sigilo",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Sigilo, Buff",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Lo dice el estado"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Buscar",
+    "preguntas": {
+     "¿Qué es?": "Acción, Visión",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Rango, Objetivo único",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Buscar",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Visión",
+      "¿A quién?": "Enemigos",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Rastrear",
+    "preguntas": {
+     "¿Qué es?": "Acción, Visión, Estado, Requisito",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Rango, Objetivo único",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Con Ninken + Tener Yoshi No Ko",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Rastrear",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Visión",
+      "¿A quién?": "Enemigos",
+      "¿Qué estado da?": "Rastreado",
+      "¿Hasta cuándo?": "Lo dice el estado"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Marcar",
+    "preguntas": {
+     "¿Qué es?": "Acción, Visión, Estado, Requisito",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Rango, Objetivo único",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Con Ninken + Tener Shuryō Mark",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Rastrear [MDESx1]",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Visión",
+      "¿A quién?": "Enemigos",
+      "¿Qué estado da?": "Rastreado",
+      "¿Hasta cuándo?": "Lo dice el estado"
+     }
+    ]
+   }
+  ],
+  "mejoras": []
+ },
+ {
+  "rama": "Golpear",
+  "tecnicas": [
+   {
+    "id": "",
+    "nombre": "Mordisco del Ninken",
+    "preguntas": {
+     "¿Qué es?": "Acción, Ataque, Taijutsu, Corte, Estado, Requisito",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Melee, Objetivo único",
+     "¿Cuántos metros?": "2",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "5",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Con Ninken",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al dar",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "−[FUE/2] de Vida",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Ataque",
+      "¿A quién?": "Enemigos",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al dar",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Sangrado [MDESx1 de su dueño]",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Ataque",
+      "¿A quién?": "Enemigos",
+      "¿Qué estado da?": "Sangrando",
+      "¿Hasta cuándo?": "Lo dice el estado"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Cortar un jutsu",
+    "preguntas": {
+     "¿Qué es?": "Acción, Taijutsu, Requisito",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Melee, Objetivo único",
+     "¿Cuántos metros?": "2",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "0",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Golpe Rápido",
+     "¿Cómo va con ella?": "Además",
+     "¿Qué pide?": "Sin Entablado",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "En respuesta + Al dar",
+      "¿De qué?": "Golpe Rápido",
+      "¿Qué efecto?": "Interrumpir",
+      "¿Con qué matiz?": "Contra Ninjutsu + Rango y Genjutsu + Rango",
+      "¿Para qué sirve?": "Control",
+      "¿A quién?": "Enemigos",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Llevar al agarrado",
+    "preguntas": {
+     "¿Qué es?": "Acción, Taijutsu, Requisito",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Melee, Objetivo único",
+     "¿Cuántos metros?": "2",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "0",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Agarre",
+     "¿Cómo va con ella?": "Además",
+     "¿Qué pide?": "Sin Entablado + Con un rival Inmovilizado",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Llevar consigo",
+      "¿Con qué matiz?": "Mismo objetivo",
+      "¿Para qué sirve?": "Control",
+      "¿A quién?": "Enemigos",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Tirar al agarrado",
+    "preguntas": {
+     "¿Qué es?": "Acción, Taijutsu, Requisito",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Melee, Objetivo único",
+     "¿Cuántos metros?": "2",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "0",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Agarre y Golpe Fuerte",
+     "¿Cómo va con ella?": "Además",
+     "¿Qué pide?": "Sin Entablado + Con un rival Inmovilizado",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al dar",
+      "¿De qué?": "Golpe Fuerte",
+      "¿Qué efecto?": "Derribar",
+      "¿Con qué matiz?": "Mismo objetivo",
+      "¿Para qué sirve?": "Ataque",
+      "¿A quién?": "Enemigos",
+      "¿Qué estado da?": "Derribado",
+      "¿Hasta cuándo?": "Lo dice el estado"
+     },
+     {
+      "¿Cuándo?": "Al dar",
+      "¿De qué?": "Golpe Fuerte",
+      "¿Qué efecto?": "Quitar Inmovilizado",
+      "¿Con qué matiz?": "Mismo objetivo",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Enemigos",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   }
+  ],
+  "mejoras": []
+ },
+ {
+  "rama": "Chakra",
+  "tecnicas": [
+   {
+    "id": "",
+    "nombre": "Concentrarse",
+    "preguntas": {
+     "¿Qué es?": "Acción, Apoyo, Buff, Estado",
+     "¿Cómo afecta?": "Chakra",
+     "¿Cuánto dura?": "Concentración",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1 por segundo",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Concentrarse",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo, Buff",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Concentrado",
+      "¿Hasta cuándo?": "Lo dice el estado"
+     },
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Recuperar Chakra [4 x Tenketsu]",
+      "¿Con qué matiz?": "1 vez por turno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Mientras dure",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Recuperar Chakra [2 x Tenketsu]",
+      "¿Con qué matiz?": "Acumulable",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Regenerar Chakra",
+    "preguntas": {
+     "¿Qué es?": "Acción, Apoyo",
+     "¿Cómo afecta?": "Chakra",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "1 vez por turno"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Recuperar Chakra [4 x Tenketsu]",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Renunciar a Defensa",
+      "¿Con qué matiz?": "En el mismo segundo",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Meditar",
+    "preguntas": {
+     "¿Qué es?": "Acción, Senjutsu, Apoyo",
+     "¿Cómo afecta?": "Chakra",
+     "¿Cuánto dura?": "Concentración",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "3",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Chakra natural [1]",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Dejar una técnica",
+    "preguntas": {
+     "¿Qué es?": "Acción, Apoyo, Requisito",
+     "¿Cómo afecta?": "Chakra",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "0",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Con una técnica en marcha",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Acabar Mantenido",
+      "¿Con qué matiz?": "A elegir",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Reforzar el Choque",
+    "preguntas": {
+     "¿Qué es?": "Acción, Ninjutsu",
+     "¿Cómo afecta?": "Chakra",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Choque",
+     "¿Cómo va con ella?": "Además",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "1 vez por turno"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al perder",
+      "¿De qué?": "Choque",
+      "¿Qué efecto?": "Encadenar Ninjutsu [1]",
+      "¿Con qué matiz?": "Solo mejoras + Misma técnica + Salvo Aliados",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   }
+  ],
+  "mejoras": []
+ },
+ {
+  "rama": "Librarse",
+  "tecnicas": [
+   {
+    "id": "",
+    "nombre": "Liberarse",
+    "preguntas": {
+     "¿Qué es?": "Acción, Requisito",
+     "¿Cómo afecta?": "Físico, Mental",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Resistencia Física y Resistencia Mental y Resistencia Ilusoria",
+     "¿Cómo va con ella?": "Además",
+     "¿Qué pide?": "Con Inmovilizado o Controlado o En una ilusión",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Resistencia Física",
+      "¿Qué efecto?": "Comparativa [FUEx1]",
+      "¿Con qué matiz?": "Contra Físico",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Resistencia Mental",
+      "¿Qué efecto?": "Comparativa [DESx1]",
+      "¿Con qué matiz?": "Contra Mental",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Resistencia Ilusoria",
+      "¿Qué efecto?": "Comparativa [1d20+CCKx1]",
+      "¿Con qué matiz?": "Contra Genjutsu",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al ganar",
+      "¿De qué?": "Resistencia Física",
+      "¿Qué efecto?": "Quitar Inmovilizado",
+      "¿Con qué matiz?": "Contra Físico",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al ganar",
+      "¿De qué?": "Resistencia Física",
+      "¿Qué efecto?": "Quitar Controlado",
+      "¿Con qué matiz?": "Contra Físico",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al ganar",
+      "¿De qué?": "Resistencia Mental",
+      "¿Qué efecto?": "Quitar Controlado",
+      "¿Con qué matiz?": "Contra Mental",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al ganar",
+      "¿De qué?": "Resistencia Ilusoria",
+      "¿Qué efecto?": "Quitar En una ilusión",
+      "¿Con qué matiz?": "Contra Genjutsu",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Quitarse algo de encima",
+    "preguntas": {
+     "¿Qué es?": "Acción, Apoyo, Requisito",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Brazos",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Con un objeto encima",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Recoger Sello explosivo",
+      "¿Con qué matiz?": "A elegir",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Recoger Tetsubishi",
+      "¿Con qué matiz?": "A elegir",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Limpiarse",
+    "preguntas": {
+     "¿Qué es?": "Acción, Apoyo, Requisito",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "0",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Con Corroído + Con agua a 2 metros",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Quitar Corroído",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   }
+  ],
+  "mejoras": []
+ },
+ {
+  "rama": "Armas",
+  "tecnicas": [
+   {
+    "id": "",
+    "nombre": "Empuñar un arma",
+    "preguntas": {
+     "¿Qué es?": "Acción, Apoyo, Requisito",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Brazos",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "0",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Con Desarmada",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Quitar Desarmada",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Volver a empuñar",
+    "preguntas": {
+     "¿Qué es?": "Acción, Apoyo, Requisito",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Brazos",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Con Desarmada",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Quitar Desarmada",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Guardar un arma",
+    "preguntas": {
+     "¿Qué es?": "Acción, Apoyo, Requisito",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Brazos",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "0",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Con Empuñada",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Quitar Empuñada",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Recoger un arma",
+    "preguntas": {
+     "¿Qué es?": "Acción, Apoyo, Requisito",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Melee",
+     "¿Cuántos metros?": "2",
+     "¿Con qué se hace?": "Brazos",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Con un arma a 2 metros",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Recoger Arma",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   }
+  ],
+  "mejoras": []
+ },
+ {
+  "rama": "Herramientas",
+  "tecnicas": [
+   {
+    "id": "",
+    "nombre": "Combinar objetos",
+    "preguntas": {
+     "¿Qué es?": "Acción, Herramienta, Bukijutsu, Apoyo",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Brazos",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope",
+     "¿Con qué arma?": "Ninguna",
+     "¿Cuánta munición gasta?": "1"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Unir Herramienta",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Combinar sello e hilo",
+    "preguntas": {
+     "¿Qué es?": "Acción, Herramienta, Bukijutsu, Apoyo",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Brazos",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "3",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope",
+     "¿Con qué arma?": "Ninguna",
+     "¿Cuánta munición gasta?": "1 por objeto"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Unir Sello explosivo",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Unir Hilo metálico",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Colocar un sello",
+    "preguntas": {
+     "¿Qué es?": "Acción, Herramienta, Bukijutsu, Apoyo",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Melee",
+     "¿Cuántos metros?": "2",
+     "¿Con qué se hace?": "Brazos",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope",
+     "¿Con qué arma?": "Ninguna",
+     "¿Cuánta munición gasta?": "1"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Colocar Sello explosivo",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Pegar un sello a un rival",
+    "preguntas": {
+     "¿Qué es?": "Acción, Herramienta, Bukijutsu, Ataque",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Melee, Objetivo único",
+     "¿Cuántos metros?": "2",
+     "¿Con qué se hace?": "Brazos",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope",
+     "¿Con qué arma?": "Ninguna",
+     "¿Cuánta munición gasta?": "1"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al dar",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Pegar Sello explosivo",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Ataque",
+      "¿A quién?": "Enemigos",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Detonar un sello",
+    "preguntas": {
+     "¿Qué es?": "Acción, Herramienta, Bukijutsu, Ataque, Estado, Requisito",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Rango, Área, Círculo",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Con un objeto colocado",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope",
+     "¿Con qué arma?": "Ninguna",
+     "¿Cuánta munición gasta?": "0",
+     "¿Desde dónde sale?": "Objetivo",
+     "¿Cuánto cubre?": "[MCCKx1]"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Sumar efectos de Herramienta",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Tirar del hilo",
+    "preguntas": {
+     "¿Qué es?": "Acción, Bukijutsu, Ataque, Requisito",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Rango, Línea",
+     "¿Cuántos metros?": "[MDESx5]",
+     "¿Con qué se hace?": "Brazos",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Con un objeto colocado",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope",
+     "¿Con qué arma?": "Una arrojada",
+     "¿Cuánta munición gasta?": "0"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al dar",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Sumar efectos de Arma arrojada",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Recoger Arma",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Soltar el hilo",
+    "preguntas": {
+     "¿Qué es?": "Acción, Herramienta, Bukijutsu, Apoyo, Requisito",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Brazos",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "0",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Con un objeto unido",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope",
+     "¿Con qué arma?": "Ninguna",
+     "¿Cuánta munición gasta?": "0"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Colocar Hilo metálico",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Coger el hilo",
+    "preguntas": {
+     "¿Qué es?": "Acción, Herramienta, Bukijutsu, Apoyo, Requisito",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "2",
+     "¿Con qué se hace?": "Brazos",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "0",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Con un objeto colocado",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope",
+     "¿Con qué arma?": "Ninguna",
+     "¿Cuánta munición gasta?": "0"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Recoger Hilo metálico",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Lanzar una bomba de humo",
+    "preguntas": {
+     "¿Qué es?": "Acción, Herramienta, Bukijutsu, Terreno, Control, Debilitar, Estado",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Rango, Área, Círculo",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Brazos",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope",
+     "¿Con qué arma?": "Ninguna",
+     "¿Cuánta munición gasta?": "1",
+     "¿Desde dónde sale?": "Donde cae",
+     "¿Cuánto cubre?": "[MDESx2]"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Usar objetos [1]",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Sumar efectos de Herramienta",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Colocar una trampa",
+    "preguntas": {
+     "¿Qué es?": "Acción, Trampa, Herramienta, Bukijutsu, Apoyo",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Brazos",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "3",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope",
+     "¿Con qué arma?": "Ninguna",
+     "¿Cuánta munición gasta?": "1",
+     "¿Qué la hace saltar?": "Lo dice su objeto"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Colocar Trampa",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Usar el Botiquín",
+    "preguntas": {
+     "¿Qué es?": "Acción, Herramienta, Bukijutsu, Apoyo, Curación, Buff",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Melee, Objetivo único",
+     "¿Cuántos metros?": "2",
+     "¿Con qué se hace?": "Brazos",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "3",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope",
+     "¿Con qué arma?": "Ninguna",
+     "¿Cuánta munición gasta?": "1"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Usar objetos [1]",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Sumar efectos de Herramienta",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Usar analgésicos",
+    "preguntas": {
+     "¿Qué es?": "Acción, Herramienta, Bukijutsu, Apoyo, Buff",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Melee, Objetivo único",
+     "¿Cuántos metros?": "2",
+     "¿Con qué se hace?": "Brazos",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "3",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope",
+     "¿Con qué arma?": "Ninguna",
+     "¿Cuánta munición gasta?": "1"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Usar objetos [1]",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Sumar efectos de Herramienta",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Tomar una píldora",
+    "preguntas": {
+     "¿Qué es?": "Acción, Herramienta, Apoyo",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "[la que diga la píldora]",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Usar objetos [1]",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Sumar efectos de Herramienta",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   }
+  ],
+  "mejoras": []
+ },
+ {
+  "rama": "Invocar",
+  "tecnicas": [
+   {
+    "id": "",
+    "nombre": "Invocar",
+    "preguntas": {
+     "¿Qué es?": "Acción, Invocación, Creación",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Sellos",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "[el de la técnica]",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Invocar",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Creación",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Invocado o Jefe invocado",
+      "¿Hasta cuándo?": "Lo dice el estado"
+     }
+    ]
+   }
+  ],
+  "mejoras": []
+ }
+]

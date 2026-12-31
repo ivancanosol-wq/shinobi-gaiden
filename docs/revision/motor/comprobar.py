@@ -16,6 +16,9 @@ MATIZ = ['Ninguno','Opcional','Acumulable','Solo mejoras','Mismo objetivo','Mism
  'Con manos libres','Única en el turno','Sin mejoras','Igual que el primero','En el segundo siguiente','En el mismo segundo','Solo de 1 acción']
 FUN = ['Ataque','Defensa','Movimiento','Control','Debilitar','Apoyo','Curación','Terreno','Sigilo','Visión','Creación','Buff']
 TEC = {t['nombre'] for _, ts, _ in S for t in ts} | {'Esquiva', 'Bloqueo'} | {f[0] for f in filas(sec('### 14.6 ', '### 14.7 ')) if len(f) == 6}
+# Cualquier técnica de los documentos vale en «Tener X»
+import glob
+TEC |= {m for d in glob.glob(D + '/../../clan-*.md') + [D + '/../../tecnicas-academia.md'] for m in re.findall(r'^- \*\*(.+?)\*\* \(', open(d).read(), re.M)}
 CUERPO = {'Vida','Chakra','Fuerza','Destreza','Inteligencia','Control de Chakra','Velocidad','Salud','Sigilo'}
 fm = r'\[[^\[\]]+\]'
 num = lambda x: re.fullmatch(r'\d+', x) or re.fullmatch(fm, x)
@@ -102,7 +105,7 @@ def propuesta(q, x):
 def nuevo_efecto(x):
     """(efecto de la tabla o categorías que pide, propuesta)"""
     for e, c in getattr(MOD, 'NUEVOS', {}).items():
-        if x.startswith(e + ' ') and any(re.fullmatch(p, x) for _, q, p in PATRONES if q == '¿Qué efecto?'): return c, None
+        if (x + ' ').startswith(e + ' ') and any(re.fullmatch(p, x) for _, q, p in PATRONES if q == '¿Qué efecto?'): return c, None
     return None, None
 con_prop = {}
 def falla(q, x, donde):
