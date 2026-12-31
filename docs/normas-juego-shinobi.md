@@ -1405,6 +1405,7 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Efecto | Categorías | Qué hace | Estado que da | Estado que quita | Estado que cambia |
 |---|---|---|---|---|---|
 | Sigilo | Sigilo, Buff, Estado, Usuario | Tira Sigilo al cambiar de estado |  |  | Visible a Oculto, si gana la tirada |
+| Disfrazarse | Sigilo, Buff, Estado, Usuario | Toma otro aspecto | Disfrazado |  |  |
 | Detectar | Visión, Enemigos | Descubre sin tirada a todos los enemigos dentro del radio. No lo evitan la cobertura ni el humo |  |  | Oculto a Visible |
 | Buscar | Visión, Enemigos | Tira Sigilo para descubrir a un enemigo |  |  | Oculto a Visible, si gana la tirada |
 | Rastrear | Visión, Estado, Enemigos | Sigue a un enemigo: no puede ocultarse ni engañar con clones | Rastreado |  | Oculto a Visible |
@@ -1514,6 +1515,7 @@ Las especialidades dicen ellas mismas si piden estar Entablado y qué hacen ento
 | Visible | El otro bando te ve |  | Pasar a Oculto |
 | Oculto | Ningún rival te ve. Ver 14.5 | Contra tu ataque, el rival no usa: Defensa ni Choque | Pasar a Visible |
 | Rastreado | Eres Visible siempre para el bando que te rastrea, y sabe que eres el Original aunque tengas clones |  | Que deje de rastrearte |
+| Disfrazado | El rival te ve con otro aspecto y no sabe que eres tú |  | Que te descubra con su tirada de Sigilo, o el fin de la técnica |
 | En el suelo | El de siempre. Te frenan los obstáculos y el terreno, y te afecta lo que lleva Suelo |  | Pasar a Volando, a Cayendo o a Bajo tierra |
 | Volando | Pasas por encima de los obstáculos | No le afecta: Suelo | Fin de la técnica, o un efecto de Volando a Cayendo |
 | Cayendo | Entre Volando y En el suelo. 1 acción y 0 de movimiento, salvo 1 para agarrarte. Si llegas abajo, 1 de Daño por metro |  | Agarrarte, volar o llegar abajo |
@@ -1532,7 +1534,6 @@ Las especialidades dicen ellas mismas si piden estar Entablado y qué hacen ento
 | Protegido con destructible [X] | Para el daño antes que tu Vida y se va gastando. Ver 14.5 |  | Fin de la técnica o llegar a 0 |
 | Inmune | Lo que nombra no te hace nada | No le afecta: lo que nombre | Fin de la técnica |
 | Gigante | +5 a las estadísticas de cuerpo, +1 a los modificadores y un Escudo de [FUE+CCK] que se rehace cada turno. No esquivas a quien no es gigante y solo entablas con otro gigante |  | Fin de la técnica |
-| Disfrazado | El rival te ve con otro aspecto y no sabe que eres tú |  | Que te descubra con su tirada de Sigilo, o el fin de la técnica |
 | Diminuto | +5 de Sigilo y −5 al resto del cuerpo; +1 a MDES y MINT, −1 a MFUE y MCCK. Haces la mitad de daño, esquivas sin cooldown y no bloqueas a quien no es diminuto |  | Fin de la técnica |
 | Sennin Inicial | Entras con 3 puntos de chakra natural y ganas 1 por turno. Tus jutsus de pacto suman [MCCKx2] de Daño sin gastar puntos. Reserva extra de 100 de Chakra | Puedes usar: Senpō, solo los de tu pacto | Salir. Con más de 7 puntos no puedes, salvo que tengas Sennin Perfecto |
 | Sennin Imperfecto | Entras con 5 puntos. +5 a las estadísticas de cuerpo, sin límite. Reserva extra de 200 de Chakra. Se junta con Sennin Inicial | Puedes usar: Senpō, solo los de tu pacto | Salir. Con más de 7 puntos no puedes |
@@ -1927,6 +1928,8 @@ La historia es larga y Claude puede perder el hilo. Para mantener la coherencia 
 ## 20. Estado del trabajo
 
 Normas completas y revisadas, y todos los documentos de técnicas resumidos. Tarea abierta: **blindar las normas** cuando el usuario las dé por cerradas: añadir entonces la norma de que las normas no se pueden cambiar, en `normas-juego-shinobi.md` y en `normas-jugador.md`. `normas-jugador.md` es la versión de este documento que la app muestra en «Normas del juego»: cada cambio de una norma que el jugador ve se copia también allí. Las tareas nuevas se anotan aquí y en el punto 7 de `indice.md`.
+
+Decisión del 31 de diciembre (Henge, de Ivan): efecto Disfrazarse y estado Disfrazado, para Henge Yang, Henge Yin y Henka Busōshiki.
 
 Decisión del 31 de diciembre (brazos y piernas, de Ivan): categorías Brazos y Piernas, con las que se hace un golpe. Con un solo Brazo inútil se golpea con el sano; con los dos, no se usan técnicas de Brazos. Con las piernas, igual.
 
