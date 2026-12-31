@@ -842,7 +842,7 @@ Es una pelea cuerpo a cuerpo a piedra, papel o tijera. Es opcional y no se puede
 - **Golpe que no se ve venir:** si el rival no lo descubre, no puede esquivarlo, bloquearlo, chocar con él ni desviarlo, ni siquiera en Postura Defensiva. Solo Mugen Hanshoku deja esquivarlo. A ti te pasa lo mismo. Vale para un golpe y hasta el final del turno.
 - **Tu Hide:** declaras que tienes una acción oculta y la escribes marcada como [HIDE]. Claude juega a sus NPC como si no la conocieran hasta que se revele. Puedes hacer uno por turno, cuenta como una de tus 3 acciones y su Chakra se paga al declararlo. La app tira tu Sigilo en el segundo en que lo haces. Si fallas la tirada, se revela.
 - **Hide de un NPC:** Claude te cuenta todo lo que hacen los NPC, menos lo que hagan con un Hide que supere tu tirada: eso lo descubres cuando se resuelve.
-- **Buscar:** al final de su turno, quien sospeche que hay alguien oculto hace la misma tirada; si iguala o supera, lo descubre.
+- **Buscar:** quien sospeche que hay alguien oculto puede gastar 1 acción en repetir la misma tirada; si iguala o supera, lo descubre.
 - **Lo que cambia la tirada:** los dōjutsu, las técnicas sensoriales y la Postura Defensiva del rival restan Sigilo a quien se oculta. Algunas técnicas cuentan si te ven de frente o por la espalda: Uso De Herramientas y Kaze No Kage restan de frente, y Reikyori Mizudeppō suma de cerca contra quien te da la espalda.
 
 #### Esconderte
