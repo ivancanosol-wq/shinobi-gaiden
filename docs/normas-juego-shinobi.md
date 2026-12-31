@@ -1988,6 +1988,8 @@ Decisión del 31 de diciembre (Ocultar, de Ivan): lo que escondes queda Oculto s
 
 Decisión del 31 de diciembre (Henge, de Ivan): efecto Disfrazarse y estado Disfrazado, para Henge Yang, Henge Yin y Henka Busōshiki.
 
+Decisión del 31 de diciembre (Hoshi Kai, de Ivan): rompe las ilusiones de gran nivel porque activa el Instinto De Supervivencia antes de intentarlo, sin ningún número más. Sustituye a los +10 que aún suma el motor (de Claude).
+
 Decisión del 31 de diciembre (matiz «Contra quien lo retiene», de Ivan): lo llevan Instinto De Supervivencia, que baja la Inteligencia de quien controla al usuario, y Meikaku, que busca a quien sostiene la ilusión.
 
 Decisión del 31 de diciembre (Umbral, de Ivan): el efecto dice ya qué pasa si aguanta. No cambia Ugoki, Futatsu ni Meikaku. De Claude: el nombre de la condición «Dentro del Umbral».

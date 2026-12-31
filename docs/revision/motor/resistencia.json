@@ -888,6 +888,46 @@
     "efectos": [
      {
       "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Bloqueo de Tenketsu [7-MCCK]",
+      "¿Con qué matiz?": "Opcional",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Tenketsu bloqueados",
+      "¿Hasta cuándo?": "Final del turno siguiente"
+     },
+     {
+      "¿Cuándo?": "Al lanzarla + Con Tenketsu bloqueados",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Encadenar Instinto De Supervivencia [1]",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al lanzarla + Con Tenketsu bloqueados",
+      "¿De qué?": "Resistencia Mental",
+      "¿Qué efecto?": "Comparativa [DESx1]",
+      "¿Con qué matiz?": "Contra Mental",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al ganar + Con Tenketsu bloqueados",
+      "¿De qué?": "Resistencia Mental",
+      "¿Qué efecto?": "Quitar Controlado",
+      "¿Con qué matiz?": "Contra Mental",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al lanzarla",
       "¿De qué?": "Rama",
       "¿Qué efecto?": "Comparativa [1d20+CCKx1]",
       "¿Con qué matiz?": "Contra Genjutsu",
@@ -900,31 +940,11 @@
       "¿Cuándo?": "Al ganar",
       "¿De qué?": "Rama",
       "¿Qué efecto?": "Quitar En una ilusión",
-      "¿Con qué matiz?": "Ninguno",
+      "¿Con qué matiz?": "Contra Genjutsu",
       "¿Para qué sirve?": "Apoyo",
       "¿A quién?": "Usuario, Aliados",
       "¿Qué estado da?": "Ninguno",
       "¿Hasta cuándo?": "Al momento"
-     },
-     {
-      "¿Cuándo?": "Al lanzarla",
-      "¿De qué?": "Esta",
-      "¿Qué efecto?": "Encadenar Instinto De Supervivencia [1]",
-      "¿Con qué matiz?": "Opcional",
-      "¿Para qué sirve?": "Apoyo",
-      "¿A quién?": "Usuario",
-      "¿Qué estado da?": "Ninguno",
-      "¿Hasta cuándo?": "Al momento"
-     },
-     {
-      "¿Cuándo?": "Al lanzarla",
-      "¿De qué?": "Esta",
-      "¿Qué efecto?": "Bloqueo de Tenketsu [7-MCCK]",
-      "¿Con qué matiz?": "Opcional",
-      "¿Para qué sirve?": "Ninguna",
-      "¿A quién?": "Usuario",
-      "¿Qué estado da?": "Tenketsu bloqueados",
-      "¿Hasta cuándo?": "Final del turno siguiente"
      }
     ]
    }

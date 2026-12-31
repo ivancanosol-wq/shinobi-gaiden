@@ -313,10 +313,12 @@
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Al lanzarla | Rama | Comparativa [1d20+CCKx1] | Contra Genjutsu | Ninguna | Usuario, Aliados | Ninguno | Al momento |
-| Al ganar | Rama | Quitar En una ilusión | Ninguno | Apoyo | Usuario, Aliados | Ninguno | Al momento |
-| Al lanzarla | Esta | Encadenar Instinto De Supervivencia [1] | Opcional | Apoyo | Usuario | Ninguno | Al momento |
 | Al lanzarla | Esta | Bloqueo de Tenketsu [7-MCCK] | Opcional | Ninguna | Usuario | Tenketsu bloqueados | Final del turno siguiente |
+| Al lanzarla + Con Tenketsu bloqueados | Esta | Encadenar Instinto De Supervivencia [1] | Ninguno | Apoyo | Usuario | Ninguno | Al momento |
+| Al lanzarla + Con Tenketsu bloqueados | Resistencia Mental | Comparativa [DESx1] | Contra Mental | Ninguna | Usuario | Ninguno | Al momento |
+| Al ganar + Con Tenketsu bloqueados | Resistencia Mental | Quitar Controlado | Contra Mental | Apoyo | Usuario | Ninguno | Al momento |
+| Al lanzarla | Rama | Comparativa [1d20+CCKx1] | Contra Genjutsu | Ninguna | Usuario, Aliados | Ninguno | Al momento |
+| Al ganar | Rama | Quitar En una ilusión | Contra Genjutsu | Apoyo | Usuario, Aliados | Ninguno | Al momento |
 
 ### Mejoras de la Rama 3
 

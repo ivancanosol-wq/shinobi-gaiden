@@ -27,6 +27,7 @@ def despierta(id, nombre, arte, afecta, pide, malo, estado):
       ('Al lanzarla',X,malo,'Ninguno','Ninguna',U,estado,SIG)], afecta=afecta)
 def mejoras(de, a, b):
     return [('1', n, c, ('Al lanzarla','Rama',f'+[{m}x{i}] de {de}','En Comparativa',AB,U,N,'Siguiente comparativa')) for m in (a, b) for i, n, c in (('1','Cero','5'),('2','1','15'),('3','2','25'))]
+TB = ' + Con Tenketsu bloqueados'
 DU = ' + Dentro del Umbral'
 MAS = lambda contra: ('Cada turno',X,'+[10] a su comparativa','Acumulable + '+contra,AB,U,N,'Mientras dure')
 SECCION = [
@@ -61,9 +62,11 @@ SECCION = [
  umbral('RESI302E','Meikaku','Ninjutsu','Mental',ILU,'MCCKx2',CG,[
   ('Mientras dure'+DU,X,'Permitir Buscar',QUIEN,'Apoyo',U,N,'Mientras dure')]),
  r('RESI303E','Hoshi Kai',tipo('Ninjutsu','Especialidad'),'Instantáneo','0','1','Cero','Ninguna','Ninguno','Nada','1 turno','Sin tope',[
+  ('Al lanzarla',X,'Bloqueo de Tenketsu [7-MCCK]','Opcional','Ninguna',U,'Tenketsu bloqueados',SIG),
+  ('Al lanzarla'+TB,X,f'Encadenar {INS} [1]','Ninguno','Apoyo',U,N,'Al momento'),
+  ('Al lanzarla'+TB,'Resistencia Mental','Comparativa [DESx1]',CM,'Ninguna',U,N,'Al momento'),
+  ('Al ganar'+TB,'Resistencia Mental','Quitar Controlado',CM,'Apoyo',U,N,'Al momento'),
   ('Al lanzarla','Rama','Comparativa [1d20+CCKx1]',CG,'Ninguna',UA,N,'Al momento'),
-  ('Al ganar','Rama','Quitar En una ilusión','Ninguno','Apoyo',UA,N,'Al momento'),
-  ('Al lanzarla',X,f'Encadenar {INS} [1]','Opcional','Apoyo',U,N,'Al momento'),
-  ('Al lanzarla',X,'Bloqueo de Tenketsu [7-MCCK]','Opcional','Ninguna',U,'Tenketsu bloqueados',SIG)], alcance='Melee, Objetivo único', metros='2', afecta='Mental, Chakra')],
+  ('Al ganar','Rama','Quitar En una ilusión',CG,'Apoyo',UA,N,'Al momento')], alcance='Melee, Objetivo único', metros='2', afecta='Mental, Chakra')],
  mejoras('Control de Chakra','MFUE','MDES'))]
 PROPUESTAS = []
