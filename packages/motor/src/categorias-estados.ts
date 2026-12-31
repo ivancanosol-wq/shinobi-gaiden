@@ -49,7 +49,7 @@ export const ESTADOS_MALOS = {
       "HYOU302E HYUG003R ICHI303E IWATAI JIKI301E JIKI302E KAGU002R KAGU202E KAZA003R KAZA302E KAZA303E KIDO303E KIRTAI " +
       "KONJ103E KONRAI KONSUI KUMDOT NARA002R NARA203E ORIG101E PAKU103E RAKA301E RAKA302E RYOT102E RYOT103E SPGA301E SPGA302E " +
       "SPOS303E SPSE302E SPTO303E TAIJ203E TAIJ302E TAIJ303E TAJU302E TAJU303E TERU302E TOKA103E TOKA303E YANG201E YANG202E " +
-      "YOTS203E YOTS301E YOTS302E YOTS303E", otros: ["Boomerang de Madera", "Chakram", "Fūma Shuriken", "Kunai", "Kunai Granada", "Senbon", "Senbons Diminutas", "Arco y Flechas", "Bō", "Espadas Kunai", "Hoz", "Kanabō no Samehada", "Katana", "Nudillera Kunai", "Tantō", "Ōishi no ha", "Sello explosivo", "Tetsubishi", "Detonar un sello"] },
+      "YOTS203E YOTS301E YOTS302E YOTS303E", otros: ["Boomerang de Madera", "Chakram", "Fūma Shuriken", "Kunai", "Kunai Granada", "Senbon", "Senbons Diminutas", "Arco y Flechas", "Bō", "Espadas Kunai", "Hoz", "Kanabō no Samehada", "Katana", "Nudillera Kunai", "Tantō", "Ōishi no ha", "Sello explosivo", "Tetsubishi", "Activar un objeto"] },
   "Brazo inútil": { tecnicas: "DOKA201E IWATAI NAGA003R NAGA201E NAGA302E TAIJ302E TERU302E" },
   "Pierna inútil": { tecnicas: "IWATAI NAGA003R NAGA201E TAIJ302E TERU302E" },
   "Tenketsu bloqueados": { tecnicas: "ABUR101B HEIZ302E HYUG302E" },

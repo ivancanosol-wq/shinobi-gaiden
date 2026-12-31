@@ -56,6 +56,8 @@ export const GRUPOS = {
    * (Ojos, Sellos…) no la lleva por eso. Con Brazos y Piernas, puesta de momento en las acciones; en las técnicas, según se revisa cada sección.
    */
   pide: ["Requisito"],
+  /** Activable: el objeto que, una vez puesto, su dueño activa cuando quiere con «Activar un objeto» (Ivan, 31-12-2026). */
+  activa: ["Activable"],
   /** Por dónde entra: a un Ciego no le afectan los genjutsus de Vista; a un Sordo, los de Oído; a quien vuela, lo de Suelo. */
   entra: ["Vista", "Oído", "Suelo"],
   /**
@@ -1325,7 +1327,7 @@ const OBJETOS: Record<string, string> = {
   "Chakram": "Arma · Ataque · Físico · Instantáneo · Melee · Rango · Objetivo único · Proyectil · Enemigos · Corte",
   "Fūma Shuriken": "Arma · Ataque · Físico · Instantáneo · Melee · Rango · Objetivo único · Proyectil · Enemigos · Corte",
   "Kunai": "Arma · Ataque · Físico · Instantáneo · Melee · Rango · Objetivo único · Proyectil · Enemigos · Corte",
-  "Kunai Granada": "Arma · Ataque · Físico · Instantáneo · Rango · Proyectil · Área · Círculo · Enemigos · Corte",
+  "Kunai Granada": "Arma · Activable · Ataque · Físico · Instantáneo · Rango · Proyectil · Área · Círculo · Enemigos · Corte",
   "Senbon": "Arma · Ataque · Físico · Instantáneo · Rango · Proyectil · Enemigos · Corte",
   "Senbons Diminutas": "Arma · Ataque · Físico · Instantáneo · Rango · Proyectil · Enemigos · Corte",
   "Shuriken": "Arma · Ataque · Físico · Instantáneo · Rango · Proyectil · Enemigos · Corte",
@@ -1345,7 +1347,7 @@ const OBJETOS: Record<string, string> = {
   "Kit de Analgésicos": "Herramienta · Apoyo · Físico · Instantáneo · Melee · Objetivo único · Usuario · Aliados",
   "Kit de Trampas": "Herramienta · Trampa · Ataque · Apoyo · Físico · Instantáneo · Rango · Objetivo único · Enemigos",
   "Manta de Camuflaje": "Herramienta · Sigilo · Físico · Mantenido · Usuario",
-  "Sello explosivo": "Herramienta · Ataque · Físico · Instantáneo · Rango · Área · Círculo · Aliados · Enemigos",
+  "Sello explosivo": "Herramienta · Activable · Ataque · Físico · Instantáneo · Rango · Área · Círculo · Aliados · Enemigos",
   "Tetsubishi": "Herramienta · Trampa · Ataque · Terreno · Físico · Instantáneo · Rango · Área · Círculo · Enemigos · Suelo · Corte",
   "Vasija Aburame": "Herramienta · Apoyo · Físico · Pasiva · Usuario",
   "Bandana Ninja": "Herramienta · Defensa · Físico · Pasiva · Usuario",
@@ -1386,7 +1388,7 @@ const ACCIONES: Record<string, string> = {
   "Combinar sello e hilo": "Acción · Herramienta · Bukijutsu · Apoyo · Físico · Instantáneo · Usuario · Brazos",
   "Colocar un sello": "Acción · Herramienta · Bukijutsu · Apoyo · Físico · Instantáneo · Melee · Usuario · Brazos",
   "Pegar un sello a un rival": "Acción · Herramienta · Bukijutsu · Ataque · Físico · Instantáneo · Melee · Objetivo único · Enemigos · Brazos",
-  "Detonar un sello": "Acción · Requisito · Herramienta · Bukijutsu · Ataque · Físico · Instantáneo · Rango · Área · Círculo · Aliados · Enemigos",
+  "Activar un objeto": "Acción · Requisito · Herramienta · Bukijutsu · Ataque · Físico · Instantáneo · Rango · Área · Círculo · Aliados · Enemigos",
   "Tirar del hilo": "Acción · Requisito · Bukijutsu · Ataque · Físico · Instantáneo · Rango · Línea · Enemigos · Brazos",
   "Soltar o coger el hilo": "Acción · Requisito · Herramienta · Bukijutsu · Apoyo · Físico · Instantáneo · Usuario · Brazos",
   "Lanzar una bomba de humo": "Acción · Herramienta · Bukijutsu · Terreno · Control · Debilitar · Físico · Instantáneo · Rango · Área · Círculo · Aliados · Enemigos · Brazos",
