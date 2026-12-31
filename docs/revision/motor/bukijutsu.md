@@ -186,12 +186,12 @@
 
 | ¿Cuántas hay? | ¿Qué nivel? | ¿Cuánto Chakra? | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Cero | 10 | Al dar | Esta rama | −[MDESx1] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
-| 1 | 1 | 15 | Al dar | Esta rama | −[MDESx2] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
-| 1 | 1 | 20 | Al dar | Esta rama | −[MDESx3] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
-| 1 | Cero | 10 | Al dar | Esta rama | −[MFUEx1] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
-| 1 | 1 | 15 | Al dar | Esta rama | −[MFUEx2] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
-| 1 | 1 | 20 | Al dar | Esta rama | −[MFUEx3] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
+| 1 | Cero | 10 | Al dar | Técnica + Bukijutsu + Ataque + Melee | −[MDESx1] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
+| 1 | 1 | 15 | Al dar | Técnica + Bukijutsu + Ataque + Melee | −[MDESx2] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
+| 1 | 1 | 20 | Al dar | Técnica + Bukijutsu + Ataque + Melee | −[MDESx3] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
+| 1 | Cero | 10 | Al dar | Técnica + Bukijutsu + Ataque + Melee | −[MFUEx1] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
+| 1 | 1 | 15 | Al dar | Técnica + Bukijutsu + Ataque + Melee | −[MFUEx2] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
+| 1 | 1 | 20 | Al dar | Técnica + Bukijutsu + Ataque + Melee | −[MFUEx3] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
 
 ## Rama 2
 
@@ -381,12 +381,12 @@
 
 | ¿Cuántas hay? | ¿Qué nivel? | ¿Cuánto Chakra? | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Cero | 10 | Al dar | Esta rama | −[MFUEx1] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
-| 1 | 1 | 15 | Al dar | Esta rama | −[MFUEx2] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
-| 1 | 1 | 20 | Al dar | Esta rama | −[MFUEx3] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
-| 1 | Cero | 10 | Al lanzarla | Esta rama | Aumento de alcance [MDESx1] | Ninguno | Apoyo, Buff | Usuario | Ninguno | Al momento |
-| 1 | 1 | 20 | Al lanzarla | Esta rama | Aumento de alcance [MDESx2] | Ninguno | Apoyo, Buff | Usuario | Ninguno | Al momento |
-| 1 | 1 | 30 | Al lanzarla | Esta rama | Aumento de alcance [MDESx3] | Ninguno | Apoyo, Buff | Usuario | Ninguno | Al momento |
+| 1 | Cero | 10 | Al dar | Técnica + Bukijutsu + Ataque + Proyectil | −[MFUEx1] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
+| 1 | 1 | 15 | Al dar | Técnica + Bukijutsu + Ataque + Proyectil | −[MFUEx2] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
+| 1 | 1 | 20 | Al dar | Técnica + Bukijutsu + Ataque + Proyectil | −[MFUEx3] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
+| 1 | Cero | 10 | Al lanzarla | Técnica + Bukijutsu + Ataque + Proyectil | Aumento de alcance [MDESx1] | Ninguno | Apoyo, Buff | Usuario | Ninguno | Al momento |
+| 1 | 1 | 20 | Al lanzarla | Técnica + Bukijutsu + Ataque + Proyectil | Aumento de alcance [MDESx2] | Ninguno | Apoyo, Buff | Usuario | Ninguno | Al momento |
+| 1 | 1 | 30 | Al lanzarla | Técnica + Bukijutsu + Ataque + Proyectil | Aumento de alcance [MDESx3] | Ninguno | Apoyo, Buff | Usuario | Ninguno | Al momento |
 
 ## Rama 3
 
@@ -409,7 +409,7 @@
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Al lanzarla | Herramienta | Usar objetos [1] | Ninguno | Ninguna | Usuario | Ninguno | Al momento |
+| Al lanzarla | Bukijutsu + Herramienta | Usar objetos [1] | Ninguno | Ninguna | Usuario | Ninguno | Al momento |
 | Al lanzarla + Con Oculto | Herramienta | Ocultar Herramienta | Opcional | Apoyo, Sigilo, Buff | Usuario | Ninguno | Al momento |
 | Al lanzarla + Con Visible | Herramienta | Ocultar Herramienta | Opcional + Solo de 1 acción | Apoyo, Sigilo, Buff | Usuario | Ninguno | Al momento |
 | Al lanzarla + Con Visible | Herramienta | +[MINT-10] de Sigilo | En Ocultar | Apoyo, Buff | Usuario | Ninguno | Al momento |
@@ -433,7 +433,7 @@
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Al lanzarla | Herramienta | Ahorrar acciones [1] de Herramienta | Salvo Trampa | Apoyo | Usuario | Ninguno | Al momento |
+| Al lanzarla | Bukijutsu + Herramienta | Ahorrar acciones [1] de Herramienta | Salvo Trampa | Apoyo | Usuario | Ninguno | Al momento |
 
 ### Senryaku No Ura · BUKI302E
 
@@ -504,6 +504,6 @@
 
 | ¿Cuántas hay? | ¿Qué nivel? | ¿Cuánto Chakra? | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Cero | 15 | Al lanzarla | Esta rama | +[1] de Sigilo | En Ocultar | Apoyo, Buff | Usuario | Ninguno | Al momento |
-| 2 | 1 | 15 | Al lanzarla | Esta rama | +[1] de Sigilo | En Ocultar | Apoyo, Buff | Usuario | Ninguno | Al momento |
-| 3 | 1 | 15 | Al lanzarla | Esta rama | Usar objetos [1] | Acumulable | Ninguna | Usuario | Ninguno | Al momento |
+| 1 | Cero | 15 | Al lanzarla | Bukijutsu + Herramienta | +[1] de Sigilo | En Ocultar | Apoyo, Buff | Usuario | Ninguno | Al momento |
+| 2 | 1 | 15 | Al lanzarla | Bukijutsu + Herramienta | +[1] de Sigilo | En Ocultar | Apoyo, Buff | Usuario | Ninguno | Al momento |
+| 3 | 1 | 15 | Al lanzarla | Bukijutsu + Herramienta | Usar objetos [1] | Acumulable | Ninguna | Usuario | Ninguno | Al momento |

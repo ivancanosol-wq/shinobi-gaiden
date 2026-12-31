@@ -80,7 +80,6 @@ def propuesta(q, x):
     if not PROP: return None
     if x in ('Combinar sello e hilo', 'Ahorrar acciones [0] de Combinar sello e hilo'): return 8
     partes = x.split(' + ')
-    if q in ('¿De qué?', '¿Con qué técnica va?'): return 6 if x == 'Esta rama' else None
     if q == '¿Cómo va con ella?': return 7 if x == 'Le da su forma' else None
     if q == '¿Qué efecto?': return nuevo_efecto(x)[1]
 def nuevo_efecto(x):
