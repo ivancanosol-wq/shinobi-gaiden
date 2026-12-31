@@ -145,7 +145,7 @@ describe("categorías", () => {
     expect(categoriasDeTecnica("NARA101B")).toEqual(["Técnica", "Ninjutsu", "Yin", "Control", "Físico", "Mantenido", "Rango", "Línea", "Enemigos", "Estado", "Clan Nara", "Todo"]);
     expect(categoriasDeTecnica("DOTO001R")).toEqual(["Técnica", "Ninjutsu", "Tierra", "Defensa", "Terreno", "Físico", "Instantáneo", "Melee", "Usuario", "Sellos", "Elemental", "Todo"]);
     expect(categoriasDeTecnica("HYUG101B")).toEqual(["Técnica", "Dōjutsu", "Visión", "Chakra", "Mantenido", "Rango", "Usuario", "Ojos", "Buff", "Clan Hyūga", "Todo"]);
-    expect(categoriasDeObjeto("Bomba de humo")).toEqual(["Herramienta", "Debilitar", "Terreno", "Sigilo", "Físico", "Instantáneo", "Rango", "Área", "Círculo", "Aliados", "Enemigos", "Buff", "Estado", "Todo"]);
+    expect(categoriasDeObjeto("Bomba de humo")).toEqual(["Herramienta", "Control", "Debilitar", "Terreno", "Sigilo", "Físico", "Instantáneo", "Rango", "Área", "Círculo", "Aliados", "Enemigos", "Buff", "Estado", "Todo"]);
   });
 
   it("los atributos salen de las categorías, con sus excepciones", () => {

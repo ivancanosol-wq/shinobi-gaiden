@@ -996,7 +996,7 @@ Detalle (luz del fuego, sombras, caídas, quién se queda quieto): `reglas-motor
 
 ### 13.12 Trampas y emboscadas
 
-- Las trampas se ponen, activan, mueven y quitan con `trampa`; pisarlas o cruzar su hilo lo hace `mover` solo. Ponerla en combate gasta el turno entero; las preparadas antes entran justo después del escenario, sin gastar nada.
+- Las trampas se ponen, mueven y quitan con `trampa`. Saltan solas, sin gastar acción, desde el turno siguiente a ponerlas: con un sello, en cuanto hay un enemigo dentro de su Radio; con un hilo, en cuanto lo cruzan en el mapa; sin ninguno de los dos, al pisarlas. Ponerla en combate gasta el turno entero; las preparadas antes entran justo después del escenario, sin gastar nada.
 - Lo que lleva una trampa al saltar no se ve venir: no hay defensa.
 - **Emboscada**: `emboscada` en `empezar_combate` (quién estaba oculto) en lugar de iniciativa. El que llega tira Sigilo contra el oculto.
 - Insectos de los Aburame en las trampas: 13.17.
@@ -1322,6 +1322,8 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Ahorrar acciones [X] de [qué] | Apoyo, Usuario | Lo que nombra gasta X acciones, en vez de las suyas. 0 es gratis |  |  |  |
 | Permitir [qué] | Apoyo, Usuario | Usa lo que nombra aunque su estado no le deje |  |  |  |
 | Quitar cooldown [de qué] | Apoyo, Usuario | Lo que nombra se puede volver a usar ya |  |  |  |
+| Manejar armas [X] | Bukijutsu | Usa a la vez las armas cuyos Tamaños sumen X como mucho: 1 la pequeña, 2 la mediana y 3 la grande |  |  |  |
+| Ocultar [qué] | Apoyo, Usuario | Tira Sigilo para que el rival no vea lo que nombra: un arma, un hilo, una trampa o una acción. No da el estado Oculto |  |  |  |
 | Sumar efectos [de qué] | Apoyo, Usuario | Su ataque causa además los efectos que nombra |  |  |  |
 | Agotar | Ninguna: es el precio de la técnica | Al acabar, no puede atacar en el turno siguiente | Agotado, a quien la usa |  |  |
 | Crecer | Apoyo, Buff, Estado, Físico, Usuario | Aumenta el tamaño y la fuerza del cuerpo | Gigante |  |  |
@@ -1577,7 +1579,7 @@ Lo que causa todo jutsu de un elemento puro va en su jutsu base, no aquí: Katon
 
 #### Lo que salta solo
 
-No son efectos de una técnica: el motor los aplica en cuanto se cumplen sus condiciones, sin gastar nada más. Son dos golpes enfrentados, que entablan Taijutsu (13.5), dos armas arrojadas que se cruzan en el aire (15.1) y las trampas, desde el turno siguiente a ponerlas: con un sello, en cuanto hay un enemigo dentro de su Radio; con un hilo, en cuanto alguien lo cruza en el mapa.
+No son efectos de una técnica: el motor los aplica en cuanto se cumplen sus condiciones, sin gastar nada más. Son dos golpes enfrentados, que entablan Taijutsu (13.5), dos armas arrojadas que se cruzan en el aire (15.1) y las trampas, desde el turno siguiente a ponerlas (13.12).
 
 ### 14.6 Acciones
 
@@ -1608,7 +1610,7 @@ Van en la misma lista que las técnicas y se leen igual. Llevan la categoría Ac
 | Detonar un sello | Acción, Herramienta, Bukijutsu, Ataque, Estado, Físico, Instantáneo, Rango, Área, Círculo, Aliados, Enemigos | Daño y Lesión del objeto | Da Lesionado | 1 acción, desde el turno siguiente a dejarlo | `herramienta`, «detonar» |
 | Tirar del hilo | Acción, Arma, Bukijutsu, Ataque, Físico, Instantáneo, Rango, Línea, Enemigos, y Corte y Estado si los lleva el arma | El arma vuelve a la mano y golpea a quien esté en medio: Daño y efectos del arma | Los del arma | 1 acción | `herramienta`, «tirar_hilo» |
 | Soltar o coger el hilo | Acción, Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Usuario | Deja la punta del hilo en el suelo, o la vuelve a coger a 2 m o menos |  | Nada | `herramienta`, «soltar_hilo» y «coger_hilo» |
-| Lanzar una bomba de humo | Acción, Herramienta, Bukijutsu, Terreno, Debilitar, Estado, Físico, Instantáneo, Rango, Área, Círculo, Aliados, Enemigos | Humo [10], 2 turnos | Da Visión reducida [10], mientras siga ahí | 1 acción | `usar_tecnica` con BUKI003R |
+| Lanzar una bomba de humo | Acción, Herramienta, Bukijutsu, Terreno, Control, Debilitar, Estado, Físico, Instantáneo, Rango, Área, Círculo, Aliados, Enemigos | Humo [10], 2 turnos. Inmovilización, 2 segundos, a quien tenga menos Destreza que quien la lanza | Da Visión reducida [10], mientras siga ahí, e Inmovilizado | 1 acción | `usar_tecnica` con BUKI003R |
 | Colocar una trampa | Acción, Trampa, Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Usuario | Deja puesta la trampa, que salta sola (14.5). Lo que hace al saltar es del objeto o la técnica que lleva |  | 3 acciones | `trampa`, «colocar» |
 | Usar el Botiquín | Acción, Herramienta, Bukijutsu, Apoyo, Curación, Físico, Instantáneo, Melee, Objetivo único, Usuario, Aliados | A uno mismo o a alguien a 2 m, una cosa: Curación [MDESx2], Salud Curada [MDESx1], Recuperar Velocidad [MDESx1] o Quitar Sangrando | Quita Infectado; Sangrando y Lesionado de su nivel o menos | 3 acciones | `herramienta`, «botiquin» |
 | Usar analgésicos | Acción, Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Melee, Objetivo único, Usuario, Aliados | A uno mismo o a alguien a 2 m: Recuperar una estadística de cuerpo [MINTx1] | Da Infectado [MINTx1] | 3 acciones | `herramienta`, «analgesico» |
@@ -1842,9 +1844,9 @@ La historia es larga y Claude puede perder el hilo. Para mantener la coherencia 
 
 Normas completas y revisadas, y todos los documentos de técnicas resumidos. Tarea abierta: **blindar las normas** cuando el usuario las dé por cerradas: añadir entonces la norma de que las normas no se pueden cambiar, en `normas-juego-shinobi.md` y en `normas-jugador.md`. `normas-jugador.md` es la versión de este documento que la app muestra en «Normas del juego»: cada cambio de una norma que el jugador ve se copia también allí. Las tareas nuevas se anotan aquí y en el punto 7 de `indice.md`.
 
-Decisión del 31 de diciembre (acciones y trampas, de Ivan): las acciones van con las técnicas y llevan la categoría Acción en vez de Técnica. Las trampas saltan solas, sin gastar acción: las de sello, con un enemigo a su alcance; las de hilo, al cruzarlo. Desaparece la acción Activar una trampa.
+Decisión del 31 de diciembre (acciones y trampas, de Ivan): las acciones van con las técnicas y llevan la categoría Acción en vez de Técnica. Las trampas saltan solas, sin gastar acción: las de sello, con un enemigo a su alcance; las de hilo, al cruzarlo. Desaparece la acción Activar una trampa. El Agarre no cambia si es por la espalda: quien está agarrado puede actuar igual.
 
-Decisión del 31 de diciembre (academia, primer grupo revisado; de Claude): efectos nuevos Entablar, Esquivar, Chocar, Umbral, Ahorrar acciones, Quitar cooldown, Sumar efectos, Agotar, Comparativa, Llevar consigo y Permitir; estados nuevos Entablado y Agotado. Golpe sigiloso pide ganar la tirada de Sigilo. Lo que da cada técnica está en `docs/revision/academia.md`.
+Decisión del 31 de diciembre (academia, primer grupo revisado; de Claude): efectos nuevos Entablar, Esquivar, Chocar, Umbral, Ahorrar acciones, Quitar cooldown, Sumar efectos, Agotar, Comparativa, Llevar consigo, Permitir, Manejar armas y Ocultar; estados nuevos Entablado y Agotado. Golpe sigiloso pide ganar la tirada de Sigilo. Lo que da cada técnica está en `docs/revision/academia.md`.
 
 Decisión del 31 de diciembre (acciones, 14.6): a quién va un efecto lo dicen las categorías, sin columna aparte (Ivan). De Claude: categorías en todas las acciones; acciones que faltaban en la tabla (levantarse, huir, quitarse algo de encima, sellos, hilo, bomba de humo, trampas, píldoras, invocar y dejar una técnica); efectos nuevos Avanzar, Buscar, Concentrarse, Chakra natural y Recuperar una estadística; colocar un sello o una trampa no es Ataque, lo es que estalle o salte; liberarse es Apoyo, no Defensa. Buscar gasta 1 acción, además de la tirada que se repite sola cada turno (Ivan). Con miedo se pueden usar todas las acciones que no sean Ataque (Ivan); En pánico, tampoco moverse ni huir (Claude, porque ya solo dejaba defenderse).
 

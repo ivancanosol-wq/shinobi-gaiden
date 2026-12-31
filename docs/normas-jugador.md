@@ -956,7 +956,8 @@ Choque es una técnica que conocen todos los ninjas. Sirve para que un ninjutsu 
 ### 13.12 Trampas y emboscadas
 
 - **Poner una trampa** cuesta un turno completo, tus 3 acciones (2 con Senryaku No Ura); las que preparas antes del combate ya están puestas al empezar. Puedes tener tantas como munición tenga tu Kit de Trampas; los Tetsubishi gastan 1. Si un rival te ve ponerla, se pierde.
-- **Al pisarla**, la víctima tira Sigilo contra la trampa (tu Sigilo, más [MINTx1] con el Kit): si la ve, no la pisa; si no, salta y lo que lleva la trampa la golpea sin que lo vea venir, así que no puede defenderse (13.6). Las que se activan a distancia funcionan desde el turno siguiente.
+- **Al pisarla**, la víctima tira Sigilo contra la trampa (tu Sigilo, más [MINTx1] con el Kit): si la ve, no la pisa; si no, salta y lo que lleva la trampa la golpea sin que lo vea venir, así que no puede defenderse (13.6). Funciona desde el turno siguiente a ponerla.
+- **Con un sello explosivo:** salta sola en cuanto hay un enemigo a su alcance, sin gastar acción.
 - **Con un hilo tendido:** gastas un Hilo metálico (mide [MDESx5] metros como mucho) y la trampa salta cuando un rival lo cruza sin verlo. El hilo le da [MINTx1] de Sigilo más. Si lo ve, lo atraviesa sin que salte. Tus aliados lo cruzan sin tirar.
 - **Tetsubishi:** cada turno en su zona se clava uno más; cada uno hace [MINTx1] de Lesión por turno hasta que te lo quites (1 acción cada uno).
 - **Trampas con insectos de los Aburame:** 13.17.
