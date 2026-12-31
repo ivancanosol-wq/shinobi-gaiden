@@ -1193,7 +1193,7 @@ Cada técnica lleva todas las que cumpla.
 | Apoyo | Ayuda a quien la usa o a un aliado | No se responde con Defensa ni Choque: llega siempre |
 | Curación | Devuelve Vida o Salud, o revive | Quita los estados Infectado, Sangrando y Lesionado |
 | Terreno | Cambia el mapa | Su efecto va a todo el que entre, también a los aliados |
-| Sigilo | Oculta | Da el estado Oculto a quien la usa o a lo que esconde |
+| Sigilo | Oculta | Da el estado Oculto a quien la usa o a lo que esconde, o Disfrazado a quien se transforma |
 | Visión | Descubre a quien se oculta | Cambia el estado Oculto a Visible, o pone Reducción de Sigilo |
 | Creación | Crea un clon, un ser o un arma | A un clon o un ser le da el estado Clon sólido, Clon ilusorio o Invocado |
 | Ninjutsu | Usa chakra | Su Ataque se responde con Defensa o Choque |
@@ -1532,6 +1532,7 @@ Las especialidades dicen ellas mismas si piden estar Entablado y qué hacen ento
 | Protegido con destructible [X] | Para el daño antes que tu Vida y se va gastando. Ver 14.5 |  | Fin de la técnica o llegar a 0 |
 | Inmune | Lo que nombra no te hace nada | No le afecta: lo que nombre | Fin de la técnica |
 | Gigante | +5 a las estadísticas de cuerpo, +1 a los modificadores y un Escudo de [FUE+CCK] que se rehace cada turno. No esquivas a quien no es gigante y solo entablas con otro gigante |  | Fin de la técnica |
+| Disfrazado | El rival te ve con otro aspecto y no sabe que eres tú |  | Que te descubra con su tirada de Sigilo, o el fin de la técnica |
 | Diminuto | +5 de Sigilo y −5 al resto del cuerpo; +1 a MDES y MINT, −1 a MFUE y MCCK. Haces la mitad de daño, esquivas sin cooldown y no bloqueas a quien no es diminuto |  | Fin de la técnica |
 | Sennin Inicial | Entras con 3 puntos de chakra natural y ganas 1 por turno. Tus jutsus de pacto suman [MCCKx2] de Daño sin gastar puntos. Reserva extra de 100 de Chakra | Puedes usar: Senpō, solo los de tu pacto | Salir. Con más de 7 puntos no puedes, salvo que tengas Sennin Perfecto |
 | Sennin Imperfecto | Entras con 5 puntos. +5 a las estadísticas de cuerpo, sin límite. Reserva extra de 200 de Chakra. Se junta con Sennin Inicial | Puedes usar: Senpō, solo los de tu pacto | Salir. Con más de 7 puntos no puedes |
