@@ -1376,6 +1376,7 @@ const ACCIONES: Record<string, string> = {
   "Volver a empuñar": "Acción · Apoyo · Físico · Instantáneo · Usuario",
   "Recoger un arma": "Acción · Apoyo · Físico · Instantáneo · Melee · Usuario",
   "Combinar objetos": "Acción · Herramienta · Bukijutsu · Apoyo · Físico · Instantáneo · Usuario",
+  "Combinar sello e hilo": "Acción · Herramienta · Bukijutsu · Apoyo · Físico · Instantáneo · Usuario",
   "Colocar un sello": "Acción · Herramienta · Bukijutsu · Apoyo · Físico · Instantáneo · Melee · Usuario",
   "Pegar un sello a un rival": "Acción · Herramienta · Bukijutsu · Ataque · Físico · Instantáneo · Melee · Objetivo único · Enemigos",
   "Detonar un sello": "Acción · Herramienta · Bukijutsu · Ataque · Físico · Instantáneo · Rango · Área · Círculo · Aliados · Enemigos",
