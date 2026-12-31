@@ -3,7 +3,7 @@ E, U, N = 'Enemigos', 'Usuario', 'Ninguno'
 AB = 'Apoyo, Buff'
 def t(id, nombre, que, dura, alcance, chakra, acciones, nivel, va, como, pide, cooldown, veces, efectos, porTurno='0', metros='Ninguno', con='Nada', donde='Donde sea'):
     return dict(id=id, nombre=nombre, preguntas={
-        '¿Qué es?': que, '¿Cómo afecta?': 'Físico', '¿Cuánto dura?': dura, '¿Qué alcance tiene?': alcance, '¿Cuántos metros?': metros, '¿Con qué se hace?': con, '¿Dónde da?': donde,
+        '¿Qué es?': que + (', Requisito' if pide != 'Nada' else ''), '¿Cómo afecta?': 'Físico', '¿Cuánto dura?': dura, '¿Qué alcance tiene?': alcance, '¿Cuántos metros?': metros, '¿Con qué se hace?': con, '¿Dónde da?': donde,
         '¿Cuánto Chakra?': chakra, '¿Cuánto Chakra por turno?': porTurno, '¿Cuánto tarda en prepararse?': 'Nada', '¿Cuántas acciones?': acciones, '¿Qué nivel?': nivel,
         '¿Con qué técnica va?': va, '¿Cómo va con ella?': como, '¿Qué pide?': pide, '¿Cooldown?': cooldown, '¿Cuántas veces?': veces}, efectos=efectos)
 TB, TR, TE, AC = 'Técnica, Taijutsu, Base', 'Técnica, Taijutsu, Rama', 'Técnica, Taijutsu, Especialidad', 'Acción, Taijutsu'

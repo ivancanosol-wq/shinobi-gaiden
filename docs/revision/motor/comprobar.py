@@ -121,6 +121,7 @@ for r, ts, ms in S:
         lleva = set(', '.join([x['preguntas']['¿Qué es?'], x['preguntas']['¿Qué alcance tiene?']]).split(', '))
         toca = {q for c in lleva for q in POR_CAT.get(c, {})}; tiene = {q for d in POR_CAT.values() for q in d} & set(x['preguntas'])
         if toca != tiene: mal.append((x['nombre'], 'preguntas de sus categorías', f'sobran {tiene - toca}, faltan {toca - tiene}'))
+        if ('Requisito' in lleva) != (x['preguntas']['¿Qué pide?'] != 'Nada'): mal.append((x['nombre'], 'Requisito', x['preguntas']['¿Qué pide?']))
         for f in x['efectos']: fila(x['nombre'], f)
     for m in ms: fila('Mejora ' + r, m[3]); tot += 3
 np = sum(map(len, con_prop.values()))

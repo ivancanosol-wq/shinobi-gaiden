@@ -44,7 +44,7 @@
 
 | Pregunta | Respuesta |
 | --- | --- |
-| ¿Qué es? | Acción, Taijutsu |
+| ¿Qué es? | Acción, Taijutsu, Requisito |
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | 2 |
@@ -65,7 +65,7 @@
 
 | Pregunta | Respuesta |
 | --- | --- |
-| ¿Qué es? | Técnica, Taijutsu, Especialidad |
+| ¿Qué es? | Técnica, Taijutsu, Especialidad, Requisito |
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | 2 |
@@ -89,7 +89,7 @@
 
 | Pregunta | Respuesta |
 | --- | --- |
-| ¿Qué es? | Técnica, Taijutsu, Especialidad |
+| ¿Qué es? | Técnica, Taijutsu, Especialidad, Requisito |
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Usuario |
 | ¿Cuánto Chakra? | 0 |
@@ -112,7 +112,7 @@
 
 | Pregunta | Respuesta |
 | --- | --- |
-| ¿Qué es? | Técnica, Taijutsu, Especialidad |
+| ¿Qué es? | Técnica, Taijutsu, Especialidad, Requisito |
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | 2 |
@@ -166,7 +166,7 @@
 
 | Pregunta | Respuesta |
 | --- | --- |
-| ¿Qué es? | Técnica, Taijutsu, Especialidad |
+| ¿Qué es? | Técnica, Taijutsu, Especialidad, Requisito |
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | 2 |
@@ -188,7 +188,7 @@
 
 | Pregunta | Respuesta |
 | --- | --- |
-| ¿Qué es? | Técnica, Taijutsu, Especialidad |
+| ¿Qué es? | Técnica, Taijutsu, Especialidad, Requisito |
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | 2 |
@@ -211,7 +211,7 @@
 
 | Pregunta | Respuesta |
 | --- | --- |
-| ¿Qué es? | Técnica, Taijutsu, Especialidad |
+| ¿Qué es? | Técnica, Taijutsu, Especialidad, Requisito |
 | ¿Cuánto dura? | Pasiva |
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | 2 |
@@ -263,7 +263,7 @@
 
 | Pregunta | Respuesta |
 | --- | --- |
-| ¿Qué es? | Acción, Taijutsu |
+| ¿Qué es? | Acción, Taijutsu, Requisito |
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | 2 |
@@ -284,7 +284,7 @@
 
 | Pregunta | Respuesta |
 | --- | --- |
-| ¿Qué es? | Acción, Taijutsu |
+| ¿Qué es? | Acción, Taijutsu, Requisito |
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | 2 |
@@ -306,7 +306,7 @@
 
 | Pregunta | Respuesta |
 | --- | --- |
-| ¿Qué es? | Técnica, Taijutsu, Especialidad |
+| ¿Qué es? | Técnica, Taijutsu, Especialidad, Requisito |
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Usuario |
 | ¿Cuánto Chakra? | 0 |
@@ -349,7 +349,7 @@
 
 | Pregunta | Respuesta |
 | --- | --- |
-| ¿Qué es? | Técnica, Taijutsu, Especialidad |
+| ¿Qué es? | Técnica, Taijutsu, Especialidad, Requisito |
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | 2 |
@@ -371,7 +371,7 @@
 
 | Pregunta | Respuesta |
 | --- | --- |
-| ¿Qué es? | Técnica, Taijutsu, Especialidad |
+| ¿Qué es? | Técnica, Taijutsu, Especialidad, Requisito |
 | ¿Cuánto dura? | Pasiva |
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | 2 |

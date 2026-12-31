@@ -92,7 +92,7 @@
     "id": "",
     "nombre": "Cortar un jutsu",
     "preguntas": {
-     "¿Qué es?": "Acción, Taijutsu",
+     "¿Qué es?": "Acción, Taijutsu, Requisito",
      "¿Cómo afecta?": "Físico",
      "¿Cuánto dura?": "Instantáneo",
      "¿Qué alcance tiene?": "Melee, Objetivo único",
@@ -127,7 +127,7 @@
     "id": "TAIJ101E",
     "nombre": "Uke Nagashi",
     "preguntas": {
-     "¿Qué es?": "Técnica, Taijutsu, Especialidad",
+     "¿Qué es?": "Técnica, Taijutsu, Especialidad, Requisito",
      "¿Cómo afecta?": "Físico",
      "¿Cuánto dura?": "Instantáneo",
      "¿Qué alcance tiene?": "Melee, Objetivo único",
@@ -192,7 +192,7 @@
     "id": "TAIJ102E",
     "nombre": "Kensei No Mōi",
     "preguntas": {
-     "¿Qué es?": "Técnica, Taijutsu, Especialidad",
+     "¿Qué es?": "Técnica, Taijutsu, Especialidad, Requisito",
      "¿Cómo afecta?": "Físico",
      "¿Cuánto dura?": "Instantáneo",
      "¿Qué alcance tiene?": "Usuario",
@@ -257,7 +257,7 @@
     "id": "TAIJ103E",
     "nombre": "Rensoku Dageki",
     "preguntas": {
-     "¿Qué es?": "Técnica, Taijutsu, Especialidad",
+     "¿Qué es?": "Técnica, Taijutsu, Especialidad, Requisito",
      "¿Cómo afecta?": "Físico",
      "¿Cuánto dura?": "Instantáneo",
      "¿Qué alcance tiene?": "Melee, Objetivo único",
@@ -416,7 +416,7 @@
     "id": "TAIJ201E",
     "nombre": "Zutsū Uchi",
     "preguntas": {
-     "¿Qué es?": "Técnica, Taijutsu, Especialidad",
+     "¿Qué es?": "Técnica, Taijutsu, Especialidad, Requisito",
      "¿Cómo afecta?": "Físico",
      "¿Cuánto dura?": "Instantáneo",
      "¿Qué alcance tiene?": "Melee, Objetivo único",
@@ -451,7 +451,7 @@
     "id": "TAIJ202E",
     "nombre": "Ichi-Ni",
     "preguntas": {
-     "¿Qué es?": "Técnica, Taijutsu, Especialidad",
+     "¿Qué es?": "Técnica, Taijutsu, Especialidad, Requisito",
      "¿Cómo afecta?": "Físico",
      "¿Cuánto dura?": "Instantáneo",
      "¿Qué alcance tiene?": "Melee, Objetivo único",
@@ -506,7 +506,7 @@
     "id": "TAIJ203E",
     "nombre": "Kansetsu Uchi",
     "preguntas": {
-     "¿Qué es?": "Técnica, Taijutsu, Especialidad",
+     "¿Qué es?": "Técnica, Taijutsu, Especialidad, Requisito",
      "¿Cómo afecta?": "Físico",
      "¿Cuánto dura?": "Pasiva",
      "¿Qué alcance tiene?": "Melee, Objetivo único",
@@ -655,7 +655,7 @@
     "id": "",
     "nombre": "Llevar al agarrado",
     "preguntas": {
-     "¿Qué es?": "Acción, Taijutsu",
+     "¿Qué es?": "Acción, Taijutsu, Requisito",
      "¿Cómo afecta?": "Físico",
      "¿Cuánto dura?": "Instantáneo",
      "¿Qué alcance tiene?": "Melee, Objetivo único",
@@ -690,7 +690,7 @@
     "id": "",
     "nombre": "Tirar al agarrado",
     "preguntas": {
-     "¿Qué es?": "Acción, Taijutsu",
+     "¿Qué es?": "Acción, Taijutsu, Requisito",
      "¿Cómo afecta?": "Físico",
      "¿Cuánto dura?": "Instantáneo",
      "¿Qué alcance tiene?": "Melee, Objetivo único",
@@ -735,7 +735,7 @@
     "id": "TAIJ301E",
     "nombre": "Sekkō Inyō",
     "preguntas": {
-     "¿Qué es?": "Técnica, Taijutsu, Especialidad",
+     "¿Qué es?": "Técnica, Taijutsu, Especialidad, Requisito",
      "¿Cómo afecta?": "Físico",
      "¿Cuánto dura?": "Instantáneo",
      "¿Qué alcance tiene?": "Usuario",
@@ -855,7 +855,7 @@
     "id": "TAIJ303E",
     "nombre": "Kōsoku Shime",
     "preguntas": {
-     "¿Qué es?": "Técnica, Taijutsu, Especialidad",
+     "¿Qué es?": "Técnica, Taijutsu, Especialidad, Requisito",
      "¿Cómo afecta?": "Físico",
      "¿Cuánto dura?": "Instantáneo",
      "¿Qué alcance tiene?": "Melee, Objetivo único",
@@ -890,7 +890,7 @@
     "id": "TAIJ303P",
     "nombre": "Kōsoku Shime: aguantar",
     "preguntas": {
-     "¿Qué es?": "Técnica, Taijutsu, Especialidad",
+     "¿Qué es?": "Técnica, Taijutsu, Especialidad, Requisito",
      "¿Cómo afecta?": "Físico",
      "¿Cuánto dura?": "Pasiva",
      "¿Qué alcance tiene?": "Melee, Objetivo único",

@@ -1105,6 +1105,7 @@ Son las de las categorías, y se contestan con categorías. Todas contestan a to
 | Qué es | Técnica, Arma, Herramienta, Trampa, Acción |
 | Arte | Ninjutsu, Taijutsu, Genjutsu, Bukijutsu, Dōjutsu, Senjutsu, Senpō, Invocación |
 | Puesto en su árbol | Base, Rama, Especialidad |
+| Si pide algo | Requisito |
 | Naturaleza | Yin, Yang, Fuego, Agua, Tierra, Rayo, Viento, Elemental |
 | Para qué sirve | Ataque, Defensa, Movimiento, Control, Debilitar, Apoyo, Curación, Terreno, Sigilo, Visión, Creación |
 | Cómo afecta | Físico, Mental, Chakra |
@@ -1278,6 +1279,7 @@ Cada técnica lleva todas las que cumpla.
 | Base | La primera técnica de un árbol | Si es Pasiva funciona sola; si no, hay que activarla. Nombrada en un efecto, es la de su mismo árbol |
 | Rama | El jutsu de una rama | Aplica siempre la Base de su árbol. Nombrada en un efecto, es la de su misma rama |
 | Especialidad | Mejora el jutsu de su rama o le da otra forma | Va con la Rama de la que cuelga. Nombrada en un efecto, son las de su misma rama |
+| Requisito | Pide algo para usarse: un atributo, un estado u otra técnica | Dice en «Qué pide» lo que necesita. Si no se cumple, no se usa |
 | Dōjutsu | Técnica de los ojos de un clan | Entran las que llevan Ojos + Clan + Técnica |
 | Senjutsu | Usa la energía natural | Entran las que reúnen o usan chakra natural. Solo las usa quien tiene un pacto |
 | Senpō | Técnica del modo Sennin | Solo se usa con un estado Sennin |
@@ -1733,9 +1735,9 @@ Van en la misma lista que las técnicas y se leen igual. Llevan la categoría Ac
 | Tomar una píldora | Acción, Herramienta, Apoyo, Físico, Instantáneo, Usuario | Lo que diga la píldora |  | Lo que diga la píldora | `usar_tecnica` |
 | Invocar | Acción, Invocación, Creación, Físico, Instantáneo, Usuario, Sellos | Invocar | Da Invocado o Jefe invocado a la criatura | 1 acción y el Chakra de la técnica | `invocacion`, «invocar» |
 | Dejar una técnica | Acción, Apoyo, Chakra, Instantáneo, Usuario | Acaba una técnica Mantenido suya, sale del modo Sennin o retira a su invocación | Quita el estado que daba | Nada | `desactivar_tecnica`; `senjutsu`, «salir»; `invocacion`, «desinvocar» |
-| Cortar un jutsu | Acción, Taijutsu, Control, Físico, Instantáneo, Melee, Objetivo único, Enemigos | Interrumpir, si el Golpe Rápido da en respuesta a un jutsu a distancia. Sin Entablado |  | Va con Golpe Rápido, sin gastar más |  |
-| Llevar al agarrado | Acción, Taijutsu, Control, Físico, Instantáneo, Melee, Objetivo único, Enemigos | Llevar consigo. Sin Entablado |  | Va con Agarre, sin gastar más |  |
-| Tirar al agarrado | Acción, Taijutsu, Ataque, Apoyo, Estado, Físico, Instantáneo, Melee, Objetivo único, Enemigos | Derribar y Quitar Inmovilizado, si el Golpe Fuerte da. Sin Entablado | Da Derribado. Quita Inmovilizado | Va con Agarre y Golpe Fuerte, sin gastar más |  |
+| Cortar un jutsu | Acción, Requisito, Taijutsu, Control, Físico, Instantáneo, Melee, Objetivo único, Enemigos | Interrumpir, si el Golpe Rápido da en respuesta a un jutsu a distancia. Sin Entablado |  | Va con Golpe Rápido, sin gastar más |  |
+| Llevar al agarrado | Acción, Requisito, Taijutsu, Control, Físico, Instantáneo, Melee, Objetivo único, Enemigos | Llevar consigo. Sin Entablado |  | Va con Agarre, sin gastar más |  |
+| Tirar al agarrado | Acción, Requisito, Taijutsu, Ataque, Apoyo, Estado, Físico, Instantáneo, Melee, Objetivo único, Enemigos | Derribar y Quitar Inmovilizado, si el Golpe Fuerte da. Sin Entablado | Da Derribado. Quita Inmovilizado | Va con Agarre y Golpe Fuerte, sin gastar más |  |
 
 Cortar un hilo o anular un sello es un Ataque Arrojadizo (13.14), no una acción.
 
@@ -1974,6 +1976,8 @@ Decisión del 31 de diciembre (condiciones de arma): se añaden a la lista de 14
 Decisión del 31 de diciembre (Ocultar, de Ivan): lo que escondes queda Oculto si ganas la tirada, y tú sigues como estabas.
 
 Decisión del 31 de diciembre (Henge, de Ivan): efecto Disfrazarse y estado Disfrazado, para Henge Yang, Henge Yin y Henka Busōshiki.
+
+Decisión del 31 de diciembre (categoría Requisito, de Ivan): la lleva toda técnica o acción que pide algo para usarse, para que nada quede fuera de categorías, efectos y estados. Lo que ya pone otra categoría (Ojos, Sellos, Boca, Voz) no lo repite.
 
 Decisión del 31 de diciembre (requisitos, de Ivan): «Requisito [X] de [atributo]» para lo que pide un atributo. Kōshoku No Sōjutsu, 25 o 75 de Fuerza. Ryūha No Chūkei, el Tamaño del arma en Modificador de Fuerza, como en el Ataque Empuñado.
 

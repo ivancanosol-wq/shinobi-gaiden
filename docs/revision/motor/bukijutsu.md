@@ -79,7 +79,7 @@
 
 | Pregunta | Respuesta |
 | --- | --- |
-| ¿Qué es? | Técnica, Bukijutsu, Especialidad |
+| ¿Qué es? | Técnica, Bukijutsu, Especialidad, Requisito |
 | ¿Cuánto dura? | Pasiva |
 | ¿Qué alcance tiene? | Usuario |
 | ¿Cuánto Chakra? | 0 |
@@ -100,7 +100,7 @@
 
 | Pregunta | Respuesta |
 | --- | --- |
-| ¿Qué es? | Técnica, Bukijutsu, Especialidad |
+| ¿Qué es? | Técnica, Bukijutsu, Especialidad, Requisito |
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Melee, Área, Círculo |
 | ¿Con qué se hace? | Brazos |
@@ -125,7 +125,7 @@
 
 | Pregunta | Respuesta |
 | --- | --- |
-| ¿Qué es? | Técnica, Bukijutsu, Especialidad |
+| ¿Qué es? | Técnica, Bukijutsu, Especialidad, Requisito |
 | ¿Cuánto dura? | Pasiva |
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | 2 |
@@ -148,7 +148,7 @@
 
 | Pregunta | Respuesta |
 | --- | --- |
-| ¿Qué es? | Técnica, Bukijutsu, Especialidad |
+| ¿Qué es? | Técnica, Bukijutsu, Especialidad, Requisito |
 | ¿Cuánto dura? | Pasiva |
 | ¿Qué alcance tiene? | Usuario |
 | ¿Cuánto Chakra? | 0 |
@@ -168,7 +168,7 @@
 
 | Pregunta | Respuesta |
 | --- | --- |
-| ¿Qué es? | Acción, Bukijutsu |
+| ¿Qué es? | Acción, Bukijutsu, Requisito |
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Cuántos metros? | [2 + alcance del arma] |
@@ -285,7 +285,7 @@
 
 | Pregunta | Respuesta |
 | --- | --- |
-| ¿Qué es? | Técnica, Bukijutsu, Especialidad |
+| ¿Qué es? | Técnica, Bukijutsu, Especialidad, Requisito |
 | ¿Cuánto dura? | Pasiva |
 | ¿Qué alcance tiene? | Usuario |
 | ¿Cuánto Chakra? | 0 |
@@ -329,7 +329,7 @@
 
 | Pregunta | Respuesta |
 | --- | --- |
-| ¿Qué es? | Técnica, Bukijutsu, Especialidad |
+| ¿Qué es? | Técnica, Bukijutsu, Especialidad, Requisito |
 | ¿Cuánto dura? | Pasiva |
 | ¿Qué alcance tiene? | Usuario |
 | ¿Cuánto Chakra? | 0 |
@@ -369,7 +369,7 @@
 
 | Pregunta | Respuesta |
 | --- | --- |
-| ¿Qué es? | Técnica, Bukijutsu, Especialidad |
+| ¿Qué es? | Técnica, Bukijutsu, Especialidad, Requisito |
 | ¿Cuánto dura? | Pasiva |
 | ¿Qué alcance tiene? | Objetivo único |
 | ¿Cuánto Chakra? | 0 |
@@ -467,7 +467,7 @@
 
 | Pregunta | Respuesta |
 | --- | --- |
-| ¿Qué es? | Acción, Bukijutsu, Trampa |
+| ¿Qué es? | Acción, Bukijutsu, Trampa, Requisito |
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Usuario |
 | ¿Cuánto Chakra? | 0 |

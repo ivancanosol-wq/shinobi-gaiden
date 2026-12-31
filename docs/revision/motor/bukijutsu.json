@@ -223,7 +223,7 @@
     "id": "BUKI101P",
     "nombre": "Tōmei Sōbi: arma oculta",
     "preguntas": {
-     "¿Qué es?": "Técnica, Bukijutsu, Especialidad",
+     "¿Qué es?": "Técnica, Bukijutsu, Especialidad, Requisito",
      "¿Cómo afecta?": "Físico",
      "¿Cuánto dura?": "Pasiva",
      "¿Qué alcance tiene?": "Usuario",
@@ -270,7 +270,7 @@
     "id": "BUKI102E",
     "nombre": "Ryūha No Chūkei",
     "preguntas": {
-     "¿Qué es?": "Técnica, Bukijutsu, Especialidad",
+     "¿Qué es?": "Técnica, Bukijutsu, Especialidad, Requisito",
      "¿Cómo afecta?": "Físico",
      "¿Cuánto dura?": "Instantáneo",
      "¿Qué alcance tiene?": "Melee, Área, Círculo",
@@ -319,7 +319,7 @@
     "id": "BUKI102P",
     "nombre": "Ryūha No Chūkei: segundo corte",
     "preguntas": {
-     "¿Qué es?": "Técnica, Bukijutsu, Especialidad",
+     "¿Qué es?": "Técnica, Bukijutsu, Especialidad, Requisito",
      "¿Cómo afecta?": "Físico",
      "¿Cuánto dura?": "Pasiva",
      "¿Qué alcance tiene?": "Melee, Objetivo único",
@@ -366,7 +366,7 @@
     "id": "BUKI103E",
     "nombre": "Ōgata No Kiryū",
     "preguntas": {
-     "¿Qué es?": "Técnica, Bukijutsu, Especialidad",
+     "¿Qué es?": "Técnica, Bukijutsu, Especialidad, Requisito",
      "¿Cómo afecta?": "Físico",
      "¿Cuánto dura?": "Pasiva",
      "¿Qué alcance tiene?": "Usuario",
@@ -403,7 +403,7 @@
     "id": "",
     "nombre": "Canalizar por el arma",
     "preguntas": {
-     "¿Qué es?": "Acción, Bukijutsu",
+     "¿Qué es?": "Acción, Bukijutsu, Requisito",
      "¿Cómo afecta?": "Físico",
      "¿Cuánto dura?": "Instantáneo",
      "¿Qué alcance tiene?": "Melee, Objetivo único",
@@ -751,7 +751,7 @@
     "id": "BUKI201P",
     "nombre": "Shuriken Kage Bunshin No Jutsu: armas ligeras",
     "preguntas": {
-     "¿Qué es?": "Técnica, Bukijutsu, Especialidad",
+     "¿Qué es?": "Técnica, Bukijutsu, Especialidad, Requisito",
      "¿Cómo afecta?": "Físico",
      "¿Cuánto dura?": "Pasiva",
      "¿Qué alcance tiene?": "Usuario",
@@ -836,7 +836,7 @@
     "id": "BUKI202P",
     "nombre": "Kage Shuriken No Jutsu: armas pesadas",
     "preguntas": {
-     "¿Qué es?": "Técnica, Bukijutsu, Especialidad",
+     "¿Qué es?": "Técnica, Bukijutsu, Especialidad, Requisito",
      "¿Cómo afecta?": "Físico",
      "¿Cuánto dura?": "Pasiva",
      "¿Qué alcance tiene?": "Usuario",
@@ -920,7 +920,7 @@
     "id": "BUKI203P",
     "nombre": "Kōshoku No Sōjutsu: arma clavada",
     "preguntas": {
-     "¿Qué es?": "Técnica, Bukijutsu, Especialidad",
+     "¿Qué es?": "Técnica, Bukijutsu, Especialidad, Requisito",
      "¿Cómo afecta?": "Físico",
      "¿Cuánto dura?": "Pasiva",
      "¿Qué alcance tiene?": "Objetivo único",
@@ -1183,7 +1183,7 @@
     "id": "",
     "nombre": "Trampa secreta",
     "preguntas": {
-     "¿Qué es?": "Acción, Bukijutsu, Trampa",
+     "¿Qué es?": "Acción, Bukijutsu, Trampa, Requisito",
      "¿Cómo afecta?": "Físico",
      "¿Cuánto dura?": "Instantáneo",
      "¿Qué alcance tiene?": "Usuario",
