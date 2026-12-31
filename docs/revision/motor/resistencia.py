@@ -39,7 +39,7 @@ SECCION = [
   ('Al lanzarla','Resistencia Física','Comparativa [FUEx1]',CF,'Ninguna',U,N,'Al momento'),
   ('Al lanzarla','Resistencia Mental','Comparativa [DESx1]',CM,'Ninguna',U,N,'Al momento'),
   ('Al lanzarla','Resistencia Ilusoria','Comparativa [1d20+CCKx1]',CG,'Ninguna',U,N,'Al momento'),
-  *[('Al ganar',X,'Quitar '+q,'Ninguno','Apoyo',U,N,'Al momento') for q in ('Inmovilizado','Controlado','En una ilusión')]], afecta='Físico, Mental')], []),
+  *[('Al ganar',R,'Quitar '+q,c,'Apoyo',U,N,'Al momento') for R, q, c in (('Resistencia Física','Inmovilizado',CF),('Resistencia Física','Controlado',CF),('Resistencia Mental','Controlado',CM),('Resistencia Ilusoria','En una ilusión',CG))]], afecta='Físico, Mental')], []),
 ('Rama 1', [
  rama('RESI001R','Resistencia Física','Taijutsu','Físico',FIS,'Control o Inmovilización','FUEx1',CF,['Inmovilizado','Controlado'],[MAS(CF)]),
  sube('RESI101E','Tekkō','Taijutsu','Físico',FIS,'MFUEx2','Fuerza',CF),

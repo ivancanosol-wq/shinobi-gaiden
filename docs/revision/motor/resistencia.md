@@ -40,9 +40,10 @@
 | Al lanzarla | Resistencia Física | Comparativa [FUEx1] | Contra Físico | Ninguna | Usuario | Ninguno | Al momento |
 | Al lanzarla | Resistencia Mental | Comparativa [DESx1] | Contra Mental | Ninguna | Usuario | Ninguno | Al momento |
 | Al lanzarla | Resistencia Ilusoria | Comparativa [1d20+CCKx1] | Contra Genjutsu | Ninguna | Usuario | Ninguno | Al momento |
-| Al ganar | Esta | Quitar Inmovilizado | Ninguno | Apoyo | Usuario | Ninguno | Al momento |
-| Al ganar | Esta | Quitar Controlado | Ninguno | Apoyo | Usuario | Ninguno | Al momento |
-| Al ganar | Esta | Quitar En una ilusión | Ninguno | Apoyo | Usuario | Ninguno | Al momento |
+| Al ganar | Resistencia Física | Quitar Inmovilizado | Contra Físico | Apoyo | Usuario | Ninguno | Al momento |
+| Al ganar | Resistencia Física | Quitar Controlado | Contra Físico | Apoyo | Usuario | Ninguno | Al momento |
+| Al ganar | Resistencia Mental | Quitar Controlado | Contra Mental | Apoyo | Usuario | Ninguno | Al momento |
+| Al ganar | Resistencia Ilusoria | Quitar En una ilusión | Contra Genjutsu | Apoyo | Usuario | Ninguno | Al momento |
 
 ## Rama 1
 
