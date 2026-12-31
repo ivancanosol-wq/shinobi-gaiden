@@ -9,7 +9,6 @@ def d(*a, afecta='Físico', mov='0', **k):
     return r
 # (propuesta, casilla o None, expresión regular)
 PROPUESTAS = [
- (7, '¿Qué efecto?', r'Sumar efectos de Técnica vencida'),
  (8, '¿Cuándo?', r'Al defenderse \+ Sin un rival a 10 metros'), (8, '¿Con qué matiz?', r'Mismo objetivo \+ En el mismo segundo'),
 ]
 # Para qué sirve cada efecto propuesto

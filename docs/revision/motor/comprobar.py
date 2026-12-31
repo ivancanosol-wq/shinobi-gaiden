@@ -56,7 +56,7 @@ def efecto(x):
     m = re.fullmatch('(Acumular|Gastar|Ahorrar acciones|Daño adicional) ' + fm + ' de (.+)', x)
     if m and all(nombra(c) or c in TEC or c == 'Afinidad elemental' for c in re.split(r' \+ | y ', m[2])): return m[1]
     m = re.fullmatch('Sumar efectos( ' + fm + ')? de (.+)', x)
-    if m and nombra(m[2]): return 'Sumar efectos'
+    if m and (nombra(m[2]) or m[2] == 'Técnica vencida'): return 'Sumar efectos'
 def lista(x): return all(all(c in CATS or c in TEC for c in p.split(' + ')) for p in x.split(' y '))
 # «Contra» nombra también un nivel o un efecto (Ivan, 31-12-2026)
 contra = lambda x: lista(x) or x in EFE or re.fullmatch(r'nivel \d+', x)
