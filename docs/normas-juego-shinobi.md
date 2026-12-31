@@ -1401,7 +1401,7 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Quitar Buff [cantidad] | Debilitar, Enemigos | Quita esa cantidad de Buff: estados buenos o efectos positivos |  | Los que llevan Buff |  |
 | Aumento de una estadística o atributo [X] | Apoyo, Buff, Usuario o Aliados | +X a lo que nombra. También «+[X] de Nivel»: sube el nivel de esa técnica al lanzarla |  |  |  |
 | Daño adicional [X] de [categoría] | Apoyo, Buff, Usuario o Aliados | +X al Daño de sus ataques de esa categoría |  |  |  |
-| Aumento de alcance [X] | Apoyo, Buff, Usuario o Aliados | +X metros al Rango o al Radio de sus técnicas |  |  |  |
+| Aumento de alcance [X] | Apoyo, Buff, Usuario o Aliados | +X metros al Rango y al Radio de sus técnicas, lo que tengan |  |  |  |
 | Ventaja en comparativa [X] | Apoyo, Buff, Usuario o Aliados | +X a su comparativa al retener, liberarse o entablar, según diga la técnica |  |  |  |
 | Comparativa [X] | Ninguna: es el número con el que compara la técnica | Lo que pone al retener, resistir o entablar, en lugar de lo de 14.5 |  |  |  |
 | Abaratar técnicas [X] | Apoyo, Buff, Chakra, Usuario o Aliados | −X de Chakra al coste de sus técnicas, o de las que nombre |  |  |  |
@@ -1972,6 +1972,8 @@ Decisión del 31 de diciembre (condiciones de arma): se añaden a la lista de 14
 Decisión del 31 de diciembre (Ocultar, de Ivan): lo que escondes queda Oculto si ganas la tirada, y tú sigues como estabas.
 
 Decisión del 31 de diciembre (Henge, de Ivan): efecto Disfrazarse y estado Disfrazado, para Henge Yang, Henge Yin y Henka Busōshiki.
+
+Decisión del 31 de diciembre (mejoras de Rango, de Ivan): las del Ataque Arrojadizo suman sus metros a la distancia y también al Radio de Shuriken Kage Bunshin. De Claude: Aumento de alcance vale así para los dos; si una técnica solo alarga uno, tendrá que decirlo.
 
 Decisión del 31 de diciembre (herramientas a escondidas, de Ivan): usar una herramienta a la vista ya no cambia el Sigilo según se vea de frente o por la espalda; se quita «[MINT-10] de Sigilo al usarlo de frente» de Uso De Herramientas. Golpe Rápido y Golpe Fuerte van con Brazos o Piernas, sin que el jugador elija.
 
