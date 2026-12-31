@@ -1329,6 +1329,7 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Golpe sigiloso | Ataque, Enemigos | Si gana la tirada de Sigilo, contra este golpe el objetivo no usa: Defensa ni Choque. Con «mismo objetivo», solo vale contra el rival al que dio el golpe anterior |  |  |  |
 | Entablar | Taijutsu, Físico, Estado, Usuario, Enemigos | Se enzarza cuerpo a cuerpo con el objetivo y comparan sus golpes (13.5) | Entablado, los dos |  |  |
 | Ventaja de Velocidad o Destreza | Ataque, Enemigos | Gana el empate en quién llega antes, y esquivarlo gasta 1 más de Esquiva |  |  |  |
+| Pegar [qué] | Ataque, Físico, Enemigos | Le pone encima lo que nombra, sin Daño. Bloquearlo no lo evita |  |  |  |
 
 #### Debilitar
 
@@ -1427,6 +1428,9 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Manejar armas [X] | Bukijutsu | Usa a la vez las armas cuyos Tamaños sumen X como mucho: 1 la pequeña, 2 la mediana y 3 la grande |  |  |  |
 | Cambiar Tamaño [X] | Apoyo, Buff, Usuario | Su arma cuenta como si tuviera otro Tamaño: el doble, la mitad o X más. Cambia con él su Daño adicional, cuántas caben y qué armas desvía, salvo lo que excluya la técnica |  |  |  |
 | Usar objetos [X] | Bukijutsu | Usa X Herramientas o Armas en la misma acción, solas o unidas. Con Acumulable, X más |  |  |  |
+| Colocar [qué] | Apoyo, Físico, Usuario | Deja puesto en un sitio lo que nombra: un sello, una trampa o la punta de un hilo |  |  |  |
+| Unir [qué] | Apoyo, Físico, Usuario | Ata lo que nombra a un arma o a otro objeto, y desde entonces van juntos |  |  |  |
+| Recoger [qué] | Apoyo, Físico, Usuario | Coge lo que nombra, sea de quien sea, si está clavado, caído, puesto o pegado al usuario |  |  |  |
 | Ocultar [qué] | Apoyo, Sigilo, Buff, Estado, Usuario | Tira Sigilo para que el rival no vea lo que nombra: un arma, un hilo, una trampa o una acción. El usuario no cambia de estado |  |  | Lo que nombra: Visible a Oculto, si gana la tirada |
 | Sumar efectos [de qué] | Apoyo, Usuario | Su ataque causa además los efectos que nombra. Con un número, solo esa cantidad |  |  |  |
 | Agotar | Ninguna: es el precio de la técnica | Al acabar, no puede atacar en el turno siguiente | Agotado, a quien la usa |  |  |
@@ -1987,6 +1991,8 @@ Decisión del 31 de diciembre (condiciones de arma): se añaden a la lista de 14
 Decisión del 31 de diciembre (Ocultar, de Ivan): lo que escondes queda Oculto si ganas la tirada, y tú sigues como estabas.
 
 Decisión del 31 de diciembre (Henge, de Ivan): efecto Disfrazarse y estado Disfrazado, para Henge Yang, Henge Yin y Henka Busōshiki.
+
+Decisión del 31 de diciembre (manejar objetos, de Ivan): efectos nuevos Colocar, Unir, Recoger y Pegar. Pegar es un Ataque que se puede esquivar; los otros tres, Apoyo.
 
 Decisión del 31 de diciembre (categorías de las acciones, de Ivan): llevan Requisito las que piden algo, Brazos las que se hacen con las manos (con los dos brazos inútiles no se pueden usar) y Buff el Botiquín y los analgésicos.
 

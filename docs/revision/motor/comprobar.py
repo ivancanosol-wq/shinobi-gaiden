@@ -27,6 +27,8 @@ cats = lambda x: all(c in CATS for c in x.split(', '))
 # Donde se nombra una técnica vale también una categoría, y el arma dice si va en la mano o lanzada (Ivan, 31-12-2026)
 ARMAS = {'Arma empuñada', 'Arma arrojada'}
 nombra = lambda c: c in CATS or c in ARMAS
+# Lo que se coloca, pega, une o recoge (Ivan, 31-12-2026)
+OBJETOS = {'Arma', 'Herramienta', 'Trampa', 'Sello explosivo', 'Hilo metálico', 'Tetsubishi'}
 def cond(p):
     m = re.fullmatch(r'(Con|Sin) (?:un rival )?(.+)', p)
     if m and all(e in EST for e in m[2].split(' o ')): return True
@@ -54,6 +56,8 @@ def efecto(x):
     if b.startswith('Resistencia a ') and (b[14:] in CATS or b[14:] in EFE): return 'Resistencia a'
     if b.startswith('Ocultar ') and b[8:] in TEC: return 'Ocultar'
     if b.startswith('Encadenar ') and b[10:] in CATS: return 'Encadenar'
+    m = re.fullmatch('(Colocar|Pegar|Unir|Recoger) (.+)', b)
+    if m and m[2] in OBJETOS: return m[1]
     if b.startswith('Desviar ') and nombra(b[8:]): return 'Desviar'
     if b.startswith('Ocultar ') and b[8:] in CATS: return 'Ocultar'
     if b.startswith('Quitar cooldown de ') and b[19:] in CATS: return 'Quitar cooldown'
