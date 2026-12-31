@@ -13,6 +13,8 @@ import { motivoBlanco } from "./despiste.js";
 import { dañoDe } from "./medidores.js";
 import { motivoNoEntabla } from "./ninken.js";
 import { atributosEnCombate, buscarParticipante, modDe, valorDe } from "./preparar.js";
+import { ENTABLADO } from "../tablas/entablado.js";
+import { formulaDeTabla } from "../tablas/lector.js";
 import { AGARRE, pararConUke, siguienteEsSigilosa } from "./maniobras.js";
 import { desactivarMantenida, reglasDe } from "./tecnicas.js";
 import { derribarAlPasar, terrenoDe } from "./gigante.js";
@@ -24,11 +26,11 @@ const redondo = (n: number) => Math.round(n * 10) / 10;
 // Entablar Taijutsu (normas 13.5)
 // ---------------------------------------------------------------------------
 
-/** Golpe Rápido, Golpe Fuerte y Agarre (tecnicas-academia.md). */
-export const MANIOBRAS = ["TAIJ001R", "TAIJ002R", "TAIJ003R"];
-export const NOMBRE_MANIOBRA: Record<string, string> = { TAIJ001R: "Golpe Rápido", TAIJ002R: "Golpe Fuerte", TAIJ003R: "Agarre" };
+/** Golpe Rápido, Golpe Fuerte y Agarre: lo que hacen aquí sale del estado Entablado (tablas/entablado.ts). */
+export const MANIOBRAS = ENTABLADO.golpes.map((g) => g.id);
+export const NOMBRE_MANIOBRA: Record<string, string> = Object.fromEntries(ENTABLADO.golpes.map((g) => [g.id, g.nombre]));
 /** Piedra, papel o tijera: Golpe Rápido vence a Agarre, Agarre a Golpe Fuerte y Golpe Fuerte a Golpe Rápido. */
-export const VENCE_A: Record<string, string> = { TAIJ001R: "TAIJ003R", TAIJ003R: "TAIJ002R", TAIJ002R: "TAIJ001R" };
+export const VENCE_A: Record<string, string> = Object.fromEntries(ENTABLADO.golpes.map((g) => [g.id, ENTABLADO.golpes.find((x) => x.nombre === g.venceA)!.id]));
 export const COOLDOWN_ENTABLAR = "ENTABLAR";
 
 /**
@@ -91,15 +93,16 @@ export function entablarTaijutsu(
   const misma = ta.id === tb.id;
   // Con el mismo golpe no cuentan las mejoras de comparativa; la ventaja de Uke Nagashi, sí.
   const igual = (p: Participante, t: TecnicaLanzada) =>
-    t.id === AGARRE ? atributosEnCombate(p).FUE + valorDe(t.efectos, /^de fuerza$/) : daño(p, t) + (t.uke ? modDe(atributosEnCombate(p), "DES") : 0);
+    t.id === AGARRE ? atributosEnCombate(p).FUE + valorDe(t.efectos, /^de fuerza$/) : daño(p, t) + (t.uke ? (calcularFormula(formulaDeTabla("TAIJ101E", "a su comparativa"), atributosEnCombate(p)) ?? 0) : 0);
   let va = misma ? igual(a, ta) : comp(ta) + (extra.a ?? 0);
   let vb = misma ? igual(b, tb) : comp(tb) + (extra.b ?? 0);
-  if (VENCE_A[ta.id] === tb.id) va += modDe(atributosEnCombate(a), "FUE");
-  if (VENCE_A[tb.id] === ta.id) vb += modDe(atributosEnCombate(b), "FUE");
+  const suma = (p: Participante, f: string) => calcularFormula(f, atributosEnCombate(p)) ?? 0;
+  if (VENCE_A[ta.id] === tb.id) va += suma(a, ENTABLADO.ventaja);
+  if (VENCE_A[tb.id] === ta.id) vb += suma(b, ENTABLADO.ventaja);
   const ventajaA = !!a.ventajaEntablado;
   const ventajaB = !!b.ventajaEntablado;
-  if (a.ventajaEntablado) va += modDe(atributosEnCombate(a), "FUE");
-  if (b.ventajaEntablado) vb += modDe(atributosEnCombate(b), "FUE");
+  if (a.ventajaEntablado) va += suma(a, ENTABLADO.ventaja);
+  if (b.ventajaEntablado) vb += suma(b, ENTABLADO.ventaja);
   for (const p of [a, b]) {
     p.ventajaEntablado = false;
     p.agarradoPor = null;
@@ -162,7 +165,7 @@ export function romperEntablado(c: Combate, nombre: string): { resumen: string }
     x.entablado = null;
     x.ventajaEntablado = false;
     x.agarradoPor = null;
-    x.cooldowns[COOLDOWN_ENTABLAR] = 2;
+    x.cooldowns[COOLDOWN_ENTABLAR] = ENTABLADO.cooldown + 1; // lo que queda de este turno y el siguiente
   }
   return { resumen: `Se rompe el entablado entre ${p.nombre}${otro ? ` y ${otro.nombre}` : ""}: 1 turno sin poder entablar.` };
 }

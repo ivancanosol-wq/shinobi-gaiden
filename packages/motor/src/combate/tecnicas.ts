@@ -58,6 +58,7 @@ import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo 
 import { tirarDado, type Aleatorio } from "../dados.js";
 import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../pasivas.js";
 import { AGARRE, DAGEKI, prepararManiobra } from "./maniobras.js";
+import { esperaDeTabla } from "../tablas/lector.js";
 import { DOMINIO, MIMESIS, NAIZAI, amputar, gastarFuentes, lanzarPorLaBoca, motivoBoca, motivoFuentes, yaPorLaBoca } from "./manos.js";
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
@@ -531,7 +532,8 @@ export function registrarTecnica(
     // Kōri Shunpō: «no tiene cooldown y puede repetirse cuantas veces haga falta».
     t.id !== SHUNPO
   ) {
-    p.cooldowns[t.id] = 2; // este turno y el siguiente (baja a 1 al terminar este)
+    // Este turno y el siguiente (baja a 1 al terminar este); «1 vez por turno» en su tabla (Kōsoku Shime), solo este.
+    p.cooldowns[t.id] = esperaDeTabla(t.id) === "este turno" ? 1 : 2;
   }
   if (t.id === ID_ESQUIVA) {
     // DEFE001R: nivel 1 de base, +1 por cada mejora «+1 Nivel» aplicada.

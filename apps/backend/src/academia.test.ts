@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { cerrarTurno, motivoDeclaradas, type Combate, type Participante } from '@shinobi/motor';
+import { cerrarTurno, estadosDelMapa, motivoDeclaradas, movimientosMaximos, type Combate, type Participante } from '@shinobi/motor';
 
 import type { PartidaCargada } from './datos.js';
 import type { ContextoSesion, DatosSesion } from './datos-sesion.js';
@@ -282,6 +282,55 @@ describe('Taijutsu de academia', () => {
     await expect(s.agarra(s.yo, s.yami, true)).rejects.toThrow(/turno siguiente/);
     s.turno();
     expect(await s.agarra(s.yo, s.yami, true)).toMatchObject({ gana: 'defensor' });
+  });
+
+  it('Kōsoku Shime no gasta acción y se puede pagar cada turno, una vez (su tabla; Ivan, 31-12-2026)', async () => {
+    const s = await sala(['Kōsoku Shime']);
+    s.yami.atributos.FUE = 10;
+    await s.usa('TAIJ003R');
+    await s.agarra();
+    for (let i = 0; i < 2; i++) {
+      s.turno();
+      const antes = s.yo.chakra;
+      await s.usa('TAIJ303E');
+      expect([s.yo.acciones ?? 0, antes - s.yo.chakra]).toEqual([0, 15]);
+      await s.ataca();
+      expect(de(s.yami, 'Lesión')).toHaveLength(i + 1);
+      await expect(s.usa('TAIJ303E')).rejects.toThrow(/cooldown/);
+    }
+  });
+
+  it('Llevar y tirar al agarrado: se mueven juntos, y el Golpe Fuerte lo deja Derribado un turno (normas 14.4 y 14.6)', async () => {
+    const s = await sala();
+    s.yami.atributos.FUE = 10;
+    await s.usa('TAIJ003R');
+    await s.agarra();
+    expect((await s.h('mover', { personaje: 'Hinoka', x: 5, y: 0, segundos: 1 })).resumen).toMatch(/Se lleva consigo a Yami/);
+    expect([s.yo.pos, s.yami.pos]).toMatchObject([{ x: 5, y: 0 }, { x: 5, y: 1 }]);
+    await s.usa('TAIJ002R');
+    await s.ataca();
+    expect([de(s.yami, 'Control físico'), s.yo.mantenidas, de(s.yami, 'Derribado')]).toMatchObject([[], [], [{ origen: 'TAIJ002R' }]]);
+    // Este turno no le cuesta nada; el siguiente, 1; después, ya está en pie.
+    expect(movimientosMaximos(s.yami)).toBe(3);
+    s.turno();
+    expect([movimientosMaximos(s.yami), estadosDelMapa(s.yami)]).toEqual([2, expect.arrayContaining(['derribado'])]);
+    s.turno();
+    expect([movimientosMaximos(s.yami), de(s.yami, 'Derribado')]).toEqual([3, []]);
+  });
+
+  it('el agarrado se suelta si acierta un Golpe Fuerte a quien lo sujeta, y no con un Golpe Rápido (normas 14.4)', async () => {
+    const s = await sala();
+    s.yami.atributos.FUE = 10;
+    await s.usa('TAIJ003R');
+    await s.agarra();
+    await s.el('TAIJ001R');
+    await s.ataca('ninguna', s.yami, s.yo);
+    expect(de(s.yami, 'Control físico')).toHaveLength(1);
+    s.turno();
+    await s.el('TAIJ002R');
+    await s.ataca('ninguna', s.yami, s.yo);
+    expect([de(s.yami, 'Control físico'), s.yo.mantenidas]).toEqual([[], []]);
+    expect(movimientosMaximos(s.yami)).toBe(3);
   });
 
   it('Sekkō Inyō: el Agarre da un sello en vez de la ventaja, y el jutsu de después no gasta acción', async () => {

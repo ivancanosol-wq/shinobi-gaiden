@@ -240,6 +240,7 @@ export const ESTADOS: Record<EstadoVisible, { nombre: string; fondo: string; dib
   bloqueo: { nombre: 'Tenketsu bloqueados', fondo: '#1E4E9C', dibujo: '#D6E6FF' },
   desarmado: { nombre: 'Desarmado', fondo: '#5E6670', dibujo: '#F0F3F7' },
   aceite: { nombre: 'Aceite inflamable', fondo: '#5A4310', dibujo: '#FFDF7A' },
+  derribado: { nombre: 'Derribado', fondo: '#6B4A2B', dibujo: '#FFEBD2' },
   lento: { nombre: 'Velocidad reducida', fondo: '#3F6E8F', dibujo: '#DDF0FF' },
   girando: { nombre: 'Girando', fondo: '#B4530F', dibujo: '#FFF1DE' },
   vulnerable: { nombre: 'Daño aumentado', fondo: '#8C2F39', dibujo: '#FFE1D6' },

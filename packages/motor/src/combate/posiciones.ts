@@ -47,6 +47,7 @@ import { dondeLoCree, moverseOculto } from "./oculto.js";
 import { imitarPasos } from "./imitar.js";
 import { EN_ILUSION, clavado, motivoClavado, motivoNoSaleDeLaNiebla } from "./ilusiones.js";
 import { RYUHA_NO_CHUKEI } from "../armas.js";
+import { llevarAgarrados } from "./maniobras.js";
 import { colocarNinken, llevarUnidos, motivoUnido } from "./ninken.js";
 import { motivoConcentrado } from "./concentrado.js";
 import { noLoSorprende } from "./aturdido.js";
@@ -652,6 +653,7 @@ export function mover(
   const desde = p.pos;
   p.pos = queda;
   llevarUnidos(c, p);
+  const lleva = llevarAgarrados(c, p, desde);
   p.segundosMovidos = (p.segundosMovidos ?? 0) + seg;
   p.metrosMovidos = redondo((p.metrosMovidos ?? 0) + metros);
   if (ref?.pos && datos.hacia) mirarA(p, ref.pos);
@@ -694,7 +696,7 @@ export function mover(
   // Entre el humo o tras un obstáculo, los clones delatados vuelven a engañar (despiste.ts).
   const pierden = perderDeVista(c);
   return {
-    resumen: `${p.nombre} se mueve hasta (${llega.x}, ${llega.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s${comoVa(ruta)}.${fraseApoyo(c, llega) ? ` Queda ${fraseApoyo(c, llega)}.` : ""} Le quedan ${movimientosLibres(p)} s de movimiento este turno.${pierde.length ? ` Al moverse deshace ${pierde.map((m) => m.nombre).join(", ")} (solo vale quieto).` : ""}${derriba ? ` ${derriba}` : ""}${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}${cruza.length ? ` ${cruza.join(" ")}` : ""}${quema ? ` ${quema}` : ""}${seHunde ? ` ${seHunde}` : ""}${porHielo ? ` ${porHielo}` : ""}${rompe}${seLeVe ? ` ${seLeVe}` : ""}${pierden.length ? ` ${pierden.join(" ")}` : ""}${imitan.length ? ` ${imitan.join(" ")}` : ""}`,
+    resumen: `${p.nombre} se mueve hasta (${llega.x}, ${llega.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s${comoVa(ruta)}.${fraseApoyo(c, llega) ? ` Queda ${fraseApoyo(c, llega)}.` : ""} Le quedan ${movimientosLibres(p)} s de movimiento este turno.${lleva}${pierde.length ? ` Al moverse deshace ${pierde.map((m) => m.nombre).join(", ")} (solo vale quieto).` : ""}${derriba ? ` ${derriba}` : ""}${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}${cruza.length ? ` ${cruza.join(" ")}` : ""}${quema ? ` ${quema}` : ""}${seHunde ? ` ${seHunde}` : ""}${porHielo ? ` ${porHielo}` : ""}${rompe}${seLeVe ? ` ${seLeVe}` : ""}${pierden.length ? ` ${pierden.join(" ")}` : ""}${imitan.length ? ` ${imitan.join(" ")}` : ""}`,
   };
 }
 

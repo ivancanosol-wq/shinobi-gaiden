@@ -20,6 +20,8 @@ export * from "./cortes.js";
 export * from "./elementos.js";
 export * from "./aprendizaje.js";
 export * from "./sueltas.js";
+export * from "./tablas/lector.js";
+export type * from "./tablas/tipos.js";
 export * from "./calendario";
 export * from "./resumen-pasivas.js";
 export * from "./inventario.js";

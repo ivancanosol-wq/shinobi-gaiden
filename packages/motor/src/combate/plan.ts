@@ -45,14 +45,18 @@ import { enLinea, enTrayectoria, ladoDe } from "./trayectoria.js";
 import { porElAgua } from "./electricidad.js";
 import { quedanEnExplosion } from "./herramientas.js";
 import { asentar, encimaDe, type Punto } from "./ruta.js";
+import { DERRIBADO } from "../tablas/entablado.js";
+import { accionesDeTabla } from "../tablas/lector.js";
 
 /** Las que gastan movimiento. El choque, no: su acción se cobra al lanzar la técnica (Ivan, 22-12-2026). */
 export type DefensaActiva = "esquiva" | "bloqueo";
 export const esDefensaActiva = (d: Defensa): d is DefensaActiva => d === "esquiva" || d === "bloqueo";
 
 export const MOVIMIENTOS = 3;
+/** Levantarse, en el turno siguiente a que lo derriben (normas 14.4). */
+const porDerribado = (p: Participante): number => (p.efectos.some((e) => e.nombre === DERRIBADO && e.turnos === 1) ? 1 : 0);
 /** Cada pierna incapacitada quita una (Hebikimo, cuerpo-ajeno.ts). */
-export const movimientosMaximos = (p: Participante): number => (p.enCaida || (motivoInmovilizado(p) && !torpe(p)) ? 0 : Math.min(p.aturdido ? 1 : MOVIMIENTOS, MOVIMIENTOS - piernasPerdidas(p)));
+export const movimientosMaximos = (p: Participante): number => (p.enCaida || (motivoInmovilizado(p) && !torpe(p)) ? 0 : Math.min(p.aturdido ? 1 : MOVIMIENTOS, MOVIMIENTOS - piernasPerdidas(p) - porDerribado(p)));
 /** Acciones de movimiento sin gastar este turno: con todas ellas puede bloquear. */
 export const movimientosSinGastar = (p: Participante): number => Math.max(0, movimientosMaximos(p) - (p.segundosMovidos ?? 0) - (p.defendidos ?? 0));
 /**
@@ -167,13 +171,13 @@ export const leerLiberarse = (id: string): { tipo: string; de: string } | null =
 };
 
 /** Las que van con una defensa, un Agarre o al liberarse (maniobras.ts, defensas.ts y liberarse.ts). */
-const SIN_ACCION = ["DEFE101E", "DEFE202E", "TAIJ302E", "RESI103E", "RESI203E", "RESI001R", "RESI002R", "RESI003R"];
+const SIN_ACCION = ["DEFE101E", "DEFE202E", "RESI103E", "RESI203E", "RESI001R", "RESI002R", "RESI003R"];
 /**
  * Acciones que gasta su dueño: la de la técnica y las de atar, un segundo cada una al concentrarse y ninguna si la hace un clon.
  * El Bubun Baika solo lleva variante con Bubun Sōsa, que lo hace instantáneo (bubun.ts).
  */
 export const accionesDeLanza = (t: Pick<LanzaPlan, "id" | "variante" | "atar" | "sombra" | "expande" | "cantidad" | "clon" | "gratis">): number =>
-  t.clon || t.gratis || (t.id === BUBUN && t.variante) || t.id === CLONES_CONCENTRADOS || SIN_ACCION.includes(t.id) ? 0 : t.id === CONCENTRARSE ? (t.cantidad ?? 1) : (accionesDeRemedioId(t.id) ?? accionesDeInsectos(t.id, t.variante) ?? 1 + (t.atar ?? 0) + (t.sombra ? 1 : 0) + (t.expande ? 1 : 0));
+  t.clon || t.gratis || (t.id === BUBUN && t.variante) || t.id === CLONES_CONCENTRADOS || SIN_ACCION.includes(t.id) || accionesDeTabla(t.id) === 0 ? 0 : t.id === CONCENTRARSE ? (t.cantidad ?? 1) : (accionesDeRemedioId(t.id) ?? accionesDeInsectos(t.id, t.variante) ?? 1 + (t.atar ?? 0) + (t.sombra ? 1 : 0) + (t.expande ? 1 : 0));
 /**
  * En qué segundos van, una detrás de otra (Ivan, 25 y 26-12-2026). `desde` y `segundo`, el primero y el último de los suyos;
  * `gasta`, sus acciones y las que deja pasar al esperar. En los segundos en que bloquea no cabe ninguna, y solo se

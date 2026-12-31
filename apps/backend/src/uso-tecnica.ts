@@ -1,4 +1,4 @@
-import { DAÑO_DE_MANTENIDA, EFECTO_CON_FORMAS, EFECTO_POR_SEXO, FORMAS_DEL_TEXTO, EFECTO_NPC, costeNPC, leerCosteTecnica, efectoDeLineaDeDaño, leerDatosTecnica, parentesisDe, type ArbolPasivas, type DatosTecnica, type MejoraTecnica } from '@shinobi/motor';
+import { datosDeTabla, efectoDeTabla, mejorasDeTabla, DAÑO_DE_MANTENIDA, EFECTO_CON_FORMAS, EFECTO_POR_SEXO, FORMAS_DEL_TEXTO, EFECTO_NPC, costeNPC, leerCosteTecnica, efectoDeLineaDeDaño, leerDatosTecnica, parentesisDe, type ArbolPasivas, type DatosTecnica, type MejoraTecnica } from '@shinobi/motor';
 
 import { opcionTecnica } from './creacion.js';
 import { DOC_NPC, normalizar, ramaDeNPC, tecnicasPJ, tecnicasSoloNPC, type Tecnica } from './documentos.js';
@@ -125,11 +125,19 @@ export async function tecnicaParaUso(rutaDocs: string, id: string, npc = false):
     const t = await (tecnica.documento === DOC_NPC ? ramaDeNPC(rutaDocs, tecnica.lugar.split('›').pop()!.trim(), rama) : textoRama(rutaDocs, documento, arbolAcademia ?? '', rama)).catch(() => null);
     mejorasRama = t ? mejorasDeTexto(t) : [];
   }
+  // Lo que ya está en tablas (packages/motor/src/tablas) manda sobre su texto.
+  mejorasRama = mejorasDeTabla(clave, rama) ?? mejorasRama;
   const op = opcionTecnica(tecnica);
   if (tecnica.documento === DOC_NPC) {
     op.efecto = EFECTO_NPC[clave] ?? op.efecto;
   }
   datos.coste = leerCosteTecnica(costeNPC(clave, datos.coste.texto));
+  const tabla = datosDeTabla(clave);
+  if (tabla) {
+    datos.nivel = tabla.nivel;
+    datos.coste = { activacion: tabla.activacion, porTurno: tabla.porTurno, texto: [tabla.activacion === null ? 'Sin coste' : `${tabla.activacion} de Chakra`, ...(tabla.porTurno ? [`${tabla.porTurno} de Chakra por Turno`] : [])].join(', ') };
+    op.efecto = efectoDeTabla(clave)!;
+  }
   op.efecto = EFECTO_CON_FORMAS[clave] ?? op.efecto;
   const elemento = elementoDeTecnica(tecnica, datos.naturaleza, documento, rama, tecnica.documento === DOC_NPC ? await tecnicasSoloNPC(rutaDocs) : todas);
   // Invocaciones con el daño en su propia línea («Daño: [CCKx1]»), sin mantenimiento.

@@ -787,7 +787,7 @@ Las conocen todos los ninjas.
 |---|---|---|
 | Golpe Rápido | 5 | [FUE/2] de daño. Puede cancelar un jutsu a distancia (13.7). |
 | Golpe Fuerte | 15 | [FUEx1] de daño. Si da, tu siguiente ataque es sigiloso. |
-| Agarre | 35, y 25 por turno | Control físico con [FUEx1] de comparativa (13.8). |
+| Agarre | 35, y 25 por turno | Control físico con [FUEx1] de comparativa (13.8). Al moverte te llevas al agarrado; si le das con un Golpe Fuerte, lo tiras al suelo (Derribado) y lo sueltas. Si es él quien te da uno, se suelta. |
 | Ataque Arrojadizo | Nada | [FUE/2] de daño, a [MFUEx10] metros. |
 
 - **Golpe Fuerte:** si da sin que lo paren, tu siguiente ataque contra ese rival es sigiloso, sin gastar un Hide. La app tira el Sigilo sola (13.6). Lo pierdes si antes atacas a otro o si pasa el turno siguiente.
@@ -1159,6 +1159,7 @@ Si un estado ya dice lo mismo que otro, solo sale el que manda. Los que llevan i
 - <!-- estado: bloqueo --> **Tenketsu bloqueados:** pierdes Tenketsu, así que regeneras menos Chakra.
 - <!-- estado: restriccion --> **Restricción:** limita el nivel de los jutsus que puedes usar. Si te pasas, se te bloquea 1 Tenketsu por cada nivel de más.
 - <!-- estado: vision --> **Visión reducida:** te cuesta más descubrir a quien se oculta (sección 14.8). Quedarte ciego es tener 10.
+- <!-- estado: derribado --> **Derribado:** te han tirado al suelo. Levantarte te gasta 1 de movimiento en el turno siguiente.
 - <!-- estado: lento --> **Velocidad reducida:** pierdes ese número de Velocidad mientras dure la técnica o, si es instantánea, hasta el final del turno siguiente.
 - <!-- estado: vulnerable --> **Daño aumentado:** cada golpe que te llega te quita ese tanto por ciento de más. Si te lo ponen dos veces, se suma: un 12 % y un 20 % son un 32 %. El Daño por Turno no sube. La marca de Ryōshi No Rakuin cuenta para todas las técnicas menos la que la deja.
 - <!-- estado: debil --> **Atributos reducidos:** lo mismo con cualquier otro atributo o estadística. También es el icono de la Reducción de Daño: cada golpe que das hace ese número menos. Si una técnica dice «Fuerza o Destreza», quien la usa elige una, y sus mejoras van a esa misma.

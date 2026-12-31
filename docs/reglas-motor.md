@@ -49,6 +49,7 @@ Golpe Rápido, Golpe Fuerte, Agarre, Esquiva, Bloqueo, Postura Defensiva, Choque
 - **Segundo a segundo**: dos golpes (Golpe Rápido, Golpe Fuerte o Agarre) uno contra otro en el mismo segundo se entablan solos. Si el otro no lanza uno, es un ataque normal, con su esquiva o su bloqueo.
 - **Especialidades que van con el golpe**: se declaran con él y no gastan otra acción. Rensoku Dageki sigue si no han entablado; Ichi-Ni sale si el Golpe Rápido da en el entablado; se pueden declarar las dos. Kensei No Mōi renuncia al golpe y no se junta con otra. Uke Nagashi solo actúa si entablan, con el Bloqueo o con la Esquiva. Zutsū Uchi no marea si el golpe acaba en entablado.
 - Lo resuelve el motor con `entablar_taijutsu`: cada uno lanza antes su maniobra con `usar_tecnica` o `tecnica_npc` (la del NPC, sin saber la del PJ). Con la misma maniobra, Golpe Rápido y Golpe Fuerte comparan el daño, y el Agarre, la Fuerza; las mejoras de comparativa no cuentan. Si gana un Agarre, el que gana tiene ventaja en la siguiente maniobra y el rival no puede romper el entablado hasta el final del turno siguiente.
+- **Agarre, fuera del entablado**: quien se mueve se lleva al agarrado, sin gastar más. Un Golpe Fuerte de quien sujeta lo suelta y lo deja Derribado (levantarse gasta 1 de movimiento en el turno siguiente); si es el agarrado quien acierta un Golpe Fuerte a quien lo sujeta, se suelta. Kōsoku Shime no gasta acción y se paga una vez por turno.
 
 ### 13.6 Sigilo y Hide
 

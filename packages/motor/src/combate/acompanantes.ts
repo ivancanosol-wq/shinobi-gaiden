@@ -13,6 +13,7 @@ import type { TipoResistencia } from "./comparativas.js";
 import { GOLPE_FUERTE, GOLPE_RAPIDO } from "./golpes.js";
 import { BAJO_CONTROL, CONTROL_FISICO, EN_ILUSION, motivoSinIlusion } from "./ilusiones.js";
 import { llevaEnjambresDe } from "./kikaichu.js";
+import { formulaDeTabla } from "../tablas/lector.js";
 import { AGARRE, ICHI_NI, KENSEI, RENSOKU, SEKKO, UKE, ZUTSU, motivoAguantado, motivoManiobra } from "./maniobras.js";
 import { atributosEnCombate, buscarParticipante, delBandoPJ, motivoInmovilizado } from "./preparar.js";
 
@@ -32,7 +33,7 @@ export function acompanantes(c: Combate, p: Participante, golpe: string): Acompa
   const tiene = (id: string) => !!p.especialidades?.includes(id);
   const lista: Acompanante[] = [];
   if (golpe === GOLPE_RAPIDO) {
-    if (tiene(RENSOKU)) lista.push({ id: RENSOKU, nombre: "Rensoku Dageki", detalle: "Encadena más golpes en la misma acción, si no entabláis. Cada uno paga su Chakra", maximo: Math.max(1, calcularFormula("MDESx1", atributosEnCombate(p)) ?? 0) });
+    if (tiene(RENSOKU)) lista.push({ id: RENSOKU, nombre: "Rensoku Dageki", detalle: "Encadena más golpes en la misma acción, si no entabláis. Cada uno paga su Chakra", maximo: Math.max(1, calcularFormula(formulaDeTabla(RENSOKU, "Encadenar Golpe Rápido"), atributosEnCombate(p)) ?? 0) });
     if (tiene(KENSEI)) {
       const no = c.enCurso || !c.iniciativas ? motivoManiobra(c, p, GOLPE_RAPIDO, [KENSEI]) : null;
       lista.push({ id: KENSEI, nombre: "Kensei No Mōi", detalle: "Es una finta: no hace daño, y tu siguiente acción de este turno es sigilosa", ...(no ? { motivo: no } : {}) });
