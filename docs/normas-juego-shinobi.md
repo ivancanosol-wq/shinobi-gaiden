@@ -1407,6 +1407,7 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Permitir [qué] | Apoyo, Usuario | Usa lo que nombra aunque su estado no le deje |  |  |  |
 | Quitar cooldown [de qué] | Apoyo, Usuario | Lo que nombra se puede volver a usar ya |  |  |  |
 | Manejar armas [X] | Bukijutsu | Usa a la vez las armas cuyos Tamaños sumen X como mucho: 1 la pequeña, 2 la mediana y 3 la grande |  |  |  |
+| Cambiar Tamaño [X] | Apoyo, Buff, Usuario | Su arma cuenta como si tuviera otro Tamaño: el doble, la mitad o X más. Cambia con él su Daño adicional, cuántas caben y qué armas desvía, salvo lo que excluya la técnica |  |  |  |
 | Ocultar [qué] | Apoyo, Sigilo, Buff, Estado, Usuario | Tira Sigilo para que el rival no vea lo que nombra: un arma, un hilo, una trampa o una acción. El usuario no cambia de estado |  |  | Lo que nombra: Visible a Oculto, si gana la tirada |
 | Sumar efectos [de qué] | Apoyo, Usuario | Su ataque causa además los efectos que nombra |  |  |  |
 | Agotar | Ninguna: es el precio de la técnica | Al acabar, no puede atacar en el turno siguiente | Agotado, a quien la usa |  |  |
@@ -1953,6 +1954,8 @@ La historia es larga y Claude puede perder el hilo. Para mantener la coherencia 
 ## 20. Estado del trabajo
 
 Normas completas y revisadas, y todos los documentos de técnicas resumidos. Tarea abierta: **blindar las normas** cuando el usuario las dé por cerradas: añadir entonces la norma de que las normas no se pueden cambiar, en `normas-juego-shinobi.md` y en `normas-jugador.md`. `normas-jugador.md` es la versión de este documento que la app muestra en «Normas del juego»: cada cambio de una norma que el jugador ve se copia también allí. Las tareas nuevas se anotan aquí y en el punto 7 de `indice.md`.
+
+Decisión del 31 de diciembre (Bukijutsu, efectos nuevos, de Ivan): Cambiar Tamaño, para las armas que cuentan como más grandes o más pequeñas.
 
 Decisión del 31 de diciembre (matices, de Ivan): lista cerrada de matices en 14.1, con los nueve que pedía Bukijutsu.
 
