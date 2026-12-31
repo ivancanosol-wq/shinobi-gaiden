@@ -1453,7 +1453,7 @@ Todas las tablas tienen las mismas columnas. «No usa» son las categorías de t
 | Aturdido | Pierdes lo que te queda del turno; después, 1 acción y 1 de movimiento por turno | Se corta: Canalizado y Concentración | Sus turnos |
 | Derribado | Levantarte gasta 1 de movimiento en el turno siguiente |  | Levantarte |
 | Desarmado | Has perdido el arma empuñada | No usa: Bukijutsu con esa arma | 1 acción en volver a empuñar |
-| Entablado | Tú y un rival estáis enzarzados. Golpe Rápido, Golpe Fuerte y Agarre no tienen cooldown y se comparan: Golpe Fuerte vence a Golpe Rápido, Agarre a Golpe Fuerte y Golpe Rápido a Agarre. Quien vence suma [MFUEx1] a su comparativa, y solo entra el golpe de quien la gana | Contra el golpe que gana la comparativa, no usas: Defensa | Alejarse más de lo que el otro avanza en un segundo. Entablar tiene entonces 1 turno de cooldown para los dos |
+| Entablado | Tú y un rival estáis enzarzados. Los golpes se comparan: Golpe Rápido [MDESx2], Golpe Fuerte [MFUEx2] y Agarre [MFUE+MDES], sin cooldown. Golpe Fuerte vence a Golpe Rápido, Agarre a Golpe Fuerte y Golpe Rápido a Agarre: quien vence tiene +[MFUEx1] a su comparativa. Solo entra el golpe de quien la gana. Agarre es Instantáneo: en vez de inmovilizar, no deja alejarse al rival hasta el final del turno siguiente y da +[MFUEx1] a la comparativa del siguiente golpe. Golpe Fuerte no da Golpe sigiloso | Contra el golpe que gana la comparativa, no usas: Defensa | Alejarse más de lo que el otro avanza en un segundo. Entablar tiene entonces 1 turno de cooldown para los dos |
 | Inconsciente | También llegas aquí con la Vida o el Chakra a 0, o con una estadística de cuerpo a 0, salvo por Paralizado | No usa: Todo. Se corta: Canalizado y Concentración | Que se quite la causa. El primer turno despierto estás Aturdido |
 | Controlado | Otro decide tus acciones y tu movimiento y gasta tu Chakra, también contra los tuyos. Si intenta hacerte daño, se activa tu Instinto De Supervivencia. Ver 14.5. Por tu cuenta solo puedes intentar liberarte |  | Ganar la comparativa de 14.5, o que te suelten |
 
@@ -1904,7 +1904,7 @@ Decisión del 31 de diciembre (acciones y trampas, de Ivan): las acciones van co
 
 Decisión del 31 de diciembre (academia, primer grupo revisado; de Claude): efectos nuevos Entablar, Esquivar, Chocar, Umbral, Ahorrar acciones, Quitar cooldown, Sumar efectos, Agotar, Comparativa, Llevar consigo, Permitir, Manejar armas, Ocultar, Encadenar y Acumular; estados nuevos Entablado y Agotado. Golpe sigiloso pide ganar la tirada de Sigilo. Lo que da cada técnica está en `docs/revision/`.
 
-Decisión del 31 de diciembre (cómo lee el motor una técnica, de Ivan): cada técnica va en filas con su «cuándo», de una lista cerrada (14.1). Entablar Taijutsu es la base del árbol, no algo que se lanza: es Pasiva y da Entablado cuando dos golpes se cruzan.
+Decisión del 31 de diciembre (cómo lee el motor una técnica, de Ivan): cada técnica va en filas con su «cuándo», de una lista cerrada (14.1). Entablar Taijutsu es la base del árbol, no algo que se lanza: es Pasiva y da Entablado cuando dos golpes se cruzan. Lo que cambia estando entablado lo establece el estado Entablado, no cada técnica (Ivan).
 
 Decisión del 31 de diciembre (puesto en el árbol, de Ivan): categorías Base, Rama y Especialidad, y cada Rama aplica siempre su Base. De Claude: una Base que se lanza, como el Byakugan, sigue activándose. Las de aldea y las generales no llevan ninguna.
 
