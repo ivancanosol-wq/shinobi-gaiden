@@ -1715,7 +1715,7 @@ Van en la misma lista que las técnicas y se leen igual. Llevan la categoría Ac
 | Volver a empuñar | Acción, Apoyo, Físico, Instantáneo, Usuario | Llevar el arma a la mano, si te la quitó un Desarme | Desarmada a Empuñada | 1 acción |  |
 | Guardar un arma | Acción, Apoyo, Físico, Instantáneo, Usuario | Deja la mano libre | Empuñada a Desarmada | Nada |  |
 | Recoger un arma | Acción, Apoyo, Físico, Instantáneo, Melee, Usuario | Recupera un arma clavada o caída a 2 m o menos |  | 1 acción | `herramienta`, «recoger» |
-| Combinar objetos | Acción, Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Usuario | Une un hilo, un sello o una bomba de humo a un arma |  | 1 acción | `herramienta`, «atar» |
+| Combinar objetos | Acción, Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Usuario | Une un hilo, un sello o una bomba de humo a un arma o a otro objeto |  | 1 acción | `herramienta`, «atar» |
 | Combinar sello e hilo | Acción, Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Usuario | Une un sello explosivo y un hilo a la misma arma |  | 3 acciones | `herramienta`, «atar» |
 | Colocar un sello | Acción, Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Melee, Usuario | Lo deja en un sitio a 2 m o menos, listo para detonarlo |  | 1 acción | `usar_tecnica` con BUKI003R |
 | Pegar un sello a un rival | Acción, Herramienta, Bukijutsu, Ataque, Físico, Instantáneo, Melee, Objetivo único, Enemigos | Sin Daño: si no lo esquiva, lleva el sello encima |  | 1 acción por sello | `usar_tecnica` con BUKI003R |

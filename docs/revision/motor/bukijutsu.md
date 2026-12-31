@@ -31,7 +31,7 @@
 | ¿Qué es? | Técnica, Bukijutsu, Rama |
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Melee, Objetivo único |
-| ¿Cuántos metros? | 2 |
+| ¿Cuántos metros? | [2 + alcance del arma] |
 | ¿Cuánto Chakra? | 0 |
 | ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 1 |
@@ -55,7 +55,7 @@
 | ¿Qué es? | Técnica, Bukijutsu, Especialidad |
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Melee, Objetivo único |
-| ¿Cuántos metros? | 2 |
+| ¿Cuántos metros? | [2 + alcance del arma] |
 | ¿Cuánto Chakra? | 30 |
 | ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 1 |
@@ -166,7 +166,7 @@
 | ¿Qué es? | Acción, Bukijutsu |
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Melee, Objetivo único |
-| ¿Cuántos metros? | 2 |
+| ¿Cuántos metros? | [2 + alcance del arma] |
 | ¿Cuánto Chakra? | 0 |
 | ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
@@ -180,7 +180,7 @@
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Al dar | Ninjutsu + Ataque | Sumar efectos de Arma empuñada | Salvo Daño | Apoyo | Usuario | Ninguno | Al momento |
+| Al dar | Ninjutsu + Ataque | Sumar efectos de Arma empuñada | Salvo Daño + Salvo Daño adicional | Apoyo | Usuario | Ninguno | Al momento |
 
 ### Mejoras de la Rama 1
 
@@ -202,7 +202,7 @@
 | ¿Qué es? | Técnica, Bukijutsu, Rama |
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Rango, Proyectil |
-| ¿Cuántos metros? | [MFUEx10] |
+| ¿Cuántos metros? | [MFUEx10 + alcance del arma] |
 | ¿Cuánto Chakra? | 0 |
 | ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 1 |
@@ -226,7 +226,7 @@
 | ¿Qué es? | Acción, Bukijutsu |
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Rango, Proyectil |
-| ¿Cuántos metros? | [MFUEx10] |
+| ¿Cuántos metros? | [MFUEx10 + alcance del arma] |
 | ¿Cuánto Chakra? | 0 |
 | ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
@@ -251,7 +251,7 @@
 | ¿Qué es? | Técnica, Bukijutsu, Especialidad |
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Rango, Proyectil, Área, Círculo |
-| ¿Cuántos metros? | [MFUEx10] |
+| ¿Cuántos metros? | [MFUEx10 + alcance del arma] |
 | ¿Cuánto Chakra? | 30 |
 | ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 1 |
@@ -300,7 +300,7 @@
 | ¿Qué es? | Técnica, Bukijutsu, Especialidad |
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Rango, Proyectil |
-| ¿Cuántos metros? | [MFUEx10] |
+| ¿Cuántos metros? | [MFUEx10 + alcance del arma] |
 | ¿Cuánto Chakra? | 0 |
 | ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 1 |

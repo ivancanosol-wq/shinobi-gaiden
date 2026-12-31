@@ -23,13 +23,13 @@ SECCION = [
   ('Al lanzarla + Con una sola arma',X,'Manejar armas [MFUEx1]','Con manos libres','Ninguna',U,N,'Al momento'),
   ('Al lanzarla + Con varias armas',X,'Manejar armas [MFUEx1]','Con manos libres + Única en el turno','Ninguna',U,N,'Al momento'),
   ('Al dar',X,'−[FUEx1] de Vida','Ninguno','Ataque',E,N,'Al momento'),
-  ('Al dar',X,'Sumar efectos de Arma empuñada','Por cada arma','Apoyo',U,N,'Al momento')],metros='2',arma=EM),
+  ('Al dar',X,'Sumar efectos de Arma empuñada','Por cada arma','Apoyo',U,N,'Al momento')],metros='[2 + alcance del arma]',arma=EM),
  b('BUKI101E','Tōmei Sōbi',TE,'Instantáneo',M1,'30','1','1',*sin,'Nada','Ninguno',CADA,[
   ('Al lanzarla',X,'Manejar armas [MDESx1]','Ninguno','Ninguna',U,N,'Al momento'),
   ('Al lanzarla',X,'+[2] de Sigilo','Por cada arma',AB,U,N,'Al momento'),
   ('Al lanzarla',X,'Golpe sigiloso','Ninguno','Ataque',E,N,'Al momento'),
   ('Al dar',X,'−[FUEx1] de Vida','Ninguno','Ataque',E,N,'Al momento'),
-  ('Al dar',X,'Sumar efectos de Arma empuñada','Por cada arma','Apoyo',U,N,'Al momento')],metros='2',arma=EM),
+  ('Al dar',X,'Sumar efectos de Arma empuñada','Por cada arma','Apoyo',U,N,'Al momento')],metros='[2 + alcance del arma]',arma=EM),
  b('BUKI101P','Tōmei Sōbi: arma oculta',TE,'Pasiva','Usuario','0','0','1',*sin,'Tener Tōmei Sōbi','Ninguno','Sin tope',[
   ('Siempre + Con Desarmada + Con un arma pequeña',X,'Ahorrar acciones [0] de Volver a empuñar','Ninguno','Apoyo',U,N,'Siempre'),
   ('Al lanzarla','Ataque Empuñado','Manejar armas [MDESx1]','Opcional + En lugar de Manejar armas + Con manos libres','Ninguna',U,N,'Al momento')],arma=EM),
@@ -43,7 +43,7 @@ SECCION = [
  b('BUKI103E','Ōgata No Kiryū',TE,'Pasiva','Usuario','0','0','Cero',*sin,'Sin Brazo inútil','Ninguno','Sin tope',[
   ('Siempre',X,'Permitir Sellos','Ninguno','Apoyo',U,N,'Siempre')],arma=EM),
  b('','Canalizar por el arma',AC,'Instantáneo',M1,'0','0','Ninguno','Ninjutsu + Ataque','En lugar de sus categorías','Tener Ōgata No Kiryū','Ninguno','Sin tope',[
-  ('Al dar','Ninjutsu + Ataque','Sumar efectos de Arma empuñada','Salvo Daño','Apoyo',U,N,'Al momento')],metros='2',arma='Una empuñada grande')],
+  ('Al dar','Ninjutsu + Ataque','Sumar efectos de Arma empuñada','Salvo Daño + Salvo Daño adicional','Apoyo',U,N,'Al momento')],metros='[2 + alcance del arma]',arma='Una empuñada grande')],
  [('1','Cero','10',('Al dar','Rama y Especialidad','−[MDESx1] de Vida','Ninguno','Ataque',E,N,'Al momento')),
   ('1','1','15',('Al dar','Rama y Especialidad','−[MDESx2] de Vida','Ninguno','Ataque',E,N,'Al momento')),
   ('1','1','20',('Al dar','Rama y Especialidad','−[MDESx3] de Vida','Ninguno','Ataque',E,N,'Al momento')),
@@ -55,11 +55,11 @@ SECCION = [
   ('Al lanzarla',X,'Manejar armas [MDESx1]','Ninguno','Ninguna',U,N,'Al momento'),
   ('Al lanzarla + Con varias armas',X,'+[1] de Nivel','Por cada arma de más + Sin mejoras',AB,U,N,'Al momento'),
   ('Al dar',X,'−[FUE/2] de Vida','Ninguno','Ataque',E,N,'Al momento'),
-  ('Al dar',X,'Sumar efectos de Arma arrojada','Por cada arma','Apoyo',U,N,'Al momento')],metros='[MFUEx10]',arma=AR,municion='1 por arma',**{LANZA:'1 por arma'}),
+  ('Al dar',X,'Sumar efectos de Arma arrojada','Por cada arma','Apoyo',U,N,'Al momento')],metros='[MFUEx10 + alcance del arma]',arma=AR,municion='1 por arma',**{LANZA:'1 por arma'}),
  b('','Desviar un arma',AC,'Instantáneo',PR,'0','0','Ninguno','Ataque Arrojadizo','Además','Nada','Ninguno','Sin tope',[
   ('En respuesta + Con el mismo Tamaño','Ataque Arrojadizo','Desviar Arma arrojada','Ninguno','Defensa',E,N,'Al momento'),
   ('En respuesta + Con el mismo Tamaño','Ataque Arrojadizo','Desviar Arma arrojada','Ninguno','Defensa',U,N,'Al momento'),
-  ('En respuesta + Con más Tamaño','Ataque Arrojadizo','Desviar Arma arrojada','Ninguno','Defensa',E,N,'Al momento')],metros='[MFUEx10]',arma=AR,**{LANZA:'1 por arma'}),
+  ('En respuesta + Con más Tamaño','Ataque Arrojadizo','Desviar Arma arrojada','Ninguno','Defensa',E,N,'Al momento')],metros='[MFUEx10 + alcance del arma]',arma=AR,**{LANZA:'1 por arma'}),
  b('BUKI201E','Shuriken Kage Bunshin No Jutsu',TE,'Instantáneo','Rango, Proyectil, Área, Círculo','30','1','1',*sin,'Nada','Ninguno','Sin tope',[
   ('Al lanzarla',X,'Manejar armas [MDESx1]','Ninguno','Ninguna',U,N,'Al momento'),
   ('Al lanzarla',X,'Cambiar Tamaño [x2]','Por cada arma + Salvo Manejar armas',AB,U,N,'Al momento'),
@@ -67,13 +67,13 @@ SECCION = [
   ('Al lanzarla',X,'Golpe sigiloso','Opcional','Ataque',E,N,'Al momento'),
   ('Al dar',X,'−[FUE/2] de Vida','Ninguno','Ataque',E,N,'Al momento'),
   ('Al dar',X,'Sumar efectos de Arma arrojada','Por cada arma','Apoyo',U,N,'Al momento'),
-  ('Al dar',X,'Sumar efectos de Herramienta','Ninguno','Apoyo',U,N,'Al momento')],metros='[MFUEx10]',arma='Shurikens o Fūma Shuriken',municion='1 por arma',
+  ('Al dar',X,'Sumar efectos de Herramienta','Ninguno','Apoyo',U,N,'Al momento')],metros='[MFUEx10 + alcance del arma]',arma='Shurikens o Fūma Shuriken',municion='1 por arma',
   **{LANZA:'1 por arma',SALE:'Donde cae',CUBRE:'[MDESx1]'}),
  b('BUKI201P','Shuriken Kage Bunshin No Jutsu: armas ligeras',TE,'Pasiva','Usuario','0','0','1',*sin,'Tener Shuriken Kage Bunshin No Jutsu','Ninguno','Sin tope',[
   ('Al lanzarla','Bukijutsu + Rango','Cambiar Tamaño [/2]','Por cada arma pequeña + En Manejar armas',AB,U,N,'Al momento')],arma=AR),
  b('BUKI202E','Kage Shuriken No Jutsu',TE,'Instantáneo',PR,'0','1','Cero','Ataque Arrojadizo','Además','Nada','Ninguno','Sin tope',[
   ('Al lanzarla','Ataque Arrojadizo','Encadenar Ataque Arrojadizo [1]','Igual que el primero + En el segundo siguiente','Apoyo',U,N,'Al momento'),
-  ('Al lanzarla','Ataque Arrojadizo','Sumar efectos de Golpe sigiloso','En Ataque Arrojadizo encadenado','Apoyo',U,N,'Al momento')],metros='[MFUEx10]',arma=AR,**{LANZA:'1 por arma'}),
+  ('Al lanzarla','Ataque Arrojadizo','Sumar efectos de Golpe sigiloso','En Ataque Arrojadizo encadenado','Apoyo',U,N,'Al momento')],metros='[MFUEx10 + alcance del arma]',arma=AR,**{LANZA:'1 por arma'}),
  b('BUKI202P','Kage Shuriken No Jutsu: armas pesadas',TE,'Pasiva','Usuario','0','0','Cero',*sin,'Tener Kage Shuriken No Jutsu','Ninguno','Sin tope',[
   ('Al lanzarla','Bukijutsu + Rango','Cambiar Tamaño [+1]','Por cada arma mediana + Salvo Manejar armas',AB,U,N,'Al momento')],arma=AR),
  b('BUKI203E','Kōshoku No Sōjutsu',TE,'Pasiva','Usuario','0','0','Cero',*sin,'Nada','Ninguno','Sin tope',[
