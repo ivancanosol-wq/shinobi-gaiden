@@ -12,7 +12,8 @@ EFE = {base(f[0]): f for f in filas(sec('### 14.3 ', '### 14.4 ')) if len(f) == 
 EST = {base(f[0]) for f in filas(sec('### 14.4 ', '### 14.5 ')) if len(f) == 4}
 CUANDO = ['Siempre','Al empezar el combate','Al lanzarla','En respuesta','Al cruzarse','Al ganar','Al dar','Al dar limpio','Al defenderse','Mientras dure','Cada turno','Al librarse el rival','Al acabar']
 HASTA = ['Al momento','Este turno','Final del turno siguiente','Siguiente comparativa','Mientras dure','Siempre','Lo dice el estado','El combate','La misión']
-MATIZ = ['Ninguno','Opcional','Acumulable','Solo mejoras','Mismo objetivo','Sin comparativa','Sin reintento','A elegir','En el siguiente Ataque','En la siguiente acción']
+MATIZ = ['Ninguno','Opcional','Acumulable','Solo mejoras','Mismo objetivo','Sin comparativa','Sin reintento','A elegir','En el siguiente Ataque','En la siguiente acción',
+ 'Con manos libres','Única en el turno','Sin mejoras','Igual que el primero','En el segundo siguiente','Solo de 1 acción']
 FUN = ['Ataque','Defensa','Movimiento','Control','Debilitar','Apoyo','Curación','Terreno','Sigilo','Visión','Creación','Buff']
 TEC = {t['nombre'] for _, ts, _ in S for t in ts} | {'Esquiva', 'Bloqueo'} | {f[0] for f in filas(sec('### 14.6 ', '### 14.7 ')) if len(f) == 6}
 CUERPO = {'Vida','Chakra','Fuerza','Destreza','Inteligencia','Control de Chakra','Velocidad','Salud','Sigilo'}
@@ -54,8 +55,10 @@ def matiz(x):
         if p in MATIZ or re.fullmatch(r'\d+ vez por (turno|combate|misión)', p): return True
         m = re.fullmatch(r'\d+ vez por (.+)', p)
         if m: return m[1] in TEC or m[1] in EST
+        if re.fullmatch('Por cada arma( de más| pequeña| mediana| grande)?', p): return True
+        if p.startswith('Salvo '): return p[6:] in CATS or p[6:] in EFE
         if p.startswith('En lugar de '): return p[12:] in EFE
-        return p.startswith('En ') and tec(p[3:])
+        return p.startswith('En ') and (tec(p[3:]) or p[3:] in EFE)
     if x.startswith('Contra '): return lista(x[7:])
     return all(uno(p) for p in x.split(' + '))
 veces = lambda x: x == 'Sin tope' or (x.split()[0].isdigit() and matiz(x))
@@ -79,9 +82,6 @@ def propuesta(q, x):
     partes = x.split(' + ')
     if q in ('¿De qué?', '¿Con qué técnica va?'): return 6 if x == 'Esta rama' else None
     if q == '¿Cómo va con ella?': return 7 if x == 'Le da su forma' else None
-    if q in ('¿Con qué matiz?', '¿Cuántas veces?'):
-        nuevo = lambda p: p in ('Única en el turno', 'Con manos libres', 'Sin mejoras', 'Igual que el primero', 'En el segundo siguiente', 'Solo de 1 acción', 'En Manejar armas', 'En Ocultar') or re.fullmatch('Por cada arma( de más| pequeña| mediana| grande)?', p) or (p.startswith('Salvo ') and (p[6:] in CATS or p[6:] in EFE))
-        return 4 if all(matiz(p) or nuevo(p) for p in partes) else None
     if q == '¿Qué efecto?': return nuevo_efecto(x)[1]
 def nuevo_efecto(x):
     """(efecto de la tabla o categorías que pide, propuesta)"""

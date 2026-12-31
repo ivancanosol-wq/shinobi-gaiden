@@ -1147,6 +1147,30 @@ El cuándo sale siempre de esta tabla, y las filas de una técnica van en este o
 - «En lugar de»: el usuario elige entre esa fila y la que nombra.
 - «Va con»: la técnica no se lanza sola. Se declara con la que nombra, en su misma acción, y se pagan las dos.
 
+#### Con qué matiz
+
+Un efecto puede llevar uno o varios, unidos con «+». El número del efecto no cambia: el matiz dice cómo se usa.
+
+| Matiz | Qué quiere decir |
+|---|---|
+| Opcional | El jugador elige si lo usa |
+| Acumulable | Se suma a lo que ya haya de ese efecto |
+| A elegir | El jugador elige cuál de los que nombra |
+| En lugar de [efecto] | Sustituye a ese efecto |
+| En [técnica o efecto] | Solo cuenta para lo que nombra |
+| En el siguiente Ataque, En la siguiente acción, En el segundo siguiente | Vale para eso, no para lo de ahora |
+| Contra [categorías] | Solo contra lo que las lleve |
+| Salvo [categoría o efecto] | Vale para todo menos eso |
+| Mismo objetivo | Solo contra el mismo |
+| Sin comparativa, Sin reintento, Sin mejoras | No se compara, no se repite el intento o no se le añaden mejoras |
+| Solo mejoras | Solo cuentan las mejoras, no el Daño base |
+| Igual que el primero | Repite armas, nivel y mejoras |
+| Por cada arma | Una vez por cada arma que use. También: de más, pequeña, mediana o grande |
+| Con manos libres | Solo entran las armas que quepan en sus manos |
+| Única en el turno | Si la usa así, no repite esa técnica en el turno |
+| Solo de 1 acción | Vale si la acción gasta 1 |
+| X vez por [turno, técnica, estado, combate o misión] | No se usa más veces |
+
 #### Niveles: básico, medio y crítico
 
 Solo van por niveles Sangrado, Lesión, Confusión, Restricción y Curación. En los demás, X es la cantidad.
@@ -1929,6 +1953,8 @@ La historia es larga y Claude puede perder el hilo. Para mantener la coherencia 
 ## 20. Estado del trabajo
 
 Normas completas y revisadas, y todos los documentos de técnicas resumidos. Tarea abierta: **blindar las normas** cuando el usuario las dé por cerradas: añadir entonces la norma de que las normas no se pueden cambiar, en `normas-juego-shinobi.md` y en `normas-jugador.md`. `normas-jugador.md` es la versión de este documento que la app muestra en «Normas del juego»: cada cambio de una norma que el jugador ve se copia también allí. Las tareas nuevas se anotan aquí y en el punto 7 de `indice.md`.
+
+Decisión del 31 de diciembre (matices, de Ivan): lista cerrada de matices en 14.1, con los nueve que pedía Bukijutsu.
 
 Decisión del 31 de diciembre (condiciones de arma): se añaden a la lista de 14.1 las que ya pedía el texto de Bukijutsu: cuántas armas, su Tamaño, una mano libre, una estadística y Al empezar el combate. Ivan dejó a criterio de Claude añadirlas.
 
