@@ -58,7 +58,7 @@ def matiz(x):
         if re.fullmatch('Por cada arma( de más| pequeña| mediana| grande)?', p): return True
         if p.startswith('Salvo '): return p[6:] in CATS or p[6:] in EFE
         if p.startswith('En lugar de '): return p[12:] in EFE
-        return p.startswith('En ') and (tec(p[3:]) or p[3:] in EFE)
+        return p.startswith('En ') and (tec(p[3:]) or p[3:] in EFE or p[3:] in ('Rango', 'Área'))
     if x.startswith('Contra '): return lista(x[7:])
     return all(uno(p) for p in x.split(' + '))
 veces = lambda x: x == 'Sin tope' or (x.split()[0].isdigit() and matiz(x))

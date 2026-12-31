@@ -87,9 +87,9 @@ SECCION = [
  [('1','Cero','10',('Al dar','Rama y Especialidad','−[MFUEx1] de Vida','Ninguno','Ataque',E,N,'Al momento')),
   ('1','1','15',('Al dar','Rama y Especialidad','−[MFUEx2] de Vida','Ninguno','Ataque',E,N,'Al momento')),
   ('1','1','20',('Al dar','Rama y Especialidad','−[MFUEx3] de Vida','Ninguno','Ataque',E,N,'Al momento')),
-  ('1','Cero','10',('Al lanzarla','Rama y Especialidad','Aumento de alcance [MDESx1]','Ninguno',AB,U,N,'Al momento')),
-  ('1','1','20',('Al lanzarla','Rama y Especialidad','Aumento de alcance [MDESx2]','Ninguno',AB,U,N,'Al momento')),
-  ('1','1','30',('Al lanzarla','Rama y Especialidad','Aumento de alcance [MDESx3]','Ninguno',AB,U,N,'Al momento'))]),
+  ('1','Cero','10',('Al lanzarla','Rama y Especialidad','Aumento de alcance [MDESx1]','En Rango',AB,U,N,'Al momento')),
+  ('1','1','20',('Al lanzarla','Rama y Especialidad','Aumento de alcance [MDESx2]','En Rango',AB,U,N,'Al momento')),
+  ('1','1','30',('Al lanzarla','Rama y Especialidad','Aumento de alcance [MDESx3]','En Rango',AB,U,N,'Al momento'))]),
 ('Rama 3', [
  b('BUKI003R','Uso De Herramientas',TR,'Instantáneo','Usuario','0','0','Cero','Herramienta','Además','Nada','Ninguno','Sin tope',[
   ('Al lanzarla','Herramienta','Usar objetos [1]','Ninguno','Ninguna',U,N,'Al momento'),

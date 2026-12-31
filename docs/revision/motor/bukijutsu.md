@@ -392,9 +392,9 @@
 | 1 | Cero | 10 | Al dar | Rama y Especialidad | −[MFUEx1] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
 | 1 | 1 | 15 | Al dar | Rama y Especialidad | −[MFUEx2] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
 | 1 | 1 | 20 | Al dar | Rama y Especialidad | −[MFUEx3] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
-| 1 | Cero | 10 | Al lanzarla | Rama y Especialidad | Aumento de alcance [MDESx1] | Ninguno | Apoyo, Buff | Usuario | Ninguno | Al momento |
-| 1 | 1 | 20 | Al lanzarla | Rama y Especialidad | Aumento de alcance [MDESx2] | Ninguno | Apoyo, Buff | Usuario | Ninguno | Al momento |
-| 1 | 1 | 30 | Al lanzarla | Rama y Especialidad | Aumento de alcance [MDESx3] | Ninguno | Apoyo, Buff | Usuario | Ninguno | Al momento |
+| 1 | Cero | 10 | Al lanzarla | Rama y Especialidad | Aumento de alcance [MDESx1] | En Rango | Apoyo, Buff | Usuario | Ninguno | Al momento |
+| 1 | 1 | 20 | Al lanzarla | Rama y Especialidad | Aumento de alcance [MDESx2] | En Rango | Apoyo, Buff | Usuario | Ninguno | Al momento |
+| 1 | 1 | 30 | Al lanzarla | Rama y Especialidad | Aumento de alcance [MDESx3] | En Rango | Apoyo, Buff | Usuario | Ninguno | Al momento |
 
 ## Rama 3
 
