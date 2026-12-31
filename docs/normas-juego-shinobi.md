@@ -1198,7 +1198,7 @@ Cada técnica lleva todas las que cumpla.
 | Creación | Crea un clon, un ser o un arma | A un clon o un ser le da el estado Clon sólido, Clon ilusorio o Invocado |
 | Ninjutsu | Usa chakra | Su Ataque se responde con Defensa o Choque |
 | Taijutsu | Técnica física | Su Ataque se responde con Defensa, no con Choque. Contra otro Taijutsu se puede entablar |
-| Bukijutsu | Usa un arma o una herramienta | Su Ataque se responde con Defensa, no con Choque. No se usa con el estado Desarmado, si es con esa arma |
+| Bukijutsu | Usa un arma o una herramienta | Su Ataque se responde con Defensa, no con Choque. Si es Melee, no se usa con un arma Desarmada |
 | Genjutsu | Ilusión | No se responde con Defensa ni Choque: se resiste con una tirada. Da el estado En una ilusión |
 | Trampa | Se deja puesta y salta sola | Quien no la descubre no puede usar Defensa ni Choque |
 | Herramienta | Objeto que se gasta | Cada uso gasta 1 de munición |
@@ -1331,7 +1331,7 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Sujetar | Control, Estado, Físico, Enemigos | No lo deja alejarse, pero hace todo lo demás | Sujetado |  |  |
 | Llevar consigo | Control, Físico, Enemigos | Al moverse, arrastra con él a quien tiene retenido |  |  |  |
 | Interrumpir | Control, Enemigos | Anula el jutsu que lanza en ese segundo. Se corta: Canalizado y Concentración. El Golpe Rápido lo lleva solo si respondes con él a un jutsu |  | Concentrado, Girando |  |
-| Desarme | Control, Estado, Físico, Enemigos | Le quita el arma de las manos | Desarmado |  |  |
+| Desarme | Control, Estado, Físico, Enemigos | Le quita el arma de las manos. Volver a empuñarla le cuesta 1 acción | Desarmada |  | Empuñada a Desarmada |
 
 #### Defensa
 
@@ -1454,7 +1454,6 @@ Todas las tablas tienen las mismas columnas. «No usa» son las categorías de t
 | Petrificado | Un paso por turno: las piernas al recibirlo, el torso al turno siguiente y todo el cuerpo al otro | No usa: con el torso, Movimiento, Taijutsu y Bukijutsu; al final, Todo | Liberarte, si es una ilusión, o lo que diga la técnica |
 | Aturdido | Pierdes lo que te queda del turno; después, 1 acción y 1 de movimiento por turno | Se corta: Canalizado y Concentración | Sus turnos |
 | Derribado | Levantarte gasta 1 de movimiento en el turno siguiente |  | Levantarte |
-| Desarmado | Has perdido el arma empuñada | No usa: Bukijutsu con esa arma | 1 acción en volver a empuñar |
 | Entablado | Tú y un rival estáis enzarzados y comparáis vuestros golpes. Qué hace ahí cada Taijutsu, en la tabla de debajo | Contra el golpe que gana la comparativa, no usas: Defensa | Alejarse más de lo que el otro avanza en un segundo. Entablar tiene entonces 1 turno de cooldown para los dos |
 | Inconsciente | También llegas aquí con la Vida o el Chakra a 0, o con una estadística de cuerpo a 0, salvo por Paralizado | No usa: Todo. Se corta: Canalizado y Concentración | Que se quite la causa. El primer turno despierto estás Aturdido |
 | Controlado | Otro decide tus acciones y tu movimiento y gasta tu Chakra, también contra los tuyos. Si intenta hacerte daño, se activa tu Instinto De Supervivencia. Ver 14.5. Por tu cuenta solo puedes intentar liberarte |  | Ganar la comparativa de 14.5, o que te suelten |
@@ -1517,6 +1516,8 @@ Las especialidades dicen ellas mismas si piden estar Entablado y qué hacen ento
 | Volando | Pasas por encima de los obstáculos | No le afecta: Suelo | Fin de la técnica, o un efecto de Volando a Cayendo |
 | Cayendo | Entre Volando y En el suelo. 1 acción y 0 de movimiento, salvo 1 para agarrarte. Si llegas abajo, 1 de Daño por metro |  | Agarrarte, volar o llegar abajo |
 | Bajo tierra | Te alcanzan también el Raiden No Jutsu, un Terreno: hueco y quien también esté Bajo tierra | No le afecta: Todo, salvo Tierra | Salir, o el fin de la técnica |
+| Empuñada | La lleva un arma: la tienes en la mano. Es la que cuenta cuando una técnica dice «Arma empuñada», y ocupa tu mano, o las dos si las pide |  | Guardarla, arrojarla o que te desarmen |
+| Desarmada | La lleva un arma: la llevas encima, pero no en la mano | No usa: Bukijutsu + Melee con esa arma | Empuñarla. Si te la quitó un Desarme, cuesta 1 acción |
 
 #### Te ayudan
 
@@ -1677,7 +1678,9 @@ Van en la misma lista que las técnicas y se leen igual. Llevan la categoría Ac
 | Liberarse | Acción, Apoyo, Físico, Mental, Instantáneo, Usuario | Quitar el estado que lo retiene, si gana la comparativa de 14.5 | Quita Inmovilizado, Controlado o En una ilusión, y Petrificado si es una ilusión | 1 acción | `resistir_control` con `liberandose` |
 | Quitarse algo de encima | Acción, Apoyo, Físico, Instantáneo, Usuario | Se quita un sello explosivo pegado o un Tetsubishi clavado |  | 1 acción cada uno | `herramienta`, «recoger» |
 | Limpiarse | Acción, Apoyo, Físico, Instantáneo, Usuario | Se quita la baba de Fushoku-Sei Suraimu | Quita Corroído | Agua, un Suiton o un Fuuton | `huir_o_respirar`, «limpiar_baba» |
-| Volver a empuñar | Acción, Apoyo, Físico, Instantáneo, Usuario | Quitar Desarmado | Quita Desarmado | 1 acción |  |
+| Empuñar un arma | Acción, Apoyo, Físico, Instantáneo, Usuario | La lleva a la mano, para atacar o bloquear con ella | Desarmada a Empuñada | Nada |  |
+| Volver a empuñar | Acción, Apoyo, Físico, Instantáneo, Usuario | Lo mismo, si te la quitó un Desarme | Desarmada a Empuñada | 1 acción |  |
+| Guardar un arma | Acción, Apoyo, Físico, Instantáneo, Usuario | Deja la mano libre | Empuñada a Desarmada | Nada |  |
 | Recoger un arma | Acción, Apoyo, Físico, Instantáneo, Melee, Usuario | Recupera un arma clavada o caída a 2 m o menos |  | 1 acción | `herramienta`, «recoger» |
 | Combinar objetos | Acción, Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Usuario | Une hilo, sello o bomba de humo a un arma |  | 1 acción; sello e hilo en la misma arma, 3 | `herramienta`, «atar» |
 | Colocar un sello | Acción, Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Melee, Usuario | Lo deja en un sitio a 2 m o menos, listo para detonarlo |  | 1 acción | `usar_tecnica` con BUKI003R |
@@ -1921,6 +1924,8 @@ La historia es larga y Claude puede perder el hilo. Para mantener la coherencia 
 ## 20. Estado del trabajo
 
 Normas completas y revisadas, y todos los documentos de técnicas resumidos. Tarea abierta: **blindar las normas** cuando el usuario las dé por cerradas: añadir entonces la norma de que las normas no se pueden cambiar, en `normas-juego-shinobi.md` y en `normas-jugador.md`. `normas-jugador.md` es la versión de este documento que la app muestra en «Normas del juego»: cada cambio de una norma que el jugador ve se copia también allí. Las tareas nuevas se anotan aquí y en el punto 7 de `indice.md`.
+
+Decisión del 31 de diciembre (arma empuñada, de Ivan): cada arma está Empuñada o Desarmada, siempre en uno de los dos, como Volando y En el suelo; la cambian empuñar, guardar, lanzar y que te desarmen. Empuñarla es gratis, salvo si te la quitaron. Las técnicas dicen «Arma empuñada» o «Arma arrojada», y en el sitio de una técnica se puede nombrar también una categoría. De Claude: guardar es gratis; el estado Desarmado pasa a llamarse Desarmada, porque lo lleva el arma.
 
 Decisión del 31 de diciembre (acciones y trampas, de Ivan): las acciones van con las técnicas y llevan la categoría Acción en vez de Técnica. Las trampas saltan solas, sin gastar acción: las de sello, con un enemigo a su alcance; las de hilo, al cruzarlo. Desaparece la acción Activar una trampa. El Agarre no cambia si es por la espalda: quien está agarrado puede actuar igual.
 

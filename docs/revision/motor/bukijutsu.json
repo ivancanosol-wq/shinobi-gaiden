@@ -28,7 +28,7 @@
      {
       "¿Cuándo?": "Siempre",
       "¿De qué?": "Bukijutsu",
-      "¿Qué efecto?": "Daño adicional [MDES x Tamaño] de Arma",
+      "¿Qué efecto?": "Daño adicional [MDES x Tamaño] de Arma empuñada y Arma arrojada",
       "¿Con qué matiz?": "Por cada arma",
       "¿Para qué sirve?": "Apoyo, Buff",
       "¿A quién?": "Usuario",
@@ -129,7 +129,7 @@
      {
       "¿Cuándo?": "Al dar",
       "¿De qué?": "Esta",
-      "¿Qué efecto?": "Sumar efectos de Arma",
+      "¿Qué efecto?": "Sumar efectos de Arma empuñada",
       "¿Con qué matiz?": "Por cada arma",
       "¿Para qué sirve?": "Apoyo",
       "¿A quién?": "Usuario",
@@ -204,7 +204,7 @@
      {
       "¿Cuándo?": "Al dar",
       "¿De qué?": "Esta",
-      "¿Qué efecto?": "Sumar efectos de Arma",
+      "¿Qué efecto?": "Sumar efectos de Arma empuñada",
       "¿Con qué matiz?": "Por cada arma",
       "¿Para qué sirve?": "Apoyo",
       "¿A quién?": "Usuario",
@@ -237,7 +237,7 @@
     },
     "efectos": [
      {
-      "¿Cuándo?": "Siempre + Con Desarmado + Con un arma pequeña",
+      "¿Cuándo?": "Siempre + Con Desarmada + Con un arma pequeña",
       "¿De qué?": "Esta",
       "¿Qué efecto?": "Ahorrar acciones [0] de Volver a empuñar",
       "¿Con qué matiz?": "Ninguno",
@@ -296,7 +296,7 @@
      {
       "¿Cuándo?": "Al dar",
       "¿De qué?": "Esta",
-      "¿Qué efecto?": "Sumar efectos [1] de Arma",
+      "¿Qué efecto?": "Sumar efectos [1] de Arma empuñada",
       "¿Con qué matiz?": "A elegir",
       "¿Para qué sirve?": "Apoyo",
       "¿A quién?": "Usuario",
@@ -331,7 +331,7 @@
      {
       "¿Cuándo?": "Al dar",
       "¿De qué?": "Ataque Empuñado",
-      "¿Qué efecto?": "Sumar efectos [1] de Arma",
+      "¿Qué efecto?": "Sumar efectos [1] de Arma empuñada",
       "¿Con qué matiz?": "Opcional + A elegir + Acumulable",
       "¿Para qué sirve?": "Apoyo",
       "¿A quién?": "Usuario",
@@ -341,7 +341,7 @@
      {
       "¿Cuándo?": "Al dar",
       "¿De qué?": "Ryūha No Chūkei",
-      "¿Qué efecto?": "Sumar efectos [1] de Arma",
+      "¿Qué efecto?": "Sumar efectos [1] de Arma empuñada",
       "¿Con qué matiz?": "Opcional + A elegir + Acumulable",
       "¿Para qué sirve?": "Apoyo",
       "¿A quién?": "Usuario",
@@ -411,7 +411,7 @@
      {
       "¿Cuándo?": "Al dar",
       "¿De qué?": "Ninjutsu + Ataque",
-      "¿Qué efecto?": "Sumar efectos de Arma",
+      "¿Qué efecto?": "Sumar efectos de Arma empuñada",
       "¿Con qué matiz?": "Salvo Daño",
       "¿Para qué sirve?": "Apoyo",
       "¿A quién?": "Usuario",
@@ -562,7 +562,7 @@
      {
       "¿Cuándo?": "Al dar",
       "¿De qué?": "Esta",
-      "¿Qué efecto?": "Sumar efectos de Arma",
+      "¿Qué efecto?": "Sumar efectos de Arma arrojada",
       "¿Con qué matiz?": "Por cada arma",
       "¿Para qué sirve?": "Apoyo",
       "¿A quién?": "Usuario",
@@ -598,7 +598,7 @@
      {
       "¿Cuándo?": "En respuesta + Con el mismo Tamaño",
       "¿De qué?": "Ataque Arrojadizo",
-      "¿Qué efecto?": "Desviar Arma",
+      "¿Qué efecto?": "Desviar Arma arrojada",
       "¿Con qué matiz?": "Ninguno",
       "¿Para qué sirve?": "Defensa",
       "¿A quién?": "Enemigos",
@@ -608,7 +608,7 @@
      {
       "¿Cuándo?": "En respuesta + Con el mismo Tamaño",
       "¿De qué?": "Ataque Arrojadizo",
-      "¿Qué efecto?": "Desviar Arma",
+      "¿Qué efecto?": "Desviar Arma arrojada",
       "¿Con qué matiz?": "Ninguno",
       "¿Para qué sirve?": "Defensa",
       "¿A quién?": "Usuario",
@@ -618,7 +618,7 @@
      {
       "¿Cuándo?": "En respuesta + Con más Tamaño",
       "¿De qué?": "Ataque Arrojadizo",
-      "¿Qué efecto?": "Desviar Arma",
+      "¿Qué efecto?": "Desviar Arma arrojada",
       "¿Con qué matiz?": "Ninguno",
       "¿Para qué sirve?": "Defensa",
       "¿A quién?": "Enemigos",
@@ -696,7 +696,7 @@
      {
       "¿Cuándo?": "Al dar",
       "¿De qué?": "Esta",
-      "¿Qué efecto?": "Sumar efectos de Arma",
+      "¿Qué efecto?": "Sumar efectos de Arma arrojada",
       "¿Con qué matiz?": "Por cada arma",
       "¿Para qué sirve?": "Apoyo",
       "¿A quién?": "Usuario",

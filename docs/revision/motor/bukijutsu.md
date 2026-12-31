@@ -17,7 +17,7 @@
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Siempre | Bukijutsu | Daño adicional [MDES x Tamaño] de Arma | Por cada arma | Apoyo, Buff | Usuario | Ninguno | Siempre |
+| Siempre | Bukijutsu | Daño adicional [MDES x Tamaño] de Arma empuñada y Arma arrojada | Por cada arma | Apoyo, Buff | Usuario | Ninguno | Siempre |
 | Siempre | Bukijutsu | Permitir Bloqueo | Contra Arma | Apoyo | Usuario | Ninguno | Siempre |
 | En respuesta | Bukijutsu | Chocar | Contra Arma | Defensa | Usuario | Ninguno | Al momento |
 | Siempre | Bukijutsu | Quitar cooldown de Bukijutsu | Ninguno | Apoyo | Usuario | Ninguno | Siempre |
@@ -46,7 +46,7 @@
 | Al lanzarla + Con una sola arma | Esta | Manejar armas [MFUEx1] | Con manos libres | Ninguna | Usuario | Ninguno | Al momento |
 | Al lanzarla + Con varias armas | Esta | Manejar armas [MFUEx1] | Con manos libres + Única en el turno | Ninguna | Usuario | Ninguno | Al momento |
 | Al dar | Esta | −[FUEx1] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
-| Al dar | Esta | Sumar efectos de Arma | Por cada arma | Apoyo | Usuario | Ninguno | Al momento |
+| Al dar | Esta | Sumar efectos de Arma empuñada | Por cada arma | Apoyo | Usuario | Ninguno | Al momento |
 
 ### Tōmei Sōbi · BUKI101E
 
@@ -71,7 +71,7 @@
 | Al lanzarla | Esta | +[2] de Sigilo | Por cada arma | Apoyo, Buff | Usuario | Ninguno | Al momento |
 | Al lanzarla | Esta | Golpe sigiloso | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
 | Al dar | Esta | −[FUEx1] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
-| Al dar | Esta | Sumar efectos de Arma | Por cada arma | Apoyo | Usuario | Ninguno | Al momento |
+| Al dar | Esta | Sumar efectos de Arma empuñada | Por cada arma | Apoyo | Usuario | Ninguno | Al momento |
 
 ### Tōmei Sōbi: arma oculta · BUKI101P
 
@@ -91,7 +91,7 @@
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Siempre + Con Desarmado + Con un arma pequeña | Esta | Ahorrar acciones [0] de Volver a empuñar | Ninguno | Apoyo | Usuario | Ninguno | Siempre |
+| Siempre + Con Desarmada + Con un arma pequeña | Esta | Ahorrar acciones [0] de Volver a empuñar | Ninguno | Apoyo | Usuario | Ninguno | Siempre |
 | Al lanzarla | Ataque Empuñado | Manejar armas [MDESx1] | Opcional + En lugar de Manejar armas + Con manos libres | Ninguna | Usuario | Ninguno | Al momento |
 
 ### Ryūha No Chūkei · BUKI102E
@@ -115,7 +115,7 @@
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Al dar | Esta | −[FUEx1] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
-| Al dar | Esta | Sumar efectos [1] de Arma | A elegir | Apoyo | Usuario | Ninguno | Al momento |
+| Al dar | Esta | Sumar efectos [1] de Arma empuñada | A elegir | Apoyo | Usuario | Ninguno | Al momento |
 
 ### Ryūha No Chūkei: segundo corte · BUKI102P
 
@@ -136,8 +136,8 @@
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Al dar | Ataque Empuñado | Sumar efectos [1] de Arma | Opcional + A elegir + Acumulable | Apoyo | Usuario | Ninguno | Al momento |
-| Al dar | Ryūha No Chūkei | Sumar efectos [1] de Arma | Opcional + A elegir + Acumulable | Apoyo | Usuario | Ninguno | Al momento |
+| Al dar | Ataque Empuñado | Sumar efectos [1] de Arma empuñada | Opcional + A elegir + Acumulable | Apoyo | Usuario | Ninguno | Al momento |
+| Al dar | Ryūha No Chūkei | Sumar efectos [1] de Arma empuñada | Opcional + A elegir + Acumulable | Apoyo | Usuario | Ninguno | Al momento |
 
 ### Ōgata No Kiryū · BUKI103E
 
@@ -180,7 +180,7 @@
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Al dar | Ninjutsu + Ataque | Sumar efectos de Arma | Salvo Daño | Apoyo | Usuario | Ninguno | Al momento |
+| Al dar | Ninjutsu + Ataque | Sumar efectos de Arma empuñada | Salvo Daño | Apoyo | Usuario | Ninguno | Al momento |
 
 ### Mejoras de la Rama 1
 
@@ -217,7 +217,7 @@
 | Al lanzarla | Esta | Manejar armas [MDESx1] | Ninguno | Ninguna | Usuario | Ninguno | Al momento |
 | Al lanzarla + Con varias armas | Esta | +[1] de Nivel | Por cada arma de más + Sin mejoras | Apoyo, Buff | Usuario | Ninguno | Al momento |
 | Al dar | Esta | −[FUE/2] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
-| Al dar | Esta | Sumar efectos de Arma | Por cada arma | Apoyo | Usuario | Ninguno | Al momento |
+| Al dar | Esta | Sumar efectos de Arma arrojada | Por cada arma | Apoyo | Usuario | Ninguno | Al momento |
 
 ### Desviar un arma · Acción
 
@@ -240,9 +240,9 @@
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| En respuesta + Con el mismo Tamaño | Ataque Arrojadizo | Desviar Arma | Ninguno | Defensa | Enemigos | Ninguno | Al momento |
-| En respuesta + Con el mismo Tamaño | Ataque Arrojadizo | Desviar Arma | Ninguno | Defensa | Usuario | Ninguno | Al momento |
-| En respuesta + Con más Tamaño | Ataque Arrojadizo | Desviar Arma | Ninguno | Defensa | Enemigos | Ninguno | Al momento |
+| En respuesta + Con el mismo Tamaño | Ataque Arrojadizo | Desviar Arma arrojada | Ninguno | Defensa | Enemigos | Ninguno | Al momento |
+| En respuesta + Con el mismo Tamaño | Ataque Arrojadizo | Desviar Arma arrojada | Ninguno | Defensa | Usuario | Ninguno | Al momento |
+| En respuesta + Con más Tamaño | Ataque Arrojadizo | Desviar Arma arrojada | Ninguno | Defensa | Enemigos | Ninguno | Al momento |
 
 ### Shuriken Kage Bunshin No Jutsu · BUKI201E
 
@@ -269,7 +269,7 @@
 | Al lanzarla | Esta | Cambiar Tamaño [x2] | Por cada arma + Salvo Manejar armas | Apoyo, Buff | Usuario | Ninguno | Al momento |
 | Al lanzarla | Esta | Golpe sigiloso | Opcional | Ataque | Enemigos | Ninguno | Al momento |
 | Al dar | Esta | −[FUE/2] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
-| Al dar | Esta | Sumar efectos de Arma | Por cada arma | Apoyo | Usuario | Ninguno | Al momento |
+| Al dar | Esta | Sumar efectos de Arma arrojada | Por cada arma | Apoyo | Usuario | Ninguno | Al momento |
 | Al dar | Esta | Sumar efectos de Herramienta | Ninguno | Apoyo | Usuario | Ninguno | Al momento |
 
 ### Shuriken Kage Bunshin No Jutsu: armas ligeras · BUKI201P

@@ -20,6 +20,9 @@ fm = r'\[[^\[\]]+\]'
 num = lambda x: re.fullmatch(r'\d+', x) or re.fullmatch(fm, x)
 tec = lambda x: re.sub(' encadenado$', '', x) in TEC
 cats = lambda x: all(c in CATS for c in x.split(', '))
+# Donde se nombra una técnica vale también una categoría, y el arma dice si va en la mano o lanzada (Ivan, 31-12-2026)
+ARMAS = {'Arma empuñada', 'Arma arrojada'}
+nombra = lambda c: c in CATS or c in ARMAS
 def cond(p):
     m = re.fullmatch(r'(Con|Sin) (?:un rival )?(.+)', p)
     if m and m[2] in EST: return True
@@ -34,14 +37,16 @@ def efecto(x):
     if m and m[2] in CUERPO: return 'Daño' if (m[1], m[2]) == ('−', 'Vida') else 'Aumento de una estadística o atributo' if m[1] == '+' else 'Reducción de una estadística o atributo'
     b = re.sub(' ?' + fm + '$', '', x)
     if b in EFE: return b
-    for pre, vale, e in [('Encadenar ', tec, 'Encadenar'), ('Permitir ', tec, 'Permitir'), ('Quitar cooldown de ', tec, 'Quitar cooldown'),
+    for pre, vale, e in [('Encadenar ', tec, 'Encadenar'), ('Permitir ', lambda y: tec(y) or y in CATS, 'Permitir'), ('Quitar cooldown de ', tec, 'Quitar cooldown'),
                          ('Sumar efectos de ', lambda y: y in EFE, 'Sumar efectos'), ('Quitar ', lambda y: y in EST, 'Quitar')]:
         if b.startswith(pre) and vale(b[len(pre):]): return e
-    if b.startswith('Desviar ') and b[8:] in CATS: return 'Desviar'
+    if b.startswith('Desviar ') and nombra(b[8:]): return 'Desviar'
     if b.startswith('Ocultar ') and b[8:] in CATS: return 'Ocultar'
     if b.startswith('Quitar cooldown de ') and b[19:] in CATS: return 'Quitar cooldown'
     m = re.fullmatch('(Acumular|Ahorrar acciones|Daño adicional) ' + fm + ' de (.+)', x)
-    if m and all(c in CATS or c in TEC for c in m[2].split(' + ')): return m[1]
+    if m and all(nombra(c) or c in TEC for c in re.split(r' \+ | y ', m[2])): return m[1]
+    m = re.fullmatch('Sumar efectos( ' + fm + ')? de (.+)', x)
+    if m and nombra(m[2]): return 'Sumar efectos'
 def lista(x): return all(all(c in CATS or c in TEC for c in p.split(' + ')) for p in x.split(' y '))
 def matiz(x):
     def uno(p):
@@ -55,7 +60,7 @@ def matiz(x):
 veces = lambda x: x == 'Sin tope' or (x.split()[0].isdigit() and matiz(x))
 P = {'¿Qué es?': cats, '¿Cómo afecta?': cats, '¿Cuánto dura?': cats, '¿Qué alcance tiene?': cats,
  '¿Cuántos metros?': lambda x: x == 'Ninguno' or num(re.sub(r', \d+ como poco$', '', x)), '¿Cuánto Chakra?': num, '¿Cuánto Chakra por turno?': num,
- '¿Cuánto tarda en prepararse?': lambda x: x == 'Nada' or re.fullmatch(r'\d+ segundos?', x), '¿Cuántas acciones?': num, '¿Qué nivel?': lambda x: x in ('Cero', 'Ninguno') or num(x), '¿Con qué técnica va?': lambda x: x == 'Ninguna' or all(tec(p) for p in x.split(' y ')),
+ '¿Cuánto tarda en prepararse?': lambda x: x == 'Nada' or re.fullmatch(r'\d+ segundos?', x), '¿Cuántas acciones?': num, '¿Qué nivel?': lambda x: x in ('Cero', 'Ninguno') or num(x), '¿Con qué técnica va?': lambda x: x == 'Ninguna' or lista(x),
  '¿Cómo va con ella?': lambda x: x in ('Ninguno', 'Además', 'En lugar de sus efectos'), '¿Qué pide?': lambda x: x == 'Nada' or all(map(cond, x.split(' + '))),
  '¿Cooldown?': lambda x: x in ('Ninguno', 'Lo dice el estado') or re.fullmatch(r'\d+ turnos?', x), '¿Cuántas veces?': veces}
 # Preguntas que trae cada categoría (aprobadas por Ivan, 31-12-2026): solo las contesta quien la lleva
@@ -71,7 +76,7 @@ def propuesta(q, x):
     if not PROP: return None
     if x in ('Combinar sello e hilo', 'Ahorrar acciones [0] de Combinar sello e hilo'): return 8
     partes = x.split(' + ')
-    if q in ('¿De qué?', '¿Con qué técnica va?'): return 6 if x == 'Esta rama' else 2 if lista(x) else None
+    if q in ('¿De qué?', '¿Con qué técnica va?'): return 6 if x == 'Esta rama' else None
     if q == '¿Cómo va con ella?': return 7 if x == 'Le da su forma' else None
     if q in ('¿Cuándo?', '¿Qué pide?'):
         nueva = lambda p: p in ('Con una sola arma', 'Con varias armas', 'Con una mano libre', 'Con el mismo Tamaño', 'Con más Tamaño', 'Al empezar el combate') or re.fullmatch('Con un arma (pequeña|mediana|grande)', p) or re.fullmatch('Con ' + fm + ' de (Fuerza|Destreza)', p)
@@ -82,8 +87,6 @@ def propuesta(q, x):
     if q == '¿Qué efecto?': return nuevo_efecto(x)[1]
 def nuevo_efecto(x):
     """(efecto de la tabla o categorías que pide, propuesta)"""
-    if re.fullmatch('Sumar efectos( ' + fm + ')? de (.+)', x) and x.split(' de ')[1] in CATS: return 'Sumar efectos', 2
-    if x.startswith('Permitir ') and x[9:] in CATS: return 'Permitir', 2
     if x.endswith(' de Combinar sello e hilo'): return 'Ahorrar acciones', 8
     if re.fullmatch('[−+]' + fm + ' de Nivel', x): return 'Aumento de una estadística o atributo', 5
     if re.fullmatch(r'Cambiar Tamaño \[(\+\d|x\d|/\d)\]', x): return {'Apoyo', 'Buff'}, 5
@@ -95,7 +98,7 @@ def falla(q, x, donde):
     if n: con_prop.setdefault(n, []).append((donde, q, x))
     else: mal.append((donde, q, x))
 COL = ['¿Cuándo?','¿De qué?','¿Qué efecto?','¿Con qué matiz?','¿Para qué sirve?','¿A quién?','¿Qué estado da?','¿Hasta cuándo?']
-C = [cuando, lambda x: x == 'Esta' or tec(x) or x in EST, efecto, matiz, lambda x: x == 'Ninguna' or cats(x), cats,
+C = [cuando, lambda x: x == 'Esta' or tec(x) or x in EST or lista(x), efecto, matiz, lambda x: x == 'Ninguna' or cats(x), cats,
      lambda x: x == 'Ninguno' or all(e in EST for e in x.split(' o ')), lambda x: x in HASTA or (x.startswith('Mientras dure ') and x[13:].strip() in EST) or re.fullmatch(r'\d+ turnos?', x)]
 tot, mal = 0, []
 def fila(n, f):

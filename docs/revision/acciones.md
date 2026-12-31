@@ -19,7 +19,9 @@ Lo que se hace en combate sin ser una técnica. Todas llevan además la categor�
 | Liberarse | Apoyo, Físico, Mental, Instantáneo, Usuario | Quitar el estado que lo retiene, si gana la comparativa de 14.5 | Quita Inmovilizado, Controlado o En una ilusión, y Petrificado si es una ilusión | 1 acción |
 | Quitarse algo de encima | Apoyo, Físico, Instantáneo, Usuario | Se quita un sello explosivo pegado o un Tetsubishi clavado |  | 1 acción cada uno |
 | Limpiarse | Apoyo, Físico, Instantáneo, Usuario | Se quita la baba de Fushoku-Sei Suraimu | Quita Corroído | Agua, un Suiton o un Fuuton |
-| Volver a empuñar | Apoyo, Físico, Instantáneo, Usuario | Quitar Desarmado | Quita Desarmado | 1 acción |
+| Empuñar un arma | Apoyo, Físico, Instantáneo, Usuario | La lleva a la mano, para atacar o bloquear con ella | Desarmada a Empuñada | Nada |
+| Volver a empuñar | Apoyo, Físico, Instantáneo, Usuario | Lo mismo, si te la quitó un Desarme | Desarmada a Empuñada | 1 acción |
+| Guardar un arma | Apoyo, Físico, Instantáneo, Usuario | Deja la mano libre | Empuñada a Desarmada | Nada |
 | Recoger un arma | Apoyo, Físico, Instantáneo, Melee, Usuario | Recupera un arma clavada o caída a 2 m o menos |  | 1 acción |
 | Combinar objetos | Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Usuario | Une hilo, sello o bomba de humo a un arma |  | 1 acción; sello e hilo en la misma arma, 3 |
 | Colocar un sello | Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Melee, Usuario | Lo deja en un sitio a 2 m o menos, listo para detonarlo |  | 1 acción |
