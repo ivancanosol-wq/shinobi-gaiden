@@ -1417,7 +1417,7 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 |---|---|---|---|---|---|
 | Clones | Creación, Usuario | Crea copias del usuario, que luchan o solo engañan | Al usuario, Original. A cada copia, Clon sólido o Clon ilusorio |  |  |
 | Invocar | Creación, Físico | Trae una criatura que lucha por el usuario | Invocado, o Jefe invocado si es un jefe |  |  |
-| Crear arma | Creación, Físico, Usuario | Empuña el arma que dice la técnica, mientras siga activa |  |  |  |
+| Crear arma | Creación, Arma, Físico, Usuario | Empuña el arma que dice la técnica, mientras siga activa |  |  |  |
 | Terreno: lava | Terreno, Suelo, Estado, Físico | Quita el 10 % de la Vida máxima, una vez por turno, y causa Lesión: media si es del escenario, [MCCKx1] si es de un jutsu | Lesionado | Congelado |  |
 | Terreno: llamas | Terreno, Suelo, Estado, Físico | Al acabar el turno causan Lesión: la que diga la técnica o, si no, [MCCKx1]. Duran 3 turnos, 1 sobre arena. Con aceite, Lesión [MCCKx2], o 30 si lo prende el escenario | Lesionado | Congelado |  |
 | Terreno: arena | Terreno, Suelo, Físico | Se avanza una cuarta parte menos. No afecta a los de Suna |  |  |  |
