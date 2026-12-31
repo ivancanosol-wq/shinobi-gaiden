@@ -1356,8 +1356,8 @@ const ACCIONES: Record<string, string> = {
   "Buscar": "Acción · Visión · Físico · Instantáneo · Rango · Objetivo único · Enemigos",
   "Rastrear": "Acción · Visión · Físico · Instantáneo · Rango · Objetivo único · Enemigos · Clan Inuzuka",
   "Marcar": "Acción · Visión · Físico · Instantáneo · Rango · Objetivo único · Enemigos · Clan Inuzuka",
-  // Del Ninken, en lugar de su Golpe Rápido (Ivan, 31-12-2026). Sin Boca, como los demás mordiscos: un Mudo también muerde.
-  "Mordisco": "Acción · Taijutsu · Ataque · Control · Físico · Instantáneo · Melee · Objetivo único · Enemigos · Corte · Clan Inuzuka",
+  // Del Ninken: Daño y Sangrado (Ivan, 31-12-2026). Sin Boca, como los demás mordiscos: un Mudo también muerde.
+  "Mordisco": "Acción · Taijutsu · Ataque · Físico · Instantáneo · Melee · Objetivo único · Enemigos · Corte · Clan Inuzuka",
   "Concentrarse": "Acción · Apoyo · Chakra · Concentración · Usuario",
   "Regenerar Chakra": "Acción · Apoyo · Chakra · Instantáneo · Usuario",
   "Meditar": "Acción · Senjutsu · Apoyo · Chakra · Instantáneo · Usuario",
