@@ -11,13 +11,13 @@
 | ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | Cero |
-| ¿Qué pide? | Con Controlado o En una ilusión |
+| ¿Qué pide? | Con Inmovilizado o Controlado o En una ilusión |
 | ¿Cooldown? | Ninguno |
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| En respuesta | Esta | −[MINTx5] de Inteligencia | Salvo Golpe sigiloso + Contra quien lo retiene | Debilitar | Enemigos | Debilitado | Este turno |
-| Al lanzarla | Esta | −[MINTx5] de Inteligencia | Contra quien lo retiene | Debilitar | Enemigos | Debilitado | Este turno |
+| En respuesta | Esta | −[MINTx5] de Inteligencia | Salvo Golpe sigiloso + Contra Yin + Contra quien lo retiene | Debilitar | Enemigos | Debilitado | Este turno |
+| Al lanzarla | Esta | −[MINTx5] de Inteligencia | Contra Yin + Contra quien lo retiene | Debilitar | Enemigos | Debilitado | Este turno |
 
 ### Liberarse · Acción
 

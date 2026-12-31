@@ -1700,7 +1700,7 @@ Lo que causa todo jutsu de un elemento puro va en su jutsu base, no aquí: Katon
 - Liberarse gasta 1 acción y repite la misma comparativa. Suma 10 por cada turno atrapado; en Inmovilizado [X], quien retiene suma X.
 - En una ilusión, la tirada se repite sola al acabar cada turno, sin gastar acción, desde el turno siguiente a caer. También suma 10 por turno, y un 20 suma 5 más. Con 1 acción se puede tirar otra vez.
 - Al salir de una ilusión se va todo lo que hacía, menos Sangrando, Lesionado, Infectado y Mareado.
-- Instinto De Supervivencia: si estás Controlado o En una ilusión y quien te tiene intenta hacerte daño, o percibes un ataque contra ti, pierde [MINTx5 tuyo] de Inteligencia ese turno para retenerte.
+- Instinto De Supervivencia: si un jutsu Yin te tiene Inmovilizado, Controlado o En una ilusión y quien te tiene intenta hacerte daño, o percibes un ataque contra ti, pierde [MINTx5 tuyo] de Inteligencia ese turno para retenerte.
 
 #### Lo que salta solo
 
@@ -1987,6 +1987,8 @@ Decisión del 31 de diciembre (condiciones de arma): se añaden a la lista de 14
 Decisión del 31 de diciembre (Ocultar, de Ivan): lo que escondes queda Oculto si ganas la tirada, y tú sigues como estabas.
 
 Decisión del 31 de diciembre (Henge, de Ivan): efecto Disfrazarse y estado Disfrazado, para Henge Yang, Henge Yin y Henka Busōshiki.
+
+Decisión del 31 de diciembre (Instinto De Supervivencia, de Ivan): salta con cualquier jutsu Yin, también si deja Inmovilizado. Un agarre que no es Yin no lo activa.
 
 Decisión del 31 de diciembre (Jihi y Ranhansha, de Ivan): no gastan acción propia; van con el intento de liberarse, que gasta 1.
 

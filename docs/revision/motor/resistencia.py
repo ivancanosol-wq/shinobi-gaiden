@@ -32,9 +32,9 @@ DU = ' + Dentro del Umbral'
 MAS = lambda contra: ('Cada turno',X,'+[10] a su comparativa','Acumulable + '+contra,AB,U,N,'Mientras dure')
 SECCION = [
 ('Base', [
- r('RESI101B',INS,tipo('Taijutsu','Base'),'Pasiva','0','0','Cero','Ninguna','Ninguno','Con Controlado o En una ilusión','Ninguno','Sin tope',[
-  ('En respuesta',X,'−[MINTx5] de Inteligencia','Salvo Golpe sigiloso + '+QUIEN,'Debilitar',E,'Debilitado','Este turno'),
-  ('Al lanzarla',X,'−[MINTx5] de Inteligencia',QUIEN,'Debilitar',E,'Debilitado','Este turno')], afecta='Mental'),
+ r('RESI101B',INS,tipo('Taijutsu','Base'),'Pasiva','0','0','Cero','Ninguna','Ninguno','Con Inmovilizado o Controlado o En una ilusión','Ninguno','Sin tope',[
+  ('En respuesta',X,'−[MINTx5] de Inteligencia','Salvo Golpe sigiloso + Contra Yin + '+QUIEN,'Debilitar',E,'Debilitado','Este turno'),
+  ('Al lanzarla',X,'−[MINTx5] de Inteligencia','Contra Yin + '+QUIEN,'Debilitar',E,'Debilitado','Este turno')], afecta='Mental'),
  r('','Liberarse','Acción','Instantáneo','0','1','Ninguno','Resistencia Física y Resistencia Mental y Resistencia Ilusoria','Además','Con Inmovilizado o Controlado o En una ilusión','Ninguno','Sin tope',[
   ('Al lanzarla','Resistencia Física','Comparativa [FUEx1]',CF,'Ninguna',U,N,'Al momento'),
   ('Al lanzarla','Resistencia Mental','Comparativa [DESx1]',CM,'Ninguna',U,N,'Al momento'),
