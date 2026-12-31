@@ -10,9 +10,9 @@ base = lambda e: re.sub(r' ?\[.*', '', e)
 CATS = {f[0] for f in filas(sec('### 14.2 ', '### 14.3 '))}
 EFE = {base(f[0]): f for f in filas(sec('### 14.3 ', '### 14.4 ')) if len(f) == 6 and f[0] != 'Efecto'}
 EST = {base(f[0]) for f in filas(sec('### 14.4 ', '### 14.5 ')) if len(f) == 4}
-CUANDO = ['Siempre','Al empezar el combate','Al lanzarla','En respuesta','Al cruzarse','Al ganar','Al dar','Al dar limpio','Al defenderse','Mientras dure','Cada turno','Al librarse el rival','Al acabar']
+CUANDO = ['Siempre','Al empezar el combate','Al lanzarla','En respuesta','Al cruzarse','Al ganar','Al perder','Al dar','Al dar limpio','Al defenderse','Mientras dure','Cada turno','Al librarse el rival','Al acabar']
 HASTA = ['Al momento','Este turno','Final del turno siguiente','Siguiente comparativa','Mientras dure','Siempre','Lo dice el estado','El combate','La misión']
-MATIZ = ['Ninguno','Opcional','Acumulable','Solo mejoras','Mismo objetivo','Sin comparativa','Sin reintento','A elegir','En el siguiente Ataque','En la siguiente acción',
+MATIZ = ['Ninguno','Opcional','Acumulable','Solo mejoras','Mismo objetivo','Misma técnica','Sin comparativa','Sin reintento','A elegir','En el siguiente Ataque','En la siguiente acción',
  'Con manos libres','Única en el turno','Sin mejoras','Igual que el primero','En el segundo siguiente','Solo de 1 acción']
 FUN = ['Ataque','Defensa','Movimiento','Control','Debilitar','Apoyo','Curación','Terreno','Sigilo','Visión','Creación','Buff']
 TEC = {t['nombre'] for _, ts, _ in S for t in ts} | {'Esquiva', 'Bloqueo'} | {f[0] for f in filas(sec('### 14.6 ', '### 14.7 ')) if len(f) == 6}

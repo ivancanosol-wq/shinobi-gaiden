@@ -1137,6 +1137,7 @@ El cuándo sale siempre de esta tabla, y las filas de una técnica van en este o
 | En respuesta | Al usarla contra un ataque que te llega |
 | Al cruzarse | Tu golpe y el del rival, uno contra otro en el mismo segundo |
 | Al ganar | Ganas la comparativa o la tirada de esa técnica |
+| Al perder | La pierdes, o vas perdiendo el Choque |
 | Al dar | El ataque llega al objetivo, aunque le paren una parte |
 | Al dar limpio | Llega sin que nada lo pare |
 | Al defenderse | Tu Bloqueo para todo el Daño, o tu Esquiva lo evita |
@@ -1169,6 +1170,7 @@ Un efecto puede llevar uno o varios, unidos con «+». El número del efecto no 
 | Contra [categorías, nivel o efecto] | Solo contra lo que las lleve, lo que sea de ese nivel o lo que cause ese efecto: «Contra nivel 0», «Contra Golpe sigiloso» |
 | Salvo [categoría o efecto] | Vale para todo menos eso |
 | Mismo objetivo | Solo contra el mismo |
+| Misma técnica | Solo con la que ya había lanzado |
 | Sin comparativa, Sin reintento, Sin mejoras | No se compara, no se repite el intento o no se le añaden mejoras |
 | Solo mejoras | Solo cuentan las mejoras, no el Daño base |
 | Igual que el primero | Repite armas, nivel y mejoras |
@@ -1738,6 +1740,7 @@ Van en la misma lista que las técnicas y se leen igual. Llevan la categoría Ac
 | Tomar una píldora | Acción, Herramienta, Apoyo, Físico, Instantáneo, Usuario | Lo que diga la píldora |  | Lo que diga la píldora | `usar_tecnica` |
 | Invocar | Acción, Invocación, Creación, Físico, Instantáneo, Usuario, Sellos | Invocar | Da Invocado o Jefe invocado a la criatura | 1 acción y el Chakra de la técnica | `invocacion`, «invocar» |
 | Dejar una técnica | Acción, Apoyo, Chakra, Instantáneo, Usuario | Acaba una técnica Mantenido suya, sale del modo Sennin o retira a su invocación | Quita el estado que daba | Nada | `desactivar_tecnica`; `senjutsu`, «salir»; `invocacion`, «desinvocar» |
+| Reforzar el Choque | Acción, Ninjutsu, Apoyo, Chakra, Instantáneo, Usuario | Si vas perdiendo un Choque, vuelves a lanzar el mismo jutsu: solo suman sus mejoras. No vale en un Choque para proteger a un aliado |  | 1 acción y otra vez todo el Chakra del jutsu, una vez por turno | `usar_tecnica` o `tecnica_npc` |
 | Cortar un jutsu | Acción, Requisito, Taijutsu, Control, Físico, Instantáneo, Melee, Objetivo único, Enemigos | Interrumpir, si el Golpe Rápido da en respuesta a un jutsu a distancia. Sin Entablado |  | Va con Golpe Rápido, sin gastar más |  |
 | Llevar al agarrado | Acción, Requisito, Taijutsu, Control, Físico, Instantáneo, Melee, Objetivo único, Enemigos | Llevar consigo. Sin Entablado |  | Va con Agarre, sin gastar más |  |
 | Tirar al agarrado | Acción, Requisito, Taijutsu, Ataque, Apoyo, Estado, Físico, Instantáneo, Melee, Objetivo único, Enemigos | Derribar y Quitar Inmovilizado, si el Golpe Fuerte da. Sin Entablado | Da Derribado. Quita Inmovilizado | Va con Agarre y Golpe Fuerte, sin gastar más |  |
@@ -1979,6 +1982,8 @@ Decisión del 31 de diciembre (condiciones de arma): se añaden a la lista de 14
 Decisión del 31 de diciembre (Ocultar, de Ivan): lo que escondes queda Oculto si ganas la tirada, y tú sigues como estabas.
 
 Decisión del 31 de diciembre (Henge, de Ivan): efecto Disfrazarse y estado Disfrazado, para Henge Yang, Henge Yin y Henka Busōshiki.
+
+Decisión del 31 de diciembre (Reforzar el Choque, de Ivan): es una acción aparte. La regla no cambia. Con ella entran el cuándo «Al perder» y el matiz «Misma técnica».
 
 Decisión del 31 de diciembre (Kōgeki No Kōtai, de Ivan): el jugador elige en cada golpe si deja pasar parte del daño para que el Bloqueo dure más; antes pasaba siempre. Efecto nuevo: Dejar pasar.
 
