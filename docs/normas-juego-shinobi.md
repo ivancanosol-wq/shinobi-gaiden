@@ -1303,7 +1303,7 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Recuperar Vida [X] | Apoyo, Curación, Físico, Usuario o Aliados | Devuelve X de Vida, sin pasar del máximo |  | Infectado; Sangrando y Lesionado de su nivel o menos; Inconsciente, si era por la Vida a 0 |  |
 | Recuperar Chakra [X] | Apoyo, Chakra, Usuario o Aliados | Devuelve X de Chakra, sin pasar del máximo |  | Inconsciente, si era por el Chakra a 0 |  |
 | Recuperar una estadística [X] | Apoyo, Físico, Usuario o Aliados | Devuelve X puntos de la que nombra, sin pasar del máximo. Si es Salud, es Salud Curada |  |  |  |
-| Concentrarse | Apoyo, Buff, Estado, Chakra, Concentración, Usuario | Recupera Chakra cada segundo mientras siga concentrado | Concentrado |  |  |
+| Concentrarse | Apoyo, Buff, Estado, Chakra, Concentración, Usuario | Se queda quieto reuniendo Chakra | Concentrado |  |  |
 | Chakra natural [X] | Apoyo, Senjutsu, Chakra, Usuario | Reúne X puntos de chakra natural, 10 como mucho |  |  |  |
 | Revivir | Apoyo, Curación, Físico, Aliados | Devuelve a alguien caído o muerto hace poco, con la Vida y el Chakra que diga la técnica |  | Inconsciente, Sangrando y Lesionado |  |
 | Quitar [estado o cantidad] | Apoyo, Usuario o Aliados | Si en vez de un estado pone un número, quita esa cantidad de estados malos, los que llevan Estado sin Buff |  | Los que nombra la técnica |  |
