@@ -40,7 +40,7 @@ SECCION = [
   f('Recuperar Chakra [4 x Tenketsu]','1 vez por turno'),f('Recuperar Chakra [2 x Tenketsu]','Acumulable',cuando='Mientras dure')],acc='1 por segundo',dura='Concentración',afecta='Chakra'),
  a('Regenerar Chakra','Apoyo',[f('Recuperar Chakra [4 x Tenketsu]'),f('Renunciar a Defensa','En el mismo segundo',sirve='Ninguna')],afecta='Chakra',veces='1 vez por turno'),
  a('Meditar','Senjutsu, Apoyo',[f('Chakra natural [1]')],acc='3',dura='Concentración',afecta='Chakra'),
- a('Dejar una técnica','Apoyo',[f('Acabar Mantenido','A elegir')],acc='0',afecta='Chakra',pide='Con una técnica en marcha'),
+ a('Dejar una técnica','Apoyo',[f('Deshacer Mantenido','A elegir')],acc='0',afecta='Chakra',pide='Con una técnica en marcha'),
  ya('Reforzar el Choque')], []),
 ('Librarse', [
  ya('Liberarse'),
@@ -69,7 +69,7 @@ SECCION = [
  a('Invocar','Invocación, Creación',[f('Invocar',sirve='Creación',estado='Invocado o Jefe invocado',hasta='Lo dice el estado')],con='Sellos',chakra='[el de la técnica]')], []),
 ]
 OBJETO = '(Herramienta|Arma|Trampa|Sello explosivo|Hilo metálico|Tetsubishi)'
-# Sin aprobar: 3, Acabar; 4, Renunciar a; 5, condiciones con cosas del mapa.
-NUEVOS = {'Acabar': {'Apoyo'}, 'Renunciar a': set()}
-PROPUESTAS = [(3,'¿Qué efecto?','Acabar Mantenido'),(4,'¿Qué efecto?','Renunciar a Defensa'),
+# Sin aprobar: 3, Deshacer (aprobado por Ivan; falta su texto); 4, Renunciar a; 5, condiciones con cosas del mapa.
+NUEVOS = {'Deshacer': {'Apoyo'}, 'Renunciar a': set()}
+PROPUESTAS = [(3,'¿Qué efecto?','Deshacer Mantenido'),(4,'¿Qué efecto?','Renunciar a Defensa'),
  (5,'¿Qué pide?','(Con \\w+ \\+ )?Con (una pared|agua|un arma) a 2 metros'),(5,'¿Qué pide?','Con un objeto (encima|colocado|unido)|Con una técnica en marcha')]

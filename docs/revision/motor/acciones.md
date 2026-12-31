@@ -307,7 +307,7 @@
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Al lanzarla | Esta | Acabar Mantenido | A elegir | Apoyo | Usuario | Ninguno | Al momento |
+| Al lanzarla | Esta | Deshacer Mantenido | A elegir | Apoyo | Usuario | Ninguno | Al momento |
 
 ### Reforzar el Choque · Acción
 
