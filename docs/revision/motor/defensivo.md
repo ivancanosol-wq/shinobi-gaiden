@@ -132,7 +132,7 @@
 | ¿Qué es? | Técnica, Taijutsu, Rama |
 | ¿Cuánto dura? | Mantenido |
 | ¿Qué alcance tiene? | Usuario |
-| ¿Con qué se hace? | Brazos y Piernas |
+| ¿Con qué se hace? | Brazos y Piernas y Arma |
 | ¿Cuánto Chakra? | 25 |
 | ¿Cuánto Chakra por turno? | 15 |
 | ¿Cuánto tarda en prepararse? | Nada |

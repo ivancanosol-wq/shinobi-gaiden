@@ -49,7 +49,7 @@ SECCION = [
   ('1','1','15',('Al lanzarla','Rama','+[MINTx1] de Velocidad','Ninguno',AB,U,N,'Este turno'))]),
 ('Rama 2', [
  d('DEFE002R','Bloqueo',TR,'Mantenido','Usuario','25','1 por segundo','Cero',*sin,'Nada','1 turno','Sin tope',[
-  ('En respuesta',X,'Resistencia [FUE+CCK]','Ninguno','Defensa',U,N,'Mientras dure')],porTurno='15',con='Brazos y Piernas',mov='1 por segundo'),
+  ('En respuesta',X,'Resistencia [FUE+CCK]','Ninguno','Defensa',U,N,'Mientras dure')],porTurno='15',con='Brazos y Piernas y Arma',mov='1 por segundo'),
  d('DEFE201E','Gōtei No Tate',TE,'Pasiva','Usuario','0','0','Cero',*sin,'Nada','Ninguno','Sin tope',[
   ('En respuesta','Rama','Resistencia a '+x+' [MFUE+MCCK]','Ninguno','Defensa, Buff',U,N,'Al momento') for x in ('Sangrado','Lesión','Empuje')]),
  d('DEFE202E','Uchi Mawashi',TE,'Instantáneo','Usuario','30','0','2','Rama','Además','Nada','1 turno','Sin tope',[
