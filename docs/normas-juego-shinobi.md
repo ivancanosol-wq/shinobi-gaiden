@@ -1230,7 +1230,8 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Cargas | Ataque, Daño por Turno, Estado, Físico, Enemigos | Deja 1 carga de toxina, o las que diga la técnica. Máximo 10 a la vez | Cargado, con la primera carga |  | Cargado: otra carga se suma y vuelve a empezar la cuenta |
 | Robar Vida [X] | Ataque, Enemigos, Usuario | El objetivo pierde Vida y el usuario gana la parte que indica (ver 14.5) |  |  |  |
 | Perforar [X] | Ataque, Enemigos | Ignora X en total de todo lo que pare el golpe: Bloqueo, muros, armaduras y Resistencia a… |  |  |  |
-| Golpe sigiloso | Ataque, Enemigos | Contra este golpe, el objetivo no usa: Defensa ni Choque |  |  |  |
+| Golpe sigiloso | Ataque, Enemigos | Si gana la tirada de Sigilo, contra este golpe el objetivo no usa: Defensa ni Choque |  |  |  |
+| Entablar | Ataque, Taijutsu, Físico, Estado, Enemigos | Se enzarza cuerpo a cuerpo con el objetivo y comparan sus golpes (13.5) | Entablado, los dos |  |  |
 | Ventaja de Velocidad o Destreza | Ataque, Enemigos | Gana el empate en quién llega antes, y esquivarlo gasta 1 más de Esquiva |  |  |  |
 
 #### Debilitar
@@ -1273,6 +1274,7 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Ilusión | Control, Genjutsu, Mental, Estado, Enemigos | Lo mete en un genjutsu y sufre lo que diga la técnica | En una ilusión |  |  |
 | Miedo | Control, Mental, Estado, Enemigos | Lo asusta: no puede atacar. En pánico, tampoco moverse | Asustado, o En pánico si lo dice |  |  |
 | Atraer | Control, Físico, Enemigos | Lo trae en línea recta hasta quedar a 1 metro del usuario, o los que diga la técnica. Un obstáculo lo para |  |  |  |
+| Llevar consigo | Control, Físico, Enemigos | Al moverse, arrastra con él a quien tiene retenido |  |  |  |
 | Interrumpir | Control, Enemigos | Anula el jutsu que lanza en ese segundo. Se corta: Canalizado y Concentración. El Golpe Rápido lo lleva solo si respondes con él a un jutsu |  | Concentrado, Girando |  |
 | Desarme | Control, Estado, Físico, Enemigos | Le quita el arma de las manos | Desarmado |  |  |
 
@@ -1281,6 +1283,9 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Efecto | Categorías | Qué hace | Estado que da | Estado que quita | Estado que cambia |
 |---|---|---|---|---|---|
 | Resistencia [X] | Defensa, si protege a alguien | Lo que aguanta antes de romperse |  |  |  |
+| Esquivar [nivel X] | Defensa, Usuario | Un ataque de nivel X o menos no le da. Gasta 1 de movimiento y tanto potencial como el nivel de la Esquiva |  |  |  |
+| Chocar | Defensa, Usuario | El siguiente Ninjutsu con Daño que lance en el turno choca con el que le llegue: gana el mayor y la diferencia sigue (13.7) |  |  |  |
+| Umbral [X] | Defensa, Buff, Usuario | Si quien lo retiene no le gana por más de X, el estado no es total: la técnica dice qué puede hacer |  |  | Inmovilizado, Controlado o En una ilusión: no es total |
 | Rocoso | Defensa, Físico, Tierra | Suma [CCK/2] a la Resistencia de la estructura, que se queda en el campo |  |  |  |
 | Armadura [X] | Defensa, Buff, Estado, Físico, Usuario o Aliados | Cubre el cuerpo: cada golpe quita X menos | Protegido con armadura [X] |  |  |
 | Armadura destructible [X] | Defensa, Buff, Estado, Físico, Usuario o Aliados | Cubre el cuerpo y para X de Daño en total antes de romperse | Protegido con destructible [X] |  | Protegido con destructible: otra se suma |
@@ -1312,7 +1317,13 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Daño adicional [X] de [categoría] | Apoyo, Buff, Usuario o Aliados | Sus ataques de esa categoría suman X al Daño |  |  |  |
 | Aumento de alcance [X] | Apoyo, Buff, Usuario o Aliados | Sus técnicas suman X metros al Rango o al Radio |  |  |  |
 | Ventaja en comparativa [X] | Apoyo, Buff, Usuario o Aliados | Suma X a su comparativa al retener, liberarse o entablar, según diga la técnica |  |  |  |
+| Comparativa [X] | Ninguna: es el número con el que compara la técnica | Lo que pone al retener, resistir o entablar, en lugar de lo de 14.5 |  |  |  |
 | Abaratar técnicas [X] | Apoyo, Buff, Chakra, Usuario o Aliados | Sus técnicas, o las que nombre, cuestan X menos de Chakra |  |  |  |
+| Ahorrar acciones [X] de [qué] | Apoyo, Usuario | Lo que nombra gasta X acciones, en vez de las suyas. 0 es gratis |  |  |  |
+| Permitir [qué] | Apoyo, Usuario | Usa lo que nombra aunque su estado no le deje |  |  |  |
+| Quitar cooldown [de qué] | Apoyo, Usuario | Lo que nombra se puede volver a usar ya |  |  |  |
+| Sumar efectos [de qué] | Apoyo, Usuario | Su ataque causa además los efectos que nombra |  |  |  |
+| Agotar | Ninguna: es el precio de la técnica | Al acabar, no puede atacar en el turno siguiente | Agotado, a quien la usa |  |  |
 | Crecer | Apoyo, Buff, Estado, Físico, Usuario | Aumenta el tamaño y la fuerza del cuerpo | Gigante |  |  |
 | Encoger | Apoyo, Buff, Estado, Físico, Usuario | Reduce el tamaño: más Sigilo y menos fuerza | Diminuto |  |  |
 | Modo Sennin | Apoyo, Buff, Estado, Usuario | Entra en un modo Sennin si tiene los puntos de chakra natural que pide. Entrar no los gasta | Sennin Inicial, Imperfecto o Perfecto |  |  |
@@ -1384,6 +1395,7 @@ Todas las tablas tienen las mismas columnas. «No usa» son las categorías de t
 | Aturdido | Pierdes lo que te queda del turno; después, 1 acción y 1 de movimiento por turno | Se corta: Canalizado y Concentración | Sus turnos |
 | Derribado | Levantarte gasta 1 de movimiento en el turno siguiente |  | Levantarte |
 | Desarmado | Has perdido el arma empuñada | No usa: Bukijutsu con esa arma | 1 acción en volver a empuñar |
+| Entablado | Tú y un rival estáis enzarzados. Golpe Rápido, Golpe Fuerte y Agarre no tienen cooldown y se comparan: Golpe Fuerte vence a Golpe Rápido, Agarre a Golpe Fuerte y Golpe Rápido a Agarre. Quien vence suma [MFUEx1] a su comparativa, y solo entra el golpe de quien la gana | Contra esos golpes, no usas: Defensa, salvo con Uke Nagashi | Alejarse más de lo que el otro avanza en un segundo. Entablar tiene entonces 1 turno de cooldown para los dos |
 | Inconsciente | También llegas aquí con la Vida o el Chakra a 0, o con una estadística de cuerpo a 0, salvo por Paralizado | No usa: Todo. Se corta: Canalizado y Concentración | Que se quite la causa. El primer turno despierto estás Aturdido |
 | Controlado | Otro decide tus acciones y tu movimiento y gasta tu Chakra, también contra los tuyos. Si intenta hacerte daño, se activa tu Instinto De Supervivencia. Ver 14.5. Por tu cuenta solo puedes intentar liberarte |  | Ganar la comparativa de 14.5, o que te suelten |
 
@@ -1400,6 +1412,7 @@ Todas las tablas tienen las mismas columnas. «No usa» son las categorías de t
 | Ralentizado [X] | X menos de Velocidad |  | Igual que Debilitado |
 | Vulnerable [X] | Cada golpe te quita un X % más, de Todo o de la categoría que nombra. Varios se suman |  | Fin de la técnica |
 | Cargado [X] | Llevas X cargas, 10 como mucho. Cada una te quita su Daño al acabar cada turno. Otra carga se suma y vuelve a empezar la cuenta de turnos |  | Sus turnos: se van todas a la vez |
+| Agotado | Has forzado el cuerpo o la mente para liberarte | Solo usa: Defensa, Movimiento y Acción, sin Ataque ni Choque | El final del turno siguiente |
 | Aceitado [X] | El siguiente ataque de Fuego que te dé hace estallar el aceite: X de Daño más |  | Al estallar |
 
 #### Mente y sentidos
@@ -1564,9 +1577,11 @@ Lo que causa todo jutsu de un elemento puro va en su jutsu base, no aquí: Katon
 
 #### Lo que salta solo
 
-No son efectos de una técnica: el motor los aplica en cuanto se cumplen sus condiciones, sin gastar nada más. Son dos golpes enfrentados, que entablan Taijutsu (13.5), y dos armas arrojadas que se cruzan en el aire (15.1).
+No son efectos de una técnica: el motor los aplica en cuanto se cumplen sus condiciones, sin gastar nada más. Son dos golpes enfrentados, que entablan Taijutsu (13.5), dos armas arrojadas que se cruzan en el aire (15.1) y las trampas, desde el turno siguiente a ponerlas: con un sello, en cuanto hay un enemigo dentro de su Radio; con un hilo, en cuanto alguien lo cruza en el mapa.
 
-### 14.6 Acciones que no son técnicas
+### 14.6 Acciones
+
+Van en la misma lista que las técnicas y se leen igual. Llevan la categoría Acción en vez de Técnica.
 
 | Acción | Categorías | Efecto | Estado que da, quita o cambia | Qué gasta | Herramienta |
 |---|---|---|---|---|---|
@@ -1594,8 +1609,7 @@ No son efectos de una técnica: el motor los aplica en cuanto se cumplen sus con
 | Tirar del hilo | Acción, Arma, Bukijutsu, Ataque, Físico, Instantáneo, Rango, Línea, Enemigos, y Corte y Estado si los lleva el arma | El arma vuelve a la mano y golpea a quien esté en medio: Daño y efectos del arma | Los del arma | 1 acción | `herramienta`, «tirar_hilo» |
 | Soltar o coger el hilo | Acción, Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Usuario | Deja la punta del hilo en el suelo, o la vuelve a coger a 2 m o menos |  | Nada | `herramienta`, «soltar_hilo» y «coger_hilo» |
 | Lanzar una bomba de humo | Acción, Herramienta, Bukijutsu, Terreno, Debilitar, Estado, Físico, Instantáneo, Rango, Área, Círculo, Aliados, Enemigos | Humo [10], 2 turnos | Da Visión reducida [10], mientras siga ahí | 1 acción | `usar_tecnica` con BUKI003R |
-| Colocar una trampa | Acción, Trampa, Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Usuario | Deja puesta la trampa. Al saltar, lo que hace es del objeto o la técnica que lleva |  | 3 acciones | `trampa`, «colocar» |
-| Activar una trampa | Acción, Trampa, Bukijutsu, Apoyo, Físico, Instantáneo, Usuario | Hace saltar a distancia una trampa suya, desde el turno siguiente a ponerla |  | Nada | `trampa`, «activar» |
+| Colocar una trampa | Acción, Trampa, Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Usuario | Deja puesta la trampa, que salta sola (14.5). Lo que hace al saltar es del objeto o la técnica que lleva |  | 3 acciones | `trampa`, «colocar» |
 | Usar el Botiquín | Acción, Herramienta, Bukijutsu, Apoyo, Curación, Físico, Instantáneo, Melee, Objetivo único, Usuario, Aliados | A uno mismo o a alguien a 2 m, una cosa: Curación [MDESx2], Salud Curada [MDESx1], Recuperar Velocidad [MDESx1] o Quitar Sangrando | Quita Infectado; Sangrando y Lesionado de su nivel o menos | 3 acciones | `herramienta`, «botiquin» |
 | Usar analgésicos | Acción, Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Melee, Objetivo único, Usuario, Aliados | A uno mismo o a alguien a 2 m: Recuperar una estadística de cuerpo [MINTx1] | Da Infectado [MINTx1] | 3 acciones | `herramienta`, «analgesico» |
 | Tomar una píldora | Acción, Herramienta, Apoyo, Físico, Instantáneo, Usuario | Lo que diga la píldora |  | Lo que diga la píldora | `usar_tecnica` |
@@ -1827,6 +1841,10 @@ La historia es larga y Claude puede perder el hilo. Para mantener la coherencia 
 ## 20. Estado del trabajo
 
 Normas completas y revisadas, y todos los documentos de técnicas resumidos. Tarea abierta: **blindar las normas** cuando el usuario las dé por cerradas: añadir entonces la norma de que las normas no se pueden cambiar, en `normas-juego-shinobi.md` y en `normas-jugador.md`. `normas-jugador.md` es la versión de este documento que la app muestra en «Normas del juego»: cada cambio de una norma que el jugador ve se copia también allí. Las tareas nuevas se anotan aquí y en el punto 7 de `indice.md`.
+
+Decisión del 31 de diciembre (acciones y trampas, de Ivan): las acciones van con las técnicas y llevan la categoría Acción en vez de Técnica. Las trampas saltan solas, sin gastar acción: las de sello, con un enemigo a su alcance; las de hilo, al cruzarlo. Desaparece la acción Activar una trampa.
+
+Decisión del 31 de diciembre (academia, primer grupo revisado; de Claude): efectos nuevos Entablar, Esquivar, Chocar, Umbral, Ahorrar acciones, Quitar cooldown, Sumar efectos, Agotar, Comparativa, Llevar consigo y Permitir; estados nuevos Entablado y Agotado. Golpe sigiloso pide ganar la tirada de Sigilo. Lo que da cada técnica está en `docs/revision/academia.md`.
 
 Decisión del 31 de diciembre (acciones, 14.6): a quién va un efecto lo dicen las categorías, sin columna aparte (Ivan). De Claude: categorías en todas las acciones; acciones que faltaban en la tabla (levantarse, huir, quitarse algo de encima, sellos, hilo, bomba de humo, trampas, píldoras, invocar y dejar una técnica); efectos nuevos Avanzar, Buscar, Concentrarse, Chakra natural y Recuperar una estadística; colocar un sello o una trampa no es Ataque, lo es que estalle o salte; liberarse es Apoyo, no Defensa. Buscar gasta 1 acción, además de la tirada que se repite sola cada turno (Ivan). Con miedo se pueden usar todas las acciones que no sean Ataque (Ivan); En pánico, tampoco moverse ni huir (Claude, porque ya solo dejaba defenderse).
 
