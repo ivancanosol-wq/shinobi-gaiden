@@ -62,7 +62,6 @@
 | ¿Cómo va con ella? | Además |
 | ¿Qué pide? | Con En Postura Defensiva |
 | ¿Cooldown? | Ninguno |
-| ¿Cuánto movimiento gasta? | 1 por segundo |
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -111,6 +110,7 @@
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | En respuesta | Rama | Avanzar [0] | En lugar de Avanzar + Salvo Área | Movimiento | Usuario | Ninguno | Al momento |
+| En respuesta | Rama | Ahorrar acciones [0] de Esquiva | Salvo Área | Apoyo | Usuario | Ninguno | Al momento |
 | En respuesta + Con Cayendo | Rama | Permitir Esquiva | Salvo Área | Apoyo | Usuario | Ninguno | Al momento |
 | En respuesta + Con Volando | Rama | Permitir Esquiva | Salvo Área | Apoyo | Usuario | Ninguno | Al momento |
 | Al defenderse | Rama | Sumar efectos de Golpe sigiloso | Mismo objetivo + En el mismo segundo | Apoyo | Usuario | Ninguno | Al momento |
@@ -119,7 +119,7 @@
 
 | ¿Cuántas hay? | ¿Qué nivel? | ¿Cuánto Chakra? | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 3 | 1 | 15 | Al lanzarla | Rama | +[1] de Nivel | En Esquivar | Apoyo, Buff | Usuario | Ninguno | Este turno |
+| 4 | 1 | 15 | Al lanzarla | Rama | +[1] de Nivel | En Esquivar | Apoyo, Buff | Usuario | Ninguno | Este turno |
 | 1 | 1 | 15 | Al lanzarla | Rama | +[MDESx1] de Velocidad | Ninguno | Apoyo, Buff | Usuario | Ninguno | Este turno |
 | 1 | 1 | 15 | Al lanzarla | Rama | +[MINTx1] de Velocidad | Ninguno | Apoyo, Buff | Usuario | Ninguno | Este turno |
 

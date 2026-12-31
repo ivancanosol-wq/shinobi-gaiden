@@ -9,7 +9,6 @@ def d(*a, afecta='Físico', mov='0', **k):
 TB, TR, TE = [f'Técnica, Taijutsu, {p}' for p in ('Base', 'Rama', 'Especialidad')]
 NR, NE = 'Técnica, Ninjutsu, Rama', 'Técnica, Ninjutsu, Especialidad'
 sin = ('Ninguna', 'Ninguno')
-SUYO = 'En lugar de sus efectos'
 SECCION = [
 ('Base', [
  d('DEFE101B','Postura Defensiva',TB,'Instantáneo','Usuario','35','1','1',*sin,'Nada','1 turno','Sin tope',[
@@ -34,17 +33,18 @@ SECCION = [
   ('En respuesta + Con Cayendo','Rama','Permitir Esquiva','Ninguno','Apoyo',U,N,'Al momento'),
   ('En respuesta + Con Volando','Rama','Permitir Esquiva','Ninguno','Apoyo',U,N,'Al momento'),
   ('Al defenderse + Sin un rival a 10 metros','Rama','Sigilo','Sin comparativa','Sigilo, Buff',U,N,'Final del turno siguiente'),
-  ('Al defenderse + Con Oculto','Rama','Sumar efectos de Golpe sigiloso','En la siguiente acción','Apoyo',U,N,'Final del turno siguiente')],mov='1 por segundo'),
+  ('Al defenderse + Con Oculto','Rama','Sumar efectos de Golpe sigiloso','En la siguiente acción','Apoyo',U,N,'Final del turno siguiente')]),
  d('DEFE102E','Mugen Hanshoku',TE,'Pasiva','Usuario','0','0','Cero',*sin,'Nada','Ninguno','Sin tope',[
   ('Siempre','Rama','Aumento de duración [1]','Ninguno',AB,U,N,'Siempre'),
   ('En respuesta','Rama','Permitir Esquiva','Contra Golpe sigiloso','Apoyo',U,N,'Al momento'),
   ('En respuesta','Rama','Gastar [diferencia entre las dos tiradas de Sigilo] de Esquiva','Contra Golpe sigiloso','Ninguna',U,N,'El combate')]),
  d('DEFE103E','Kawamawari',TE,'Instantáneo','Usuario','0','0','Cero','Rama','Además','Nada','Ninguno','Sin tope',[
   ('En respuesta','Rama','Avanzar [0]','En lugar de Avanzar + Salvo Área','Movimiento',U,N,'Al momento'),
+  ('En respuesta','Rama','Ahorrar acciones [0] de Esquiva','Salvo Área','Apoyo',U,N,'Al momento'),
   ('En respuesta + Con Cayendo','Rama','Permitir Esquiva','Salvo Área','Apoyo',U,N,'Al momento'),
   ('En respuesta + Con Volando','Rama','Permitir Esquiva','Salvo Área','Apoyo',U,N,'Al momento'),
   ('Al defenderse','Rama','Sumar efectos de Golpe sigiloso','Mismo objetivo + En el mismo segundo','Apoyo',U,N,'Al momento')])],
- [('3','1','15',('Al lanzarla','Rama','+[1] de Nivel','En Esquivar',AB,U,N,'Este turno')),
+ [('4','1','15',('Al lanzarla','Rama','+[1] de Nivel','En Esquivar',AB,U,N,'Este turno')),
   ('1','1','15',('Al lanzarla','Rama','+[MDESx1] de Velocidad','Ninguno',AB,U,N,'Este turno')),
   ('1','1','15',('Al lanzarla','Rama','+[MINTx1] de Velocidad','Ninguno',AB,U,N,'Este turno'))]),
 ('Rama 2', [

@@ -1986,6 +1986,8 @@ Decisión del 31 de diciembre (Ocultar, de Ivan): lo que escondes queda Oculto s
 
 Decisión del 31 de diciembre (Henge, de Ivan): efecto Disfrazarse y estado Disfrazado, para Henge Yang, Henge Yin y Henka Busōshiki.
 
+Decisión del 31 de diciembre (Kawarimi No Jutsu, de Ivan): paga los 20 de Chakra de la Esquiva, si no estaba ya activa ese turno. El motor de hoy no los cobra.
+
 Decisión del 31 de diciembre (Defensivo, de Ivan): Kawarimi No Jutsu es Taijutsu y la Esquiva no lleva Apoyo. Entran el nombre «Técnica vencida», la condición «Sin un rival a X metros» y el matiz «En el mismo segundo». No cambian ninguna regla.
 
 Decisión del 31 de diciembre (Ippan No Chikara, de Ivan): vale con los elementos de la afinidad de su clan que haya aprendido, no con el primero que obtuvo; sin afinidad, no se puede usar.

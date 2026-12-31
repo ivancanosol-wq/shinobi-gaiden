@@ -199,8 +199,7 @@
      "¿Cómo va con ella?": "Además",
      "¿Qué pide?": "Con En Postura Defensiva",
      "¿Cooldown?": "Ninguno",
-     "¿Cuántas veces?": "Sin tope",
-     "¿Cuánto movimiento gasta?": "1 por segundo"
+     "¿Cuántas veces?": "Sin tope"
     },
     "efectos": [
      {
@@ -364,6 +363,16 @@
       "¿Hasta cuándo?": "Al momento"
      },
      {
+      "¿Cuándo?": "En respuesta",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "Ahorrar acciones [0] de Esquiva",
+      "¿Con qué matiz?": "Salvo Área",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
       "¿Cuándo?": "En respuesta + Con Cayendo",
       "¿De qué?": "Rama",
       "¿Qué efecto?": "Permitir Esquiva",
@@ -398,7 +407,7 @@
   ],
   "mejoras": [
    {
-    "cuantas": "3",
+    "cuantas": "4",
     "nivel": "1",
     "chakra": "15",
     "¿Cuándo?": "Al lanzarla",
