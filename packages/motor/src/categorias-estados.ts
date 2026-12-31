@@ -86,8 +86,10 @@ export type EstadoMalo = keyof typeof ESTADOS_MALOS;
 
 /** Estado bueno → quién lo da. Quien está aquí lleva también Buff, sin repetirlo en `BUFF`. */
 export const ESTADOS_BUENOS = {
-  "Oculto": { tecnicas: "DEFE101E DOKA002R DOTO003R GENKAK GENMEI HEIZ001R HEIZ103E INGA001R INGT303E INMU303E KIRNIN SARU002R SPAR003R SPAV303E " +
+  "Oculto": { tecnicas: "DEFE101E DOKA002R DOTO003R GENKAK GENMEI HEIZ001R HEIZ003R HEIZ103E INGA001R INGT303E INMU303E KIRNIN SARU002R SPAR003R SPAV303E " +
       "SUIT103E TERU001R TERU101B TERU101E YIN302E", otros: ["Bomba de humo", "Manta de Camuflaje", "Ocultarse"] },
+  /** Transformado: se le ve, pero con otro aspecto, hasta que lo descubran con Sigilo (Ivan, 31-12-2026). */
+  "Disfrazado": { tecnicas: "YANG003R YANG301E YIN003R" },
   "Volando": { tecnicas: "AKIM101E ARAS203E EMAK003R EMAK103E HEIZ303E INAV003R INAV103E INMU303E IWADOT JIKI202E KAMI003R KUJA102E " +
       "ORIG202E RYOT002R TOKA303E" },
   "Concentrado": { tecnicas: "", otros: ["Concentrarse"] },
