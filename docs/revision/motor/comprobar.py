@@ -78,12 +78,9 @@ PROP = getattr(MOD, 'PROPUESTAS', False)
 def propuesta(q, x):
     """El número de la propuesta con la que se entiende, o None."""
     if not PROP: return None
-    if x in ('Combinar sello e hilo', 'Ahorrar acciones [0] de Combinar sello e hilo'): return 8
-    partes = x.split(' + ')
     if q == '¿Qué efecto?': return nuevo_efecto(x)[1]
 def nuevo_efecto(x):
     """(efecto de la tabla o categorías que pide, propuesta)"""
-    if x.endswith(' de Combinar sello e hilo'): return 'Ahorrar acciones', 8
     return None, None
 con_prop = {}
 def falla(q, x, donde):

@@ -18,7 +18,7 @@ El coste es el de siempre. Todas llevan además la categoría Todo. Tamaño: 1 p
 | Uso De Herramientas (BUKI003R) | Técnica, Bukijutsu, Apoyo, Sigilo, Buff, Estado, Físico, Instantáneo, Usuario | Ocultar la acción con la que usa o une una herramienta; si lo tienen a la vista, suma [MINT-10], que resta si es negativo. No oculta a la vista las de 3 acciones |  |
 | Shunkan Riyō (BUKI301E) | Técnica, Bukijutsu, Apoyo, Físico, Pasiva, Usuario | Ahorrar acciones [1] de las acciones con Herramienta que gastan 3, menos las que llevan Trampa. Gasta 2 usos en vez de 1 |  |
 | Senryaku No Ura (BUKI302E) | Técnica, Trampa, Bukijutsu, Apoyo, Sigilo, Buff, Estado, Físico, Instantáneo, Pasiva, Usuario | Ahorrar acciones [2] de Colocar una trampa. Una vez por misión: Ocultar una trampa al ponerla, sin tirada; solo lleva un objeto |  |
-| Kōgu No Ketsugō (BUKI303E) | Técnica, Bukijutsu, Apoyo, Físico, Pasiva, Usuario | Ahorrar acciones [0] de Combinar objetos mientras ataca con una mano libre, salvo sello e hilo en la misma arma. Empieza el combate con lo que quiera ya combinado |  |
+| Kōgu No Ketsugō (BUKI303E) | Técnica, Bukijutsu, Apoyo, Físico, Pasiva, Usuario | Ahorrar acciones [0] de Combinar objetos mientras ataca con una mano libre. Empieza el combate con lo que quiera ya combinado |  |
 
 Mejoras: las de Daño suman a su golpe; las de Rango son Aumento de alcance; las de Sigilo suman a Ocultar; Herramienta o arma extra usa una más en la misma acción.
 
@@ -31,7 +31,8 @@ Mejoras: las de Daño suman a su golpe; las de Rango son Aumento de alcance; las
 | Volver a empuñar | Acción, Apoyo, Físico, Instantáneo, Usuario | Llevar el arma a la mano, si te la quitó un Desarme | Desarmada a Empuñada | 1 acción |
 | Guardar un arma | Acción, Apoyo, Físico, Instantáneo, Usuario | Deja la mano libre | Empuñada a Desarmada | Nada |
 | Recoger un arma | Acción, Apoyo, Físico, Instantáneo, Melee, Usuario | Recupera un arma clavada o caída a 2 m o menos |  | 1 acción |
-| Combinar objetos | Acción, Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Usuario | Une hilo, sello o bomba de humo a un arma |  | 1 acción; sello e hilo en la misma arma, 3 |
+| Combinar objetos | Acción, Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Usuario | Une un hilo, un sello o una bomba de humo a un arma |  | 1 acción |
+| Combinar sello e hilo | Acción, Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Usuario | Une un sello explosivo y un hilo a la misma arma |  | 3 acciones |
 | Colocar un sello | Acción, Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Melee, Usuario | Lo deja en un sitio a 2 m o menos, listo para detonarlo |  | 1 acción |
 | Pegar un sello a un rival | Acción, Herramienta, Bukijutsu, Ataque, Físico, Instantáneo, Melee, Objetivo único, Enemigos | Sin Daño: si no lo esquiva, lleva el sello encima |  | 1 acción por sello |
 | Detonar un sello | Acción, Herramienta, Bukijutsu, Ataque, Estado, Físico, Instantáneo, Rango, Área, Círculo, Aliados, Enemigos | Daño y Lesión del objeto | Da Lesionado | 1 acción, desde el turno siguiente a dejarlo |
