@@ -24,19 +24,19 @@ Lo que da cada técnica con los nombres de las tablas de la sección 14 de las n
 
 | Técnica | Categorías | Efectos | Estado que da, quita o cambia |
 |---|---|---|---|
-| Postura Defensiva (DEFE101B) | Taijutsu, Defensa, Apoyo, Físico, Instantáneo, Usuario, Buff, Estado | Postura Defensiva. Quitar cooldown de Esquiva, Bloqueo y Choque. Aumento de Sigilo [MDESx1] solo para descubrir ataques contra él | Da En Postura Defensiva |
-| Esquiva (DEFE001R) | Taijutsu, Defensa, Movimiento, Físico, Instantáneo, Usuario | Esquivar [nivel 1], más las mejoras. Potencial [MDES+MINT] |  |
-| Kawarimi No Jutsu (DEFE101E) | Ninjutsu, Defensa, Movimiento, Físico, Instantáneo, Usuario | En Postura Defensiva: Esquivar [nivel MINT] y Reaparecer. Si queda sin línea de visión, está Oculto (14.5) | Visible a Oculto, si no lo ven |
-| Mugen Hanshoku (DEFE102E) | Taijutsu, Defensa, Físico, Pasiva, Usuario, Buff, Estado | Inmunidad a Golpe sigiloso, solo para usar Esquiva y pagando en potencial la diferencia de las tiradas. Su Esquiva dura 2 turnos | Da Inmune a eso |
-| Kawamawari (DEFE103E) | Taijutsu, Defensa, Físico, Instantáneo, Usuario | Esquivar [el nivel de su Esquiva] sin gastar movimiento. No vale contra Área. Si contraataca en ese segundo, Golpe sigiloso |  |
-| Bloqueo (DEFE002R) | Taijutsu, Defensa, Físico, Mantenido, Usuario | Resistencia [FUE+CCK] |  |
-| Gōtei No Tate (DEFE201E) | Taijutsu, Defensa, Físico, Pasiva, Usuario, Buff | Al bloquear: Resistencia a Sangrado, Lesión y Empuje [MFUE+MCCK] |  |
-| Uchi Mawashi (DEFE202E) | Taijutsu, Ataque, Defensa, Físico, Instantáneo, Melee, Objetivo único, Usuario, Enemigos | Con el Bloqueo, contra Físico sin Área ni Elemental: no recibe el Daño de las mejoras, hasta [MFUEx5]. Contraataque [lo desviado] si es Melee |  |
-| Kōgeki No Kōtai (DEFE203E) | Taijutsu, Defensa, Apoyo, Físico, Instantáneo, Pasiva, Usuario | Tras un Bloqueo que aguanta, un Taijutsu suyo con Golpe sigiloso. Siempre: hasta [MFUEx10] del Daño, como mucho la mitad, pasa a su Vida sin gastar el Bloqueo |  |
-| Choque (DEFE003R) | Ninjutsu, Defensa, Chakra, Instantáneo, Usuario | Chocar |  |
-| Kōgeki Sakidori (DEFE301E) | Ninjutsu, Defensa, Chakra, Instantáneo, Usuario | Chocar, también contra Taijutsu y Bukijutsu. Sin mejoras de esta rama ni refuerzos |  |
+| Postura Defensiva (DEFE101B) | Taijutsu, Defensa, Apoyo, Físico, Instantáneo, Usuario, Buff, Estado | Postura Defensiva. Quitar cooldown de Esquiva, Bloqueo y Choque. Aumento de Sigilo [MDESx1], solo para descubrir ataques contra él | Da En Postura Defensiva |
+| Esquiva (DEFE001R) | Taijutsu, Defensa, Movimiento, Físico, Instantáneo, Usuario | Esquivar [nivel 1] y Avanzar al menos 1 metro: sale de la línea del ataque o, si es Área, de toda ella. Potencial [MDES+MINT]; esquivar un nivel 0 gasta 1 |  |
+| Kawarimi No Jutsu (DEFE101E) | Ninjutsu, Defensa, Movimiento, Sigilo, Apoyo, Físico, Instantáneo, Usuario, Buff, Estado | Con el estado En Postura Defensiva: Esquivar [nivel MINTx1] y Reaparecer, también Cayendo o Volando, sin gastar acción. Si acaba a 10 metros o más de quien lo atacaba, o tapado, no ven dónde: Sumar efectos [Golpe sigiloso] a su siguiente acción | Visible a Oculto, si no ven dónde acaba |
+| Mugen Hanshoku (DEFE102E) | Taijutsu, Defensa, Apoyo, Físico, Pasiva, Usuario | Su Esquiva dura 2 turnos. Permitir Esquiva contra un Golpe sigiloso: si no le llega el potencial, pierde el resto del combate la diferencia entre las dos tiradas |  |
+| Kawamawari (DEFE103E) | Taijutsu, Defensa, Apoyo, Físico, Instantáneo, Usuario | Esquivar [el nivel de su Esquiva] sin Avanzar ni gastar movimiento, también Cayendo o Volando. No vale contra Área. Sumar efectos [Golpe sigiloso] a lo que lance en ese segundo contra quien lo atacaba |  |
+| Bloqueo (DEFE002R) | Taijutsu, Defensa, Físico, Mantenido, Usuario | Resistencia [FUE+CCK] contra todo lo que llegue en ese segundo, que gasta su acción y su movimiento. Si pasa algo de Daño, entran los efectos. La Resistencia perdida vuelve al acabar el cooldown |  |
+| Gōtei No Tate (DEFE201E) | Taijutsu, Defensa, Físico, Pasiva, Usuario, Buff | Con el Bloqueo: Resistencia a Sangrado, Lesión y Empuje [MFUE+MCCK]. El Empuje lo frena aunque pare todo el Daño |  |
+| Uchi Mawashi (DEFE202E) | Taijutsu, Ataque, Defensa, Físico, Instantáneo, Melee, Objetivo único, Usuario, Enemigos | Con el Bloqueo, sin gastar otra acción, contra un ataque Físico que no sea Área ni Elemental: no recibe el Daño de sus mejoras, hasta [MFUEx5]. Si el ataque es Melee, Contraataque [lo desviado] |  |
+| Kōgeki No Kōtai (DEFE203E) | Taijutsu, Defensa, Apoyo, Físico, Instantáneo, Pasiva, Usuario | Si el Bloqueo para todo el Daño y tiene al rival a 2 metros: Sumar efectos [Golpe sigiloso] al Taijutsu con el que responde. Pasiva: hasta [MFUEx10] del Daño, la mitad como mucho, le quita Vida en vez de gastar la Resistencia del Bloqueo |  |
+| Choque (DEFE003R) | Ninjutsu, Defensa, Chakra, Instantáneo, Usuario, Aliados | Chocar. Quien va perdiendo puede reforzar: 1 acción y otra vez el Chakra de su Ninjutsu por turno |  |
+| Kōgeki Sakidori (DEFE301E) | Ninjutsu, Defensa, Chakra, Instantáneo, Usuario | Chocar, también contra Taijutsu y Bukijutsu. Acaba al momento: sin refuerzos ni mejoras de Choque |  |
 | Ippan No Chikara (DEFE302E) | Ninjutsu, Apoyo, Chakra, Pasiva, Usuario, Buff | Daño adicional [MCCKx10] de su primer elemento, al Chocar contra ese mismo elemento |  |
-| Utsushi No Kage (DEFE303E) | Ninjutsu, Apoyo, Chakra, Pasiva, Usuario | Al ganar un Choque: Sumar efectos del jutsu vencido |  |
+| Utsushi No Kage (DEFE303E) | Ninjutsu, Apoyo, Chakra, Pasiva, Usuario | Al ganar un Choque: Sumar efectos: los del jutsu vencido |  |
 
 ## Bukijutsu
 
@@ -60,16 +60,16 @@ Lo que da cada técnica con los nombres de las tablas de la sección 14 de las n
 
 | Técnica | Categorías | Efectos | Estado que da, quita o cambia |
 |---|---|---|---|
-| Instinto De Supervivencia (RESI101B) | Taijutsu, Defensa, Apoyo, Mental, Pasiva, Usuario, Buff | Si está Controlado o En una ilusión y percibe un ataque contra él: Ventaja en comparativa [MINTx5] ese turno, para liberarse |  |
-| Resistencia Física (RESI001R) | Taijutsu, Defensa, Apoyo, Físico, Instantáneo, Usuario | Quitar Inmovilizado o Controlado, si es Físico y gana: Fuerza contra Inteligencia. Al recibirlo, gratis; después, con la acción Liberarse | Quita Inmovilizado o Controlado |
+| Instinto De Supervivencia (RESI101B) | Taijutsu, Defensa, Apoyo, Mental, Pasiva, Usuario, Buff | Con el estado Controlado o En una ilusión, si percibe un ataque contra él: Ventaja en comparativa [MINTx5] ese turno para liberarse |  |
+| Resistencia Física (RESI001R) | Taijutsu, Defensa, Apoyo, Físico, Instantáneo, Usuario | Quitar Inmovilizado o Controlado, si es Físico y gana: Comparativa [FUEx1] contra Inteligencia. Al recibirlo, gratis; después, con la acción Liberarse | Quita Inmovilizado o Controlado |
 | Tekkō (RESI101E) | Taijutsu, Defensa, Apoyo, Físico, Mantenido, Usuario, Buff | Ventaja en comparativa [MFUEx2] por cada turno retenido, si es Físico. Agotar, al liberarse | Da Agotado, a sí mismo |
-| Ugoki (RESI102E) | Taijutsu, Defensa, Físico, Mantenido, Usuario, Buff | Umbral [MFUEx2], si es Físico: puede moverse y usar Taijutsu a 2 m, y nada más. Reducción de Velocidad [MFUEx2] a sí mismo | Da Ralentizado, a sí mismo |
-| Jihi (RESI103E) | Taijutsu, Defensa, Apoyo, Físico, Instantáneo, Usuario, Buff | Activa su Instinto De Supervivencia sin que lo ataquen. Reducción de Velocidad [MFUE-7] a sí mismo | Da Ralentizado, a sí mismo |
-| Resistencia Mental (RESI002R) | Ninjutsu, Defensa, Apoyo, Mental, Instantáneo, Usuario | Quitar Controlado, si es Mental y gana: Destreza contra Inteligencia. Al recibirlo, gratis; después, con la acción Liberarse | Quita Controlado |
+| Ugoki (RESI102E) | Taijutsu, Defensa, Apoyo, Físico, Mantenido, Usuario, Buff | Umbral [MFUEx2], si es Físico: Permitir Movimiento, y Taijutsu a 2 metros; nada más, tampoco Defensa. Mientras se mueve así, Reducción de Velocidad [MFUEx2] a sí mismo | Da Ralentizado, a sí mismo |
+| Jihi (RESI103E) | Taijutsu, Defensa, Apoyo, Físico, Instantáneo, Usuario, Buff | Activa su Instinto De Supervivencia sin que lo ataquen. Reducción de Velocidad [7-MFUE] a sí mismo | Da Ralentizado, a sí mismo |
+| Resistencia Mental (RESI002R) | Ninjutsu, Defensa, Apoyo, Mental, Instantáneo, Usuario | Quitar Controlado, si es Mental y gana: Comparativa [DESx1] contra Inteligencia. Al recibirlo, gratis; después, con la acción Liberarse | Quita Controlado |
 | Tōsō (RESI201E) | Ninjutsu, Defensa, Apoyo, Mental, Mantenido, Usuario, Buff | Ventaja en comparativa [MDESx2] por cada turno retenido, si es Mental. Agotar, al liberarse | Da Agotado, a sí mismo |
-| Futatsu (RESI202E) | Ninjutsu, Defensa, Mental, Mantenido, Usuario, Buff | Umbral [MDESx2], si es Mental: queda quieto, pero no obedece ni revela nada |  |
-| Ranhansha (RESI203E) | Ninjutsu, Defensa, Apoyo, Mental, Instantáneo, Usuario, Buff | Activa su Instinto De Supervivencia sin que lo ataquen. Mareo [MDES-7] a sí mismo | Da Mareado, a sí mismo |
-| Resistencia Ilusoria (RESI003R) | Ninjutsu, Defensa, Apoyo, Mental, Instantáneo, Usuario | Quitar En una ilusión, si gana: 1d20 + Control de Chakra contra 1d20 + Inteligencia. Gratis al recibirla y cada turno; otra tirada, con la acción Liberarse | Quita En una ilusión |
+| Futatsu (RESI202E) | Ninjutsu, Defensa, Mental, Mantenido, Usuario, Buff | Umbral [MDESx2], si es Mental: se queda quieto, sin usar nada, pero no obedece ni revela nada |  |
+| Ranhansha (RESI203E) | Ninjutsu, Defensa, Apoyo, Mental, Instantáneo, Usuario, Buff | Activa su Instinto De Supervivencia sin que lo ataquen. Mareo [7-MDES] a sí mismo, 1 turno | Da Mareado, a sí mismo |
+| Resistencia Ilusoria (RESI003R) | Ninjutsu, Defensa, Apoyo, Mental, Instantáneo, Usuario | Quitar En una ilusión, si gana: Comparativa [1d20 + CCKx1] contra 1d20 + Inteligencia. Gratis al recibirla y cada turno; otra tirada, con la acción Liberarse | Quita En una ilusión |
 | Gōryū (RESI301E) | Ninjutsu, Defensa, Apoyo, Mental, Mantenido, Usuario, Buff | Ventaja en comparativa [MCCKx2] por cada turno En una ilusión. Agotar, al liberarse | Da Agotado, a sí mismo |
-| Meikaku (RESI302E) | Ninjutsu, Defensa, Visión, Mental, Mantenido, Usuario, Buff | Umbral [MCCKx2], En una ilusión: sabe que lo es y puede usar Buscar contra quien la mantiene |  |
-| Hoshi Kai (RESI303E) | Ninjutsu, Defensa, Apoyo, Mental, Chakra, Instantáneo, Melee, Objetivo único, Usuario, Aliados, Buff | Quitar En una ilusión, a sí mismo o a alguien a quien toque. Contra una demasiado fuerte: activa su Instinto De Supervivencia, con Bloqueo de Tenketsu [MCCK-7] a sí mismo | Quita En una ilusión. Da Tenketsu bloqueados, a sí mismo |
+| Meikaku (RESI302E) | Ninjutsu, Defensa, Apoyo, Mental, Mantenido, Usuario, Buff | Umbral [MCCKx2], En una ilusión: sabe que lo es. Permitir Buscar contra quien la mantiene |  |
+| Hoshi Kai (RESI303E) | Ninjutsu, Defensa, Apoyo, Mental, Chakra, Instantáneo, Melee, Objetivo único, Usuario, Aliados, Buff | Quitar En una ilusión, si gana la tirada, a sí mismo o a alguien a quien toque. También puede activar su Instinto De Supervivencia contra una ilusión o un control Mental, con Bloqueo de Tenketsu [7-MCCK] a sí mismo, 1 turno | Quita En una ilusión. Da Tenketsu bloqueados, a sí mismo |

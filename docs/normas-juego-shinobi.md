@@ -1284,7 +1284,7 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 |---|---|---|---|---|---|
 | Resistencia [X] | Defensa, si protege a alguien | Lo que aguanta antes de romperse |  |  |  |
 | Esquivar [nivel X] | Defensa, Usuario | Un ataque de nivel X o menos no le da. Gasta 1 de movimiento y tanto potencial como el nivel de la Esquiva |  |  |  |
-| Chocar | Defensa, Usuario | El siguiente Ninjutsu con Daño que lance en el turno choca con el que le llegue: gana el mayor y la diferencia sigue (13.7) |  |  |  |
+| Chocar | Defensa, Usuario o Aliados | El siguiente Ninjutsu con Daño que lance en el turno choca con el que le llegue a él, o a un aliado que tenga a su alcance: gana el mayor y la diferencia sigue (13.7) |  |  |  |
 | Umbral [X] | Defensa, Buff, Usuario | Si quien lo retiene no le gana por más de X, el estado no es total: la técnica dice qué puede hacer |  |  | Inmovilizado, Controlado o En una ilusión: no es total |
 | Rocoso | Defensa, Físico, Tierra | Suma [CCK/2] a la Resistencia de la estructura, que se queda en el campo |  |  |  |
 | Armadura [X] | Defensa, Buff, Estado, Físico, Usuario o Aliados | Cubre el cuerpo: cada golpe quita X menos | Protegido con armadura [X] |  |  |
