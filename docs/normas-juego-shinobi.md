@@ -1112,7 +1112,7 @@ Son las de las categorías, y se contestan con categorías. Todas contestan a to
 | Distancia | Melee, Rango |
 | Forma | Objetivo único, Proyectil, Área, Círculo, Cono, Línea |
 | A quién | Usuario, Aliados, Enemigos, Amigable |
-| Con qué se hace | Boca, Voz, Sellos, Ojos |
+| Con qué se hace | Boca, Voz, Sellos, Ojos, Brazos, Piernas |
 | Por dónde entra | Vista, Oído, Suelo |
 | Cómo hiere | Corte |
 | Clan | La de su clan |
@@ -1223,6 +1223,8 @@ Cada técnica lleva todas las que cumpla.
 | Voz | Hay que hablar o cantar | No se usa ni se mantiene con el estado Mudo |
 | Sellos | Se hacen sellos con las manos | No se usa con el estado Brazo inútil |
 | Ojos | Se hace con la mirada | No se usa con el estado Ciego |
+| Brazos | Se hace con los brazos | No se usa con el estado Brazo inútil en los dos brazos |
+| Piernas | Se hace con las piernas | No se usa con el estado Pierna inútil en las dos piernas |
 | Vista | Genjutsu que entra por los ojos | No afecta a quien tiene el estado Ciego |
 | Oído | Genjutsu que entra por el oído | No afecta a quien tiene el estado Sordo |
 | Suelo | Llega por el suelo | No afecta a quien tiene el estado Volando. Si solo la lleva un efecto, vale para ese efecto y no para el resto de la técnica. También la lleva el terreno del escenario |
@@ -1480,8 +1482,8 @@ Las especialidades dicen ellas mismas si piden estar Entablado y qué hacen ento
 | Estado | Qué te pasa | Categorías | Qué lo quita |
 |---|---|---|---|
 | Lesionado | Menos Velocidad: 1 la básica, 3 la media y 5 la crítica o «grave» |  | Vendaje, técnica de Curación de su nivel u hospital. No se va solo |
-| Brazo inútil | 1 acción menos por turno | No usa: Sellos | Lo que diga la técnica. Amputado, nada |
-| Pierna inútil | 1 de movimiento menos por turno |  | Lo que diga la técnica. Amputada, nada |
+| Brazo inútil | 1 acción menos por turno | No usa: Sellos. Con los dos inútiles, tampoco Brazos | Lo que diga la técnica. Amputado, nada |
+| Pierna inútil | 1 de movimiento menos por turno | Con las dos inútiles, no usa: Piernas | Lo que diga la técnica. Amputada, nada |
 | Tenketsu bloqueados [X] | X menos de Tenketsu, así que regeneras menos Chakra |  | Lo que diga la técnica |
 | Restringido | Solo jutsus hasta nivel 4 la básica, 3 la media y 1 la crítica. Cada nivel de más bloquea 1 Tenketsu |  | Lo que diga la técnica |
 | Debilitado [X] | X menos en la estadística o el atributo que nombra |  | Fin de la técnica; si es instantánea, el final del turno siguiente |
@@ -1924,6 +1926,8 @@ La historia es larga y Claude puede perder el hilo. Para mantener la coherencia 
 ## 20. Estado del trabajo
 
 Normas completas y revisadas, y todos los documentos de técnicas resumidos. Tarea abierta: **blindar las normas** cuando el usuario las dé por cerradas: añadir entonces la norma de que las normas no se pueden cambiar, en `normas-juego-shinobi.md` y en `normas-jugador.md`. `normas-jugador.md` es la versión de este documento que la app muestra en «Normas del juego»: cada cambio de una norma que el jugador ve se copia también allí. Las tareas nuevas se anotan aquí y en el punto 7 de `indice.md`.
+
+Decisión del 31 de diciembre (brazos y piernas, de Ivan): categorías Brazos y Piernas, con las que se hace un golpe. Con un solo Brazo inútil se golpea con el sano; con los dos, no se usan técnicas de Brazos. Con las piernas, igual.
 
 Decisión del 31 de diciembre (arma empuñada, de Ivan): cada arma está Empuñada o Desarmada, siempre en uno de los dos, como Volando y En el suelo; la cambian empuñar, guardar, lanzar y que te desarmen. Empuñarla es gratis, salvo si te la quitaron. Las técnicas dicen «Arma empuñada» o «Arma arrojada», y en el sitio de una técnica se puede nombrar también una categoría. De Claude: guardar es gratis; el estado Desarmado pasa a llamarse Desarmada, porque lo lleva el arma.
 
