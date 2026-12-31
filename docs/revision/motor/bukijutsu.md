@@ -267,6 +267,7 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Al lanzarla | Esta | Manejar armas [MDESx1] | Ninguno | Ninguna | Usuario | Ninguno | Al momento |
 | Al lanzarla | Esta | Cambiar Tamaño [x2] | Por cada arma + Salvo Manejar armas | Apoyo, Buff | Usuario | Ninguno | Al momento |
+| Al lanzarla | Esta | +[1] de Nivel | Por cada arma de más | Apoyo, Buff | Usuario | Ninguno | Al momento |
 | Al lanzarla | Esta | Golpe sigiloso | Opcional | Ataque | Enemigos | Ninguno | Al momento |
 | Al dar | Esta | −[FUE/2] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
 | Al dar | Esta | Sumar efectos de Arma arrojada | Por cada arma | Apoyo | Usuario | Ninguno | Al momento |

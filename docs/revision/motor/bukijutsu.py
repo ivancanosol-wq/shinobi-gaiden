@@ -63,6 +63,7 @@ SECCION = [
  b('BUKI201E','Shuriken Kage Bunshin No Jutsu',TE,'Instantáneo','Rango, Proyectil, Área, Círculo','30','1','1',*sin,'Nada','Ninguno','Sin tope',[
   ('Al lanzarla',X,'Manejar armas [MDESx1]','Ninguno','Ninguna',U,N,'Al momento'),
   ('Al lanzarla',X,'Cambiar Tamaño [x2]','Por cada arma + Salvo Manejar armas',AB,U,N,'Al momento'),
+  ('Al lanzarla',X,'+[1] de Nivel','Por cada arma de más',AB,U,N,'Al momento'),
   ('Al lanzarla',X,'Golpe sigiloso','Opcional','Ataque',E,N,'Al momento'),
   ('Al dar',X,'−[FUE/2] de Vida','Ninguno','Ataque',E,N,'Al momento'),
   ('Al dar',X,'Sumar efectos de Arma arrojada','Por cada arma','Apoyo',U,N,'Al momento'),

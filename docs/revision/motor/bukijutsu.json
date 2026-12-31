@@ -676,6 +676,16 @@
      {
       "¿Cuándo?": "Al lanzarla",
       "¿De qué?": "Esta",
+      "¿Qué efecto?": "+[1] de Nivel",
+      "¿Con qué matiz?": "Por cada arma de más",
+      "¿Para qué sirve?": "Apoyo, Buff",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
       "¿Qué efecto?": "Golpe sigiloso",
       "¿Con qué matiz?": "Opcional",
       "¿Para qué sirve?": "Ataque",
