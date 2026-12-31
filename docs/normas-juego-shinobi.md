@@ -1974,6 +1974,8 @@ Decisión del 31 de diciembre (Ocultar, de Ivan): lo que escondes queda Oculto s
 
 Decisión del 31 de diciembre (Henge, de Ivan): efecto Disfrazarse y estado Disfrazado, para Henge Yang, Henge Yin y Henka Busōshiki.
 
+Decisión del 31 de diciembre (Ryūha No Chūkei, de Ivan): el arma tiene que caber en el Modificador de Fuerza, como en el Ataque Empuñado.
+
 Decisión del 31 de diciembre (mejoras de Rango, de Ivan): las del Ataque Arrojadizo alargan solo la distancia y no agrandan el área de Shuriken Kage Bunshin. Llevan el matiz «En Rango».
 
 Decisión del 31 de diciembre (herramientas a escondidas, de Ivan): usar una herramienta a la vista ya no cambia el Sigilo según se vea de frente o por la espalda; se quita «[MINT-10] de Sigilo al usarlo de frente» de Uso De Herramientas. Golpe Rápido y Golpe Fuerte van con Brazos o Piernas, sin que el jugador elija.

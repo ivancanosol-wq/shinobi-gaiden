@@ -36,6 +36,7 @@ SECCION = [
   ('Siempre + Con Desarmada + Con un arma pequeña',X,'Ahorrar acciones [0] de Volver a empuñar','Ninguno','Apoyo',U,N,'Siempre'),
   ('Al lanzarla','Rama','Manejar armas [MDESx1]','Opcional + En lugar de Manejar armas + Con manos libres','Ninguna',U,N,'Al momento')],arma=EM),
  b('BUKI102E','Ryūha No Chūkei',TE,'Instantáneo','Melee, Área, Círculo','30','1','1',*sin,'Nada','Ninguno',CADA,[
+  ('Al lanzarla',X,'Manejar armas [MFUEx1]','Con manos libres','Ninguna',U,N,'Al momento'),
   ('Al dar',X,'−[FUEx1] de Vida','Ninguno','Ataque',E,N,'Al momento'),
   ('Al dar',X,'Sumar efectos [1] de Arma empuñada','A elegir','Apoyo',U,N,'Al momento')],
   arma='Una empuñada',**{SALE:'Usuario o delante',CUBRE:'[MDESx1 + alcance del arma]'}),

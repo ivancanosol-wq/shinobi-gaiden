@@ -294,6 +294,16 @@
     },
     "efectos": [
      {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Manejar armas [MFUEx1]",
+      "¿Con qué matiz?": "Con manos libres",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
       "¿Cuándo?": "Al dar",
       "¿De qué?": "Esta",
       "¿Qué efecto?": "−[FUEx1] de Vida",

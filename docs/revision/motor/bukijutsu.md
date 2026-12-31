@@ -117,6 +117,7 @@
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| Al lanzarla | Esta | Manejar armas [MFUEx1] | Con manos libres | Ninguna | Usuario | Ninguno | Al momento |
 | Al dar | Esta | −[FUEx1] de Vida | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
 | Al dar | Esta | Sumar efectos [1] de Arma empuñada | A elegir | Apoyo | Usuario | Ninguno | Al momento |
 
