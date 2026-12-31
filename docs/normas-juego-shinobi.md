@@ -1988,7 +1988,7 @@ Decisión del 31 de diciembre (Ocultar, de Ivan): lo que escondes queda Oculto s
 
 Decisión del 31 de diciembre (Henge, de Ivan): efecto Disfrazarse y estado Disfrazado, para Henge Yang, Henge Yin y Henka Busōshiki.
 
-Decisión del 31 de diciembre (lo que pagas con el cuerpo, de Ivan): el combate tiene que ir desgastando, así que el Mareo de Ranhansha y los Tenketsu que cierra Hoshi Kai duran todo el combate. De Claude: se suman si se repiten, y Hoshi Kai solo activa el Instinto si cierra Tenketsu en ese uso.
+Decisión del 31 de diciembre (lo que pagas con el cuerpo, de Ivan): el combate tiene que ir desgastando, así que los Tenketsu que cierra Hoshi Kai siguen cerrados todo el combate. El Mareo de Ranhansha dura 2 turnos. De Claude: se suman si se repiten, y Hoshi Kai solo activa el Instinto si cierra Tenketsu en ese uso.
 
 Decisión del 31 de diciembre (Jihi, de Ivan): la autolesión es una Lesión básica, 1 menos de Velocidad hasta que se cure. Sustituye a perder [7-MFUE] de Velocidad, que es lo que aún dicen el texto de la técnica y el motor.
 

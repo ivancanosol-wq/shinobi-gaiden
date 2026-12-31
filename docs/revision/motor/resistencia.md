@@ -222,7 +222,7 @@
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Al lanzarla | Esta | Encadenar Instinto De Supervivencia [1] | Ninguno | Apoyo | Usuario | Ninguno | Al momento |
-| Al lanzarla | Esta | Mareo [7-MDES] | Ninguno | Ninguna | Usuario | Mareado | El combate |
+| Al lanzarla | Esta | Mareo [7-MDES] | Ninguno | Ninguna | Usuario | Mareado | 2 turnos |
 
 ### Mejoras de la Rama 2
 

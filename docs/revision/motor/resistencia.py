@@ -52,7 +52,7 @@ SECCION = [
  rama('RESI002R','Resistencia Mental','Ninjutsu','Mental',MEN,'Control','DESx1',CM,['Controlado'],[MAS(CM)]),
  sube('RESI201E','Tōsō','Ninjutsu','Mental',MEN,'MDESx2','Destreza',CM),
  umbral('RESI202E','Futatsu','Ninjutsu','Mental',MEN,'MDESx2',CM),
- despierta('RESI203E','Ranhansha','Ninjutsu','Mental',MEN,'Mareo [7-MDES]','Mareado','El combate')],
+ despierta('RESI203E','Ranhansha','Ninjutsu','Mental',MEN,'Mareo [7-MDES]','Mareado','2 turnos')],
  mejoras('Destreza','MCCK','MFUE')),
 ('Rama 3', [
  rama('RESI003R','Resistencia Ilusoria','Ninjutsu','Mental',ILU,'Genjutsu','1d20+CCKx1',CG,['En una ilusión'],[
