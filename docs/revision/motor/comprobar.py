@@ -70,6 +70,8 @@ def matiz(x):
         if p.startswith('Salvo '): return p[6:] in CATS or p[6:] in EFE
         if p.startswith('En lugar de '): return p[12:] in EFE
         return p.startswith('En ') and (tec(p[3:]) or p[3:] in EFE or p[3:] in CATS)
+    x = re.sub(r' \+ Contra quien lo retiene$', '', x)
+    if x == 'Contra quien lo retiene': return True
     if ' + Contra ' in x: a, b = x.split(' + Contra '); return matiz(a) and contra(b)
     if x.startswith('Contra '): return contra(x[7:])
     return all(uno(p) for p in x.split(' + '))
