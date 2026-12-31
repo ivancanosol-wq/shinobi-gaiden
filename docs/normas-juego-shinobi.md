@@ -1163,6 +1163,7 @@ Un efecto puede llevar uno o varios, unidos con «+». El número del efecto no 
 | Matiz | Qué quiere decir |
 |---|---|
 | Opcional | El jugador elige si lo usa |
+| Contra quien lo retiene | Solo le afecta a quien sostiene el jutsu que retiene al usuario (control físico, control mental o ilusión), no a otro que lo ataque |
 | A ciegas | El jugador elige en qué segundo lo usa, sin que la app le avise de si le llega algo. Si no llega nada, solo pierde el movimiento de ese segundo |
 | Acumulable | Se suma a lo que ya haya de ese efecto |
 | A elegir | El jugador elige cuál de los que nombra |
@@ -1986,6 +1987,8 @@ Decisión del 31 de diciembre (condiciones de arma): se añaden a la lista de 14
 Decisión del 31 de diciembre (Ocultar, de Ivan): lo que escondes queda Oculto si ganas la tirada, y tú sigues como estabas.
 
 Decisión del 31 de diciembre (Henge, de Ivan): efecto Disfrazarse y estado Disfrazado, para Henge Yang, Henge Yin y Henka Busōshiki.
+
+Decisión del 31 de diciembre (matiz «Contra quien lo retiene», de Ivan): lo llevan Instinto De Supervivencia, que baja la Inteligencia de quien controla al usuario, y Meikaku, que busca a quien sostiene la ilusión.
 
 Decisión del 31 de diciembre (Umbral, de Ivan): el efecto dice ya qué pasa si aguanta. No cambia Ugoki, Futatsu ni Meikaku. De Claude: el nombre de la condición «Dentro del Umbral».
 

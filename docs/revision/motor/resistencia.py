@@ -66,5 +66,4 @@ SECCION = [
   ('Al lanzarla',X,f'Encadenar {INS} [1]','Opcional','Apoyo',U,N,'Al momento'),
   ('Al lanzarla',X,'Bloqueo de Tenketsu [7-MCCK]','Opcional','Ninguna',U,'Tenketsu bloqueados',SIG)], alcance='Melee, Objetivo único', metros='2', afecta='Mental, Chakra')],
  mejoras('Control de Chakra','MFUE','MDES'))]
-# Sin aprobar: 1, a quién dentro del control.
-PROPUESTAS = [(1, '¿Con qué matiz?', '(Salvo Golpe sigiloso \\+ )?Contra quien lo retiene')]
+PROPUESTAS = []
