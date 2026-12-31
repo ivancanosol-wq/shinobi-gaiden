@@ -754,7 +754,7 @@ const TECNICAS: Record<string, string> = {
   KATO103E: "Técnica · Ninjutsu · Fuego · Ataque · Físico · Instantáneo · Rango · Proyectil · Enemigos · Sellos",
   KATO002R: "Técnica · Ninjutsu · Fuego · Ataque · Físico · Instantáneo · Melee · Área · Círculo · Enemigos · Boca · Sellos",
   KATO201E: "Técnica · Ninjutsu · Fuego · Ataque · Físico · Mantenido · Melee · Área · Círculo · Enemigos · Sellos",
-  KATO202E: "Técnica · Ninjutsu · Fuego · Ataque · Terreno · Físico · Pasiva · Melee · Área · Círculo · Aliados · Enemigos · Sellos",
+  KATO202E: "Técnica · Ninjutsu · Fuego · Ataque · Terreno · Físico · Pasiva · Melee · Área · Círculo · Aliados · Enemigos · Sellos · Suelo",
   KATO203E: "Técnica · Ninjutsu · Fuego · Movimiento · Físico · Instantáneo · Usuario · Sellos",
   KATO003R: "Técnica · Ninjutsu · Fuego · Ataque · Físico · Instantáneo · Rango · Proyectil · Enemigos · Boca · Sellos",
   KATO301E: "Técnica · Ninjutsu · Fuego · Ataque · Físico · Instantáneo · Rango · Proyectil · Enemigos · Sellos",

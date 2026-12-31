@@ -1174,7 +1174,7 @@ Cada técnica lleva todas las que cumpla.
 | Ojos | Se hace con la mirada | No se usa con el estado Ciego |
 | Vista | Genjutsu que entra por los ojos | No afecta a quien tiene el estado Ciego |
 | Oído | Genjutsu que entra por el oído | No afecta a quien tiene el estado Sordo |
-| Suelo | Llega por el suelo | No afecta a quien tiene el estado Volando |
+| Suelo | Llega por el suelo | No afecta a quien tiene el estado Volando. Si solo la lleva un efecto, vale para ese efecto y no para el resto de la técnica. También la lleva el terreno del escenario |
 | Físico | Actúa sobre el cuerpo | Afecta al cuerpo. Su Control se resiste con Fuerza |
 | Mental | Actúa sobre la mente | Afecta a la mente. Su Control se resiste con Destreza |
 | Fuego | Elemento fuego | En un Choque tiene ventaja contra Viento |
@@ -1345,13 +1345,13 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Clones | Creación, Usuario | Crea copias del usuario, que luchan o solo engañan | Al usuario, Original. A cada copia, Clon sólido o Clon ilusorio |  |  |
 | Invocar | Creación, Físico | Trae una criatura que lucha por el usuario | Invocado, o Jefe invocado si es un jefe |  |  |
 | Crear arma | Creación, Físico, Usuario | Empuña el arma que dice la técnica, mientras siga activa |  |  |  |
-| Terreno: lava | Terreno, Estado, Físico | Quita el 10 % de la Vida máxima, una vez por turno, y causa Lesión: media si es del escenario, [MCCKx1] si es de un jutsu. La del suelo no afecta a quien esté Volando; una columna, sí | Lesionado | Congelado |  |
-| Terreno: llamas | Terreno, Estado, Físico | Al acabar el turno causan Lesión: la que diga la técnica o, si no, [MCCKx1]. Duran 3 turnos, 1 sobre arena. Con aceite, Lesión [MCCKx2], o 30 si lo prende el escenario. Las del suelo no afectan a quien esté Volando; una columna, sí | Lesionado | Congelado |  |
-| Terreno: arena | Terreno, Físico | Se avanza una cuarta parte menos. No afecta a los de Suna ni a quien esté Volando |  |  |  |
-| Terreno: barro | Terreno, Físico | Se avanza una cuarta parte menos, si la técnica no dice otra cosa. No afecta a quien lo hizo ni a quien esté Volando |  |  |  |
+| Terreno: lava | Terreno, Suelo, Estado, Físico | Quita el 10 % de la Vida máxima, una vez por turno, y causa Lesión: media si es del escenario, [MCCKx1] si es de un jutsu | Lesionado | Congelado |  |
+| Terreno: llamas | Terreno, Suelo, Estado, Físico | Al acabar el turno causan Lesión: la que diga la técnica o, si no, [MCCKx1]. Duran 3 turnos, 1 sobre arena. Con aceite, Lesión [MCCKx2], o 30 si lo prende el escenario | Lesionado | Congelado |  |
+| Terreno: arena | Terreno, Suelo, Físico | Se avanza una cuarta parte menos. No afecta a los de Suna |  |  |  |
+| Terreno: barro | Terreno, Suelo, Físico | Se avanza una cuarta parte menos, si la técnica no dice otra cosa. No afecta a quien lo hizo |  |  |  |
 | Terreno: agua | Terreno, Estado, Físico | Se anda por encima. Apaga las llamas que toca | Asfixiado, mientras siga debajo | Quemado |  |
 | Terreno: hielo | Terreno, Físico | Congela el agua que toca y se anda por encima. El fuego y la lava lo derriten |  |  |  |
-| Terreno: hueco | Terreno, Estado, Físico | Agujero o grieta: quien queda encima cae, con 1 de Daño por metro. En un cráter se baja andando, sin caer. No afecta a quien esté Volando |  |  | En el suelo a Cayendo, salvo en un cráter |
+| Terreno: hueco | Terreno, Suelo, Estado, Físico | Agujero o grieta: quien queda encima cae, con 1 de Daño por metro. En un cráter se baja andando, sin caer |  |  | En el suelo a Cayendo, salvo en un cráter |
 | Muro [X] | Defensa, Terreno | Para lo que pasa por él hasta recibir X de Daño; lo que sobra sigue. Se rompe, se trepa o se rodea |  |  |  |
 | Cúpula [X] | Defensa, Terreno | Como un Muro, pero cierra por todos lados: nadie entra ni sale sin romperla, salvo quien la hizo, y tampoco salen los ataques de este |  |  |  |
 | Humo o Niebla [X] | Terreno, Debilitar, Estado, Enemigos | X es 10 si es densa y 5 si es clara. Afecta a quien esté dentro o mire a través, salvo a quien tenga Ver a través. La natural de Kiri tampoco afecta a los de Kiri | Visión reducida [X], mientras siga ahí |  |  |
