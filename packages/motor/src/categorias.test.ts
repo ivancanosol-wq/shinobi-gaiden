@@ -205,4 +205,11 @@ describe("categorías", () => {
     expect(del(categoriasDeTecnica("TERU203E:2"), "puesto")).toEqual(["Especialidad"]);
     expect(TECNICAS_CLASIFICADAS.filter((id) => del(categoriasDeTecnica(id), "puesto").length !== (/\d/.test(id) ? 1 : 0))).toEqual([]);
   });
+
+  it("Arma: objetos y técnicas que crean armas, que llevan también Creación; una Acción, no (Ivan, 31-12-2026)", () => {
+    const crean = TECNICAS_CLASIFICADAS.filter((id) => categoriasDeTecnica(id).includes("Arma"));
+    expect(crean).toHaveLength(21);
+    expect(crean.filter((id) => !categoriasDeTecnica(id).includes("Creación"))).toEqual([]);
+    expect(ACCIONES_CLASIFICADAS.filter((a) => categoriasDeAccion(a).includes("Arma"))).toEqual([]);
+  });
 });
