@@ -20,7 +20,7 @@ SECCION = [
 ('Moverse', [
  a('Moverse','Movimiento',[f('Avanzar [Velocidad/2]',sirve='Movimiento')],acc='0',mov='1 por segundo'),
  a('Levantarse','Apoyo',[f('Quitar Derribado')],acc='0',mov='1',pide='Con Derribado'),
- a('Agarrarse a la pared','Apoyo',[f('Quitar Cayendo')],acc='0',mov='1',pide='Con Cayendo + Con una pared a 2 metros',con='Brazos'),
+ a('Agarrarse a la pared','Apoyo',[f('Quitar Cayendo')],acc='0',mov='1',pide='Con Cayendo en un turno anterior + Con una pared a 2 metros',con='Brazos'),
  a('Huir','Movimiento',[
   f('Comparativa [Velocidad]',sirve='Ninguna',cuando='Al acabar'),
   f('Escapar',sirve='Movimiento',cuando='Al ganar'),

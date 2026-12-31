@@ -34,7 +34,7 @@ def cond(p):
     if p == 'Con una técnica en marcha' or re.fullmatch(r'Con (una pared|agua|un arma) a \d+ metros', p): return True
     m = re.fullmatch(r'Con un (.+) (?:encima|unido|colocado|clavada)(?: a \d+ metros| en un turno anterior)?', p)
     if m and all(o in OBJETOS or o in CATS for o in m[1].split(' o ')): return True
-    m = re.fullmatch(r'(Con|Sin) (?:un rival )?(.+)', p)
+    m = re.fullmatch(r'(Con|Sin) (?:un rival )?(.+?)( en un turno anterior)?', p)
     if m and all(e in EST for e in m[2].split(' o ')): return True
     if p in ('Con una sola arma', 'Con varias armas', 'Con una mano libre', 'Con el mismo Tamaño', 'Con más Tamaño') or re.fullmatch('Con un arma (pequeña|mediana|grande)', p): return True
     if p in ('Con ventaja', 'Dentro del Umbral') or re.fullmatch(r'(Con|Sin) un rival a \d+ metros', p): return True

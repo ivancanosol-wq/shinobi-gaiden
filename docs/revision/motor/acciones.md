@@ -49,7 +49,7 @@
 | ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | Ninguno |
-| ¿Qué pide? | Con Cayendo + Con una pared a 2 metros |
+| ¿Qué pide? | Con Cayendo en un turno anterior + Con una pared a 2 metros |
 | ¿Cooldown? | Ninguno |
 | ¿Cuánto movimiento gasta? | 1 |
 
