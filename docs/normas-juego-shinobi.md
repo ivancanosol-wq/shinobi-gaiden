@@ -1147,6 +1147,7 @@ El cuándo sale siempre de esta tabla, y las filas de una técnica van en este o
 - «En lugar de»: el usuario elige entre esa fila y la que nombra.
 - Base, Rama y Especialidad, dichas en un efecto, son siempre las suyas: su base, su rama y las especialidades de su rama, nunca las de otro árbol. Una mejora que sirve en toda su rama dice «Rama y Especialidad».
 - «Va con»: la técnica no se lanza sola. Se declara con la que nombra, en su misma acción, y se pagan las dos.
+- Cómo va con ella: «Además», se suman las dos; «En lugar de sus efectos», los efectos son los de esta; «En lugar de sus categorías», la técnica nombrada conserva su Daño, sus efectos y su Naturaleza, y en lo demás lleva las categorías y los metros de esta: se responde a ella como dicen esas.
 
 #### Con qué matiz
 
@@ -1959,7 +1960,7 @@ Normas completas y revisadas, y todos los documentos de técnicas resumidos. Tar
 
 Decisión del 31 de diciembre (Bukijutsu, efectos nuevos, de Ivan): Cambiar Tamaño, para las armas que cuentan como más grandes o más pequeñas; y Usar objetos, cuántas herramientas se usan en la misma acción. Un aumento puede ser también «de Nivel»: cada arma de más de un Ataque Arrojadizo sube 1 el suyo. Chocar vale también entre dos armas.
 
-Decisión del 31 de diciembre (Base, Rama y Especialidad, de Ivan): cuando un efecto las nombra, remiten a su propia base, rama o especialidades. Así, las mejoras que sirven en toda su rama dicen «Rama y Especialidad» y no alcanzan a otras técnicas.
+Decisión del 31 de diciembre (Base, Rama y Especialidad, de Ivan): cuando un efecto las nombra, remiten a su propia base, rama o especialidades. Así, las mejoras que sirven en toda su rama dicen «Rama y Especialidad» y no alcanzan a otras técnicas. Un ninjutsu canalizado por el arma (Ōgata No Kiryū) cambia sus categorías por las del golpe: llega a 2 metros, se esquiva o bloquea como un arma y conserva su Daño y su Naturaleza.
 
 Decisión del 31 de diciembre (matices, de Ivan): lista cerrada de matices en 14.1, con los nueve que pedía Bukijutsu.
 

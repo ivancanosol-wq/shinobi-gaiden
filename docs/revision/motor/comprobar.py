@@ -65,7 +65,7 @@ veces = lambda x: x == 'Sin tope' or (x.split()[0].isdigit() and matiz(x))
 P = {'¿Qué es?': cats, '¿Cómo afecta?': cats, '¿Cuánto dura?': cats, '¿Qué alcance tiene?': cats,
  '¿Cuántos metros?': lambda x: x == 'Ninguno' or num(re.sub(r', \d+ como poco$', '', x)), '¿Cuánto Chakra?': num, '¿Cuánto Chakra por turno?': num,
  '¿Cuánto tarda en prepararse?': lambda x: x == 'Nada' or re.fullmatch(r'\d+ segundos?', x), '¿Cuántas acciones?': num, '¿Qué nivel?': lambda x: x in ('Cero', 'Ninguno') or num(x), '¿Con qué técnica va?': lambda x: x == 'Ninguna' or lista(x),
- '¿Cómo va con ella?': lambda x: x in ('Ninguno', 'Además', 'En lugar de sus efectos'), '¿Qué pide?': lambda x: x == 'Nada' or all(map(cond, x.split(' + '))),
+ '¿Cómo va con ella?': lambda x: x in ('Ninguno', 'Además', 'En lugar de sus efectos', 'En lugar de sus categorías'), '¿Qué pide?': lambda x: x == 'Nada' or all(map(cond, x.split(' + '))),
  '¿Cooldown?': lambda x: x in ('Ninguno', 'Lo dice el estado') or re.fullmatch(r'\d+ turnos?', x), '¿Cuántas veces?': veces}
 # Preguntas que trae cada categoría (aprobadas por Ivan, 31-12-2026): solo las contesta quien la lleva
 POR_CAT = {'Área': {'¿Desde dónde sale?': lambda x: x in ('Usuario', 'Objetivo', 'Donde cae', 'Usuario o delante'), '¿Cuánto cubre?': num},
@@ -80,7 +80,6 @@ def propuesta(q, x):
     if not PROP: return None
     if x in ('Combinar sello e hilo', 'Ahorrar acciones [0] de Combinar sello e hilo'): return 8
     partes = x.split(' + ')
-    if q == '¿Cómo va con ella?': return 7 if x == 'En lugar de sus categorías' else None
     if q == '¿Qué efecto?': return nuevo_efecto(x)[1]
 def nuevo_efecto(x):
     """(efecto de la tabla o categorías que pide, propuesta)"""
