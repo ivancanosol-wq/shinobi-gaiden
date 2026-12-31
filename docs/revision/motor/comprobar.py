@@ -69,6 +69,8 @@ def fila(n, f):
         pide = {c.strip() for c in EFE[e if e in EFE else base(e)][1].split('.')[0].split(',')} & set(FUN)
         pone = set(f[4].split(', ')) - {'Ninguna'}
         if pide != pone: mal.append((n, 'para qué sirve no cuadra', f'{f[2]}: {f[4]}, y la tabla dice {sorted(pide)}'))
+        quien = {q for q in ('Usuario', 'Aliados', 'Enemigos') if q in EFE[e][1]}  # Comparativa no dice a quién
+        if quien and not set(f[5].split(', ')) <= quien: mal.append((n, 'a quién no cuadra', f'{f[2]}: {f[5]}, y la tabla dice {sorted(quien)}'))
         da = EFE[e][3]
         for s in f[6].split(' o '):
             if (s == 'Ninguno') != (not da) or (s != 'Ninguno' and s not in da): mal.append((n, 'estado no cuadra', f'{f[2]}: {f[6]}, y la tabla dice {da}'))

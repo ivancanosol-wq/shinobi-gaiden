@@ -1366,7 +1366,7 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Concentrarse | Apoyo, Buff, Estado, Chakra, Concentración, Usuario | Se queda quieto reuniendo Chakra | Concentrado |  |  |
 | Chakra natural [X] | Apoyo, Senjutsu, Chakra, Usuario | +X de chakra natural, 10 como mucho |  |  |  |
 | Revivir | Apoyo, Curación, Físico, Aliados | Devuelve a alguien caído o muerto hace poco, con la Vida y el Chakra que diga la técnica |  | Inconsciente, Sangrando y Lesionado |  |
-| Quitar [estado o cantidad] | Apoyo, Usuario o Aliados | Si en vez de un estado pone un número, quita esa cantidad de estados malos, los que llevan Estado sin Buff |  | Los que nombra la técnica |  |
+| Quitar [estado o cantidad] | Apoyo, Usuario o Aliados, y Enemigos si lo dice la técnica | Si en vez de un estado pone un número, quita esa cantidad de estados malos, los que llevan Estado sin Buff |  | Los que nombra la técnica |  |
 | Quitar Buff [cantidad] | Debilitar, Enemigos | Quita esa cantidad de Buff: estados buenos o efectos positivos |  | Los que llevan Buff |  |
 | Aumento de una estadística o atributo [X] | Apoyo, Buff, Usuario o Aliados | +X a lo que nombra |  |  |  |
 | Daño adicional [X] de [categoría] | Apoyo, Buff, Usuario o Aliados | +X al Daño de sus ataques de esa categoría |  |  |  |
@@ -1692,6 +1692,9 @@ Van en la misma lista que las técnicas y se leen igual. Llevan la categoría Ac
 | Tomar una píldora | Acción, Herramienta, Apoyo, Físico, Instantáneo, Usuario | Lo que diga la píldora |  | Lo que diga la píldora | `usar_tecnica` |
 | Invocar | Acción, Invocación, Creación, Físico, Instantáneo, Usuario, Sellos | Invocar | Da Invocado o Jefe invocado a la criatura | 1 acción y el Chakra de la técnica | `invocacion`, «invocar» |
 | Dejar una técnica | Acción, Apoyo, Chakra, Instantáneo, Usuario | Acaba una técnica Mantenido suya, sale del modo Sennin o retira a su invocación | Quita el estado que daba | Nada | `desactivar_tecnica`; `senjutsu`, «salir»; `invocacion`, «desinvocar» |
+| Cortar un jutsu | Acción, Taijutsu, Control, Físico, Instantáneo, Melee, Objetivo único, Enemigos | Interrumpir, si el Golpe Rápido da en respuesta a un jutsu a distancia. Sin Entablado |  | Va con Golpe Rápido, sin gastar más |  |
+| Llevar al agarrado | Acción, Taijutsu, Control, Físico, Instantáneo, Melee, Objetivo único, Enemigos | Llevar consigo. Sin Entablado |  | Va con Agarre, sin gastar más |  |
+| Tirar al agarrado | Acción, Taijutsu, Ataque, Apoyo, Estado, Físico, Instantáneo, Melee, Objetivo único, Enemigos | Derribar y Quitar Inmovilizado, si el Golpe Fuerte da. Sin Entablado | Da Derribado. Quita Inmovilizado | Va con Agarre y Golpe Fuerte, sin gastar más |  |
 
 Cortar un hilo o anular un sello es un Ataque Arrojadizo (13.14), no una acción.
 
@@ -1924,6 +1927,8 @@ Decisión del 31 de diciembre (acciones y trampas, de Ivan): las acciones van co
 Decisión del 31 de diciembre (academia, primer grupo revisado; de Claude): efectos nuevos Entablar, Esquivar, Chocar, Umbral, Ahorrar acciones, Quitar cooldown, Sumar efectos, Agotar, Comparativa, Llevar consigo, Permitir, Manejar armas, Ocultar, Encadenar y Acumular; estados nuevos Entablado y Agotado. Golpe sigiloso pide ganar la tirada de Sigilo. Lo que da cada técnica está en `docs/revision/`.
 
 Decisión del 31 de diciembre (cómo lee el motor una técnica, de Ivan): cada técnica va en filas con su «cuándo», de una lista cerrada (14.1). Entablar Taijutsu es la base del árbol, no algo que se lanza: es Pasiva y da Entablado cuando dos golpes se cruzan. Lo que cambia estando entablado lo establece el estado Entablado, no cada técnica: lleva en 14.4 lo que hacen ahí los tres golpes (Ivan). Lo que hace cada especialidad está en ella, con su «Con Entablado», no en el estado (Ivan). De Claude: el Agarre se paga una sola vez estando entablado.
+
+Decisión del 31 de diciembre (Taijutsu cerrado, de Ivan): lo que elige el jugador es una fila con el matiz «Opcional», y el motor pregunta; Kōsoku Shime se parte en la Lesión, que se paga, y una pasiva aparte (TAIJ303P) que aguanta un turno más, se activa sola y se aprende con ella; Quitar vale también para Enemigos si lo dice la técnica, como al tirar al agarrado. Las acciones Cortar un jutsu, Llevar al agarrado y Tirar al agarrado, también suyas, están en 14.6. Los datos, en `docs/revision/motor/taijutsu.md`.
 
 Decisión del 31 de diciembre (cierre de Taijutsu, de Ivan): el Golpe Fuerte de Ichi-Ni no se compara, el rival se defiende de él; efecto Sujetar y estado Sujetado, para el Agarre estando entablado; Encadenar puede decir «solo mejoras», Golpe sigiloso «mismo objetivo» y Lesión «acumulable»; cada técnica contesta también cuántas veces se usa. Los nombres son de Claude.
 
