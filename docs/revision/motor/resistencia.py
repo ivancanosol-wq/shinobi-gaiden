@@ -27,7 +27,6 @@ def despierta(id, nombre, arte, afecta, pide, malo, estado, hasta=SIG):
       ('Al lanzarla',X,malo,'Ninguno','Ninguna',U,estado,hasta)], afecta=afecta)
 def mejoras(de, a, b):
     return [('1', n, c, ('Al lanzarla','Rama',f'+[{m}x{i}] de {de}','En Comparativa',AB,U,N,'Siguiente comparativa')) for m in (a, b) for i, n, c in (('1','Cero','5'),('2','1','15'),('3','2','25'))]
-TB = ' + Con Tenketsu bloqueados'
 DU = ' + Dentro del Umbral'
 MAS = lambda contra: ('Cada turno',X,'+[10] a su comparativa','Acumulable + '+contra,AB,U,N,'Mientras dure')
 SECCION = [
@@ -53,7 +52,7 @@ SECCION = [
  rama('RESI002R','Resistencia Mental','Ninjutsu','Mental',MEN,'Control','DESx1',CM,['Controlado'],[MAS(CM)]),
  sube('RESI201E','Tōsō','Ninjutsu','Mental',MEN,'MDESx2','Destreza',CM),
  umbral('RESI202E','Futatsu','Ninjutsu','Mental',MEN,'MDESx2',CM),
- despierta('RESI203E','Ranhansha','Ninjutsu','Mental',MEN,'Mareo [7-MDES]','Mareado')],
+ despierta('RESI203E','Ranhansha','Ninjutsu','Mental',MEN,'Mareo [7-MDES]','Mareado','El combate')],
  mejoras('Destreza','MCCK','MFUE')),
 ('Rama 3', [
  rama('RESI003R','Resistencia Ilusoria','Ninjutsu','Mental',ILU,'Genjutsu','1d20+CCKx1',CG,['En una ilusión'],[
@@ -62,10 +61,10 @@ SECCION = [
  umbral('RESI302E','Meikaku','Ninjutsu','Mental',ILU,'MCCKx2',CG,[
   ('Mientras dure'+DU,X,'Permitir Buscar',QUIEN,'Apoyo',U,N,'Mientras dure')]),
  r('RESI303E','Hoshi Kai',tipo('Ninjutsu','Especialidad'),'Instantáneo','0','1','Cero','Ninguna','Ninguno','Nada','1 turno','Sin tope',[
-  ('Al lanzarla',X,'Bloqueo de Tenketsu [7-MCCK]','Opcional','Ninguna',U,'Tenketsu bloqueados',SIG),
-  ('Al lanzarla'+TB,X,f'Encadenar {INS} [1]','Ninguno','Apoyo',U,N,'Al momento'),
-  ('Al lanzarla'+TB,'Resistencia Mental','Comparativa [DESx1]',CM,'Ninguna',U,N,'Al momento'),
-  ('Al ganar'+TB,'Resistencia Mental','Quitar Controlado',CM,'Apoyo',U,N,'Al momento'),
+  ('Al lanzarla',X,'Bloqueo de Tenketsu [7-MCCK]','Opcional','Ninguna',U,'Tenketsu bloqueados','El combate'),
+  ('Al recibir Bloqueo de Tenketsu',X,f'Encadenar {INS} [1]','Ninguno','Apoyo',U,N,'Al momento'),
+  ('Al recibir Bloqueo de Tenketsu','Resistencia Mental','Comparativa [DESx1]',CM,'Ninguna',U,N,'Al momento'),
+  ('Al ganar','Resistencia Mental','Quitar Controlado',CM,'Apoyo',U,N,'Al momento'),
   ('Al lanzarla','Rama','Comparativa [1d20+CCKx1]',CG,'Ninguna',UA,N,'Al momento'),
   ('Al ganar','Rama','Quitar En una ilusión',CG,'Apoyo',UA,N,'Al momento')], alcance='Melee, Objetivo único', metros='2', afecta='Mental, Chakra')],
  mejoras('Control de Chakra','MFUE','MDES'))]

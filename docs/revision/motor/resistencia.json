@@ -629,7 +629,7 @@
       "¿Para qué sirve?": "Ninguna",
       "¿A quién?": "Usuario",
       "¿Qué estado da?": "Mareado",
-      "¿Hasta cuándo?": "Final del turno siguiente"
+      "¿Hasta cuándo?": "El combate"
      }
     ]
    }
@@ -904,10 +904,10 @@
       "¿Para qué sirve?": "Ninguna",
       "¿A quién?": "Usuario",
       "¿Qué estado da?": "Tenketsu bloqueados",
-      "¿Hasta cuándo?": "Final del turno siguiente"
+      "¿Hasta cuándo?": "El combate"
      },
      {
-      "¿Cuándo?": "Al lanzarla + Con Tenketsu bloqueados",
+      "¿Cuándo?": "Al recibir Bloqueo de Tenketsu",
       "¿De qué?": "Esta",
       "¿Qué efecto?": "Encadenar Instinto De Supervivencia [1]",
       "¿Con qué matiz?": "Ninguno",
@@ -917,7 +917,7 @@
       "¿Hasta cuándo?": "Al momento"
      },
      {
-      "¿Cuándo?": "Al lanzarla + Con Tenketsu bloqueados",
+      "¿Cuándo?": "Al recibir Bloqueo de Tenketsu",
       "¿De qué?": "Resistencia Mental",
       "¿Qué efecto?": "Comparativa [DESx1]",
       "¿Con qué matiz?": "Contra Mental",
@@ -927,7 +927,7 @@
       "¿Hasta cuándo?": "Al momento"
      },
      {
-      "¿Cuándo?": "Al ganar + Con Tenketsu bloqueados",
+      "¿Cuándo?": "Al ganar",
       "¿De qué?": "Resistencia Mental",
       "¿Qué efecto?": "Quitar Controlado",
       "¿Con qué matiz?": "Contra Mental",
