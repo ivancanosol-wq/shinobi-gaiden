@@ -28,7 +28,7 @@ def cond(p):
     m = re.fullmatch(r'(Con|Sin) (?:un rival )?(.+)', p)
     if m and all(e in EST for e in m[2].split(' o ')): return True
     if p in ('Con una sola arma', 'Con varias armas', 'Con una mano libre', 'Con el mismo Tamaño', 'Con más Tamaño') or re.fullmatch('Con un arma (pequeña|mediana|grande)', p): return True
-    if p == 'Con ventaja' or re.fullmatch(r'(Con|Sin) un rival a \d+ metros', p): return True
+    if p in ('Con ventaja', 'Dentro del Umbral') or re.fullmatch(r'(Con|Sin) un rival a \d+ metros', p): return True
     # Requisito de un atributo (Ivan, 31-12-2026): sin él no se puede usar
     m = re.fullmatch('Requisito ' + fm + ' de (?:Modificador de )?(.+)', p)
     if m: return m[1] in CUERPO

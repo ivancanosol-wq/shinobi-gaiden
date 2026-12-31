@@ -1147,7 +1147,7 @@ El cuándo sale siempre de esta tabla, y las filas de una técnica van en este o
 | Al librarse el rival | Justo cuando se iba a soltar |
 | Al acabar | Cuando termina la técnica o el estado que nombra |
 
-- Se le suma con «+» lo que haga falta: Con [estado], Sin [estado], Con ventaja, Con un rival a X metros, Sin un rival a X metros (ninguno a esa distancia o menos), Con [X] [acumulados], Con una sola arma, Con varias armas, Con un arma pequeña, mediana o grande, Con el mismo Tamaño o Con más Tamaño que el arma del rival, Con una mano libre, Requisito [X] de [atributo], de noche… Tienen que cumplirse todas.
+- Se le suma con «+» lo que haga falta: Con [estado], Sin [estado], Con ventaja, Con un rival a X metros, Sin un rival a X metros (ninguno a esa distancia o menos), Dentro del Umbral (le ganan por X o menos), Con [X] [acumulados], Con una sola arma, Con varias armas, Con un arma pequeña, mediana o grande, Con el mismo Tamaño o Con más Tamaño que el arma del rival, Con una mano libre, Requisito [X] de [atributo], de noche… Tienen que cumplirse todas.
 - **Requisito [X] de [atributo]:** hay que tener X o más de ese atributo, o de su modificador si lo dice. El motor lo mira antes de lanzar y, si no llegas, no te deja usarla. Si vale para toda la técnica, va en «Qué pide»; si es solo para una parte, en el «Cuándo» de esa fila.
 - **Afinidad elemental:** los elementos de la afinidad de su clan que ya ha aprendido (sección 12). Si su clan tiene afinidad con Katon y aprende Katon, lo tiene con afinidad; si no lo aprende, o su clan pone «Ninguno», no. Con el mismo elemento: su jutsu y el del rival son del mismo.
 - **Técnica vencida:** el jutsu que pierde un Choque.
@@ -1414,7 +1414,7 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Aumento de alcance [X] | Apoyo, Buff, Usuario o Aliados | +X metros al Rango o al Radio de sus técnicas |  |  |  |
 | Aumento de duración [X] | Apoyo, Buff, Usuario o Aliados | La técnica que nombra dura X turnos más |  |  |  |
 | Ventaja en comparativa [X] | Apoyo, Buff, Usuario o Aliados | +X a su comparativa al retener, liberarse o entablar, según diga la técnica |  |  |  |
-| Umbral [X] | Apoyo, Buff, Usuario | Si quien lo retiene no le gana por más de X, el estado no es total: la técnica dice qué puede hacer |  |  | Inmovilizado, Controlado o En una ilusión: no es total |
+| Umbral [X] | Apoyo, Buff, Usuario | Si quien lo retiene le gana por X o menos, el estado no es total: sabe que lo retienen, no obedece ni revela nada y solo hace lo que la técnica permita |  |  | Inmovilizado, Controlado o En una ilusión: no es total |
 | Comparativa [X] | Ninguna: es el número con el que compara la técnica | Lo que pone al retener, resistir o entablar, en lugar de lo de 14.5 |  |  |  |
 | Abaratar técnicas [X] | Apoyo, Buff, Chakra, Usuario o Aliados | −X de Chakra al coste de sus técnicas, o de las que nombre |  |  |  |
 | Ahorrar acciones [X] de [qué] | Apoyo, Usuario | Lo que nombra gasta X acciones, en vez de las suyas. 0 es gratis |  |  |  |
@@ -1986,6 +1986,8 @@ Decisión del 31 de diciembre (condiciones de arma): se añaden a la lista de 14
 Decisión del 31 de diciembre (Ocultar, de Ivan): lo que escondes queda Oculto si ganas la tirada, y tú sigues como estabas.
 
 Decisión del 31 de diciembre (Henge, de Ivan): efecto Disfrazarse y estado Disfrazado, para Henge Yang, Henge Yin y Henka Busōshiki.
+
+Decisión del 31 de diciembre (Umbral, de Ivan): el efecto dice ya qué pasa si aguanta. No cambia Ugoki, Futatsu ni Meikaku. De Claude: el nombre de la condición «Dentro del Umbral».
 
 Decisión del 31 de diciembre (árbol Resistencia, de Ivan): ninguna de sus 13 técnicas lleva Defensa, ni la pone el efecto Umbral, porque Defensa responde a un Ataque y aquí uno se suelta de un control. Instinto De Supervivencia lleva Debilitar y Enemigos.
 
