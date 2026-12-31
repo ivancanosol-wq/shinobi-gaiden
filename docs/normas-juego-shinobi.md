@@ -1103,6 +1103,7 @@ Son las de las categorías, y se contestan con categorías. Todas contestan a to
 |---|---|
 | Qué es | Técnica, Arma, Herramienta, Trampa, Acción |
 | Arte | Ninjutsu, Taijutsu, Genjutsu, Bukijutsu, Dōjutsu, Senjutsu, Senpō, Invocación |
+| Puesto en su árbol | Base, Rama, Especialidad |
 | Naturaleza | Yin, Yang, Fuego, Agua, Tierra, Rayo, Viento, Elemental |
 | Para qué sirve | Ataque, Defensa, Movimiento, Control, Debilitar, Apoyo, Curación, Terreno, Sigilo, Visión, Creación |
 | Cómo afecta | Físico, Mental, Chakra |
@@ -1240,6 +1241,9 @@ Cada técnica lleva todas las que cumpla.
 | Chakra | Actúa sobre el Chakra | Afecta al Chakra o a los Tenketsu. Puede ir con Físico, como el Puño Suave |
 | Corte | Corta, se clava o perfora |   |
 | Clan | Es de ese clan, como Clan Nara |   |
+| Base | La primera técnica de un árbol | Si es Pasiva funciona sola; si no, hay que activarla |
+| Rama | El jutsu de una rama | Aplica siempre la Base de su árbol |
+| Especialidad | Mejora el jutsu de su rama o le da otra forma | Va con la Rama de la que cuelga |
 | Dōjutsu | Técnica de los ojos de un clan | Entran las que llevan Ojos + Clan + Técnica |
 | Senjutsu | Usa la energía natural | Entran las que reúnen o usan chakra natural. Solo las usa quien tiene un pacto |
 | Senpō | Técnica del modo Sennin | Solo se usa con un estado Sennin |
@@ -1900,6 +1904,8 @@ Decisión del 31 de diciembre (acciones y trampas, de Ivan): las acciones van co
 Decisión del 31 de diciembre (academia, primer grupo revisado; de Claude): efectos nuevos Entablar, Esquivar, Chocar, Umbral, Ahorrar acciones, Quitar cooldown, Sumar efectos, Agotar, Comparativa, Llevar consigo, Permitir, Manejar armas, Ocultar, Encadenar y Acumular; estados nuevos Entablado y Agotado. Golpe sigiloso pide ganar la tirada de Sigilo. Lo que da cada técnica está en `docs/revision/`.
 
 Decisión del 31 de diciembre (cómo lee el motor una técnica, de Ivan): cada técnica va en filas con su «cuándo», de una lista cerrada (14.1). Entablar Taijutsu es la base del árbol, no algo que se lanza: es Pasiva y da Entablado cuando dos golpes se cruzan.
+
+Decisión del 31 de diciembre (puesto en el árbol, de Ivan): categorías Base, Rama y Especialidad, y cada Rama aplica siempre su Base. De Claude: una Base que se lanza, como el Byakugan, sigue activándose. Las de aldea y las generales no llevan ninguna.
 
 Decisión del 31 de diciembre (acciones, 14.6): a quién va un efecto lo dicen las categorías, sin columna aparte (Ivan). De Claude: categorías en todas las acciones; acciones que faltaban en la tabla (levantarse, huir, quitarse algo de encima, sellos, hilo, bomba de humo, trampas, píldoras, invocar y dejar una técnica); efectos nuevos Avanzar, Buscar, Concentrarse, Chakra natural y Recuperar una estadística; colocar un sello o una trampa no es Ataque, lo es que estalle o salte; liberarse es Apoyo, no Defensa. Buscar gasta 1 acción, además de la tirada que se repite sola cada turno (Ivan). Con miedo se pueden usar todas las acciones que no sean Ataque (Ivan); En pánico, tampoco moverse ni huir (Claude, porque ya solo dejaba defenderse).
 

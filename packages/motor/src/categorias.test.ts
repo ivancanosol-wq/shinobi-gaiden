@@ -140,11 +140,11 @@ describe("categorías", () => {
   });
 
   it("los ejemplos que vio Ivan", () => {
-    expect(categoriasDeTecnica("INUZ003R")).toEqual(["Técnica", "Taijutsu", "Ataque", "Movimiento", "Físico", "Canalizado", "Mantenido", "Melee", "Línea", "Usuario", "Enemigos", "Corte", "Buff", "Estado", "Clan Inuzuka", "Todo"]);
-    expect(categoriasDeTecnica("TAIJ002R")).toEqual(["Técnica", "Taijutsu", "Ataque", "Apoyo", "Físico", "Instantáneo", "Melee", "Objetivo único", "Usuario", "Enemigos", "Todo"]);
-    expect(categoriasDeTecnica("NARA101B")).toEqual(["Técnica", "Ninjutsu", "Yin", "Control", "Físico", "Mantenido", "Rango", "Línea", "Enemigos", "Estado", "Clan Nara", "Todo"]);
-    expect(categoriasDeTecnica("DOTO001R")).toEqual(["Técnica", "Ninjutsu", "Tierra", "Defensa", "Terreno", "Físico", "Instantáneo", "Melee", "Usuario", "Sellos", "Elemental", "Todo"]);
-    expect(categoriasDeTecnica("HYUG101B")).toEqual(["Técnica", "Dōjutsu", "Visión", "Chakra", "Mantenido", "Rango", "Usuario", "Ojos", "Buff", "Clan Hyūga", "Todo"]);
+    expect(categoriasDeTecnica("INUZ003R")).toEqual(["Técnica", "Taijutsu", "Ataque", "Movimiento", "Físico", "Canalizado", "Mantenido", "Melee", "Línea", "Usuario", "Enemigos", "Corte", "Rama", "Buff", "Estado", "Clan Inuzuka", "Todo"]);
+    expect(categoriasDeTecnica("TAIJ002R")).toEqual(["Técnica", "Taijutsu", "Ataque", "Apoyo", "Físico", "Instantáneo", "Melee", "Objetivo único", "Usuario", "Enemigos", "Rama", "Todo"]);
+    expect(categoriasDeTecnica("NARA101B")).toEqual(["Técnica", "Ninjutsu", "Yin", "Control", "Físico", "Mantenido", "Rango", "Línea", "Enemigos", "Base", "Estado", "Clan Nara", "Todo"]);
+    expect(categoriasDeTecnica("DOTO001R")).toEqual(["Técnica", "Ninjutsu", "Tierra", "Defensa", "Terreno", "Físico", "Instantáneo", "Melee", "Usuario", "Sellos", "Rama", "Elemental", "Todo"]);
+    expect(categoriasDeTecnica("HYUG101B")).toEqual(["Técnica", "Dōjutsu", "Visión", "Chakra", "Mantenido", "Rango", "Usuario", "Ojos", "Base", "Buff", "Clan Hyūga", "Todo"]);
     expect(categoriasDeObjeto("Bomba de humo")).toEqual(["Herramienta", "Control", "Debilitar", "Terreno", "Sigilo", "Físico", "Instantáneo", "Rango", "Área", "Círculo", "Aliados", "Enemigos", "Buff", "Estado", "Todo"]);
   });
 
@@ -197,5 +197,12 @@ describe("categorías", () => {
     expect(fallan((c) => !c.includes("Amigable") || (c.includes("Enemigos") && tiene(c, "Área", "Línea")))).toEqual([]);
     expect(categoriasDeTecnica("TATS102E")).toContain("Amigable"); // «para no afectar a aliados»
     expect(["CHIN203E", "FUUT303E", "HIGA302E"].some((id) => categoriasDeTecnica(id).includes("Amigable"))).toBe(false); // también a los aliados
+  });
+
+  it("cada técnica de un árbol lleva un puesto, y las de aldea y generales, ninguno (14.2)", () => {
+    expect(del(categoriasDeTecnica("TAIJ101B"), "puesto")).toEqual(["Base"]);
+    expect(del(categoriasDeTecnica("TAIJ001R"), "puesto")).toEqual(["Rama"]);
+    expect(del(categoriasDeTecnica("TERU203E:2"), "puesto")).toEqual(["Especialidad"]);
+    expect(TECNICAS_CLASIFICADAS.filter((id) => del(categoriasDeTecnica(id), "puesto").length !== (/\d/.test(id) ? 1 : 0))).toEqual([]);
   });
 });

@@ -25,6 +25,11 @@ export const GRUPOS = {
   naturaleza: ["Yin", "Yang", "Fuego", "Agua", "Tierra", "Rayo", "Viento"],
   /** Para qué sirve. Debilitar: le baja algo al rival (estadísticas, visión, Chakra…) sin quitarle el control. Curación: devuelve Vida o Salud, o cierra heridas; lleva también Apoyo (Ivan, 30-12-2026). */
   papel: ["Ataque", "Defensa", "Movimiento", "Control", "Debilitar", "Apoyo", "Curación", "Terreno", "Sigilo", "Visión", "Creación"],
+  /**
+   * Qué puesto tiene en su árbol (Ivan, 31-12-2026). Base: la primera del árbol; cada Rama la aplica siempre.
+   * Especialidad: va con su Rama. Sale de la última letra del ID (B, R, E), no se escribe; las de aldea y las generales no tienen árbol.
+   */
+  puesto: ["Base", "Rama", "Especialidad"],
   /** Cómo afecta. */
   afecta: ["Físico", "Mental", "Chakra"],
   /**
@@ -1385,12 +1390,15 @@ const ACCIONES: Record<string, string> = {
   "Dejar una técnica": "Acción · Apoyo · Chakra · Instantáneo · Usuario",
 };
 
-const partir = (texto: string | undefined, clave: string, clan?: string): Categoria[] => {
+const partir = (texto: string | undefined, clave: string, clan?: string, puesto?: string): Categoria[] => {
   if (!texto) return [];
   const c = texto.split(" · ");
-  return [...c, ...categoriasDeEstado(clave), ...(c.some((x) => ELEMENTOS_BASICOS.includes(x)) ? [ELEMENTAL] : []), ...(clan ? [`Clan ${clan}`] : []), TODO] as Categoria[];
+  return [...c, ...(puesto ? [puesto] : []), ...categoriasDeEstado(clave), ...(c.some((x) => ELEMENTOS_BASICOS.includes(x)) ? [ELEMENTAL] : []), ...(clan ? [`Clan ${clan}`] : []), TODO] as Categoria[];
 };
 const clanDe = (id: string): string | undefined => (/\d/.test(id) ? (CLANES as Record<string, string>)[id.slice(0, 4)] : undefined);
+
+const PUESTOS: Record<string, string> = { B: "Base", R: "Rama", E: "Especialidad" };
+const puestoDe = (id: string): string | undefined => PUESTOS[/\d([BRE])$/.exec(id)?.[1] ?? ""];
 
 export const TECNICAS_CLASIFICADAS: readonly string[] = Object.keys(TECNICAS);
 export const OBJETOS_CLASIFICADOS: readonly string[] = Object.keys(OBJETOS);
@@ -1399,7 +1407,7 @@ export const ACCIONES_CLASIFICADAS: readonly string[] = Object.keys(ACCIONES);
 const sinForma = (id: string): string => id.replace(/:.*$/, "");
 
 /** Vacío si no está clasificada. Vale el ID con forma («TERU203E:2»). */
-export const categoriasDeTecnica = (id: string): Categoria[] => partir(TECNICAS[sinForma(id)], sinForma(id), clanDe(id));
+export const categoriasDeTecnica = (id: string): Categoria[] => partir(TECNICAS[sinForma(id)], sinForma(id), clanDe(id), puestoDe(sinForma(id)));
 export const categoriasDeObjeto = (nombre: string): Categoria[] => partir(OBJETOS[nombre], nombre);
 export const categoriasDeAccion = (nombre: string): Categoria[] => partir(ACCIONES[nombre], nombre);
 

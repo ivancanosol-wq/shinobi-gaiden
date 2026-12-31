@@ -8,6 +8,7 @@ Las preguntas son las de las categorías y se contestan con ellas. Debajo van lo
 |---|---|
 | Qué es | Técnica |
 | Arte | Taijutsu |
+| Puesto en su árbol | Base |
 | Naturaleza | Ninguna |
 | Para qué sirve | Apoyo |
 | Cómo afecta | Físico |
@@ -35,6 +36,7 @@ Las preguntas son las de las categorías y se contestan con ellas. Debajo van lo
 |---|---|
 | Qué es | Técnica |
 | Arte | Taijutsu |
+| Puesto en su árbol | Rama |
 | Naturaleza | Ninguna |
 | Para qué sirve | Ataque, Control |
 | Cómo afecta | Físico |
@@ -48,7 +50,7 @@ Las preguntas son las de las categorías y se contestan con ellas. Debajo van lo
 | Clan | Ninguna |
 | Qué deja | Ninguna |
 
-**Va con:** Ninguna · **Pide:** Siempre · **Nivel:** Cero · **Cuesta:** 5 de Chakra. 1 acción · **Cooldown:** 1 turno; con Entablado, ninguno
+**Va con:** Ninguna · **Pide:** Siempre · **Nivel:** Cero · **Cuesta:** 5 de Chakra. 1 acción · **Cooldown:** 1 turno
 
 | Cuándo | Qué hace | A quién | Cuánto dura |
 |---|---|---|---|
@@ -62,6 +64,7 @@ Las preguntas son las de las categorías y se contestan con ellas. Debajo van lo
 |---|---|
 | Qué es | Técnica |
 | Arte | Taijutsu |
+| Puesto en su árbol | Especialidad |
 | Naturaleza | Ninguna |
 | Para qué sirve | Ataque, Defensa, Apoyo |
 | Cómo afecta | Físico |
@@ -89,6 +92,7 @@ Las preguntas son las de las categorías y se contestan con ellas. Debajo van lo
 |---|---|
 | Qué es | Técnica |
 | Arte | Taijutsu |
+| Puesto en su árbol | Especialidad |
 | Naturaleza | Ninguna |
 | Para qué sirve | Apoyo |
 | Cómo afecta | Físico |
@@ -117,6 +121,7 @@ Las preguntas son las de las categorías y se contestan con ellas. Debajo van lo
 |---|---|
 | Qué es | Técnica |
 | Arte | Taijutsu |
+| Puesto en su árbol | Especialidad |
 | Naturaleza | Ninguna |
 | Para qué sirve | Ataque, Movimiento, Apoyo |
 | Cómo afecta | Físico |
@@ -144,6 +149,7 @@ Las preguntas son las de las categorías y se contestan con ellas. Debajo van lo
 |---|---|
 | Qué es | Técnica |
 | Arte | Taijutsu |
+| Puesto en su árbol | Rama |
 | Naturaleza | Ninguna |
 | Para qué sirve | Ataque, Apoyo |
 | Cómo afecta | Físico |
@@ -157,7 +163,7 @@ Las preguntas son las de las categorías y se contestan con ellas. Debajo van lo
 | Clan | Ninguna |
 | Qué deja | Ninguna |
 
-**Va con:** Ninguna · **Pide:** Siempre · **Nivel:** 1 · **Cuesta:** 15 de Chakra. 1 acción · **Cooldown:** 1 turno; con Entablado, ninguno
+**Va con:** Ninguna · **Pide:** Siempre · **Nivel:** 1 · **Cuesta:** 15 de Chakra. 1 acción · **Cooldown:** 1 turno
 
 | Cuándo | Qué hace | A quién | Cuánto dura |
 |---|---|---|---|
@@ -171,6 +177,7 @@ Las preguntas son las de las categorías y se contestan con ellas. Debajo van lo
 |---|---|
 | Qué es | Técnica |
 | Arte | Taijutsu |
+| Puesto en su árbol | Especialidad |
 | Naturaleza | Ninguna |
 | Para qué sirve | Ataque, Debilitar |
 | Cómo afecta | Físico |
@@ -196,6 +203,7 @@ Las preguntas son las de las categorías y se contestan con ellas. Debajo van lo
 |---|---|
 | Qué es | Técnica |
 | Arte | Taijutsu |
+| Puesto en su árbol | Especialidad |
 | Naturaleza | Ninguna |
 | Para qué sirve | Ataque, Apoyo |
 | Cómo afecta | Físico |
@@ -223,6 +231,7 @@ Las preguntas son las de las categorías y se contestan con ellas. Debajo van lo
 |---|---|
 | Qué es | Técnica |
 | Arte | Taijutsu |
+| Puesto en su árbol | Especialidad |
 | Naturaleza | Ninguna |
 | Para qué sirve | Ataque |
 | Cómo afecta | Físico |
@@ -248,6 +257,7 @@ Las preguntas son las de las categorías y se contestan con ellas. Debajo van lo
 |---|---|
 | Qué es | Técnica |
 | Arte | Taijutsu |
+| Puesto en su árbol | Rama |
 | Naturaleza | Ninguna |
 | Para qué sirve | Control, Apoyo |
 | Cómo afecta | Físico |
@@ -261,7 +271,7 @@ Las preguntas son las de las categorías y se contestan con ellas. Debajo van lo
 | Clan | Ninguna |
 | Qué deja | Buff, Estado |
 
-**Va con:** Ninguna · **Pide:** Siempre · **Nivel:** 1 · **Cuesta:** 35 de Chakra, y 25 cada turno. 1 acción · **Cooldown:** 1 turno, al soltarlo; con Entablado, ninguno
+**Va con:** Ninguna · **Pide:** Siempre · **Nivel:** 1 · **Cuesta:** 35 de Chakra, y 25 cada turno. 1 acción · **Cooldown:** 1 turno, al soltarlo
 
 | Cuándo | Qué hace | A quién | Cuánto dura |
 |---|---|---|---|
@@ -280,6 +290,7 @@ Las preguntas son las de las categorías y se contestan con ellas. Debajo van lo
 |---|---|
 | Qué es | Técnica |
 | Arte | Taijutsu |
+| Puesto en su árbol | Especialidad |
 | Naturaleza | Ninguna |
 | Para qué sirve | Apoyo |
 | Cómo afecta | Físico |
@@ -306,6 +317,7 @@ Las preguntas son las de las categorías y se contestan con ellas. Debajo van lo
 |---|---|
 | Qué es | Técnica |
 | Arte | Taijutsu |
+| Puesto en su árbol | Especialidad |
 | Naturaleza | Ninguna |
 | Para qué sirve | Ataque, Debilitar |
 | Cómo afecta | Físico |
@@ -335,6 +347,7 @@ Las preguntas son las de las categorías y se contestan con ellas. Debajo van lo
 |---|---|
 | Qué es | Técnica |
 | Arte | Taijutsu |
+| Puesto en su árbol | Especialidad |
 | Naturaleza | Ninguna |
 | Para qué sirve | Ataque, Control |
 | Cómo afecta | Físico |
@@ -361,6 +374,7 @@ Las preguntas son las de las categorías y se contestan con ellas. Debajo van lo
 |---|---|
 | Qué es | Acción |
 | Arte | Taijutsu |
+| Puesto en su árbol | Ninguna |
 | Naturaleza | Ninguna |
 | Para qué sirve | Ataque |
 | Cómo afecta | Físico |
