@@ -1087,7 +1087,7 @@ La **categoría** dice qué clase de técnica es, el **efecto** es lo que hace y
 3. Si la fila deja un **estado**, todo lo que le pasa a quien lo recibe está en ese estado (14.4) y en ningún otro sitio.
 
 - [X] es el número que pone la técnica: «Sangrado 3», «Armadura destructible 30».
-- − y +: el efecto dice qué cambia y cuánto. El motor saca primero el número y luego lo resta o lo suma. Con 30 de MFUE, Daño [MFUEx2] es −60 de Vida. En un ataque, antes de restarlo se mira lo que lo para (14.5).
+- − y +: el efecto dice qué cambia y cuánto. El motor saca primero el número y luego lo resta o lo suma. La técnica lo escribe así: −[MFUEx2] de Vida, −[X] de Chakra, +[X] de Fuerza. Con 30 de MFUE, −[MFUEx2] de Vida es −60 de Vida. Daño es el nombre de toda −Vida que lleva Ataque: antes de restarla se mira lo que la para (14.5). Los efectos que dejan un estado, como Veneno o Sangrado, se escriben por su nombre.
 - Duración: la que diga la técnica. Si no dice nada, la de la tabla. Si la tabla tampoco, la de su categoría: Instantáneo o Mantenido.
 - Categorías: el efecto o el estado las nombra y vale para toda técnica que las lleve. Todo engloba a todas, Elemental a los cinco elementos y cada clan tiene la suya, como Clan Nara.
 - «y»: basta con llevar una de las dos. «+»: hay que llevar las dos a la vez.
@@ -1651,10 +1651,10 @@ Van en la misma lista que las técnicas y se leen igual. Llevan la categoría Ac
 | Buscar | Acción, Visión, Físico, Instantáneo, Rango, Objetivo único, Enemigos | Buscar | Oculto a Visible, si gana la tirada | 1 acción. Se suma a la tirada de cada turno (14.5) | `tirada_sigilo` con `buscar` |
 | Rastrear (Ninken) | Acción, Visión, Estado, Físico, Instantáneo, Rango, Objetivo único, Enemigos | Rastrear | Da Rastreado. Oculto a Visible | La acción del Ninken | `herramienta`, «olfatear» |
 | Marcar (Ninken) | Acción, Visión, Estado, Físico, Instantáneo, Rango, Objetivo único, Enemigos | Rastrear, hasta a [MDESx1] rivales | Da Rastreado. Oculto a Visible | La acción del Ninken | `herramienta`, «marcar» |
-| Mordisco | Acción, Ataque, Taijutsu, Corte, Estado, Físico, Instantáneo, Melee, Objetivo único, Enemigos | Daño [X] y Sangrado [X]. El Ninken: Daño [FUE/2] y Sangrado [MDESx1 de su dueño] | Da Sangrando | 1 acción y 5 de Chakra de quien muerde | `tecnica_npc` |
-| Concentrarse | Acción, Apoyo, Buff, Estado, Chakra, Concentración, Usuario | Concentrarse. Recuperar Chakra: lo normal el primer segundo y 2 × Tenketsu cada segundo más | Da Concentrado | 1 acción por segundo | `concentrarse` |
-| Regenerar Chakra | Acción, Apoyo, Chakra, Instantáneo, Usuario | Recuperar Chakra 4 × Tenketsu |  | 1 acción. Ese segundo no usa: Defensa | `regenerar_chakra` |
-| Meditar | Acción, Senjutsu, Apoyo, Chakra, Concentración, Usuario | Chakra natural [1] |  | El turno | `senjutsu` |
+| Mordisco | Acción, Ataque, Taijutsu, Corte, Estado, Físico, Instantáneo, Melee, Objetivo único, Enemigos | −[X] de Vida y Sangrado [X]. El Ninken: −[FUE/2] de Vida y Sangrado [MDESx1 de su dueño] | Da Sangrando | 1 acción y 5 de Chakra de quien muerde | `tecnica_npc` |
+| Concentrarse | Acción, Apoyo, Buff, Estado, Chakra, Concentración, Usuario | Concentrarse. +Chakra: lo normal el primer segundo y +[2 × Tenketsu] cada segundo más | Da Concentrado | 1 acción por segundo | `concentrarse` |
+| Regenerar Chakra | Acción, Apoyo, Chakra, Instantáneo, Usuario | +[4 × Tenketsu] de Chakra |  | 1 acción. Ese segundo no usa: Defensa | `regenerar_chakra` |
+| Meditar | Acción, Senjutsu, Apoyo, Chakra, Concentración, Usuario | +[1] de chakra natural |  | El turno | `senjutsu` |
 | Liberarse | Acción, Apoyo, Físico, Mental, Instantáneo, Usuario | Quitar el estado que lo retiene, si gana la comparativa de 14.5 | Quita Inmovilizado, Controlado o En una ilusión, y Petrificado si es una ilusión | 1 acción | `resistir_control` con `liberandose` |
 | Quitarse algo de encima | Acción, Apoyo, Físico, Instantáneo, Usuario | Se quita un sello explosivo pegado o un Tetsubishi clavado |  | 1 acción cada uno | `herramienta`, «recoger» |
 | Limpiarse | Acción, Apoyo, Físico, Instantáneo, Usuario | Se quita la baba de Fushoku-Sei Suraimu | Quita Corroído | Agua, un Suiton o un Fuuton | `huir_o_respirar`, «limpiar_baba» |
@@ -1668,8 +1668,8 @@ Van en la misma lista que las técnicas y se leen igual. Llevan la categoría Ac
 | Soltar o coger el hilo | Acción, Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Usuario | Deja la punta del hilo en el suelo, o la vuelve a coger a 2 m o menos |  | Nada | `herramienta`, «soltar_hilo» y «coger_hilo» |
 | Lanzar una bomba de humo | Acción, Herramienta, Bukijutsu, Terreno, Control, Debilitar, Estado, Físico, Instantáneo, Rango, Área, Círculo, Aliados, Enemigos | Humo [10], 2 turnos. Inmovilización, 2 segundos, a quien tenga menos Destreza que quien la lanza | Da Visión reducida [10], mientras siga ahí, e Inmovilizado | 1 acción | `usar_tecnica` con BUKI003R |
 | Colocar una trampa | Acción, Trampa, Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Usuario | Deja puesta la trampa, que salta sola (14.5). Lo que hace al saltar es del objeto o la técnica que lleva |  | 3 acciones | `trampa`, «colocar» |
-| Usar el Botiquín | Acción, Herramienta, Bukijutsu, Apoyo, Curación, Físico, Instantáneo, Melee, Objetivo único, Usuario, Aliados | A uno mismo o a alguien a 2 m, una cosa: Curación [MDESx2], Salud Curada [MDESx1], Recuperar Velocidad [MDESx1] o Quitar Sangrando | Quita Infectado; Sangrando y Lesionado de su nivel o menos | 3 acciones | `herramienta`, «botiquin» |
-| Usar analgésicos | Acción, Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Melee, Objetivo único, Usuario, Aliados | A uno mismo o a alguien a 2 m: Recuperar una estadística de cuerpo [MINTx1] | Da Infectado [MINTx1] | 3 acciones | `herramienta`, «analgesico» |
+| Usar el Botiquín | Acción, Herramienta, Bukijutsu, Apoyo, Curación, Físico, Instantáneo, Melee, Objetivo único, Usuario, Aliados | A uno mismo o a alguien a 2 m, una cosa: Curación [MDESx2], +[MDESx1] de Salud, +[MDESx1] de Velocidad o Quitar Sangrando | Quita Infectado; Sangrando y Lesionado de su nivel o menos | 3 acciones | `herramienta`, «botiquin» |
+| Usar analgésicos | Acción, Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Melee, Objetivo único, Usuario, Aliados | A uno mismo o a alguien a 2 m: +[MINTx1] de una estadística de cuerpo | Da Infectado [MINTx1] | 3 acciones | `herramienta`, «analgesico» |
 | Tomar una píldora | Acción, Herramienta, Apoyo, Físico, Instantáneo, Usuario | Lo que diga la píldora |  | Lo que diga la píldora | `usar_tecnica` |
 | Invocar | Acción, Invocación, Creación, Físico, Instantáneo, Usuario, Sellos | Invocar | Da Invocado o Jefe invocado a la criatura | 1 acción y el Chakra de la técnica | `invocacion`, «invocar» |
 | Dejar una técnica | Acción, Apoyo, Chakra, Instantáneo, Usuario | Acaba una técnica Mantenido suya, sale del modo Sennin o retira a su invocación | Quita el estado que daba | Nada | `desactivar_tecnica`; `senjutsu`, «salir»; `invocacion`, «desinvocar» |
@@ -1908,7 +1908,7 @@ Decisión del 31 de diciembre (cómo lee el motor una técnica, de Ivan): cada t
 
 Decisión del 31 de diciembre (puesto en el árbol, de Ivan): categorías Base, Rama y Especialidad, y cada Rama aplica siempre su Base. De Claude: una Base que se lanza, como el Byakugan, sigue activándose. Las de aldea y las generales no llevan ninguna.
 
-Decisión del 31 de diciembre (efectos con − y +, de Ivan): el Daño se lee como «−60 de Vida», ya calculado, para que el motor aplique un efecto claro. Los nombres de los efectos no cambian (de Claude).
+Decisión del 31 de diciembre (efectos con − y +, de Ivan): el Daño se lee como «−60 de Vida», ya calculado, para que el motor aplique un efecto claro. La técnica lo escribe ya así: «−[MFUEx2] de Vida» (Ivan). De Claude: los que dejan un estado siguen por su nombre.
 
 Decisión del 31 de diciembre (acciones, 14.6): a quién va un efecto lo dicen las categorías, sin columna aparte (Ivan). De Claude: categorías en todas las acciones; acciones que faltaban en la tabla (levantarse, huir, quitarse algo de encima, sellos, hilo, bomba de humo, trampas, píldoras, invocar y dejar una técnica); efectos nuevos Avanzar, Buscar, Concentrarse, Chakra natural y Recuperar una estadística; colocar un sello o una trampa no es Ataque, lo es que estalle o salte; liberarse es Apoyo, no Defensa. Buscar gasta 1 acción, además de la tirada que se repite sola cada turno (Ivan). Con miedo se pueden usar todas las acciones que no sean Ataque (Ivan); En pánico, tampoco moverse ni huir (Claude, porque ya solo dejaba defenderse).
 

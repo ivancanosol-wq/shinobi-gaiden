@@ -12,10 +12,10 @@ Lo que se hace en combate sin ser una técnica. Todas llevan además la categor�
 | Buscar | Visión, Físico, Instantáneo, Rango, Objetivo único, Enemigos | Buscar | Oculto a Visible, si gana la tirada | 1 acción. Se suma a la tirada de cada turno |
 | Rastrear (Ninken) | Visión, Estado, Físico, Instantáneo, Rango, Objetivo único, Enemigos | Rastrear | Da Rastreado. Oculto a Visible | La acción del Ninken |
 | Marcar (Ninken) | Visión, Estado, Físico, Instantáneo, Rango, Objetivo único, Enemigos | Rastrear, hasta a [MDESx1] rivales | Da Rastreado. Oculto a Visible | La acción del Ninken |
-| Mordisco | Ataque, Taijutsu, Corte, Estado, Físico, Instantáneo, Melee, Objetivo único, Enemigos | Daño [X] y Sangrado [X]. El Ninken: Daño [FUE/2] y Sangrado [MDESx1 de su dueño] | Da Sangrando | 1 acción y 5 de Chakra de quien muerde |
-| Concentrarse | Apoyo, Buff, Estado, Chakra, Concentración, Usuario | Concentrarse. Recuperar Chakra: lo normal el primer segundo y 2 × Tenketsu cada segundo más | Da Concentrado | 1 acción por segundo |
-| Regenerar Chakra | Apoyo, Chakra, Instantáneo, Usuario | Recuperar Chakra 4 × Tenketsu |  | 1 acción. Ese segundo no usa: Defensa |
-| Meditar | Senjutsu, Apoyo, Chakra, Concentración, Usuario | Chakra natural [1] |  | El turno |
+| Mordisco | Ataque, Taijutsu, Corte, Estado, Físico, Instantáneo, Melee, Objetivo único, Enemigos | −[X] de Vida y Sangrado [X]. El Ninken: −[FUE/2] de Vida y Sangrado [MDESx1 de su dueño] | Da Sangrando | 1 acción y 5 de Chakra de quien muerde |
+| Concentrarse | Apoyo, Buff, Estado, Chakra, Concentración, Usuario | Concentrarse. +Chakra: lo normal el primer segundo y +[2 × Tenketsu] cada segundo más | Da Concentrado | 1 acción por segundo |
+| Regenerar Chakra | Apoyo, Chakra, Instantáneo, Usuario | +[4 × Tenketsu] de Chakra |  | 1 acción. Ese segundo no usa: Defensa |
+| Meditar | Senjutsu, Apoyo, Chakra, Concentración, Usuario | +[1] de chakra natural |  | El turno |
 | Liberarse | Apoyo, Físico, Mental, Instantáneo, Usuario | Quitar el estado que lo retiene, si gana la comparativa de 14.5 | Quita Inmovilizado, Controlado o En una ilusión, y Petrificado si es una ilusión | 1 acción |
 | Quitarse algo de encima | Apoyo, Físico, Instantáneo, Usuario | Se quita un sello explosivo pegado o un Tetsubishi clavado |  | 1 acción cada uno |
 | Limpiarse | Apoyo, Físico, Instantáneo, Usuario | Se quita la baba de Fushoku-Sei Suraimu | Quita Corroído | Agua, un Suiton o un Fuuton |
@@ -29,8 +29,8 @@ Lo que se hace en combate sin ser una técnica. Todas llevan además la categor�
 | Soltar o coger el hilo | Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Usuario | Deja la punta del hilo en el suelo, o la vuelve a coger a 2 m o menos |  | Nada |
 | Lanzar una bomba de humo | Herramienta, Bukijutsu, Terreno, Control, Debilitar, Estado, Físico, Instantáneo, Rango, Área, Círculo, Aliados, Enemigos | Humo [10], 2 turnos. Inmovilización, 2 segundos, a quien tenga menos Destreza que quien la lanza | Da Visión reducida [10], mientras siga ahí, e Inmovilizado | 1 acción |
 | Colocar una trampa | Trampa, Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Usuario | Deja puesta la trampa, que salta sola: con sello, cuando hay un enemigo a su alcance; con hilo, cuando lo cruzan. Lo que hace es del objeto o la técnica que lleva |  | 3 acciones |
-| Usar el Botiquín | Herramienta, Bukijutsu, Apoyo, Curación, Físico, Instantáneo, Melee, Objetivo único, Usuario, Aliados | A uno mismo o a alguien a 2 m, una cosa: Curación [MDESx2], Salud Curada [MDESx1], Recuperar Velocidad [MDESx1] o Quitar Sangrando | Quita Infectado; Sangrando y Lesionado de su nivel o menos | 3 acciones |
-| Usar analgésicos | Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Melee, Objetivo único, Usuario, Aliados | A uno mismo o a alguien a 2 m: Recuperar una estadística de cuerpo [MINTx1] | Da Infectado [MINTx1] | 3 acciones |
+| Usar el Botiquín | Herramienta, Bukijutsu, Apoyo, Curación, Físico, Instantáneo, Melee, Objetivo único, Usuario, Aliados | A uno mismo o a alguien a 2 m, una cosa: Curación [MDESx2], +[MDESx1] de Salud, +[MDESx1] de Velocidad o Quitar Sangrando | Quita Infectado; Sangrando y Lesionado de su nivel o menos | 3 acciones |
+| Usar analgésicos | Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Melee, Objetivo único, Usuario, Aliados | A uno mismo o a alguien a 2 m: +[MINTx1] de una estadística de cuerpo | Da Infectado [MINTx1] | 3 acciones |
 | Tomar una píldora | Herramienta, Apoyo, Físico, Instantáneo, Usuario | Lo que diga la píldora |  | Lo que diga la píldora |
 | Invocar | Invocación, Creación, Físico, Instantáneo, Usuario, Sellos | Invocar | Da Invocado o Jefe invocado a la criatura | 1 acción y el Chakra de la técnica |
 | Dejar una técnica | Apoyo, Chakra, Instantáneo, Usuario | Acaba una técnica Mantenido suya, sale del modo Sennin o retira a su invocación | Quita el estado que daba | Nada |

@@ -6,7 +6,7 @@ El coste es el de siempre. Todas llevan además la categoría Todo.
 
 | Nombre | Categorías | Efectos | Estado que da, quita o cambia |
 |---|---|---|---|
-| Postura Defensiva (DEFE101B) | Técnica, Taijutsu, Defensa, Apoyo, Físico, Instantáneo, Usuario, Buff, Estado | Postura Defensiva. Quitar cooldown de Esquiva, Bloqueo y Choque. Aumento de Sigilo [MDESx1], solo para descubrir ataques contra él | Da En Postura Defensiva |
+| Postura Defensiva (DEFE101B) | Técnica, Taijutsu, Defensa, Apoyo, Físico, Instantáneo, Usuario, Buff, Estado | Postura Defensiva. Quitar cooldown de Esquiva, Bloqueo y Choque. +[MDESx1] de Sigilo, solo para descubrir ataques contra él | Da En Postura Defensiva |
 | Esquiva (DEFE001R) | Técnica, Taijutsu, Defensa, Movimiento, Físico, Instantáneo, Usuario | Esquivar [nivel 1] y Avanzar al menos 1 metro: sale de la línea del ataque o, si es Área, de toda ella. Potencial [MDES+MINT]; esquivar un nivel 0 gasta 1 |  |
 | Kawarimi No Jutsu (DEFE101E) | Técnica, Ninjutsu, Defensa, Movimiento, Sigilo, Apoyo, Físico, Instantáneo, Usuario, Buff, Estado | Con el estado En Postura Defensiva: Esquivar [nivel MINTx1] y Reaparecer, también Cayendo o Volando, sin gastar acción. Si acaba a 10 metros o más de quien lo atacaba, o tapado, no ven dónde: Sumar efectos [Golpe sigiloso] a su siguiente acción | Visible a Oculto, si no ven dónde acaba |
 | Mugen Hanshoku (DEFE102E) | Técnica, Taijutsu, Defensa, Apoyo, Físico, Pasiva, Usuario | Su Esquiva dura 2 turnos. Permitir Esquiva contra un Golpe sigiloso: si no le llega el potencial, pierde el resto del combate la diferencia entre las dos tiradas |  |
@@ -17,7 +17,7 @@ El coste es el de siempre. Todas llevan además la categoría Todo.
 | Kōgeki No Kōtai (DEFE203E) | Técnica, Taijutsu, Defensa, Apoyo, Físico, Instantáneo, Pasiva, Usuario | Si el Bloqueo para todo el Daño y tiene al rival a 2 metros: Sumar efectos [Golpe sigiloso] al Taijutsu con el que responde. Pasiva: hasta [MFUEx10] del Daño, la mitad como mucho, le quita Vida en vez de gastar la Resistencia del Bloqueo |  |
 | Choque (DEFE003R) | Técnica, Ninjutsu, Defensa, Chakra, Instantáneo, Usuario, Aliados | Chocar. Quien va perdiendo puede reforzar: 1 acción y otra vez el Chakra de su Ninjutsu por turno |  |
 | Kōgeki Sakidori (DEFE301E) | Técnica, Ninjutsu, Defensa, Chakra, Instantáneo, Usuario | Chocar, también contra Taijutsu y Bukijutsu. Acaba al momento: sin refuerzos ni mejoras de Choque |  |
-| Ippan No Chikara (DEFE302E) | Técnica, Ninjutsu, Apoyo, Chakra, Pasiva, Usuario, Buff | Daño adicional [MCCKx10] de su primer elemento, al Chocar contra ese mismo elemento |  |
+| Ippan No Chikara (DEFE302E) | Técnica, Ninjutsu, Apoyo, Chakra, Pasiva, Usuario, Buff | +[MCCKx10] al Daño de su primer elemento, al Chocar contra ese mismo elemento |  |
 | Utsushi No Kage (DEFE303E) | Técnica, Ninjutsu, Apoyo, Chakra, Pasiva, Usuario | Al ganar un Choque: Sumar efectos: los del jutsu vencido |  |
 
 Mejoras: las de Nivel suben el nivel que esquiva; las de Velocidad son Aumento de Velocidad mientras dura la Esquiva; las de Resistencia suman a la del Bloqueo; las de Daño suman al Ninjutsu que choca.

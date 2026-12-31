@@ -28,7 +28,7 @@ Las preguntas son las de las categorías y se contestan con ellas. Debajo van lo
 |---|---|---|---|
 | Al cruzarse | Avanzar [Velocidad/2], hasta el rival | Usuario | Al momento |
 | Al cruzarse | Entablar | Usuario y Enemigos | Hasta que uno se aleje |
-| Con Entablado + Con ventaja | Ventaja en comparativa [MFUEx1], del golpe que vence al otro | Usuario | Esa comparativa |
+| Con Entablado + Con ventaja | +[MFUEx1] a su comparativa, del golpe que vence al otro | Usuario | Esa comparativa |
 
 ## Golpe Rápido (TAIJ001R)
 
@@ -56,7 +56,7 @@ Las preguntas son las de las categorías y se contestan con ellas. Debajo van lo
 |---|---|---|---|
 | Con Entablado | Comparativa [MDESx2] | Enemigos | Esa comparativa |
 | En respuesta + Con un rival a 2 metros + Al dar | Interrumpir, un Ninjutsu o Genjutsu + Rango que lanza en ese segundo | Enemigos | Al momento |
-| Al dar | Daño [FUE/2] | Enemigos | Al momento |
+| Al dar | −[FUE/2] de Vida | Enemigos | Al momento |
 
 ## Uke Nagashi (TAIJ101E)
 
@@ -84,7 +84,7 @@ Las preguntas son las de las categorías y se contestan con ellas. Debajo van lo
 |---|---|---|---|
 | Con Entablado + En respuesta | Permitir Bloqueo y Esquiva | Usuario | Ese segundo |
 | Con Entablado + Al defenderse | Encadenar Golpe Rápido [1] | Enemigos | Al momento |
-| Con Entablado + Al defenderse | Ventaja en comparativa [MDESx1], de ese Golpe Rápido | Usuario | Esa comparativa |
+| Con Entablado + Al defenderse | +[MDESx1] a su comparativa, de ese Golpe Rápido | Usuario | Esa comparativa |
 
 ## Kensei No Mōi (TAIJ102E)
 
@@ -168,7 +168,7 @@ Las preguntas son las de las categorías y se contestan con ellas. Debajo van lo
 | Cuándo | Qué hace | A quién | Cuánto dura |
 |---|---|---|---|
 | Con Entablado | Comparativa [MFUEx2] | Enemigos | Esa comparativa |
-| Al dar | Daño [FUEx1] | Enemigos | Al momento |
+| Al dar | −[FUEx1] de Vida | Enemigos | Al momento |
 | Al dar limpio + Sin Entablado | Sumar efectos: Golpe sigiloso, a su siguiente ataque contra ese rival | Usuario | Hasta el final del turno siguiente |
 
 ## Zutsū Uchi (TAIJ201E)
@@ -279,7 +279,7 @@ Las preguntas son las de las categorías y se contestan con ellas. Debajo van lo
 | Con Entablado | Comparativa [MFUE+MDES] | Enemigos | Esa comparativa |
 | Al ganar + Sin Entablado | Inmovilización | Enemigos | Mientras dure el Agarre |
 | Al ganar + Con Entablado | Inmovilización, solo para alejarse | Enemigos | Hasta el final del turno siguiente |
-| Al ganar + Con Entablado | Ventaja en comparativa [MFUEx1], de su siguiente golpe | Usuario | Ese golpe |
+| Al ganar + Con Entablado | +[MFUEx1] a su comparativa, de su siguiente golpe | Usuario | Ese golpe |
 | Al recibir un Golpe Fuerte del agarrado | Quitar Inmovilizado, y el Agarre acaba | Enemigos | Al momento |
 | Mientras dure + Sin Entablado | Llevar consigo | Enemigos | Mientras dure el Agarre |
 | Mientras dure + Sin Entablado | Sumar efectos: Derribar, a su Golpe Fuerte; el Agarre acaba | Enemigos | Hasta que se levante |
@@ -336,8 +336,8 @@ Las preguntas son las de las categorías y se contestan con ellas. Debajo van lo
 | Cuándo | Qué hace | A quién | Cuánto dura |
 |---|---|---|---|
 | Al ganar + Con Entablado + Con ventaja | Lesión [MFUEx1], en lugar de la Ventaja del Agarre | Enemigos | Hasta que se cure |
-| Al ganar + Sin Entablado | Daño [FUE/2] | Enemigos | Al momento |
-| Cada turno + Sin Entablado | Daño [FUE/2] | Enemigos | Al momento |
+| Al ganar + Sin Entablado | −[FUE/2] de Vida | Enemigos | Al momento |
+| Cada turno + Sin Entablado | −[FUE/2] de Vida | Enemigos | Al momento |
 | Cada turno + Sin Entablado | Lesión [MFUEx1], en lugar de ese Daño; se suma a la anterior | Enemigos | Hasta que se cure |
 | Cada turno + Con más de 35 de esa Lesión | Extremidad incapacitada, la que elija | Enemigos | La misión |
 
@@ -392,7 +392,7 @@ Las preguntas son las de las categorías y se contestan con ellas. Debajo van lo
 
 | Cuándo | Qué hace | A quién | Cuánto dura |
 |---|---|---|---|
-| Al dar | Daño [X]. El del Ninken, [FUE/2] | Enemigos | Al momento |
+| Al dar | −[X] de Vida. El del Ninken, −[FUE/2] de Vida | Enemigos | Al momento |
 | Al dar | Sangrado [X]. El del Ninken, [MDESx1] de su dueño | Enemigos | Hasta que se cure |
 
 ## Mejoras
