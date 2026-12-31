@@ -1,0 +1,967 @@
+[
+ {
+  "rama": "Base",
+  "tecnicas": [
+   {
+    "id": "DEFE101B",
+    "nombre": "Postura Defensiva",
+    "preguntas": {
+     "¿Qué es?": "Técnica, Taijutsu, Base",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "35",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1",
+     "¿Qué nivel?": "1",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "1 turno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Postura Defensiva",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Defensa, Buff",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "En Postura Defensiva",
+      "¿Hasta cuándo?": "Este turno"
+     },
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Quitar cooldown de Esquiva",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Quitar cooldown de Bloqueo",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Quitar cooldown de Choque",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "En respuesta",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "+[MDESx1] de Sigilo",
+      "¿Con qué matiz?": "Contra Golpe sigiloso",
+      "¿Para qué sirve?": "Apoyo, Buff",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Este turno"
+     },
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Ocultar Postura Defensiva",
+      "¿Con qué matiz?": "Opcional",
+      "¿Para qué sirve?": "Apoyo, Sigilo, Buff",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Este turno"
+     }
+    ]
+   }
+  ],
+  "mejoras": []
+ },
+ {
+  "rama": "Rama 1",
+  "tecnicas": [
+   {
+    "id": "DEFE001R",
+    "nombre": "Esquiva",
+    "preguntas": {
+     "¿Qué es?": "Técnica, Taijutsu, Rama",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "20",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "0",
+     "¿Qué nivel?": "1",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "1 turno",
+     "¿Cuántas veces?": "Sin tope",
+     "¿Cuánto movimiento?": "1 por segundo"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Acumular [MDES+MINT] de Esquiva",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Este turno"
+     },
+     {
+      "¿Cuándo?": "En respuesta",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Esquivar [nivel 1]",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Defensa",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "En respuesta",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Gastar [nivel que esquiva] de Esquiva",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "En respuesta",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Gastar [1] de Esquiva",
+      "¿Con qué matiz?": "En lugar de Gastar + Contra nivel 0",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "En respuesta",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Avanzar [1 como poco]",
+      "¿Con qué matiz?": "Contra Objetivo único y Proyectil",
+      "¿Para qué sirve?": "Movimiento",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "En respuesta",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Avanzar [hasta salir]",
+      "¿Con qué matiz?": "Contra Área",
+      "¿Para qué sirve?": "Movimiento",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "DEFE101E",
+    "nombre": "Kawarimi No Jutsu",
+    "preguntas": {
+     "¿Qué es?": "Técnica, Taijutsu, Especialidad, Requisito",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "0",
+     "¿Qué nivel?": "Cero",
+     "¿Con qué técnica va?": "Rama",
+     "¿Cómo va con ella?": "Además",
+     "¿Qué pide?": "Con En Postura Defensiva",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope",
+     "¿Cuánto movimiento?": "1 por segundo"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "En respuesta",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "Esquivar [nivel MINTx1]",
+      "¿Con qué matiz?": "En lugar de Esquivar",
+      "¿Para qué sirve?": "Defensa",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "En respuesta",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "Gastar [nivel del ataque, o el de la Esquiva si es mayor] de Esquiva",
+      "¿Con qué matiz?": "En lugar de Gastar",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "En respuesta",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "Reaparecer [Velocidad/2]",
+      "¿Con qué matiz?": "En lugar de Avanzar",
+      "¿Para qué sirve?": "Movimiento",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "En respuesta + Con Cayendo",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "Permitir Esquiva",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "En respuesta + Con Volando",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "Permitir Esquiva",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al defenderse + Sin un rival a 10 metros",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "Sigilo",
+      "¿Con qué matiz?": "Sin comparativa",
+      "¿Para qué sirve?": "Sigilo, Buff",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Final del turno siguiente"
+     },
+     {
+      "¿Cuándo?": "Al defenderse + Con Oculto",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "Sumar efectos de Golpe sigiloso",
+      "¿Con qué matiz?": "En la siguiente acción",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Final del turno siguiente"
+     }
+    ]
+   },
+   {
+    "id": "DEFE102E",
+    "nombre": "Mugen Hanshoku",
+    "preguntas": {
+     "¿Qué es?": "Técnica, Taijutsu, Especialidad",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Pasiva",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "0",
+     "¿Qué nivel?": "Cero",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Siempre",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "Aumento de duración [1 turno]",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo, Buff",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Siempre"
+     },
+     {
+      "¿Cuándo?": "En respuesta",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "Permitir Esquiva",
+      "¿Con qué matiz?": "Contra Golpe sigiloso",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "En respuesta",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "Gastar [diferencia entre las dos tiradas de Sigilo] de Esquiva",
+      "¿Con qué matiz?": "Contra Golpe sigiloso",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "El combate"
+     }
+    ]
+   },
+   {
+    "id": "DEFE103E",
+    "nombre": "Kawamawari",
+    "preguntas": {
+     "¿Qué es?": "Técnica, Taijutsu, Especialidad",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "0",
+     "¿Qué nivel?": "Cero",
+     "¿Con qué técnica va?": "Rama",
+     "¿Cómo va con ella?": "Además",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "En respuesta",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "Avanzar [0]",
+      "¿Con qué matiz?": "En lugar de Avanzar + Salvo Área",
+      "¿Para qué sirve?": "Movimiento",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "En respuesta + Con Cayendo",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "Permitir Esquiva",
+      "¿Con qué matiz?": "Salvo Área",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "En respuesta + Con Volando",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "Permitir Esquiva",
+      "¿Con qué matiz?": "Salvo Área",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al defenderse",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "Sumar efectos de Golpe sigiloso",
+      "¿Con qué matiz?": "Mismo objetivo + En el mismo segundo",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   }
+  ],
+  "mejoras": [
+   {
+    "cuantas": "3",
+    "nivel": "1",
+    "chakra": "15",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "+[1] de Nivel",
+    "¿Con qué matiz?": "En Esquivar",
+    "¿Para qué sirve?": "Apoyo, Buff",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Este turno"
+   },
+   {
+    "cuantas": "1",
+    "nivel": "1",
+    "chakra": "15",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "+[MDESx1] de Velocidad",
+    "¿Con qué matiz?": "Ninguno",
+    "¿Para qué sirve?": "Apoyo, Buff",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Este turno"
+   },
+   {
+    "cuantas": "1",
+    "nivel": "1",
+    "chakra": "15",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "+[MINTx1] de Velocidad",
+    "¿Con qué matiz?": "Ninguno",
+    "¿Para qué sirve?": "Apoyo, Buff",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Este turno"
+   }
+  ]
+ },
+ {
+  "rama": "Rama 2",
+  "tecnicas": [
+   {
+    "id": "DEFE002R",
+    "nombre": "Bloqueo",
+    "preguntas": {
+     "¿Qué es?": "Técnica, Taijutsu, Rama",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Mantenido",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Brazos y Piernas",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "25",
+     "¿Cuánto Chakra por turno?": "15",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1 por segundo",
+     "¿Qué nivel?": "Cero",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "1 turno",
+     "¿Cuántas veces?": "Sin tope",
+     "¿Cuánto movimiento?": "1 por segundo"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "En respuesta",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Resistencia [FUE+CCK]",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Defensa",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Mientras dure"
+     }
+    ]
+   },
+   {
+    "id": "DEFE201E",
+    "nombre": "Gōtei No Tate",
+    "preguntas": {
+     "¿Qué es?": "Técnica, Taijutsu, Especialidad",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Pasiva",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "0",
+     "¿Qué nivel?": "Cero",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "En respuesta",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "Resistencia a Sangrado [MFUE+MCCK]",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Defensa, Buff",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "En respuesta",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "Resistencia a Lesión [MFUE+MCCK]",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Defensa, Buff",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "En respuesta",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "Resistencia a Empuje [MFUE+MCCK]",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Defensa, Buff",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "DEFE202E",
+    "nombre": "Uchi Mawashi",
+    "preguntas": {
+     "¿Qué es?": "Técnica, Taijutsu, Especialidad",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "30",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "0",
+     "¿Qué nivel?": "2",
+     "¿Con qué técnica va?": "Rama",
+     "¿Cómo va con ella?": "Además",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "1 turno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "En respuesta",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "Resistencia a Físico [MFUEx5]",
+      "¿Con qué matiz?": "Solo mejoras + Salvo Elemental + Salvo Área",
+      "¿Para qué sirve?": "Defensa, Buff",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "En respuesta",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "Contraataque [lo que resta Resistencia a Físico]",
+      "¿Con qué matiz?": "Contra Melee",
+      "¿Para qué sirve?": "Defensa, Ataque, Buff",
+      "¿A quién?": "Enemigos",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "DEFE203E",
+    "nombre": "Kōgeki No Kōtai",
+    "preguntas": {
+     "¿Qué es?": "Técnica, Taijutsu, Especialidad",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Pasiva",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "0",
+     "¿Qué nivel?": "1",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al defenderse + Con un rival a 2 metros",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "Sumar efectos de Golpe sigiloso",
+      "¿Con qué matiz?": "En la siguiente acción + En Taijutsu + Mismo objetivo",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Final del turno siguiente"
+     },
+     {
+      "¿Cuándo?": "En respuesta",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "Dejar pasar [MFUEx10, la mitad como mucho]",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   }
+  ],
+  "mejoras": [
+   {
+    "cuantas": "1",
+    "nivel": "Cero",
+    "chakra": "10",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "Resistencia [MFUEx1]",
+    "¿Con qué matiz?": "Acumulable",
+    "¿Para qué sirve?": "Defensa",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Mientras dure"
+   },
+   {
+    "cuantas": "1",
+    "nivel": "1",
+    "chakra": "15",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "Resistencia [MFUEx2]",
+    "¿Con qué matiz?": "Acumulable",
+    "¿Para qué sirve?": "Defensa",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Mientras dure"
+   },
+   {
+    "cuantas": "1",
+    "nivel": "1",
+    "chakra": "20",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "Resistencia [MFUEx3]",
+    "¿Con qué matiz?": "Acumulable",
+    "¿Para qué sirve?": "Defensa",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Mientras dure"
+   },
+   {
+    "cuantas": "1",
+    "nivel": "Cero",
+    "chakra": "10",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "Resistencia [MCCKx1]",
+    "¿Con qué matiz?": "Acumulable",
+    "¿Para qué sirve?": "Defensa",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Mientras dure"
+   },
+   {
+    "cuantas": "1",
+    "nivel": "1",
+    "chakra": "15",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "Resistencia [MCCKx2]",
+    "¿Con qué matiz?": "Acumulable",
+    "¿Para qué sirve?": "Defensa",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Mientras dure"
+   },
+   {
+    "cuantas": "1",
+    "nivel": "1",
+    "chakra": "20",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "Resistencia [MCCKx3]",
+    "¿Con qué matiz?": "Acumulable",
+    "¿Para qué sirve?": "Defensa",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Mientras dure"
+   }
+  ]
+ },
+ {
+  "rama": "Rama 3",
+  "tecnicas": [
+   {
+    "id": "DEFE003R",
+    "nombre": "Choque",
+    "preguntas": {
+     "¿Qué es?": "Técnica, Ninjutsu, Rama",
+     "¿Cómo afecta?": "Chakra",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "10",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1",
+     "¿Qué nivel?": "1",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "1 turno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Chocar",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Defensa",
+      "¿A quién?": "Usuario, Aliados",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Este turno"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Reforzar el Choque",
+    "preguntas": {
+     "¿Qué es?": "Acción, Ninjutsu",
+     "¿Cómo afecta?": "Chakra",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Choque",
+     "¿Cómo va con ella?": "Además",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "1 vez por turno"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al perder",
+      "¿De qué?": "Choque",
+      "¿Qué efecto?": "Encadenar Ninjutsu [1]",
+      "¿Con qué matiz?": "Solo mejoras + Misma técnica + Salvo Aliados",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "DEFE301E",
+    "nombre": "Kōgeki Sakidori",
+    "preguntas": {
+     "¿Qué es?": "Técnica, Ninjutsu, Especialidad",
+     "¿Cómo afecta?": "Chakra",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "0",
+     "¿Qué nivel?": "Cero",
+     "¿Con qué técnica va?": "Rama",
+     "¿Cómo va con ella?": "Además",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "Chocar",
+      "¿Con qué matiz?": "Sin mejoras + Sin reintento + Contra Taijutsu y Bukijutsu",
+      "¿Para qué sirve?": "Defensa",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Este turno"
+     }
+    ]
+   },
+   {
+    "id": "DEFE302E",
+    "nombre": "Ippan No Chikara",
+    "preguntas": {
+     "¿Qué es?": "Técnica, Ninjutsu, Especialidad",
+     "¿Cómo afecta?": "Chakra",
+     "¿Cuánto dura?": "Pasiva",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "0",
+     "¿Qué nivel?": "Cero",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al cruzarse",
+      "¿De qué?": "Choque",
+      "¿Qué efecto?": "Daño adicional [MCCKx10] de Primer elemento",
+      "¿Con qué matiz?": "Contra Primer elemento",
+      "¿Para qué sirve?": "Apoyo, Buff",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "DEFE303E",
+    "nombre": "Utsushi No Kage",
+    "preguntas": {
+     "¿Qué es?": "Técnica, Ninjutsu, Especialidad",
+     "¿Cómo afecta?": "Chakra",
+     "¿Cuánto dura?": "Pasiva",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "0",
+     "¿Qué nivel?": "Cero",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al ganar",
+      "¿De qué?": "Choque",
+      "¿Qué efecto?": "Sumar efectos de Técnica vencida",
+      "¿Con qué matiz?": "Salvo Daño",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   }
+  ],
+  "mejoras": [
+   {
+    "cuantas": "1",
+    "nivel": "Cero",
+    "chakra": "10",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "Daño adicional [MINTx1] de Ninjutsu",
+    "¿Con qué matiz?": "En Chocar",
+    "¿Para qué sirve?": "Apoyo, Buff",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Al momento"
+   },
+   {
+    "cuantas": "1",
+    "nivel": "1",
+    "chakra": "15",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "Daño adicional [MINTx2] de Ninjutsu",
+    "¿Con qué matiz?": "En Chocar",
+    "¿Para qué sirve?": "Apoyo, Buff",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Al momento"
+   },
+   {
+    "cuantas": "1",
+    "nivel": "1",
+    "chakra": "20",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "Daño adicional [MINTx3] de Ninjutsu",
+    "¿Con qué matiz?": "En Chocar",
+    "¿Para qué sirve?": "Apoyo, Buff",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Al momento"
+   },
+   {
+    "cuantas": "1",
+    "nivel": "2",
+    "chakra": "25",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "Daño adicional [MCCKx4] de Ninjutsu",
+    "¿Con qué matiz?": "En Chocar",
+    "¿Para qué sirve?": "Apoyo, Buff",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Al momento"
+   },
+   {
+    "cuantas": "1",
+    "nivel": "2",
+    "chakra": "30",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "Daño adicional [MCCKx5] de Ninjutsu",
+    "¿Con qué matiz?": "En Chocar",
+    "¿Para qué sirve?": "Apoyo, Buff",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Al momento"
+   },
+   {
+    "cuantas": "1",
+    "nivel": "2",
+    "chakra": "35",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "Daño adicional [MCCKx6] de Ninjutsu",
+    "¿Con qué matiz?": "En Chocar",
+    "¿Para qué sirve?": "Apoyo, Buff",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Al momento"
+   }
+  ]
+ }
+]

@@ -45,6 +45,9 @@ def efecto(x):
     for pre, vale, e in [('Encadenar ', tec, 'Encadenar'), ('Permitir ', lambda y: tec(y) or y in CATS, 'Permitir'), ('Quitar cooldown de ', tec, 'Quitar cooldown'),
                          ('Sumar efectos de ', lambda y: y in EFE, 'Sumar efectos'), ('Quitar ', lambda y: y in EST, 'Quitar')]:
         if b.startswith(pre) and vale(b[len(pre):]): return e
+    if b.startswith('Resistencia a ') and (b[14:] in CATS or b[14:] in EFE): return 'Resistencia a'
+    if b.startswith('Ocultar ') and b[8:] in TEC: return 'Ocultar'
+    if b.startswith('Encadenar ') and b[10:] in CATS: return 'Encadenar'
     if b.startswith('Desviar ') and nombra(b[8:]): return 'Desviar'
     if b.startswith('Ocultar ') and b[8:] in CATS: return 'Ocultar'
     if b.startswith('Quitar cooldown de ') and b[19:] in CATS: return 'Quitar cooldown'
@@ -61,7 +64,8 @@ def matiz(x):
         if re.fullmatch('Por cada arma( de más| pequeña| mediana| grande)?', p): return True
         if p.startswith('Salvo '): return p[6:] in CATS or p[6:] in EFE
         if p.startswith('En lugar de '): return p[12:] in EFE
-        return p.startswith('En ') and (tec(p[3:]) or p[3:] in EFE or p[3:] in ('Rango', 'Área'))
+        return p.startswith('En ') and (tec(p[3:]) or p[3:] in EFE or p[3:] in CATS)
+    if ' + Contra ' in x: a, b = x.split(' + Contra '); return matiz(a) and lista(b)
     if x.startswith('Contra '): return lista(x[7:])
     return all(uno(p) for p in x.split(' + '))
 veces = lambda x: x == 'Sin tope' or (x.split()[0].isdigit() and matiz(x))
@@ -79,12 +83,17 @@ POR_CAT = {'Área': {'¿Desde dónde sale?': lambda x: x in ('Usuario', 'Objetiv
 P.update({q: f for d in POR_CAT.values() for q, f in d.items()})
 # Lo que está propuesto y sin aprobar: se cuenta aparte. Al aprobarse, pasa a las listas de arriba.
 PROP = getattr(MOD, 'PROPUESTAS', False)
+PATRONES = PROP if isinstance(PROP, list) else []
 def propuesta(q, x):
     """El número de la propuesta con la que se entiende, o None."""
     if not PROP: return None
+    for n, casilla, patron in PATRONES:
+        if q == casilla and re.fullmatch(patron, x): return n
     if q == '¿Qué efecto?': return nuevo_efecto(x)[1]
 def nuevo_efecto(x):
     """(efecto de la tabla o categorías que pide, propuesta)"""
+    for e, c in getattr(MOD, 'NUEVOS', {}).items():
+        if x.startswith(e + ' ') and any(re.fullmatch(p, x) for _, q, p in PATRONES if q == '¿Qué efecto?'): return c, None
     return None, None
 con_prop = {}
 def falla(q, x, donde):
@@ -116,6 +125,7 @@ def fila(n, f):
 for r, ts, ms in S:
     for x in ts:
         for q, v in x['preguntas'].items():
+            if q not in P and q in {c for _, c, _ in PATRONES}: tot += 1; falla(q, v, x['nombre']); continue
             tot += 1
             if not P[q](v): falla(q, v, x['nombre'])
         lleva = set(', '.join([x['preguntas']['¿Qué es?'], x['preguntas']['¿Qué alcance tiene?']]).split(', '))
