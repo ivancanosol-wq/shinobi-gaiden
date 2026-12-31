@@ -1129,6 +1129,7 @@ El cuándo sale siempre de esta tabla, y las filas de una técnica van en este o
 | Cuándo | Qué quiere decir |
 |---|---|
 | Siempre | Vale sin hacer nada |
+| Al empezar el combate | Una vez, antes del primer turno |
 | Al lanzarla | En cuanto se usa, dé o no dé |
 | En respuesta | Al usarla contra un ataque que te llega |
 | Al cruzarse | Tu golpe y el del rival, uno contra otro en el mismo segundo |
@@ -1142,7 +1143,7 @@ El cuándo sale siempre de esta tabla, y las filas de una técnica van en este o
 | Al librarse el rival | Justo cuando se iba a soltar |
 | Al acabar | Cuando termina la técnica o el estado que nombra |
 
-- Se le suma con «+» lo que haga falta: Con [estado], Sin [estado], Con ventaja, Con un rival a X metros, Con [X] [acumulados], de noche… Tienen que cumplirse todas.
+- Se le suma con «+» lo que haga falta: Con [estado], Sin [estado], Con ventaja, Con un rival a X metros, Con [X] [acumulados], Con una sola arma, Con varias armas, Con un arma pequeña, mediana o grande, Con el mismo Tamaño o Con más Tamaño que el arma del rival, Con una mano libre, Con [X] de una estadística, de noche… Tienen que cumplirse todas.
 - «En lugar de»: el usuario elige entre esa fila y la que nombra.
 - «Va con»: la técnica no se lanza sola. Se declara con la que nombra, en su misma acción, y se pagan las dos.
 
@@ -1928,6 +1929,8 @@ La historia es larga y Claude puede perder el hilo. Para mantener la coherencia 
 ## 20. Estado del trabajo
 
 Normas completas y revisadas, y todos los documentos de técnicas resumidos. Tarea abierta: **blindar las normas** cuando el usuario las dé por cerradas: añadir entonces la norma de que las normas no se pueden cambiar, en `normas-juego-shinobi.md` y en `normas-jugador.md`. `normas-jugador.md` es la versión de este documento que la app muestra en «Normas del juego»: cada cambio de una norma que el jugador ve se copia también allí. Las tareas nuevas se anotan aquí y en el punto 7 de `indice.md`.
+
+Decisión del 31 de diciembre (condiciones de arma): se añaden a la lista de 14.1 las que ya pedía el texto de Bukijutsu: cuántas armas, su Tamaño, una mano libre, una estadística y Al empezar el combate. Ivan dejó a criterio de Claude añadirlas.
 
 Decisión del 31 de diciembre (Ocultar, de Ivan): lo que escondes queda Oculto si ganas la tirada, y tú sigues como estabas.
 

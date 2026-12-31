@@ -10,7 +10,7 @@ base = lambda e: re.sub(r' ?\[.*', '', e)
 CATS = {f[0] for f in filas(sec('### 14.2 ', '### 14.3 '))}
 EFE = {base(f[0]): f for f in filas(sec('### 14.3 ', '### 14.4 ')) if len(f) == 6 and f[0] != 'Efecto'}
 EST = {base(f[0]) for f in filas(sec('### 14.4 ', '### 14.5 ')) if len(f) == 4}
-CUANDO = ['Siempre','Al lanzarla','En respuesta','Al cruzarse','Al ganar','Al dar','Al dar limpio','Al defenderse','Mientras dure','Cada turno','Al librarse el rival','Al acabar']
+CUANDO = ['Siempre','Al empezar el combate','Al lanzarla','En respuesta','Al cruzarse','Al ganar','Al dar','Al dar limpio','Al defenderse','Mientras dure','Cada turno','Al librarse el rival','Al acabar']
 HASTA = ['Al momento','Este turno','Final del turno siguiente','Siguiente comparativa','Mientras dure','Siempre','Lo dice el estado','El combate','La misión']
 MATIZ = ['Ninguno','Opcional','Acumulable','Solo mejoras','Mismo objetivo','Sin comparativa','Sin reintento','A elegir','En el siguiente Ataque','En la siguiente acción']
 FUN = ['Ataque','Defensa','Movimiento','Control','Debilitar','Apoyo','Curación','Terreno','Sigilo','Visión','Creación','Buff']
@@ -26,9 +26,10 @@ nombra = lambda c: c in CATS or c in ARMAS
 def cond(p):
     m = re.fullmatch(r'(Con|Sin) (?:un rival )?(.+)', p)
     if m and m[2] in EST: return True
+    if p in ('Con una sola arma', 'Con varias armas', 'Con una mano libre', 'Con el mismo Tamaño', 'Con más Tamaño') or re.fullmatch('Con un arma (pequeña|mediana|grande)', p): return True
     if p == 'Con ventaja' or re.fullmatch(r'Con un rival a \d+ metros', p): return True
     m = re.fullmatch('Con ' + fm + ' de (.+)', p)
-    if m: return m[1] in CATS or m[1] in EFE
+    if m: return m[1] in CATS or m[1] in EFE or m[1] in CUERPO
     return p.startswith('Tener ') and p[6:] in TEC
 def cuando(x): return all(p in CUANDO or cond(p) for p in x.split(' + ')) and any(p in CUANDO for p in x.split(' + '))
 def efecto(x):
@@ -78,9 +79,6 @@ def propuesta(q, x):
     partes = x.split(' + ')
     if q in ('¿De qué?', '¿Con qué técnica va?'): return 6 if x == 'Esta rama' else None
     if q == '¿Cómo va con ella?': return 7 if x == 'Le da su forma' else None
-    if q in ('¿Cuándo?', '¿Qué pide?'):
-        nueva = lambda p: p in ('Con una sola arma', 'Con varias armas', 'Con una mano libre', 'Con el mismo Tamaño', 'Con más Tamaño', 'Al empezar el combate') or re.fullmatch('Con un arma (pequeña|mediana|grande)', p) or re.fullmatch('Con ' + fm + ' de (Fuerza|Destreza)', p)
-        return 3 if all(p in CUANDO or cond(p) or nueva(p) for p in partes) else None
     if q in ('¿Con qué matiz?', '¿Cuántas veces?'):
         nuevo = lambda p: p in ('Única en el turno', 'Con manos libres', 'Sin mejoras', 'Igual que el primero', 'En el segundo siguiente', 'Solo de 1 acción', 'En Manejar armas', 'En Ocultar') or re.fullmatch('Por cada arma( de más| pequeña| mediana| grande)?', p) or (p.startswith('Salvo ') and (p[6:] in CATS or p[6:] in EFE))
         return 4 if all(matiz(p) or nuevo(p) for p in partes) else None
