@@ -1087,6 +1087,7 @@ La **categoría** dice qué clase de técnica es, el **efecto** es lo que hace y
 3. Si la fila deja un **estado**, todo lo que le pasa a quien lo recibe está en ese estado (14.4) y en ningún otro sitio.
 
 - [X] es el número que pone la técnica: «Sangrado 3», «Armadura destructible 30».
+- − y +: el efecto dice qué cambia y cuánto. El motor saca primero el número y luego lo resta o lo suma. Con 30 de MFUE, Daño [MFUEx2] es −60 de Vida. En un ataque, antes de restarlo se mira lo que lo para (14.5).
 - Duración: la que diga la técnica. Si no dice nada, la de la tabla. Si la tabla tampoco, la de su categoría: Instantáneo o Mantenido.
 - Categorías: el efecto o el estado las nombra y vale para toda técnica que las lleve. Todo engloba a todas, Elemental a los cinco elementos y cada clan tiene la suya, como Clan Nara.
 - «y»: basta con llevar una de las dos. «+»: hay que llevar las dos a la vez.
@@ -1267,13 +1268,13 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 
 | Efecto | Categorías | Qué hace | Estado que da | Estado que quita | Estado que cambia |
 |---|---|---|---|---|---|
-| Daño [X] | Ataque, Enemigos | Quita X de Vida |  | Dormido. Concentrado, si quita el 20 % de la Vida máxima o más. Si es de Fuego, también Congelado y Aceitado, que estalla. Si es de Agua, también Quemado | Oculto a Visible. También al usuario, por atacar |
-| Daño contra heridos [X] | Ataque, Enemigos | Suma X al Daño si el objetivo está Sangrando o Lesionado |  |  |  |
-| Daño contra defensas [X] | Ataque, Enemigos | Suma X al Daño solo contra muros, escudos y armaduras |  |  |  |
-| Daño por Turno [X] | Ataque, Daño por Turno, Enemigos | Quita X al acabar cada turno, 3 turnos. La Resistencia no lo para. La misma técnica no se suma; técnicas distintas, sí |  |  |  |
-| Quemadura [X] | Ataque, Daño por Turno, Estado, Físico, Enemigos | Quema: quita X de Vida cada turno | Quemado [X] |  |  |
-| Veneno [X] | Ataque, Daño por Turno, Estado, Físico, Enemigos | Envenena: quita X de Vida cada turno | Envenenado [X] |  |  |
-| Corrosión [X] | Ataque, Daño por Turno, Estado, Físico, Enemigos | Corroe: quita X de Vida cada turno y gasta la armadura | Corroído [X] |  | Protegido con armadura: baja X cada turno |
+| Daño [X] | Ataque, Enemigos | −X de Vida |  | Dormido. Concentrado, si quita el 20 % de la Vida máxima o más. Si es de Fuego, también Congelado y Aceitado, que estalla. Si es de Agua, también Quemado | Oculto a Visible. También al usuario, por atacar |
+| Daño contra heridos [X] | Ataque, Enemigos | −X de Vida más, si el objetivo está Sangrando o Lesionado |  |  |  |
+| Daño contra defensas [X] | Ataque, Enemigos | −X más, solo a la Resistencia de muros, escudos y armaduras |  |  |  |
+| Daño por Turno [X] | Ataque, Daño por Turno, Enemigos | −X de Vida al acabar cada turno, 3 turnos. La Resistencia no lo para. La misma técnica no se suma; técnicas distintas, sí |  |  |  |
+| Quemadura [X] | Ataque, Daño por Turno, Estado, Físico, Enemigos | Quema: −X de Vida cada turno | Quemado [X] |  |  |
+| Veneno [X] | Ataque, Daño por Turno, Estado, Físico, Enemigos | Envenena: −X de Vida cada turno | Envenenado [X] |  |  |
+| Corrosión [X] | Ataque, Daño por Turno, Estado, Físico, Enemigos | Corroe: −X de Vida cada turno y gasta la armadura | Corroído [X] |  | Protegido con armadura: baja X cada turno |
 | Infección [X] | Ataque, Daño por Turno, Estado, Físico, Enemigos | Infecta: quita Vida cada turno, y cada vez más | Infectado [X] |  |  |
 | Sangrado [X] | Ataque, Corte, Estado, Físico, Enemigos | Abre una herida que quita Salud | Sangrando, del nivel de X |  |  |
 | Lesión [X] | Ataque, Estado, Físico, Enemigos | Hiere y baja la Velocidad | Lesionado, del nivel de X |  |  |
@@ -1281,7 +1282,7 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Lanzar al aire | Ataque, Estado, Físico, Enemigos | Lo levanta del suelo y lo deja caer |  | Concentrado | En el suelo a Cayendo |
 | Empuje [X] | Ataque, Físico, Enemigos | Lo lanza X metros. Si choca, recibe de Daño los metros que faltaban |  |  | En el suelo a Cayendo, si se queda sin suelo |
 | Cargas | Ataque, Daño por Turno, Estado, Físico, Enemigos | Deja 1 carga de toxina, o las que diga la técnica. Máximo 10 a la vez | Cargado, con la primera carga |  | Cargado: otra carga se suma y vuelve a empezar la cuenta |
-| Robar Vida [X] | Ataque, Enemigos, Usuario | El objetivo pierde Vida y el usuario gana la parte que indica (ver 14.5) |  |  |  |
+| Robar Vida [X] | Ataque, Enemigos, Usuario | −Vida al objetivo y +Vida al usuario, la parte que indica (ver 14.5) |  |  |  |
 | Perforar [X] | Ataque, Enemigos | Ignora X en total de todo lo que pare el golpe: Bloqueo, muros, armaduras y Resistencia a… |  |  |  |
 | Golpe sigiloso | Ataque, Enemigos | Si gana la tirada de Sigilo, contra este golpe el objetivo no usa: Defensa ni Choque |  |  |  |
 | Entablar | Taijutsu, Físico, Estado, Usuario, Enemigos | Se enzarza cuerpo a cuerpo con el objetivo y comparan sus golpes (13.5) | Entablado, los dos |  |  |
@@ -1291,16 +1292,16 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 
 | Efecto | Categorías | Qué hace | Estado que da | Estado que quita | Estado que cambia |
 |---|---|---|---|---|---|
-| Reducción de una estadística o atributo [X] | Debilitar, Estado, Enemigos. Si baja el Sigilo para descubrir a alguien, Visión en vez de Debilitar | Baja X lo que nombra | Debilitado [X]; si es Velocidad, Ralentizado [X] |  |  |
+| Reducción de una estadística o atributo [X] | Debilitar, Estado, Enemigos. Si baja el Sigilo para descubrir a alguien, Visión en vez de Debilitar | −X a lo que nombra | Debilitado [X]; si es Velocidad, Ralentizado [X] |  |  |
 | Daño aumentado [X] % de [categoría] | Debilitar, Estado, Enemigos | Los golpes que recibe le quitan un X % más | Vulnerable [X] |  | Vulnerable: otro se suma |
 | Daño reducido [X] | Debilitar, Enemigos | Hace X menos de Daño |  |  |  |
 | Extremidad incapacitada | Debilitar, Estado, Físico, Enemigos | Deja inútil un brazo o una pierna | Brazo inútil o Pierna inútil |  |  |
 | Bloqueo de Tenketsu [X] | Debilitar, Chakra, Estado, Enemigos | Cierra X Tenketsu: regenera menos Chakra | Tenketsu bloqueados [X] |  |  |
 | Restricción [X] | Debilitar, Chakra, Estado, Enemigos | Limita el nivel de los jutsus que puede lanzar | Restringido, del nivel de X |  |  |
-| Chakra drenado [X] | Debilitar, Chakra, Enemigos | Pierde X y nadie lo gana |  |  |  |
-| Robar Chakra [X] | Debilitar, Chakra, Enemigos, Usuario | El objetivo pierde X y el usuario lo gana (ver 14.5) |  |  |  |
-| Coste de Chakra [X] | Debilitar, Chakra, Enemigos | Sus técnicas cuestan X más hasta el turno siguiente o hasta que acabe la técnica |  |  |  |
-| Mareo [X] | Debilitar, Estado, Enemigos | Baja X el Sigilo; a 0, lo deja Inconsciente | Mareado [X] |  |  |
+| Chakra drenado [X] | Debilitar, Chakra, Enemigos | −X de Chakra, y nadie lo gana |  |  |  |
+| Robar Chakra [X] | Debilitar, Chakra, Enemigos, Usuario | −X de Chakra al objetivo y +X al usuario (ver 14.5) |  |  |  |
+| Coste de Chakra [X] | Debilitar, Chakra, Enemigos | +X de Chakra al coste de sus técnicas, hasta el turno siguiente o hasta que acabe la técnica |  |  |  |
+| Mareo [X] | Debilitar, Estado, Enemigos | −X de Sigilo; a 0, lo deja Inconsciente | Mareado [X] |  |  |
 | Confusión [X] | Debilitar, Estado, Enemigos | Baja el Sigilo según su nivel | Confundido, del nivel de X |  |  |
 | Reducción de Visión [X] | Debilitar, Estado, Enemigos | Le cuesta X más descubrir a quien se oculta | Visión reducida [X] |  |  |
 | Cegar | Debilitar, Estado, Enemigos | Le quita la vista | Ciego |  |  |
@@ -1357,21 +1358,21 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Efecto | Categorías | Qué hace | Estado que da | Estado que quita | Estado que cambia |
 |---|---|---|---|---|---|
 | Curación [X] | Apoyo, Curación, Físico, Usuario o Aliados | Devuelve Vida según la Salud: × 1 la básica, × 5 la media y × 10 la crítica |  | Infectado; Sangrando y Lesionado de su nivel o menos; Inconsciente, si era por la Vida a 0 |  |
-| Salud Curada [X] | Apoyo, Curación, Físico, Usuario o Aliados | Devuelve X puntos de Salud |  | Infectado; Sangrando y Lesionado de su nivel o menos; Inconsciente, si era por la Salud a 0 |  |
-| Recuperar Vida [X] | Apoyo, Curación, Físico, Usuario o Aliados | Devuelve X de Vida, sin pasar del máximo |  | Infectado; Sangrando y Lesionado de su nivel o menos; Inconsciente, si era por la Vida a 0 |  |
-| Recuperar Chakra [X] | Apoyo, Chakra, Usuario o Aliados | Devuelve X de Chakra, sin pasar del máximo |  | Inconsciente, si era por el Chakra a 0 |  |
-| Recuperar una estadística [X] | Apoyo, Físico, Usuario o Aliados | Devuelve X puntos de la que nombra, sin pasar del máximo. Si es Salud, es Salud Curada |  |  |  |
+| Salud Curada [X] | Apoyo, Curación, Físico, Usuario o Aliados | +X de Salud |  | Infectado; Sangrando y Lesionado de su nivel o menos; Inconsciente, si era por la Salud a 0 |  |
+| Recuperar Vida [X] | Apoyo, Curación, Físico, Usuario o Aliados | +X de Vida, sin pasar del máximo |  | Infectado; Sangrando y Lesionado de su nivel o menos; Inconsciente, si era por la Vida a 0 |  |
+| Recuperar Chakra [X] | Apoyo, Chakra, Usuario o Aliados | +X de Chakra, sin pasar del máximo |  | Inconsciente, si era por el Chakra a 0 |  |
+| Recuperar una estadística [X] | Apoyo, Físico, Usuario o Aliados | +X a la que nombra, sin pasar del máximo. Si es Salud, es Salud Curada |  |  |  |
 | Concentrarse | Apoyo, Buff, Estado, Chakra, Concentración, Usuario | Se queda quieto reuniendo Chakra | Concentrado |  |  |
-| Chakra natural [X] | Apoyo, Senjutsu, Chakra, Usuario | Reúne X puntos de chakra natural, 10 como mucho |  |  |  |
+| Chakra natural [X] | Apoyo, Senjutsu, Chakra, Usuario | +X de chakra natural, 10 como mucho |  |  |  |
 | Revivir | Apoyo, Curación, Físico, Aliados | Devuelve a alguien caído o muerto hace poco, con la Vida y el Chakra que diga la técnica |  | Inconsciente, Sangrando y Lesionado |  |
 | Quitar [estado o cantidad] | Apoyo, Usuario o Aliados | Si en vez de un estado pone un número, quita esa cantidad de estados malos, los que llevan Estado sin Buff |  | Los que nombra la técnica |  |
 | Quitar Buff [cantidad] | Debilitar, Enemigos | Quita esa cantidad de Buff: estados buenos o efectos positivos |  | Los que llevan Buff |  |
-| Aumento de una estadística o atributo [X] | Apoyo, Buff, Usuario o Aliados | Suma X a lo que nombra |  |  |  |
-| Daño adicional [X] de [categoría] | Apoyo, Buff, Usuario o Aliados | Sus ataques de esa categoría suman X al Daño |  |  |  |
-| Aumento de alcance [X] | Apoyo, Buff, Usuario o Aliados | Sus técnicas suman X metros al Rango o al Radio |  |  |  |
-| Ventaja en comparativa [X] | Apoyo, Buff, Usuario o Aliados | Suma X a su comparativa al retener, liberarse o entablar, según diga la técnica |  |  |  |
+| Aumento de una estadística o atributo [X] | Apoyo, Buff, Usuario o Aliados | +X a lo que nombra |  |  |  |
+| Daño adicional [X] de [categoría] | Apoyo, Buff, Usuario o Aliados | +X al Daño de sus ataques de esa categoría |  |  |  |
+| Aumento de alcance [X] | Apoyo, Buff, Usuario o Aliados | +X metros al Rango o al Radio de sus técnicas |  |  |  |
+| Ventaja en comparativa [X] | Apoyo, Buff, Usuario o Aliados | +X a su comparativa al retener, liberarse o entablar, según diga la técnica |  |  |  |
 | Comparativa [X] | Ninguna: es el número con el que compara la técnica | Lo que pone al retener, resistir o entablar, en lugar de lo de 14.5 |  |  |  |
-| Abaratar técnicas [X] | Apoyo, Buff, Chakra, Usuario o Aliados | Sus técnicas, o las que nombre, cuestan X menos de Chakra |  |  |  |
+| Abaratar técnicas [X] | Apoyo, Buff, Chakra, Usuario o Aliados | −X de Chakra al coste de sus técnicas, o de las que nombre |  |  |  |
 | Ahorrar acciones [X] de [qué] | Apoyo, Usuario | Lo que nombra gasta X acciones, en vez de las suyas. 0 es gratis |  |  |  |
 | Encadenar [técnica] [X] | Apoyo, Usuario | Justo después lanza lo que nombra, X veces como mucho, sin gastar otra acción. Cada una paga su Chakra |  |  |  |
 | Acumular [X] de [qué] | Apoyo, Usuario | Guarda X puntos de lo que nombra, para otra fila de la técnica |  |  |  |
@@ -1906,6 +1907,8 @@ Decisión del 31 de diciembre (academia, primer grupo revisado; de Claude): efec
 Decisión del 31 de diciembre (cómo lee el motor una técnica, de Ivan): cada técnica va en filas con su «cuándo», de una lista cerrada (14.1). Entablar Taijutsu es la base del árbol, no algo que se lanza: es Pasiva y da Entablado cuando dos golpes se cruzan.
 
 Decisión del 31 de diciembre (puesto en el árbol, de Ivan): categorías Base, Rama y Especialidad, y cada Rama aplica siempre su Base. De Claude: una Base que se lanza, como el Byakugan, sigue activándose. Las de aldea y las generales no llevan ninguna.
+
+Decisión del 31 de diciembre (efectos con − y +, de Ivan): el Daño se lee como «−60 de Vida», ya calculado, para que el motor aplique un efecto claro. Los nombres de los efectos no cambian (de Claude).
 
 Decisión del 31 de diciembre (acciones, 14.6): a quién va un efecto lo dicen las categorías, sin columna aparte (Ivan). De Claude: categorías en todas las acciones; acciones que faltaban en la tabla (levantarse, huir, quitarse algo de encima, sellos, hilo, bomba de humo, trampas, píldoras, invocar y dejar una técnica); efectos nuevos Avanzar, Buscar, Concentrarse, Chakra natural y Recuperar una estadística; colocar un sello o una trampa no es Ataque, lo es que estalle o salte; liberarse es Apoyo, no Defensa. Buscar gasta 1 acción, además de la tirada que se repite sola cada turno (Ivan). Con miedo se pueden usar todas las acciones que no sean Ataque (Ivan); En pánico, tampoco moverse ni huir (Claude, porque ya solo dejaba defenderse).
 
