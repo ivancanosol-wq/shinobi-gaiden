@@ -14,7 +14,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). El nivel 1 de una rama
 
 - **Yōton: Gomurōpu** (Ninjutsu · Nivel 1 · 15 de Chakra · KAZA001R)
   - El shinobi escupe un hilo de goma en forma de cuerda-látigo de 5 metros. Puede usarla para atrapar a un enemigo (de menor rango o si lo permite) o golpear con ella. Para salir se compara la Fuerza del oponente + 10 contra el Control de Chakra del usuario.
-  - **Efecto:** [CCK/2] de Daño
+  - **Efecto:** [CCK/2] de Daño (Golpear) - [-10] de Inmovilización (Atrapar)
 
 **Especialidades**
 

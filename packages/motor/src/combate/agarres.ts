@@ -16,6 +16,8 @@
  * - Sabaku Kyū (JIKI301E) y la ola que sepulta (JIKI302E; satetsu.ts): Fuerza contra Control de Chakra;
  *   la prisión también se rompe.
  * - Nanoshibari (MAKI202E): Fuerza contra Control de Chakra (Ivan, 25-12-2026).
+ * - Supaidāshiruku (INAR003R), Kurosutorappu (INAR302E) y Gomurōpu para atrapar (KAZA001R): Fuerza contra
+ *   Control de Chakra −15, −15 y −10; Kurosutorappu suelta sola a los 3 turnos (Ivan, 30-12-2026).
  * - Shinjūzanshu (DOTO303E), declarada con el Moguragakure: Fuerza contra la Resistencia del Rocoso, que
  *   también se rompe a golpes (Ivan, 24-12-2026).
  * Lo que se puede romper lleva su Resistencia en `vida`: objetivo «presa de X».
@@ -56,6 +58,10 @@ export const AGARRES: Record<string, Agarre> = {
   // Kamu de la bestia Kujaku e Iwazaru (seres.ts): dos turnos como mucho.
   "SER:KUJA003R:KAMU": { atacante: "CCK" },
   SHII301E: { atacante: "CCK" },
+  // La red y la seda de las arañas y la goma de los Kazan (Ivan, 30-12-2026: «Agarre ya es inmovilizar»).
+  INAR003R: { atacante: "CCK" },
+  INAR302E: { atacante: "CCK" },
+  KAZA001R: { atacante: "CCK" },
   // Nanoshibari: la tela lo momifica; el Chakra que le drena dura lo mismo.
   MAKI202E: { atacante: "CCK" },
   // Suirō (agua.ts): control físico sin comparativa propia, la de las normas (13.8).
@@ -109,7 +115,7 @@ export function apresar(atq: Participante, obj: Participante, t: TecnicaLanzada,
 }
 
 export function comoSeSuelta(e: EfectoActivo): string {
-  const lucha = e.bruta ? `se suelta con resistir_control y liberandose (control físico) si su Fuerza llega a ${e.vida}` : e.compara ? `se suelta con resistir_control y liberandose (control físico): su Fuerza contra ${e.compara === "FUE" ? "la Fuerza" : e.compara === "INT" ? "la Inteligencia" : "el Control de Chakra"} de ${e.lanzador}${e.valor ? ` +${e.valor}` : ""}, y él +10 por turno atrapado` : "";
+  const lucha = e.bruta ? `se suelta con resistir_control y liberandose (control físico) si su Fuerza llega a ${e.vida}` : e.compara ? `se suelta con resistir_control y liberandose (control físico): su Fuerza contra ${e.compara === "FUE" ? "la Fuerza" : e.compara === "INT" ? "la Inteligencia" : "el Control de Chakra"} de ${e.lanzador}${e.valor ? ` ${e.valor > 0 ? "+" : "−"}${Math.abs(e.valor)}` : ""}, y él +10 por turno atrapado` : "";
   const rompe = e.vida !== undefined ? `${lucha ? "o " : ""}lo sueltan rompiendo lo que lo retiene (objetivo «presa de ${e.lanzador}», ${e.vida} de Resistencia)` : "";
   const s = [lucha, rompe].filter(Boolean).join(", ");
   return `${s[0]!.toUpperCase()}${s.slice(1)}.`;

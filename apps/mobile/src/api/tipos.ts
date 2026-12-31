@@ -70,7 +70,7 @@ export type AspectoMapa =
 export type EstadoVisible =
   | 'veneno' | 'sangrado' | 'lesion' | 'quemadura' | 'paralisis' | 'inmovil' | 'confusion' | 'asfixia' | 'cayendo'
   | 'congelado' | 'dormido' | 'sordo' | 'silencio' | 'aturdido' | 'concentrado' | 'postura'
-  | 'piedra' | 'paro' | 'miedo' | 'controlado' | 'ilusion' | 'infeccion' | 'mareo' | 'vision' | 'restriccion' | 'bloqueo' | 'desarmado' | 'aceite' | 'lento' | 'debil' | 'girando';
+  | 'piedra' | 'paro' | 'miedo' | 'controlado' | 'ilusion' | 'infeccion' | 'mareo' | 'vision' | 'restriccion' | 'bloqueo' | 'desarmado' | 'aceite' | 'lento' | 'debil' | 'girando' | 'vulnerable';
 export interface MapaPanel {
   /** suelo: lo que deja un jutsu en el suelo; aspecto: de qué está hecho (lo pinta mapa-skin.ts); resistencia: si se puede romper. */
   elementos: { nombre: string; tipo: 'obstaculo' | 'cupula' | 'agua' | 'sombra' | 'cueva' | 'suelo' | 'arena' | 'lava' | 'hielo'; /** Suelo de hielo de una parte del agua. */ contorno?: { x: number; y: number }[]; x: number; y: number; radio?: number; ancho?: number; largo?: number; altura?: number; /** Agujeros, grietas y cráteres: metros de profundidad, y el líquido que hay en el fondo. */ hondo?: number; lleno?: 'agua' | 'lava' | 'aceite'; aspecto?: AspectoMapa; resistencia?: number; rival?: boolean; /** Lo que el agua ha apagado de unas llamas. */ huecos?: { x: number; y: number; radio?: number; ancho?: number; largo?: number; puntos?: { x: number; y: number }[] }[]; /** Una cúpula tuya: entras y sales. */ tuya?: true }[];
@@ -137,8 +137,24 @@ export interface LanzaPlan {
   clon?: string;
   /** Cuántas mandas, si cobra cada una; al concentrarte, los segundos. */
   cantidad?: number;
+  /** Las especialidades de Taijutsu que van con el golpe. */
+  con?: ConPlan[];
+  /** A quién va el golpe cuerpo a cuerpo, si hay varios rivales. */
+  contra?: string;
+  /** Ya lleva hechos los sellos (Sekkō Inyō): no gasta acción. */
+  gratis?: true;
+}
+/** `veces`: golpes de más; `defensa`: con cuál para el golpe (Uke Nagashi); `mejoras`: las de esa defensa o las del Golpe Fuerte de Ichi-Ni. */
+export interface ConPlan {
+  id: string;
+  nombre: string;
+  veces?: number;
+  defensa?: 'esquiva' | 'bloqueo';
+  mejoras?: { indice: number; nombre: string }[];
 }
 export interface FormaDeLanzar {
+  /** Un golpe cuerpo a cuerpo: va a quien digas, sin apuntar. */
+  cuerpo?: true;
   chakra: number;
   /** De apuntado o con herramientas: se pregunta hacia dónde. */
   apunta: boolean;
@@ -170,6 +186,38 @@ export interface FormaDeLanzar {
   /** `minimo` 0: puede no poner ninguna (la Gordura de los Akimichi). */
   unidad?: { nombre: string; chakra: number; minimo?: number; maximo: number; cono: boolean; /** Pasando de `desde`, cuesta ese Chakra de más (Chō Bubun Baika). */ deMas?: { desde: number; chakra: number; nombre: string }; /** Nikudan Sensha: metros de más de alcance y a cada lado, por punto. */ porUnidad?: { alcance: number; ancho?: number } };
 }
+export interface MejoraCombate {
+  indice: number;
+  nombre: string;
+  efecto: string;
+  nivel: string;
+  chakra: number;
+  de?: string;
+}
+/** Una especialidad que puede ir con el golpe. `chakra`: lo que cuesta de más (en Rensoku Dageki, cada golpe sin las mejoras). */
+export interface AcompananteCombate {
+  id: string;
+  nombre: string;
+  detalle: string;
+  defensa?: 'esquiva' | 'bloqueo';
+  /** Golpes de más como mucho. */
+  maximo?: number;
+  motivo?: string;
+  chakra: number;
+  mejoras?: MejoraCombate[];
+}
+/** La Esquiva o el Bloqueo, con lo que eliges al reaccionar. */
+export interface DefensaCombate {
+  /** Ya la tienes puesta: ni la pagas ni le añades mejoras. */
+  activa?: true;
+  chakra: number;
+  /** Nivel de la Esquiva o Resistencia del Bloqueo, sin mejoras. */
+  valor: number;
+  /** `sube`: lo que añade a ese valor. */
+  mejoras: (MejoraCombate & { sube: number })[];
+  /** Kawarimi No Jutsu o Uchi Mawashi. `valor`: el nivel al que llega o el daño que desvía. */
+  especialidad?: { id: 'DEFE101E' | 'DEFE202E'; nombre: string; detalle: string; chakra: number; valor: number; motivo?: string };
+}
 export interface TecnicaCombate extends FormaDeLanzar {
   id: string;
   nombre: string;
@@ -183,7 +231,13 @@ export interface TecnicaCombate extends FormaDeLanzar {
   sombra?: { maximo: number; porFuerza?: true };
   variantes?: (FormaDeLanzar & { nombre: string })[];
   /** Las que tienes compradas para ella y las que te presta una especialidad. */
-  mejoras?: { indice: number; nombre: string; efecto: string; nivel: string; chakra: number; de?: string }[];
+  mejoras?: MejoraCombate[];
+  /** Las especialidades que pueden ir con el golpe. */
+  con?: AcompananteCombate[];
+  /** A quién puede darle, si hay más de un rival a la vista. */
+  contra?: string[];
+  /** Ya lleva hechos los sellos: no gasta acción. */
+  gratis?: true;
   /** Los clones tuyos que pueden lanzarla. */
   clones?: string[];
   /** Tus Ninken que ahora no pueden, y por qué. */
@@ -193,6 +247,8 @@ export interface TecnicaCombate extends FormaDeLanzar {
 /** `GET /combate/opciones`: lo que puedes usar este turno. `POST` con las mejoras que pones: esa técnica con ellas. */
 export interface OpcionesDeTurno {
   tecnicas: TecnicaCombate[];
+  /** Cómo puedes esquivar y bloquear. */
+  defensas?: { esquiva?: DefensaCombate; bloqueo?: DefensaCombate };
   herramientas: { nombre: string; cantidad: number; arroja: boolean; arma?: true; /** Sale de tu cuerpo: no te la pueden quitar. */ cuerpo?: true; /** Valor de Tamaño al arrojarla. */ peso?: number; /** Chakura Tō: lo que puede subir. */ ventajas?: string[]; soloEmpunada?: true }[];
   /** Lo que ya llevas atado y si atar te sale gratis. */
   ata: { atadas: string[]; especialidades: string[]; /** Atacar con un arma empuñada le cuesta 1 acción más: volver a empuñarla. */ desarmado?: true };
@@ -200,7 +256,7 @@ export interface OpcionesDeTurno {
 
 /** Lo que el jugador elige en las ventanas del turno (motor combate/plan.ts; Ivan, 22-12-2026). */
 export interface PlanTurno {
-  reacciones: { ataque: number; defensa: 'esquiva' | 'bloqueo' | 'tecnica' | 'ninguna'; hacia?: { x: number; y: number; z?: number }; lanza?: LanzaPlan }[];
+  reacciones: { ataque: number; defensa: 'esquiva' | 'bloqueo' | 'tecnica' | 'ninguna'; hacia?: { x: number; y: number; z?: number }; lanza?: LanzaPlan; /** Con las que activas la Esquiva o el Bloqueo. */ mejoras?: { indice: number; nombre: string }[]; /** Kawarimi No Jutsu o Uchi Mawashi. */ especialidad?: 'DEFE101E' | 'DEFE202E' }[];
   /** Lo que lanzas este turno, en orden. */
   acciones?: LanzaPlan[];
   mover?: { x: number; y: number; z?: number };
@@ -257,7 +313,7 @@ export interface PanelCombate {
   /** El turno que se para en cada segundo: el último jugado (0, ninguno), lo que escribiste y en qué segundo cae cada cosa. */
   enCurso?: { segundo: number; texto: string; reacciones: PlanTurno['reacciones']; acciones: { lanza: LanzaPlan; desde: number; cae: number }[]; sucesos: string[]; acabado?: true };
   /** Ataques contra ti con su número (los mismos que contraTi). enElSitio: Kawamawari; area: hay que salir de ella; conChoque: ya hay un Choque lanzado y un ninjutsu tuyo choca sin lanzar otro; noChoca: por qué no puedes chocar. */
-  ataques?: { id: number; de: string; tecnica: string; conChoque?: true; noChoca?: string; enElSitio?: true; area?: { x: number; y: number; radio: number }; sinEsquiva: string | null; /** Un genjutsu: solo se resiste. */ ilusion?: true; /** En qué segundo del turno llega: los del mismo se paran con una sola defensa. */ segundo?: number; /** Lo ha lanzado alguien que declara después que tú: solo te defiende la Postura Defensiva. */ tarde?: true }[];
+  ataques?: { id: number; de: string; tecnica: string; /** El que tiene que alcanzar tu Esquiva. */ nivel?: number; conChoque?: true; noChoca?: string; enElSitio?: true; area?: { x: number; y: number; radio: number }; sinEsquiva: string | null; /** Un genjutsu: solo se resiste. */ ilusion?: true; /** En qué segundo del turno llega: los del mismo se paran con una sola defensa. */ segundo?: number; /** Lo ha lanzado alguien que declara después que tú: solo te defiende la Postura Defensiva. */ tarde?: true }[];
   /** Quienes luchan, en el orden en que declaran: de menos a más iniciativa. */
   orden?: string[];
   /** Rivales que declaran después que tú: contra lo suyo solo te defiende la Postura Defensiva. */

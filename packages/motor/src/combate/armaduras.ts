@@ -46,7 +46,7 @@ interface Regla {
   /** Solo para esto. */
   para?: (t: TecnicaLanzada, desde: { espalda: boolean; sorpresa: boolean }) => boolean;
   /** Lo que ni la roza. */
-  inmune?: (t: TecnicaLanzada) => boolean;
+  inmune?: (t: TecnicaLanzada, desde: { espalda: boolean; sorpresa: boolean }) => boolean;
   /** Por cuánto se multiplica ese daño. */
   factor?: (t: TecnicaLanzada) => number;
 }
@@ -79,6 +79,12 @@ const REGLAS: Record<string, Regla> = {
   RAKA002R: { vuelve: true },
   RAKA203E: { sigue: true, vuelve: true },
   MAKI103E: { suelta: true },
+  // Ivan, 30-12-2026: se quedan puestas hasta que las rompan. Con Nenkin No Yoroi no puede moverse (posiciones.ts).
+  KIDO202E: { suelta: true },
+  SPBA003R: { suelta: true },
+  INAR301E: { suelta: true },
+  // Tela Blindada: el paraguas abierto desvía armas convencionales y para el Taijutsu, no por la espalda.
+  HIGA002R: { suelta: true, inmune: (t, d) => armaConvencional(t) && !d.espalda, para: (t, d) => /taijutsu/.test(normal(t.naturaleza)) && !d.espalda },
   // Kouten: lo cubre 2 turnos; ni las armas de metal ni un Taijutsu por turno le hacen nada, y el Fuuton la ignora.
   [KOUTEN]: { suelta: true, turnos: 2, desviaUno: true, inmune: armaConvencional, para: (t) => !elementoLanzada(t).includes("fuuton") },
   // Kashikoi Hebi: la pitón grita, la cúpula para lo que pueda y las dos desaparecen.
@@ -109,6 +115,14 @@ export function motivoPiton(p: Participante, id: string, mejoras: string[]): str
   return veces >= max ? `${p.nombre} ya ha usado la pitón ${veces > 1 ? "dos veces" : "una vez"} en este combate${max < 2 ? " (con la mejora «Segundo grito», dos)" : ""}.` : null;
 }
 
+/** Se la quita sin que se la rompan: las que no se mantienen (Nenkin No Yoroi se desmorona a voluntad). */
+export function quitarArmadura(p: Participante, id: string): boolean {
+  if (!REGLAS[id]?.suelta || !p.armaduras?.some((x) => x.id === id)) return false;
+  p.armaduras = p.armaduras.filter((x) => x.id !== id);
+  if (!p.armaduras.length) delete p.armaduras;
+  return true;
+}
+
 /** ¿Es una armadura que ya lleva puesta? Declararla contra un golpe no es un choque. */
 export const llevaPuesta = (p: Participante, t: TecnicaLanzada): boolean => !!p.armaduras?.some((x) => x.id === t.id);
 
@@ -120,9 +134,9 @@ export function pararConArmadura(p: Participante, t: TecnicaLanzada, daño: numb
   if (!p.armaduras.length) delete p.armaduras;
   // La Resistencia del humo se puede acabar; el humo sigue siéndolo.
   const lleva = p.mantenidas.filter((m) => REGLAS[m.id]);
-  const inmune = lleva.find((m) => REGLAS[m.id]!.inmune?.(t));
+  const inmune = lleva.find((m) => REGLAS[m.id]!.inmune?.(t, desde));
   if (inmune) return { daño: 0, inmune: true, frase: `${t.nombre} no le hace nada a ${p.nombre}: ${inmune.nombre}` };
-  const suelta = (p.armaduras ?? []).find((x) => REGLAS[x.id]!.suelta && REGLAS[x.id]!.inmune?.(t));
+  const suelta = (p.armaduras ?? []).find((x) => REGLAS[x.id]!.suelta && REGLAS[x.id]!.inmune?.(t, desde));
   if (suelta) return { daño: 0, inmune: true, frase: `${t.nombre} no le hace nada a ${p.nombre}: ${suelta.tecnica}` };
   const desvia = /taijutsu/.test(normal(t.naturaleza)) && (p.armaduras ?? []).find((x) => REGLAS[x.id]!.desviaUno && !x.desviado && t.nivel <= (x.nivel ?? 0));
   if (desvia) {

@@ -268,7 +268,9 @@ export function reduccionDeteccionDe(efectos: EfectoCalculado[]): number {
 
 /** Normas 14: Inmovilización [X]: sin acciones de movimiento hasta liberarse (13.8). */
 export function inmovilizacion(p: Participante): number {
-  return p.efectos.filter((e) => e.nombre === "Inmovilización").reduce((s, e) => Math.max(s, e.valor), 0);
+  // Puede ser negativo: Supaidāshiruku retiene con Control de Chakra −15.
+  const x = p.efectos.filter((e) => e.nombre === "Inmovilización").map((e) => e.valor);
+  return x.length ? Math.max(...x) : 0;
 }
 
 /** Abrazo que sufre (Hebi Hime): quién lo tiene agarrado y los turnos que le quedan antes de asfixiarse. */
@@ -298,6 +300,9 @@ export function motivoNoActua(p: Participante, naturaleza?: string): string | nu
   if (presa && SIN_ACTUAR.includes(presa.origen!)) return `${p.nombre} está apresado por ${presa.tecnica ?? "un agarre"}: no puede moverse ni actuar. ${comoSeSuelta(presa)}`;
   return motivoCuerpoAjeno(p, naturaleza) ?? motivoImita(p);
 }
+
+/** Bajo un control físico que Ugoki no deja que sea total: se mueve y golpea cuerpo a cuerpo, pero no se defiende (RESI102E). */
+export const torpe = (p: Participante): boolean => p.efectos.some((e) => e.nombre === "Ugoki") && !motivoNoActua(p, "Taijutsu");
 
 /** Por qué no puede moverse, esquivar ni bloquear: lo anterior o una Inmovilización. */
 export function motivoInmovilizado(p: Participante, naturaleza?: string): string | null {

@@ -514,6 +514,7 @@ Las babosas son **soporte**: curan y ralentizan más que dañan. Su acción prop
 - **Supaidāshiruku** (Yang · Nivel 2 · 35 de Chakra · INAR003R)
   - Lanza una tela de araña que se abre hasta 2,5 m de radio hacia el objetivo. Si cae sobre un rival, lo inmoviliza (a veces sólo la zona afectada). Sobre objetos, puede atraerlos o servir de liana para desplazarse. Alcance de [MCCKx5] metros. Los usos de transporte se pueden repetir 5 veces sin volver a hacer sellos.
   - **Liberarse:** si su FUE ≥ el CCK del usuario −15. Cada turno extra atrapado, +10 al usuario.
+  - **Efecto:** [-15] de Inmovilización
 
 | Mejora | Nivel | Coste | Efecto |
 |---|---|---|---|
@@ -529,6 +530,7 @@ Las babosas son **soporte**: curan y ralentizan más que dañan. Su acción prop
   - **Efecto:** [MCCKx1] de Resistencia
 - **Kurosutorappu** (Yang · Nivel 3 · 40 de Chakra · INAR302E). Seda pegajosa en 4 puntos que forman una red casi imperceptible (puede ocultarse). Máximo [MCCKx3] metros, se mantiene 3 turnos o, si cae alguien, 3 turnos desde ese momento. Inmoviliza por completo.
   - **Liberarse:** FUE ≥ el CCK del usuario −15; +10 por turno atrapado.
+  - **Efecto:** [-15] de Inmovilización 3 turnos
 - **Hogo Shiruku** (Yang · Nivel 4 · 50 de Chakra · INAR303E). Teje seda desde la boca, de densidad variable: fina como vendaje, que frena hemorragias y cicatriza, o gruesa como escayola que inmoviliza articulaciones.
   - **Efecto:** [CCKx1] de Vida restaurada
 
@@ -1178,5 +1180,6 @@ Las aves vuelan siempre. La ave grande puede cargar al invocador y a otra person
 - **Hon Nō** (Yang · Nivel 3 · 70 de Chakra y 55 por turno · INMO301E). Postura única inspirada en un simio antiguo: el Instinto Saru. Una brisa lo rodea sin efecto. Se mantiene hasta que el usuario lo decida o se quede sin chakra.
   - **Efecto:** +[MDESx2] de Esquiva y Sigilo
 - **Kasugai Saru** (Yang · Nivel 3 · 65 de Chakra · INMO302E). Tras vibraciones en el terreno, emergen cuatro colas de mono (separadas al menos 5 m) que atrapan e inmovilizan 2 segundos en un radio de 2 m a su alrededor.
+  - **Efecto:** Inmovilización de 2 segundos
 - **Ozaru** (Yang · Nivel 5 · 85 de Chakra y 20 de Vida; 60 por turno · INMO303E). El usuario muta en un gorila de 3 m y su corazón se acelera, causándole heridas internas. Mejora con **Gōruden Ozaru** (80 de Chakra y 60 por turno): recupera su tamaño normal pero conserva características del simio, mientras ambas estén activas.
   - **Efecto:** Ozaru: +[MCCKx2] de Fuerza y Resistencia · Gōruden Ozaru: +[MDESx2] de Esquiva y Sigilo

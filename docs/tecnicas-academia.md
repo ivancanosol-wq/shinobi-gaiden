@@ -141,7 +141,7 @@ Los cuatro árboles con los que empiezan todos los personajes: Taijutsu, Defensi
 ### Rama 2
 
 - **Bloqueo** (Taijutsu · Nivel cero · 25 de Chakra, 15 de Chakra por Turno · DEFE002R)
-  - El usuario bloquea ataques con brazos, piernas, armas o técnicas defensivas que lo permitan. Puede bloquear varias ofensivas a la vez y hacer otras acciones entre bloqueos. Con una técnica defensiva, la resistencia es la de esa técnica; con el cuerpo o con armas, se usan la Fuerza y el Control de Chakra del usuario. El daño recibido reduce la resistencia del bloqueo, que solo se recupera al terminar el cooldown: volver a pagarlo mientras está activo no la devuelve. Si el daño supera la resistencia, el excedente pasa al usuario. Los efectos como parálisis o veneno se aplican igualmente si el ataque toca su cuerpo.
+  - El usuario bloquea ataques con brazos, piernas, armas o técnicas defensivas que lo permitan. Bloquear gasta la acción y el movimiento de su segundo, y un solo Bloqueo para todo lo que llegue en él. En los demás segundos puede hacer otras acciones. Con una técnica defensiva, la resistencia es la de esa técnica; con el cuerpo o con armas, se usan la Fuerza y el Control de Chakra del usuario. El daño recibido reduce la resistencia del bloqueo, que solo se recupera al terminar el cooldown: volver a pagarlo mientras está activo no la devuelve. Si el daño supera la resistencia, el excedente pasa al usuario. Los efectos como parálisis o veneno se aplican igualmente si el ataque toca su cuerpo.
   - **Efecto:** [FUE+CCK] de Resistencia
 
 **Especialidades**
@@ -171,7 +171,7 @@ Los cuatro árboles con los que empiezan todos los personajes: Taijutsu, Defensi
 ### Rama 3
 
 - **Choque** (Taijutsu · Nivel 1 · 10 de Chakra · DEFE003R)
-  - El usuario enfrenta un Ninjutsu enemigo con uno propio: las dos técnicas chocan hasta que una prevalece. Se lanza antes del Ninjutsu que va a chocar, o que se cree que va a chocar, y gasta su propia acción. Si no llega ningún jutsu enemigo, se pierde y el Ninjutsu sigue como un ataque normal. También se puede chocar con un jutsu que va contra un compañero, si el propio llega hasta él: si el choque lo detiene, ninguno de los dos recibe daño; si no, lo que sobra sigue hacia el compañero. Ese choque se resuelve al momento, sin añadir mejoras después. Mientras dura el choque, cada turno ambos pueden añadir mejoras a su técnica (propias del jutsu o de esta rama) pagando otra vez el coste completo del jutsu y de sus mejoras. Al terminar, la diferencia de daño del jutsu ganador sigue su camino y el perdedor se deshace. Contra Taijutsu o Bukijutsu hace falta la especialidad Kōgeki Sakidori.
+  - El usuario enfrenta un Ninjutsu enemigo con uno propio: las dos técnicas chocan hasta que una prevalece. Se lanza antes del Ninjutsu que va a chocar, o que se cree que va a chocar, y gasta su propia acción. Si no llega ningún jutsu enemigo, se pierde y el Ninjutsu sigue como un ataque normal. También se puede chocar con un jutsu que va contra un compañero, si el propio llega hasta él: si el choque lo detiene, ninguno de los dos recibe daño; si no, lo que sobra sigue hacia el compañero. Ese choque se resuelve al momento, sin añadir mejoras después. Mientras dura el choque, cada turno puede reforzar solo quien va perdiendo: gasta otra acción, añade mejoras a su técnica (propias del jutsu o de esta rama) y paga otra vez el coste completo del jutsu y de sus mejoras. Al terminar, la diferencia de daño del jutsu ganador sigue su camino y el perdedor se deshace. Contra Taijutsu o Bukijutsu hace falta la especialidad Kōgeki Sakidori.
   - **Efecto:** Choque de jutsus (normas, sección 13.7)
 
 **Especialidades**
@@ -239,7 +239,7 @@ Los cuatro árboles con los que empiezan todos los personajes: Taijutsu, Defensi
 ### Rama 2
 
 - **Ataque Arrojadizo** (Bukijutsu · Nivel cero · 0 de Chakra · BUKI002R · Arrojadiza)
-  - El usuario lanza a la vez tantas armas como cubra su Modificador de Destreza, pagando el Valor de Tamaño de cada una (1 pequeña, 2 mediana, 3 grande). Si dos armas arrojadizas del mismo Valor de Tamaño chocan en el aire, ambas se desvían. Para desviar un arma mayor con armas más pequeñas, estas deben superar entre todas su Valor de Tamaño. Cada arma adicional del lanzamiento sube +1 el nivel del jutsu base, como si fuera una mejora, y suma sus efectos y propiedades; gasta la munición de cada arma. A cambio, al lanzar varias armas no se pueden usar las mejoras del Ataque Arrojadizo.
+  - El usuario lanza a la vez tantas armas como cubra su Modificador de Destreza, pagando el Valor de Tamaño de cada una (1 pequeña, 2 mediana, 3 grande). Dos armas arrojadizas solo chocan en el aire si alguien avisa de que para una con otra; si no, cada una sigue su camino. Si chocan y tienen el mismo Valor de Tamaño, ambas se desvían. Para desviar un arma mayor con armas más pequeñas, estas deben superar entre todas su Valor de Tamaño. Cada arma adicional del lanzamiento sube +1 el nivel del jutsu base, como si fuera una mejora, y suma sus efectos y propiedades; gasta la munición de cada arma. A cambio, al lanzar varias armas no se pueden usar las mejoras del Ataque Arrojadizo.
   - **Efecto:** [FUE/2] de Daño - [MFUEx10] de Rango - [MDESx1] de Destreza para Valor de Tamaño
 
 **Especialidades**
@@ -267,7 +267,7 @@ Los cuatro árboles con los que empiezan todos los personajes: Taijutsu, Defensi
 ### Rama 3
 
 - **Uso De Herramientas** (Bukijutsu · Nivel cero · 0 de Chakra · BUKI003R)
-  - Las herramientas se usan solas o unidas a armas y objetos. Cada uso es de una herramienta, sola o unida a un arma; cada mejora «Herramienta o arma extra» añade una más, y las de Sigilo se suman al usarla a escondidas. Unir una herramienta a otro objeto tarda 1 segundo. Preparar una trampa o usar una herramienta compleja (un botiquín, sellos unidos a hilos, mecanismos) requiere un turno completo. Unir una herramienta a un arma, un cuerpo o un objeto es una acción sigilosa, pero si la ofensiva resultante se observa directamente, tiene desventaja en la tirada de sigilo. Las acciones de un turno (trampas, uso médico complejo) no se pueden ocultar a plena vista del enemigo. Una acción simple, como pegar un pergamino en una pared, no cuenta como trampa.
+  - Las herramientas se usan solas o unidas a armas y objetos. Cada uso es de una herramienta, sola o unida a un arma; cada mejora «Herramienta o arma extra» añade una más, y las de Sigilo se suman al usarla a escondidas. Unir una herramienta a otro objeto tarda 1 segundo (1 acción). Pegar un sello explosivo suelto en un sitio o a alguien a 2 metros o menos gasta 1 acción por sello. Unir un sello explosivo y un hilo metálico a la misma arma en combate gasta las 3 acciones del turno. Preparar una trampa o usar una herramienta compleja (un botiquín, sellos unidos a hilos, mecanismos) requiere un turno completo. Unir una herramienta a un arma, un cuerpo o un objeto es una acción sigilosa, pero si la ofensiva resultante se observa directamente, tiene desventaja en la tirada de sigilo. Las acciones de un turno (trampas, uso médico complejo) no se pueden ocultar a plena vista del enemigo. Una acción simple, como pegar un pergamino en una pared, no cuenta como trampa.
   - **Efecto:** [MINT-10] de Sigilo al usarlo de frente
 
 **Especialidades**
@@ -277,7 +277,7 @@ Los cuatro árboles con los que empiezan todos los personajes: Taijutsu, Defensi
 - **Senryaku No Ura** (Especialidad · Nivel cero · Sin coste indicado · BUKI302E)
   - El usuario prepara una trampa estándar en 2 segundos en lugar de 1 turno. Además, una vez por misión puede colocar una trampa sin anunciar su preparación: la indica en un Hide con su función, su ubicación y su detonador. Esa trampa solo puede llevar un objeto o herramienta.
 - **Kōgu No Ketsugō** (Especialidad · Nivel cero · Sin coste indicado · BUKI303E)
-  - Unir una herramienta a un arma u objeto sigue tardando 1 segundo, pero el usuario puede hacerlo durante cualquier ofensiva que no le ocupe las dos manos (poner un sello, un hilo o un explosivo mientras lanza un arma o prepara una técnica). Además puede llevar ya preparadas todas las combinaciones que quiera (kunais con sello explosivo, shurikens con hilo, pergaminos pegados a bombas de humo), sin límite.
+  - Unir una herramienta a un arma u objeto sigue tardando 1 segundo, pero el usuario puede hacerlo durante cualquier ofensiva que no le ocupe las dos manos (poner un sello, un hilo o un explosivo mientras lanza un arma o prepara una técnica), sin gastar otra acción. Unir un sello explosivo y un hilo metálico a la misma arma en combate le gasta las 3 acciones del turno, como a los demás. Además puede llevar ya preparadas todas las combinaciones que quiera (kunais con sello explosivo, shurikens con hilo, pergaminos pegados a bombas de humo), sin límite.
 
 **Mejoras**
 

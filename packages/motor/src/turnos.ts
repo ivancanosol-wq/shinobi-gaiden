@@ -29,6 +29,7 @@ import {
   delBandoPJ,
   efectosAlCuerpo,
   estaInconsciente,
+  nivelContraEsquiva,
   finDeTurno,
   buscarParticipante,
   controlaJugador,
@@ -461,7 +462,7 @@ export interface PanelCombate {
   /** Los mismos ataques que contraTi, con su número, para las ventanas del turno (Ivan, 22-12-2026). */
   /** enElSitio: puede esquivarlo sin moverse (Kawamawari); sinEsquiva: por qué no puede esquivarlo. */
   /** conChoque: ya hay un Choque lanzado (del rival o suyo), así que un ninjutsu del PJ choca sin lanzarlo él; noChoca: por qué no puede chocar con él. */
-  ataques: { id: number; de: string; tecnica: string; conChoque?: true; noChoca?: string; enElSitio?: true; area?: { x: number; y: number; radio: number }; sinEsquiva: string | null; /** Un genjutsu: solo se resiste. */ ilusion?: true; /** En qué segundo del turno llega: los del mismo se paran con una sola defensa. */ segundo?: number; /** Había declarado antes que él: solo le defiende la Postura Defensiva. */ tarde?: true }[];
+  ataques: { id: number; de: string; tecnica: string; /** El que tiene que alcanzar la Esquiva. */ nivel?: number; conChoque?: true; noChoca?: string; enElSitio?: true; area?: { x: number; y: number; radio: number }; sinEsquiva: string | null; /** Un genjutsu: solo se resiste. */ ilusion?: true; /** En qué segundo del turno llega: los del mismo se paran con una sola defensa. */ segundo?: number; /** Había declarado antes que él: solo le defiende la Postura Defensiva. */ tarde?: true }[];
   /** Quién declara primero (el que menos sacó en la iniciativa). */
   empieza?: string;
   /** Todos, en el orden en que declaran este turno (Ivan, 25-12-2026). */
@@ -544,7 +545,7 @@ export function panelCombate(c: Combate): PanelCombate {
   const choques = (c.pendientes ?? []).flatMap((x) => (x.forcejeo ? [describirForcejeo(c, x, true)] : [])).filter((x) => x !== null);
   return {
     ...(choques.length ? { choques: choques.map((x) => textoALaVista(c, x)) } : {}),
-    ataques: ataques.flatMap((x) => (x.id === undefined ? [] : [{ id: x.id, de: textoALaVista(c, x.atacante), tecnica: x.tecnica.nombre, ...(pj ? choqueContra(pj, x.tecnica) : {}), ...(pj && esquivaEnElSitio(pj, x.tecnica) ? { enElSitio: true as const } : {}), ...areaDe(c, x), sinEsquiva: pj ? sinEsquiva(pj, x.tecnica) : null, ...(esIlusion(x.tecnica) ? { ilusion: true as const } : {}), ...(x.segundo ? { segundo: x.segundo } : {}), ...(pj && yaHabiaDeclarado(c, x, pj) ? { tarde: true as const } : {}) }])),
+    ataques: ataques.flatMap((x) => (x.id === undefined ? [] : [{ id: x.id, de: textoALaVista(c, x.atacante), tecnica: x.tecnica.nombre, ...(pj ? choqueContra(pj, x.tecnica) : {}), ...(pj && esquivaEnElSitio(pj, x.tecnica) ? { enElSitio: true as const } : {}), ...areaDe(c, x), ...(pj && !esIlusion(x.tecnica) ? { nivel: nivelDeEsquiva(c, x, pj) } : {}), sinEsquiva: pj ? sinEsquiva(pj, x.tecnica) : null, ...(esIlusion(x.tecnica) ? { ilusion: true as const } : {}), ...(x.segundo ? { segundo: x.segundo } : {}), ...(pj && yaHabiaDeclarado(c, x, pj) ? { tarde: true as const } : {}) }])),
     ...(c.iniciativa ? { empieza: c.iniciativa.empieza } : {}),
     ...(pj && porSegundos(c)
       ? {
@@ -575,6 +576,11 @@ function areaDe(c: Combate, x: Pendiente): { area?: { x: number; y: number; radi
   return centro ? { area: { x: centro.x, y: centro.y, radio } } : {};
 }
 
+/** El nivel que tiene que alcanzar la Esquiva. */
+function nivelDeEsquiva(c: Combate, x: Pendiente, pj: Participante): number {
+  const a = buscarParticipante(c, x.atacante);
+  return a ? nivelContraEsquiva(c, a, pj, x.tecnica) : x.tecnica.nivel;
+}
 const enfriando = (p: Participante, id: string, activa: boolean, nombre: string) => (!activa && p.cooldowns[id] ? `${nombre} está en cooldown.` : null);
 const sinEsquiva = (p: Participante, t: TecnicaLanzada) => motivoSinDefensa(p, "esquiva", t) ?? enfriando(p, ID_ESQUIVA, !!p.esquiva, "La Esquiva");
 

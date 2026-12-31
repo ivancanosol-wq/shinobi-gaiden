@@ -205,7 +205,7 @@ function combateDemo(f: NonNullable<typeof s.ficha>): PanelCombate {
       tu: { ...s.posDemo, salto: 2.25, porSegundo: 4.5, segundos: 3 - s.segundosDemo },
     },
     contraTi: ['Rival de la academia: Ataque Arrojadizo'],
-    ataques: [{ id: 1, de: 'Rival de la academia', tecnica: 'Ataque Arrojadizo', sinEsquiva: null, segundo: 1 }],
+    ataques: [{ id: 1, de: 'Rival de la academia', tecnica: 'Ataque Arrojadizo', nivel: 2, sinEsquiva: null, segundo: 1 }],
     empieza: 'Rival de la academia',
     orden: ['Rival de la academia', f.nombre],
     defensa: { bloqueo: null },
@@ -749,7 +749,14 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
     // En la app de verdad salen de tu ficha (servidor, tecnicas-combate.ts).
     const datos: OpcionesDeTurno = {
       tecnicas: [
-        { id: 'TAIJ001R', nombre: 'Golpe Rápido', arbol: 'Taijutsu', chakra: 5, apunta: false },
+        {
+          id: 'TAIJ001R', nombre: 'Golpe Rápido', arbol: 'Taijutsu', chakra: 5, apunta: false, cuerpo: true,
+          con: [
+            { id: 'TAIJ103E', nombre: 'Rensoku Dageki', detalle: 'Encadena más golpes en la misma acción, si no entabláis. Cada uno paga su Chakra', maximo: 3, chakra: 5 },
+            { id: 'TAIJ101E', nombre: 'Uke Nagashi con Bloqueo', detalle: 'Si entabláis, bloqueas su golpe y contraatacas con este', defensa: 'bloqueo', chakra: 25, mejoras: [{ indice: 0, nombre: '[MFUEx1] Resistencia', efecto: '4 de Resistencia', nivel: 'CERO', chakra: 10 }] },
+            { id: 'TAIJ102E', nombre: 'Kensei No Mōi', detalle: 'Es una finta: no hace daño, y tu siguiente acción de este turno es sigilosa', chakra: 0 },
+          ],
+        },
         { id: 'TAIJ002R', nombre: 'Golpe Fuerte', arbol: 'Taijutsu', chakra: 15, apunta: false },
         { id: 'BUKI001R', nombre: 'Ataque Empuñado', arbol: 'Bukijutsu', chakra: 0, apunta: true, herramientas: true },
         { id: 'BUKI002R', nombre: 'Ataque Arrojadizo', arbol: 'Bukijutsu', chakra: 0, apunta: true, alcance: 15, recta: true, herramientas: true, maximoArmas: 5, sombra: { maximo: 5 }, mejoras: [{ indice: 0, nombre: 'Lanzamiento Largo', efecto: '5 metros de Rango', nivel: 'CERO', chakra: 10 }, { indice: 1, nombre: 'Puntería', efecto: '4 de Daño', nivel: 'CERO', chakra: 10 }] },
@@ -762,6 +769,14 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
         { nombre: 'Hilo metálico', cantidad: 5, arroja: false },
         { nombre: 'Sello explosivo', cantidad: 3, arroja: false },
       ],
+      defensas: {
+        esquiva: {
+          chakra: 20, valor: 1,
+          mejoras: [{ indice: 0, nombre: '[+1] Nivel', efecto: '+1 de Nivel', nivel: '1', chakra: 15, sube: 1 }, { indice: 1, nombre: '[MDESx1] Velocidad', efecto: '4 de Velocidad', nivel: '1', chakra: 15, sube: 0 }],
+          especialidad: { id: 'DEFE101E', nombre: 'Kawarimi No Jutsu', detalle: 'Te cambias por un objeto: no pagas la Esquiva ni gasta acción, y si dejan de verte tu siguiente acción es sigilosa. Pide la Postura Defensiva este turno', chakra: 30, valor: 4, motivo: 'Pide la Postura Defensiva este turno.' },
+        },
+        bloqueo: { chakra: 25, valor: 24, mejoras: [{ indice: 0, nombre: '[MFUEx1] Resistencia', efecto: '4 de Resistencia', nivel: 'CERO', chakra: 10, sube: 4 }] },
+      },
       ata: { atadas: s.preparadas ?? [], especialidades: tieneKogu(s.ficha) ? [ID_KOGU] : [] },
     };
     if (metodo === 'POST') {

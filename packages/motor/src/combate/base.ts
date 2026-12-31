@@ -325,6 +325,8 @@ export interface EfectoActivo {
   usos?: number;
   /** Ataques de Gigante (gigante.ts): quiénes lo sostienen. */
   sostienen?: string[];
+  /** Daño aumentado que no cuenta para la técnica que lo dejó (Ryōshi No Rakuin). */
+  deOtras?: true;
   /** Nombre de la técnica que lo da (para las notas). */
   tecnica?: string;
   /** Quien la lanzó, si la mantiene: el efecto dura mientras la mantenga (normas 14). */

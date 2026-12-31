@@ -35,7 +35,7 @@ describe("Chapas de los estados (Ivan, 24-12-2026)", () => {
 
   it("primero lo que más importa, con los estados que antes no salían", () => {
     expect(con("Reducción de Fuerza", "Mareo", "Infección", "Control Mental").chapas).toEqual(["controlado", "infeccion", "mareo", "debil"]);
-    expect(con("Restricción", "Bloqueo", "Desarmado", "Reducción de Visión", "Aceite inflamable").chapas).toEqual(["vision", "restriccion", "bloqueo", "desarmado", "aceite"]);
+    expect(con("Restricción", "Bloqueo", "Desarmado", "Reducción de Visión", "Aceite inflamable", "Daño aumentado").chapas).toEqual(["vision", "vulnerable", "restriccion", "bloqueo", "desarmado", "aceite"]);
   });
 
   it("quien no puede moverse no lleva además que va lento, y el resto se junta", () => {

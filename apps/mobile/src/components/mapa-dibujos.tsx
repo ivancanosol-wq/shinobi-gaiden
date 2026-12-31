@@ -1406,6 +1406,8 @@ export function dibujoDeEstado(estado: EstadoVisible): { d: string; linea?: bool
       return { d: 'M9.4 5L4.6 10L9.4 15M15.6 5L10.8 10L15.6 15', linea: true };
     case 'girando': // una espiral
       return { d: 'M10 10C10.6 8.6 12.8 9.2 12.6 11.2C12.3 13.8 8.6 14.4 7 12C5 9 7.4 5 11 5C15 5 17.4 8.6 16.4 12.4', linea: true };
+    case 'vulnerable': // un escudo partido
+      return { d: 'M10 4L15.4 6V10C15.4 13 13 15.2 10 16.4C7 15.2 4.6 13 4.6 10V6zM10 4L8.4 8.6L11.6 10.8L10 16.4', linea: true };
     case 'debil': // dos flechas hacia abajo
       return { d: 'M5 4.8L10 9.4L15 4.8M5 10.8L10 15.4L15 10.8', linea: true };
   }

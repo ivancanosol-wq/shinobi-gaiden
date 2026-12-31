@@ -242,5 +242,6 @@ export const ESTADOS: Record<EstadoVisible, { nombre: string; fondo: string; dib
   aceite: { nombre: 'Aceite inflamable', fondo: '#5A4310', dibujo: '#FFDF7A' },
   lento: { nombre: 'Velocidad reducida', fondo: '#3F6E8F', dibujo: '#DDF0FF' },
   girando: { nombre: 'Girando', fondo: '#B4530F', dibujo: '#FFF1DE' },
+  vulnerable: { nombre: 'Daño aumentado', fondo: '#8C2F39', dibujo: '#FFE1D6' },
   debil: { nombre: 'Atributos reducidos', fondo: '#7D5560', dibujo: '#FFE3EA' },
 };

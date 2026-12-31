@@ -96,7 +96,8 @@ export const REGLAS_ESPECIALIDAD: Record<string, ReglaEspecialidad> = {
   KODO101E: { alDeclarar: { cond: { ids: ["KODO001R"] } } },
   RESI303E: { alDeclarar: { cond: { ids: ["RESI003R"] } } },
   // Las maniobras de Taijutsu, en combate/maniobras.ts. Uke Nagashi: para la ofensiva y contraataca con ventaja.
-  TAIJ101E: { alDeclarar: { cond: { ids: ["TAIJ001R"], enEntablado: true }, añade: "[MDESx1] de Comparativa en Entablar Taijutsu" } },
+  // Se declara también con el golpe con el que entabla: hasta resolverlo no se sabe, y sin entablado no hace nada.
+  TAIJ101E: { alDeclarar: { cond: { ids: ["TAIJ001R"] }, añade: "[MDESx1] de Comparativa en Entablar Taijutsu" } },
   // Rensoku Dageki: Golpes Rápidos encadenados fuera del entablado, sin daño base, con Empuje.
   TAIJ103E: { alDeclarar: { cond: { ids: ["TAIJ001R"], fueraDeEntablado: true }, sinDañoBase: true, añade: "[MFUEx1] de Empuje", ignoraCooldown: true } },
   // Kensei No Mōi, Ichi-Ni y Sekkō Inyō: finta, golpe que sigue a otro y sellos en los Agarres.

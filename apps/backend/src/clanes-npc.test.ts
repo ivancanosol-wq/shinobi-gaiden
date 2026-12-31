@@ -82,7 +82,7 @@ describe('clanes de NPC con los patrones del motor (22-12-2026)', () => {
     expect(r.vida).toBe(1000 - 75);
   });
 
-  it('Bakuonpa saca de los 15 metros y deja menos Resistencia 2 turnos', async () => {
+  it('Bakuonpa saca de los 15 metros y deja un 12 % de Daño aumentado 2 turnos', async () => {
     const { c, r, s, lanza, golpe, da } = preparar();
     c.mapa = { ancho: 100, alto: 100, elementos: [] } as never;
     r.pos = { x: 50, y: 50 };
@@ -93,7 +93,7 @@ describe('clanes de NPC con los patrones del motor (22-12-2026)', () => {
     expect(s.pos.x).toBeCloseTo(65, 1);
     golpe(r, 'Katon', 50, { suelta: true });
     da(r, s);
-    expect(s.vida).toBe(960 - 54);
+    expect(s.vida).toBe(960 - 56);
     for (let i = 0; i < 3; i++) finDeTurno(c);
     expect(s.efectos).toEqual([]);
   });

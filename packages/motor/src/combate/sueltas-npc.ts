@@ -12,7 +12,7 @@
  * - Kekkaimon Gofuu Jutsu (TENR303E): cuatro muros que cierran 80×80 m, hasta el final del combate; 80 de Chakra por
  *   participante. Los 10 m de alto, propuestos a Ivan (23-12-2026).
  *
- * Decisiones de Claude: la fragilidad dura los 2 turnos en que la zona sigue tocada y cuenta para
+ * Decisiones de Claude: el Daño aumentado de Ai Samui dura los 2 turnos en que la zona sigue tocada y cuenta para
  * cualquier golpe, porque el motor no sabe dónde da cada uno; la cortina de tinta es humo de 5 m
  * alrededor del usuario; romper hielo es todo o nada.
  */
@@ -26,7 +26,6 @@ import { atributosEnCombate, delBandoPJ, modDe, normal, valorDe } from "./prepar
 import { pagarChakra } from "./senjutsu.js";
 import { desactivarMantenida, ponerNube } from "./tecnicas.js";
 
-export const FRAGIL = "Zona frágil";
 const REGENERACION = "Chakra que recupera";
 const HIELO = "HYOT202E";
 /** Rango de una especialidad de nivel 3 (escala aprobada por Ivan, 22-12-2026). */
@@ -133,12 +132,6 @@ export function aturdir(obj: Participante, t: TecnicaLanzada, r: ResultadoAtaque
   if (!segundos || r.receptor !== obj.nombre || perdida <= 0 || r.dado === undefined || !esCritico(r.dado)) return null;
   return `El golpe le da en la cabeza. ${dejarAturdido(obj, Math.ceil(segundos / 3), t)}`;
 }
-
-/** Ai Samui: la zona petrificada recibe más. */
-export const conFragilidad = (p: Participante, daño: number): number => {
-  const mas = Math.max(0, ...p.efectos.filter((e) => e.nombre === FRAGIL).map((e) => e.valor));
-  return daño > 0 ? Math.floor((daño * (100 + mas)) / 100) : daño;
-};
 
 /** Sumigasumi: «si sigue oculto, su siguiente ataque tiene +[MDESx1]»: el que el rival no ha visto venir. */
 export const dañoTrasLaTinta = (atq: Participante, obj: Participante): number =>

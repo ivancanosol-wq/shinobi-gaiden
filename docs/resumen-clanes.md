@@ -280,7 +280,7 @@ Detalle completo en los archivos `clan-iwa-<clan>.md`.
 
 - **Afinidad elemental:** Yōton (Doton y Katon)
 - **Jutsu base: Yōton: Kaisekifū No Jutsu** (Ninjutsu). Ceniza que inmoviliza; el Doton gana daño con propiedades Katon. *Efecto:* [MDESx1] de Reducción de Velocidad - [MCCKx1] de Daño al Doton
-- **Rama 1: Yōton: Gomurōpu** (nivel 1). Goma. Especialidades: Gomumari, Gomuheki, Gomudama. *Efecto:* [CCK/2] de Daño
+- **Rama 1: Yōton: Gomurōpu** (nivel 1). Goma. Especialidades: Gomumari, Gomuheki, Gomudama. *Efecto:* [CCK/2] de Daño (Golpear) - [-10] de Inmovilización (Atrapar)
 - **Rama 2: Yōton: Kagandan** (nivel 2). Lava y cal. Especialidades: Sekkaigyō No Jutsu, Shakugaryūgan No Jutsu, Yōgan Gurōbu (nivel 4). *Efecto:* [CCK/2] de Daño
 - **Rama 3: Yōton: Shakuryūhōgan** (nivel 3). Erupciones y armadura de lava. Especialidades: Funka No Hashira (nueva), Yōkai No Jutsu (nivel 4), Shakugaikōken (nivel 5). *Efecto:* [CCKx1] de Daño - [CCKx1] de Lesión
 
