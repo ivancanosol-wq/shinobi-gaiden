@@ -167,12 +167,12 @@ La app la añade al abrir una misión o una sesión.
 
 ## Guía: combate
 
-La app la añade mientras hay un combate en curso; para empezarlo, Claude la lee con `leer_norma`. Las reglas están en las secciones 13 y 14.
+La app la añade mientras hay un combate en curso; para empezarlo, Claude la lee con `leer_norma`. Aquí está lo que hace Claude; lo que pasa en el juego, en las secciones 13 y 14.
 
 1. Decir claramente que empieza el combate y llamar a `empezar_combate` en ese mismo mensaje, antes de resolver nada.
-   - **Iniciativa**: el motor tira 1d20 + Velocidad por cada uno. **Quien menos saca declara primero y quien más saca, el último**: ve lo que han declarado los demás y puede reaccionar. Empate: declara después quien tenga más Velocidad y, si también empatan, el PJ. Claude narra la escena y dónde está cada uno (13.1, turno 1) antes de llamar a `empezar_combate`. Si el PJ declara el primero, el motor cierra la respuesta con la tirada y «Empiezas tú», sin que Claude escriba más. Si no, Claude enseña la tirada, lanza solo lo de los NPC que declaran antes que el PJ, le cuenta al jugador lo que ve venir sin resolverlo y le pregunta cómo reacciona y qué hace. **Crítico**: quien saca un 20 tiene una acción más en el primer turno; lo cuenta el motor.
+   - **Iniciativa**: el motor tira 1d20 + Velocidad por cada uno. **Quien menos saca declara primero y quien más saca, el último**: ve lo que han declarado los demás y puede reaccionar. Empate: declara después quien tenga más Velocidad y, si también empatan, el PJ. Claude narra la escena y dónde está cada uno (13.1, turno 1) antes de llamar a `empezar_combate`. Si el PJ declara el primero, el motor cierra la respuesta con la tirada y «Empiezas tú», sin que Claude escriba más. Si no, Claude enseña la tirada, lanza solo lo de los NPC que declaran antes que el PJ, le cuenta al jugador lo que ve venir sin resolverlo y le pregunta cómo reacciona y qué hace.
 2. Guardar con `guardar_npc`, con `combate`, a los NPC importantes que luchen; después, `empezar_combate` (los olvidables iguales pueden ir como grupo, 13.9). Los compañeros NPC que luchan con el PJ van con `aliado: true`: son de su bando (no persiguen al PJ si huye, y les llegan los bonos a aliados).
-   - Justo después de `empezar_combate`, el **escenario** (13.11) con `escenario`: dónde está cada uno en metros (el PJ en 0, 0; delante es el norte), los obstáculos, el agua, las cuevas, las sombras que no sean del sol y hacia dónde está el sol. Sin escenario el motor no resuelve ataques ni controles. Para acercarse o alejarse, `mover` (hasta Velocidad/2 metros por segundo, 3 segundos por turno; no gasta acciones), o `mover` dentro de `usar_tecnica` o `tecnica_npc` (hacia o alejarse_de; ahorra una llamada): se declara, y el motor lo mueve al llegar a cada segundo. Si la escena está en un lugar de `lore` 8.7, `lugar` en `escenario` pone el terreno, también el suelo de arena de Suna (en un lugar que vale para todas, la aldea delante si no es la del PJ: «Suna: Academia»). En `de_suna` y `de_kiri`, los olvidables que sean de allí: un golpe cuerpo a cuerpo necesita estar a 2 metros o menos. El motor saca de ahí las distancias, el Rango, los obstáculos en medio, la espalda y el Empuje.
+   - Justo después de `empezar_combate`, el **escenario** (13.11) con `escenario`: dónde está cada uno en metros (el PJ en 0, 0; delante es el norte), los obstáculos con su altura (sin ella, 3 m), el agua, las cuevas, las sombras que no sean del sol (una antorcha) y hacia dónde está el sol. Se vuelve a usar si alguien cambia de sitio sin moverse por su pie o si cambia el terreno; lo demás se narra. Sin escenario el motor no resuelve ataques ni controles. Para acercarse o alejarse, `mover` (`hacia` admite el nombre de un obstáculo para subirse; 13.11), o `mover` dentro de `usar_tecnica` o `tecnica_npc` (hacia o alejarse_de; ahorra una llamada): se declara, y el motor lo mueve al llegar a cada segundo. Si la escena está en un lugar de `lore` 8.7, `lugar` en `escenario` pone el terreno, también el suelo de arena de Suna (en un lugar que vale para todas, la aldea delante si no es la del PJ: «Suna: Academia»). En `de_suna` y `de_kiri`, los olvidables que sean de allí. El motor saca de ahí las distancias, el Rango, los obstáculos en medio, la espalda y el Empuje.
    - Si un bando esperaba oculto, `emboscada` en `empezar_combate` en lugar de iniciativa, y las trampas que ya estaban puestas con `trampa` (preparada) tras el escenario. Las trampas se ponen, activan y quitan con `trampa`; pisarlas o cruzar su hilo lo hace `mover` solo (13.12). Atar, detonar, tirar del hilo y recoger, con `herramienta` (13.14).
 3. **Cada respuesta en combate** (13.1), en este orden:
    - **Si `<combate>` dice que el turno ya se ha jugado entero**, así es: el jugador ha decidido cada segundo en el mapa y el motor ha hecho y resuelto lo de todos. Claude narra lo que dice ahí, segundo a segundo, sin lanzar, mover ni resolver nada de ese turno otra vez, salvo lo que `<combate>` diga que ha quedado sin hacer; después sigue por «Declarar lo de los NPC que van antes que el jugador».
@@ -185,18 +185,16 @@ La app la añade mientras hay un combate en curso; para empezarlo, Claude la lee
    - De los que van después, contar que se preparan, no lo que harán.
    - Contar al jugador lo que le viene encima y terminar la respuesta.
    - **Cómo decide un NPC:** solo con lo que ha visto y con su carácter.
-     - Reparte sus 3 segundos: qué lanza en cada uno, a dónde se mueve y con qué se defenderá. El segundo en que esquiva se queda sin movimiento, y el segundo en que bloquea, sin nada (13.1). Si declara antes que el jugador y espera ataques, puede gastar 1 acción en la Postura Defensiva (13.4), porque ya no podrá reaccionar.
+     - Reparte sus 3 segundos: qué lanza en cada uno, a dónde se mueve y con qué se defenderá. Si declara antes que el jugador y espera ataques, puede gastar 1 acción en la Postura Defensiva (13.4), porque ya no podrá reaccionar.
      - **Rival al que no ve** (oculto o en el humo, 13.6): apunta a donde lo vio por última vez, golpea a ciegas si puede tenerlo al lado, lo busca al final del turno o se pone a cubierto. Contra él no sirven sombras ni genjutsus, y Claude no usa el sitio donde está de verdad.
-     - **Cubrirse** solo sirve si ya está detrás al empezar el segundo en que le llega (13.1). Si se mete en el humo, el Sigilo lo tira el motor: no llames a `tirada_sigilo`.
-     - **Golpe que no ve venir:** no se defiende; «ninguna» (13.6).
-     - **Atrapado en el Kagemane:** solo gasta acciones en liberarse. Si el Nara arroja un arma o golpea y él puede hacer lo mismo, lánzaselo con la misma técnica (13.16).
+     - **Atrapado en el Kagemane:** solo gasta acciones en liberarse, y repite los golpes del Nara (13.16).
      - **Con un sello explosivo pegado:** quitárselo cuesta 1 acción (13.14). Se aparta de los suyos y de otros sellos, porque estallan en cadena.
      - **A merced del rival** (un arma en el cuello, atrapado y sin salida): no hay regla, es narración. Claude decide según su carácter si se rinde, negocia, calla o se la juega.
    - **Aliados:** Claude lleva también a los NPC del bando del PJ y gasta sus acciones en ayudarle (cubrirle, atacar a quien le amenaza, curarle), con su ficha y su carácter.
    - **Hide (13.6), de los dos lados:** el Sigilo es una mecánica central. Lo que el jugador marca como [HIDE] no existe para los NPC hasta que se revela: no lo usan para decidir ni para reaccionar. Los NPC también actúan ocultos: lo que hacen con un Hide y supera la tirada es lo único que Claude no narra, ni insinúa, hasta que se resuelve; todo lo demás que hacen a la vista lo cuenta. Cada acción oculta, del PJ o de un NPC, se resuelve con `tirada_sigilo` contra el rival al que va; si falla, se revela en ese momento. Un Hide por personaje y turno, cuenta como una de sus 3 acciones y su Chakra se paga al declararlo; moverse oculto, sin técnica, va con `moverse` y gasta 1 acción.
-4. Lanzar las técnicas con `usar_tecnica` y `tecnica_npc` (con `objetos` si usa armas o herramientas, 15.1; `variante` si su Efecto tiene varias formas, `cantidad` si se manda por unidades o reparte su daño y `aliados` si da Daño a otros, 14.11; `con` para las especialidades que se declaran, 1.6), en el orden en que se hacen, y enfrentar cada una con `resolver_ataque` en su segundo, una vez por objetivo (enfrenta el primer ataque pendiente del atacante; `tecnica` con su ID si tiene varios), o una por cada red, haz, sol, flecha o serie si se mandan varias (14) (la reacción del PJ es la que declara el jugador). Controles y genjutsus (también los que hacen daño): `resistir_control`, y nunca `resolver_ataque` con un genjutsu; curaciones: `aplicar_curacion`; Sigilo: `tirada_sigilo`; regenerar Chakra por Tenketsu: `regenerar_chakra` (1 acción, y ese segundo no se defiende; 14.1); pasar a Gigante o Diminuto (o volver): `cambiar_tamano`; Entablar Taijutsu: `entablar_taijutsu`; apagar una técnica mantenida: `desactivar_tecnica`; huir, aguantar la respiración, volver a respirar o salir de una zona en llamas: `huir_o_respirar`; Modo Sennin (meditar, convertir, entrar, salir, recargar, potenciar): `senjutsu`, que solo aparece si alguien en el combate lo tiene (10.1). Cada técnica, salvo Esquiva, Bloqueo y mantener, gasta una de las 3 acciones; el motor rechaza la cuarta. Esquivar gasta el movimiento de su segundo, y bloquear, el movimiento y la acción; lo que llega en el mismo segundo se para con una sola defensa (13.1). Para chocar con un ninjutsu se lanza antes Choque (DEFE003R), con su propia acción y sus mejoras, y después el jutsu con `reaccion` y su acción: 2 acciones y nada de movimiento (13.7). Lo mismo los NPC. Si el choque sigue, quien va perdiendo lo refuerza volviendo a lanzar ese jutsu con `reaccion` y mejoras, y se resuelve con otro «choque».
+4. Lanzar las técnicas con `usar_tecnica` y `tecnica_npc` (con `objetos` si usa armas o herramientas, 15.1; `variante` si su Efecto tiene varias formas, `cantidad` si se manda por unidades o reparte su daño y `aliados` si da Daño a otros, 14.1; `con` para las especialidades que se declaran, 1.6), en el orden en que se hacen, y enfrentar cada una con `resolver_ataque` en su segundo, una vez por objetivo (enfrenta el primer ataque pendiente del atacante; `tecnica` con su ID si tiene varios), o una por cada red, haz, sol, flecha o serie si se mandan varias (14) (la reacción del PJ es la que declara el jugador). Controles y genjutsus (también los que hacen daño): `resistir_control`, y nunca `resolver_ataque` con un genjutsu; curaciones: `aplicar_curacion`; Sigilo: `tirada_sigilo`; regenerar Chakra: `regenerar_chakra` (14.6); pasar a Gigante o Diminuto (o volver): `cambiar_tamano`; Entablar Taijutsu: `entablar_taijutsu`; apagar una técnica mantenida: `desactivar_tecnica`; huir, aguantar la respiración, volver a respirar o salir de una zona en llamas: `huir_o_respirar`; Modo Sennin (meditar, convertir, entrar, salir, recargar, potenciar): `senjutsu`, que solo aparece si alguien en el combate lo tiene (10.1). Cada técnica, salvo Esquiva, Bloqueo y mantener, gasta una de las 3 acciones; el motor rechaza la cuarta. Esquivar gasta el movimiento de su segundo, y bloquear, el movimiento y la acción; lo que llega en el mismo segundo se para con una sola defensa (13.1). Para chocar con un ninjutsu se lanza antes Choque (DEFE003R), con su propia acción y sus mejoras, y después el jutsu con `reaccion` y su acción: 2 acciones y nada de movimiento (13.7). Lo mismo los NPC. Si el choque sigue, quien va perdiendo lo refuerza volviendo a lanzar ese jutsu con `reaccion` y mejoras, y se resuelve con otro «choque».
    - **Lo que el jugador elige en las ventanas**: el jugador manda en su mensaje todo lo que quiere hacer y, antes de que llegue a Claude, la app se lo hace concretar con ventanas: cómo reacciona a cada uno, hacia dónde esquiva, a dónde se mueve y qué técnicas lanza, con qué mejoras y hacia dónde. Al llegar el mensaje, antes de que conteste Claude, lo juega el motor con las mismas herramientas: lanza en su orden las técnicas que eligió, para defenderse o para atacar (Choque delante del ninjutsu con el que choca), con su variante, sus mejoras, sus herramientas y el punto que tocó, y resuelve los ataques contra el PJ con la reacción elegida, activando antes la Esquiva o el Bloqueo. En `<combate>` llega lo que ha hecho, con sus resultados, y lo que no le ha dejado, con el motivo. Claude no lo repite ni lanza nada más por el PJ, y el motor no le deja; tampoco lo mueve con `mover`, porque lo mueve el motor. Claude resuelve lo que quede: las defensas de los NPC ante los ataques del PJ, lo que el PJ para con una técnica suya (chocar, un muro, el Kawarimi), lo que todavía no tocaba resolver y lo que no es una técnica (herramientas, concentrarse, órdenes al Ninken), y lo narra todo. Si el mensaje dice otra cosa, manda lo elegido en las ventanas.
-   - **Invocaciones:** con `invocacion` (invocar, atacar con el golpe de su tabla, abrazo de Hebi Hime, caparazón, desinvocar). Entran en el bando de su invocador; sus técnicas van con `tecnica_npc` y su nombre, y gastan las acciones y el Chakra del invocador (`tecnicas-invocaciones.md`, reglas generales). Si es un jefe, Claude decide antes si acude; solo lanza las técnicas asociadas a su ficha (ramas y especialidades de sus árboles, técnicas propias y Senpō de su familia, estos dos sin mejoras), que `invocacion` devuelve en `tecnicas`. El Abrazo de Hebi Hime lo lleva el motor: mordisco [CCKx1], atrapado hasta liberarse (Fuerza contra su Control de Chakra, +10 por turno) e inconsciente por asfixia si no lo logra en 2 turnos.
+   - **Invocaciones:** con `invocacion` (invocar, atacar con el golpe de su tabla, abrazo de Hebi Hime, caparazón, desinvocar). Entran en el bando de su invocador; sus técnicas van con `tecnica_npc` y su nombre. Lo que gastan está en los estados Invocado y Jefe invocado (14.4). Si es un jefe, Claude decide antes si acude; solo lanza las técnicas asociadas a su ficha (ramas y especialidades de sus árboles, técnicas propias y Senpō de su familia, estos dos sin mejoras), que `invocacion` devuelve en `tecnicas`. El Abrazo de Hebi Hime lo lleva el motor: mordisco [CCKx1], atrapado hasta liberarse (Fuerza contra su Control de Chakra, +10 por turno) e inconsciente por asfixia si no lo logra en 2 turnos.
 5. El estado del combate no se escribe en el chat: la app lo enseña en su panel de combate (Vida, Chakra, acciones, defensas, cooldowns y efectos del PJ y sus aliados, y lo que se ve de los rivales, con su Vida y su Chakra en tanto por ciento). Claude narra lo que pasa, no los números.
 6. Si un bando entero cae o huye, el motor termina el combate al cerrar el turno y lo dice; Claude lo narra y vuelve a narrar libre (13.10). Una rendición, un pacto o una tregua los cierra Claude con `terminar_combate`.
 
@@ -887,22 +885,22 @@ Desde la 13.2, aquí va lo que decide Claude y cómo se lo dice al motor. Las me
 - **Deshacer el Tsūga:** el jugador puede deshacerlo en cualquier segundo, sin gastar acción. Gira hasta que acaba ese segundo y desde el siguiente ya puede usar otras técnicas; el Tsūga queda en cooldown. Lo que tenía escrito para ese segundo y no podía hacer girando pasa al siguiente, si le da tiempo. Mientras gira solo valen las técnicas de su clan.
 - **Preparación:** las técnicas que hablan de segundos de preparación se miden con esta escala.
 - **Sin ventaja para los NPC:** quien declara antes que el jugador decide solo con lo que sabía al empezar el turno. Quien declara después usa lo que ha visto declarar, nunca lo sigiloso que no ha descubierto.
-- **3 acciones por turno** (4 en el primero para quien sacó un crítico en la iniciativa). Las cuenta el motor y las repone al cerrar el turno: cada técnica gasta una, salvo la Esquiva, el Bloqueo y mantener una técnica activa; Choque también es una técnica y gasta la suya, aparte de la del ninjutsu con el que se choca, así que chocar son 2 acciones y nada de movimiento; **bloquear gasta la acción de su segundo** (activar el Bloqueo, ninguna): quien bloquea en el 2 puede lanzar algo en el 1 y en el 3, pero nada en el 2, y quien ya ha usado su acción de ese segundo no puede bloquear en él. La acción que se deja pasar esperando sí vale para bloquear; regenerar Chakra gasta una (14.1); moverse oculto con un Hide gasta una. Las cadenas de una especialidad (Ichi-Ni, Rensoku Dageki, etc.) cuentan como una, y cada golpe paga su Chakra.
+- **3 acciones por turno** (4 en el primero para quien sacó un crítico en la iniciativa). Las cuenta el motor y las repone al cerrar el turno: cada técnica gasta una, salvo la Esquiva, el Bloqueo y mantener una técnica activa; Choque también es una técnica y gasta la suya, aparte de la del ninjutsu con el que se choca, así que chocar son 2 acciones y nada de movimiento; **bloquear gasta la acción de su segundo** (activar el Bloqueo, ninguna): quien bloquea en el 2 puede lanzar algo en el 1 y en el 3, pero nada en el 2, y quien ya ha usado su acción de ese segundo no puede bloquear en él. La acción que se deja pasar esperando sí vale para bloquear; regenerar Chakra gasta una (14.6); moverse oculto con un Hide gasta una. Las cadenas de una especialidad (Ichi-Ni, Rensoku Dageki, etc.) cuentan como una, y cada golpe paga su Chakra.
 - **3 acciones de movimiento por turno**, aparte de las otras: moverse un segundo a la vista gasta una; esquivar o bloquear gasta la de ese segundo, una sola vez aunque lleguen varios ataques en él. No sirven para nada más, y los cooldowns siguen igual. Sin lo que cuesta la defensa, el ataque se recibe.
   - **Una técnica como defensa**: quien se defiende de un ataque con una técnica no puede esquivar después ese mismo ataque; lo que la técnica no pare, lo recibe. Vale para el PJ y para los NPC, y lo comprueba el motor.
-  - Inmovilizado se tienen **0 de movimiento** y las acciones de siempre; lo dice el estado (14), y si una técnica pone otra cosa, manda lo que ponga. Quieto por una técnica propia (13.11), se puede bloquear, pero no moverse ni esquivar.
+  - Lo que se puede hacer con cada estado (Inmovilizado, Aturdido…) está en 14.4. Quieto por una técnica propia (13.11), se puede bloquear, pero no moverse ni esquivar.
   - **Kawamawari** (DEFE103E) esquiva sin moverse: no gasta movimiento y vale estando quieto. Contra ataques de área no funciona: hace falta la Esquiva normal, que gasta 1 y saca de toda el área.
 - Todos los jutsus tienen **1 turno de cooldown**, salvo el Bukijutsu, que usa armas con munición (jutsu base del árbol), y lo que una especialidad deja sin él (los sellos Senju, los Golpes Rápidos encadenados con Rensoku Dageki). Los jutsus mantenidos pueden mantenerse todo el tiempo que se quiera; al desactivarlos entran en cooldown de 1 turno. Mientras están activos se puede subir o bajar su nivel pagando cada cambio.
 - **Moverse y saltar** se mide en m/s (Velocidad/2 por segundo, 6.2) y puede hacerse mientras se ejecuta un jutsu: cada segundo gasta 1 acción de movimiento, hasta 3 por turno (13.11). Desenvainar o sacar un objeto va junto con la acción que lo usa.
 - **Sellos y manos**: los sellos van en la misma acción que el jutsu, no gastan otra, y piden las dos manos, salvo que la técnica diga que no los necesita. Con un brazo inutilizado, o mientras una técnica ocupa las manos (Zenwan O Kiru, Hagane Kurokuzoku, los aguijones de Yochu, Tsume, Suchīrukurō, Hikaku), el motor no deja lanzar los de los cinco elementos, los que en su texto llevan sellos ni invocar.
-- **Brazos y piernas inutilizados**: cada brazo quita 1 acción por turno y cada pierna, 1 de movimiento (14). Los dejan así Kansetsu Dageki (el resto de la misión), Hebikimo, Kouseitani Soeki con Tetsu y Supotto Denki con Gomu, este los dos brazos (2 turnos), y Ai Samui (1 turno); quien ataca elige la extremidad. **Mimesis** la amputa para siempre: el motor la guarda en la ficha, del PJ o del NPC, y ni el hospital ni una técnica sanadora la devuelven.
-- **Respiración:** un personaje aguanta la respiración **3 turnos** (bajo el agua, en una nube de veneno, etc.). Desde el cuarto pierde cada turno la décima parte de su Vida máxima (mínimo 1). Lo lleva el motor con `huir_o_respirar`.
+- **Brazos y piernas inutilizados** (estados Brazo inútil y Pierna inútil, 14.4): los dejan así Kansetsu Dageki (el resto de la misión), Hebikimo, Kouseitani Soeki con Tetsu y Supotto Denki con Gomu, este los dos brazos (2 turnos), y Ai Samui (1 turno); quien ataca elige la extremidad. **Mimesis** la amputa para siempre: el motor la guarda en la ficha, del PJ o del NPC, y ni el hospital ni una técnica sanadora la devuelven.
+- **Respiración:** aguantarla o volver a respirar se dice con `huir_o_respirar`. Quedarse sin aire, bajo el agua o en una nube de veneno, es el estado Asfixiado (14.4).
 - **Impacto:** un ataque impacta siempre, salvo que el objetivo lo esquive, lo bloquee, lo choque (13.7), lo pare con una técnica defensiva o quede fuera de su alcance.
 - **Crítico**: cada golpe que llega al cuerpo con daño tira 1d20, sea del PJ o de un NPC. Con un 20, hace un 50 % más del daño que entra (40 pasan a 60, hacia abajo); los efectos no cambian. Si se esquiva o se para entero, no hay dado; si rompe el Bloqueo o gana un choque, cuenta solo lo que pasa. No tienen crítico el Daño por Turno, los contraataques ni las explosiones que siguen a un golpe. Lo tira y lo suma el motor; Claude lo narra cuando sale. No es la Intensidad «crítica» de los efectos (14).
 - **Efectos:** si un jutsu impacta, sus efectos se aplican automáticamente y se calculan con las estadísticas de quien lo lanzó.
 - **Vida y Chakra máximos:** se fijan al empezar el combate y no cambian aunque un efecto baje un atributo o una estadística, que sí bajan (si una de cuerpo llega a 0, ver 13.2).
 - **Turno 1:** Claude describe la posición de cada participante según la escena (emboscada, encuentro, duelo) y la pone en el escenario (13.11). El usuario indica dónde está su PJ si la escena lo permite.
-- **Recursos:** las cuentas (daño, efectos, chakra, cooldowns y nivel máximo) del PJ y de los NPC las lleva el motor. El **estado del combate** no se escribe en el chat, ni el motor ni Claude: la app lo enseña en su panel de combate, con todo lo del PJ y sus aliados y lo que el PJ puede ver de sus enemigos.
+- **Recursos:** las cuentas (daño, efectos, chakra, cooldowns y nivel máximo) del PJ y de los NPC las lleva el motor.
 
 ### 13.2 Inconsciencia y muerte
 
@@ -940,14 +938,14 @@ Detalle: `reglas-motor` 13.5.
 
 ### 13.6 Sigilo y Hide
 
-- **Tiradas**: `tirada_sigilo`, Sigilo contra Sigilo; en combate tira aquel contra quien va la acción. Las reducciones de Sigilo del rival que no estén mantenidas en el combate (dōjutsu, técnicas sensoriales) se le pasan; las demás las suma el motor.
-- **Hide del jugador**: lo marcado [HIDE] no existe para los NPC hasta que se revela: no lo usan para decidir ni para reaccionar. Uno por turno, cuenta como una de las 3 acciones. En el turno que se juega segundo a segundo, la tirada la hace el motor.
-- **Hide de un NPC**: se narra todo lo que el PJ puede ver, menos lo que un NPC hace con un Hide que supera la tirada: ni se cuenta ni se insinúa hasta que se resuelve.
-- **Moverse oculto**: `tirada_sigilo` con `moverse`. Contra quien no lo ha descubierto, se apunta al último sitio donde se le vio: no pongas en `centro` un punto que ese NPC no puede saber. Las sombras y los genjutsus no pueden ir contra él. Para buscarlo, al final del turno, `tirada_sigilo` con `buscar`.
-- **Meterse en el humo** o en la niebla densa da la tirada gratis: la hace el motor, no llames a `tirada_sigilo`.
-- **Golpe que no se ve venir**: si una ofensiva sigilosa pasa inadvertida, no hay defensa: «ninguna».
+Cómo se pasa de Visible a Oculto, quién tira y hasta cuándo dura está en 14.5; lo que calla Claude, en «Guía: combate». Aquí, cómo se dice:
 
-Detalle (de frente o por la espalda, crítico, Kawamawari): `reglas-motor` 13.6.
+- **Tiradas**: `tirada_sigilo`. Las reducciones de Sigilo del rival que no estén mantenidas en el combate (dōjutsu, técnicas sensoriales) se le pasan; las demás las suma el motor. En el turno que se juega segundo a segundo, la tirada la hace el motor.
+- **Moverse oculto**: `tirada_sigilo` con `moverse`. No pongas en `centro` un punto que ese rival no puede saber. Las sombras y los genjutsus no pueden ir contra quien está Oculto. Para buscarlo, al final del turno, con `buscar`.
+- **Meterse en el humo** o en la niebla densa: la tirada la hace el motor, no llames a `tirada_sigilo`.
+- **Ataque de quien está Oculto**: la defensa es «ninguna».
+
+Detalle (de frente o por la espalda, Kawamawari): `reglas-motor` 13.6.
 
 ### 13.7 Choque e interrupciones
 
@@ -961,9 +959,10 @@ Detalle: `reglas-motor` 13.7.
 
 ### 13.8 Ventajas, comparativas e ilusiones
 
-- **Controles**: se resisten con `resistir_control`; en empate gana quien resiste. Si la técnica trae su propia comparativa (Agarre, Hakke, Kyōdai Enketsu, el Kotaro), se usa esa.
-- **Liberarse**: 1 de las 3 acciones, `resistir_control` con `liberandose`.
-- **Ilusiones**: todo genjutsu, también los que hacen daño, con `resistir_control` (ilusion): no se esquiva, bloquea ni choca. El motor repite la tirada cada turno y quita la ilusión al salir. Solo deja quieto si lo dice.
+Con qué se resiste cada cosa y cómo se sale está en 14.5.
+
+- **Controles**: `resistir_control`; para liberarse, con `liberandose`.
+- **Ilusiones**: todo genjutsu, también los que hacen daño, con `resistir_control` (ilusion). El motor repite la tirada cada turno y quita la ilusión al salir. Solo deja quieto si lo dice.
 - **Atrapado en el Kagemane**: 13.16.
 
 Detalle (bonos al liberarse, Ugoki): `reglas-motor` 13.8.
@@ -987,8 +986,8 @@ Detalle (bonos al liberarse, Ugoki): `reglas-motor` 13.8.
 
 ### 13.11 Escenario, movimiento y caídas
 
-- **Escenario**: justo después de `empezar_combate`, `escenario` coloca a cada uno en metros (el PJ en 0, 0; delante es el norte) con el terreno que tiene números: obstáculos con su altura (sin ella, 3 m), agua, cuevas, sombras que no sean del sol (una antorcha) y hacia dónde está el sol. En un lugar de la biblioteca (`lore` 8.7) basta su nombre en `lugar`. Se vuelve a usar si alguien cambia de sitio sin moverse por su pie o si cambia el terreno. Lo demás se narra.
-- **Moverse**: hasta Velocidad/2 metros por segundo, con `mover` (también dentro de `usar_tecnica` y `tecnica_npc`). Gasta las mismas 3 de movimiento que esquivar y bloquear. Al PJ lo mueve el motor con lo que eligió en las ventanas: no lo repitas con `mover`. `hacia` admite el nombre de un obstáculo para subirse.
+- **Escenario**: cómo se pone, en «Guía: combate». Se marca lo que tiene números: obstáculos con su altura, agua, cuevas, sombras y sol.
+- **Moverse**: hasta Velocidad/2 metros por segundo, con `mover` (también dentro de `usar_tecnica` y `tecnica_npc`). Gasta las mismas 3 de movimiento que esquivar y bloquear. Al PJ lo mueve el motor con lo que eligió en las ventanas: no lo repitas con `mover`.
 - **Altura**: cuenta en la distancia, el Rango y el cuerpo a cuerpo; el motor trepa, rodea y salta por lo más corto.
 - **Caídas**: las lleva el motor (1 de Daño por metro, un turno entero cayendo). Para recoger a quien cae con algo sólido que se levanta, `centro` en él.
 - **Quieto**: el motor no deja moverse a quien está inmovilizado, atrapado o mantiene una técnica que lo deja quieto.
@@ -1077,182 +1076,529 @@ Detalle (medidas, Moguragakure, Shinshoku): `reglas-motor` 13.18.
 
 Detalle (lava de los jutsus, Goemon, hielo de los Yuki, agua, vuelo): `reglas-motor` 13.19.
 
-## 14. Efectos y estadísticas de cuerpo en combate
+## 14. Categorías, efectos y estados
 
-Los aplica el motor. Van con los números de sección de `normas-jugador.md`, que tiene la tabla completa; aquí está lo que Claude necesita para usar las herramientas y narrarlos. La 14.2 son los iconos del mapa, que solo ve el jugador. Lo que dice una técnica manda sobre lo de aquí.
+La **categoría** dice qué clase de técnica es, el **efecto** es lo que hace y el **estado** es cómo queda quien lo recibe. Los números los pone cada técnica; aquí está lo que vale para todas. Si una técnica dice otra cosa, manda ella. Los cálculos los hace el motor.
 
-### 14.1 Cómo se calculan
+### 14.1 Cómo se lee una técnica
 
-- Los efectos por Intensidad son básicos, medios o críticos según su valor; los directos restan un valor fijo.
-- **Salud:** mejora las curaciones: «Curación» va por Intensidad y recupera Salud ×1, ×5 o ×10 en PV (básica, media, crítica); «Vida curada» son PV directos; «Salud Curada» devuelve puntos de Salud. El nivel de la cura decide qué heridas cierra (13.10). Lo calcula `aplicar_curacion`, que solo aparece cuando alguien ha lanzado una técnica que cura.
-- **Velocidad:** movimiento y salto (6.2).
-- **Tenketsu:** regenera 4 × Tenketsu de Chakra, una vez por turno. **Gasta 1 acción y ese segundo no se esquiva ni se bloquea**, tampoco en Postura Defensiva; andar, sí. Se hace con `regenerar_chakra`, que suma las técnicas que la aumentan. También se recupera Chakra concentrándose (14.4), y su primer segundo ya es esta regeneración: no se paga dos veces.
-- **Sigilo:** 13.6.
-- **Radio, Alcance, Rango y Detección [X]:** X metros.
-- Los efectos que el motor no aplica solo (condicionales, a elegir o de variantes) los narra Claude.
+1. Mira sus **categorías** (14.2): dicen cómo se responde a ella, a quién alcanza, qué la corta y en qué grupo de 14.3 están sus efectos.
+2. Haz lo que dice la fila de cada **efecto** (14.3).
+3. Si la fila deja un **estado**, todo lo que le pasa a quien lo recibe está en ese estado (14.4) y en ningún otro sitio.
 
-### 14.3 Los que quitan Vida
+- [X] es el número que pone la técnica: «Sangrado 3», «Armadura destructible 30».
+- Duración: la que diga la técnica. Si no dice nada, la de la tabla. Si la tabla tampoco, la de su categoría: Instantáneo o Mantenido.
+- Categorías: el efecto o el estado las nombra y vale para toda técnica que las lleve. Todo engloba a todas, Elemental a los cinco elementos y cada clan tiene la suya, como Clan Nara.
+- «y»: basta con llevar una de las dos. «+»: hay que llevar las dos a la vez.
+- Condición: se escribe detrás del efecto: «de noche», «con Fuego», «hasta que ataque», «mientras se mantenga». La comprueba el motor con la escena, el clima y la hora. Si cambia, el efecto empieza o deja de valer solo.
+- Fuego y Katon no son lo mismo: Fuego es la categoría e incluye las mezclas, como la lava o el Shakuton. Katon es solo el elemento puro. Los efectos nombran siempre la categoría. Igual con Agua y Suiton, Viento y Fuuton, Rayo y Raiton, Tierra y Doton.
 
-- **Sangrado** baja la Salud y se acumula: al recibirlo, el primero quita 1, el segundo 2, el tercero 3… Cuentan los que sigan abiertos, de cualquier nivel; con 10 de Salud se cae al cuarto. El medio y el crítico, además, turno a turno. Lo lleva el motor.
-- **Infección**: al final de cada turno quita tantos PV como puntos tiene y sube 1; varias Infecciones se suman en una. Se expulsa con una cura (`aplicar_curacion`) o sangrando: cada punto de Sangrado quita uno de Infección. Lo lleva el motor.
-- **Lesión grave:** es una Lesión crítica (−5 de Velocidad).
-- **Daño por Turno** (veneno, corrosión, llamas que siguen ardiendo): se aplica al final de cada turno durante 3 turnos, o los que diga la técnica. Resta Vida y la Resistencia no lo para; si alcanza a alguien a 0 PV, muere (13.2). La misma técnica otra vez renueva el efecto, no lo suma; técnicas distintas sí se suman. Lo cobra el motor al cerrar cada turno cuando la técnica llega al cuerpo (impacto, Bloqueo superado o choque ganado); en técnicas de área, con un `resolver_ataque` por cada alcanzado.
-- **Veneno [X]:** es Daño por Turno.
-- **Daño y Lesión grave / Daño y Lesión / Daño y Sangrado / Daño y Empuje [X]:** X de Daño y, además, ese efecto con el mismo valor (la Lesión grave, crítica). Lo aplica el motor.
+Si una técnica se puede esquivar, bloquear o chocar no es un efecto: lo dicen sus categorías (14.2).
 
-### 14.4 Los que no dejan moverse o actuar
+#### Niveles: básico, medio y crítico
 
-- **Inmovilización [X]**: 0 de movimiento, así que no puede moverse, esquivar ni bloquear, pero conserva sus acciones. Si la técnica pone otra cosa, manda lo que ponga: con el Suirō, 0 acciones también. Para liberarse (sección 13.8), X se suma a la comparativa de quien lo retiene. El motor la aplica al impactar, no le deja moverse ni defenderse y lo libera si gana `resistir_control` con `liberandose`. En los agarres de los clanes de NPC (Ichidan Damu, Nagai Ude, Supotto Denki, Kubire), en Supaidāshiruku, en Kurosutorappu y en Gomurōpu para atrapar, el motor usa la comparativa de su texto: Fuerza contra Fuerza o contra Control de Chakra, con +10 por turno atrapado. Kubire, Yukinadare y Supotto Denki con Kongou se rompen desde fuera: `resolver_ataque` con objetivo «presa de X».
-- **Congelado, dormido, sordo, en silencio y ciego**. El motor los pone, los cuenta y los quita; los turnos son enteros, desde el siguiente. **Congelado** y **dormido:** no se mueve ni actúa, y no puede liberarse solo. **Sordo:** no le afectan los genjutsus que entran por el oído y se libra de los que ya sufría. **En silencio:** no puede usar ni mantener técnicas que necesiten la voz; no le hagas hablar. **Ciego:** 10 de Reducción de Visión. Shinkan y Senritsu: Morpheo se resuelven con `resistir_control`, y el motor decide sin comparativa. Shimei No Banpan se lanza con la variante «Shimei No Banpan» si sabe el nombre completo o «Shimei No Banpan: apodo» si no. Para Shinjūzanshu, el Moguragakure No Jutsu se lanza declarando DOTO303E.
-- **Parálisis** baja la Velocidad y a 0 deja inmóvil, sin usar ni las manos; dura 1 turno, salvo que la técnica diga otra cosa o se mantenga (entonces, mientras dure), y al acabar se recupera la Velocidad.
-- **Cayendo**: estado de quien está en el aire sin volar: lo han lanzado hacia arriba, lo han empujado a un hueco o desde lo alto, o se ha quedado sin suelo. Lo pone y lo quita el motor, y sale en el estado del combate con los metros que quedan. Pasa un turno entero con 1 acción y 0 de movimiento: no se mueve, no esquiva ni bloquea, y con esa acción hace lo que quiera; un NPC, si tiene una técnica que lo libre, la usa. Si al acabarlo ya ha llegado abajo, recibe el daño; si sigue cayendo junto a una pared, en el siguiente recupera sus acciones y agarrarse gasta 1 de movimiento (13.11). Si llega abajo sin librarse recibe 1 de Daño por cada metro de toda la caída. Acaba al agarrarse, al echar a volar, al recogerlo algo sólido o al llegar abajo.
-- **Aturdido**: en el turno del golpe no hace nada más en los segundos que quedan; después, 1 acción y 1 de movimiento por turno. Si lo aturden dos veces, cuenta lo que más dure. Lo dejan Funshashiki Kasoku Kōgeki con un crítico (1 turno), Ketsueki Onsen desde nivel 3 (3 turnos), Otakebi a quien golpea el muro con su cuerpo o un arma empuñada (1 turno) y Horobi No Uta a los rivales que lo oigan, mientras se mantenga. Lo aplica el motor.
-- **Concentrado**: cualquiera, PJ o NPC, puede entrar en este estado en su turno con `concentrarse`. Cada segundo gasta 1 acción. Concentrado no se usan técnicas ni hay movimiento: tampoco se esquiva ni se bloquea. El primer segundo da la regeneración normal del turno (4 × Tenketsu, o 2 × Tenketsu si ya la ha usado) y cada segundo más, 2 × Tenketsu al terminar, si nada le rompe la concentración. Dura hasta que acaba el turno; el PJ, hasta recibir los ataques que le lanzan después, y entonces ya actúa.
-  - **Se rompe** al quedar aturdido, inmovilizado, inconsciente o cayendo; con un golpe que quite el 20 % de la Vida máxima; y con Horobi No Uta y Hauringuurufu (a los rivales que los oigan). Lo mismo corta las técnicas mantenidas que piden concentración (las de rollos de los Maki, Kuchiyose: Kawazu Gasshō, Kujaku Myōhō: Sukoshi Ryuu, Shihai No Enshuu y Tatsu No Oshigoto) y los genjutsus mantenidos. Seikan Bakunen solo corta esas técnicas, si son de nivel 3 o menos.
-  - Heddo Batto con Raiton Chakura Mōdo impide concentrarse y regenerar Chakra 2 turnos. Akumu Kansen baja el 20 % en 1 por cada punto que reste a la concentración (5 % como mínimo).
+Solo van por niveles Sangrado, Lesión, Confusión, Restricción y Curación. En los demás, X es la cantidad.
 
-### 14.5 Los que debilitan
+| Nivel | X |
+|---|---|
+| Básico | De 1 a 14 |
+| Medio | De 15 a 22 |
+| Crítico | 23 o más |
 
-- **Lesión** baja la Velocidad.
-- **Bloqueo** cierra tenketsu y reduce lo que se regenera de Chakra.
-- **Restricción** limita el nivel de jutsu: 4 (básica), 3 (media) o 1 (crítica); quien lo supera bloquea 1 Tenketsu por nivel de más. Lo aplica el motor.
-- **Reducción de una estadística o atributo [X]:** resta X puntos mientras dure la técnica; si es instantánea, hasta el final del turno siguiente. La aplica el motor al impactar (también «Velocidad y Destreza» y listas así; «Fuerza o Destreza» es a elegir: Claude la dice en `variante`). Lo mantenido acaba cuando el atacante deja de mantenerlo. La Reducción de Sigilo de una técnica mantenida del que busca (dōjutsu, olfato, sensoriales) la resta el motor en `tirada_sigilo`.
-- **Chakra drenado [X]:** quita X de Chakra al impactar; «por Turno», al final de cada turno mientras el atacante la mantenga (3 turnos si no se mantiene). Lo aplica el motor.
-- **Daño aumentado [X] %:** quien lo lleva recibe un X % más de cada golpe; varios se suman (12 % y 20 % son un 32 %). Se aplica a lo que llega tras esquivar, bloquear o chocar, y antes que las armaduras; el Daño por Turno no sube. Lo dejan Bakuonpa, Kami No Ame, Ai Samui y Ryōshi No Rakuin: con esta, la siguiente técnica del usuario que impacte deja la marca, que cuenta para las demás técnicas durante 3 turnos. Lo aplica el motor.
-- **Coste de Chakra [X]** (Shinkirou Doku, Chakra No Seiyaku): las técnicas de quien lo sufre cuestan X más al lanzarlas, el turno siguiente o mientras dure la técnica. Lo cobra el motor.
+- Lo que suma al mismo efecto en un mismo ataque se junta antes de mirar el nivel.
+- Con 0 o menos, no hace nada.
+- «Grave» es siempre crítico.
 
-### 14.6 Los que afectan a la mente y los sentidos
+#### Nombres que aún llevan las técnicas
 
-- **Mareo** baja el Sigilo y a 0 deja inconsciente.
-- **Confusión** baja el Sigilo y se recupera 1 por turno.
-- **Control e Ilusión** (principalmente Yin): mientras el PJ esté bajo un control sin poder resistirse, no puede atacar a quien lo ejerce, salvo excepciones de la técnica.
-- **Ilusiones, miedo y Confusión**: quien pierde la comparativa de una ilusión o un control mental sufre en ese momento los efectos de la técnica (Confusión, Parálisis, Reducciones…); no se resuelve además con `resolver_ataque`. **Onitsuki** (ilusión): Pánico mientras se mantenga; solo puede atacar para defenderse, chocando, y no puede huir. **Senritsu: Menor** (ilusión): no puede atacar, sí defenderse, los turnos que dice. **Fuka Kanjou**: sus dos próximas ofensivas hacen menos daño. **Kiriri Kyōsatsu**: si se revela para causar terror, `resistir_control` (control_mental) por cada afectado y el motor pone la Confusión según el Sigilo de los dos. **Kaigan** (Tenrō): nada de esto les afecta. **Las que se suman a otra ilusión:** Mahi No Shibari, Nanori No Noroi y Meishō Meikō (+[MINTx1] a la tirada de quien la lanza) se lanzan después de ella, antes de resolverla o con alguien ya dentro; Memai No Kokuin, sobre el Genmongan o Sasayaki No Mure, da 1 de Mareo más cada turno; Iatsu No Kao, sobre el Henge Yin o Genkei No Shiki. **Con `con`:** Sekai No Ishi y Meisō No Toriko (Sōtaishiki), Sasayaki No Mure (Genmongan), Yūkei No Jutsu (cualquiera), Yūgen No Kiri (Dokugiri Kotaro: quien no la resiste no puede salir de la nube) y Hoshi Kai (Resistencia Ilusoria: +10 a esa tirada, y con `aliados` saca a quien toca). **Genso Tekina Hogo:** 4 turnos sin genjutsus de nivel 2 o menos a su alrededor. **Instinto De Supervivencia:** si ve venir un golpe que le da, quien lo tiene atrapado pierde [MINTx5] de Inteligencia en la tirada de ese turno. Las Confusiones de Hachi No Tsubasa Ni, Nigeki Kessatsu, Bachi (en la cabeza, con un crítico), Sairento Kiringu y Kyōatsu Tenka las pone el motor con el golpe.
-- **Técnicas que mandan en el cuerpo o la mente**: se resuelven con `resistir_control` y el motor dice qué le pasa a la víctima. **Nitari Ishi** (NAGA301E, ilusión): el turno en que cae y el siguiente, sin piernas (ni moverse ni esquivar); después el torso (solo técnicas que no sean de Taijutsu ni de armas); después, Inmovilizado; sale con un golpe que le haga más daño que la Inteligencia del lanzador o liberándose. **Aikou Ishi** (NAGA302E, `resolver_ataque`): lo mismo de verdad, con los brazos antes de ser estatua; solo se esquiva (cuesta 1 menos); acaba si cae el lanzador, y romper la estatua con [CCKx1] de daño libera sin herir. **Hebi Aikyou** (NAGA103E): ese turno y los 2 siguientes, quien controla decide lo que hace la víctima con las acciones y el Chakra de ella, nunca contra su vida; vale también contra el PJ, y no puede liberarse antes. **Sunekosuri** (IZUN302E): Inteligencia contra Inteligencia, a 2 m, o un cuerpo inconsciente; igual que la anterior mientras se mantenga; un golpe de [CCKx1] expulsa al espíritu. **Shihai No Enshuu** (KUJA301E): solo mueve el cuerpo de quien ya recibió un jutsu Kujaku y está paralizado, inconsciente o inmovilizado. **Kioku** (SHII103E): en `variante`, el ID de la técnica que olvida mientras se mantenga. **Kai Denpa** (SUZU302E): la víctima siente cada daño del usuario sin perder Vida; si suma la que le queda, cae inconsciente y no muere. **Hebikimo** (NAGA201E): `variante` «Brazo» (1 acción menos) o «Pierna» (1 de movimiento menos), 2 turnos. **Koshi Tandan** (EMAK302E): un turno dibujando y sale al siguiente; se esquiva; al sellado no le llega nada, y se le libera con [CCKx1] de daño al lienzo («presa de X»).
+| En la técnica pone | Se lee como |
+|---|---|
+| Quemadura sin turnos, la de todo Katon | Lesión |
+| Quemadura con turnos (Juudan Kakki, Chakra Negro, Katon: Onidoro, Tenrou Kaken) | Quemadura |
+| Ráfaga | Sangrado |
+| Electro | Parálisis, 1 turno |
+| Presión | Empuje |
+| Decaimiento | Miedo |
+| Bloqueo, el que cierra Tenketsu | Bloqueo de Tenketsu |
+| «Pasiva» en Hachi No Jutsu, Sakon No Chigiri, Kikaichu y Byakugō | Instantáneo o Mantenido, según lo que haga |
 
-### 14.7 Qué se anula
+#### Cómo se lo dice Claude al motor
 
-- **Estados que se anulan** (lo aplica el motor): un golpe de fuego, de lava o de Shakuton, estar entre llamas o pisar lava descongela; un golpe de hielo o de agua, o estar bajo el agua, apaga a quien arde; cualquier daño despierta a quien duerme, también el veneno; quien cae inconsciente pierde el Pánico, el Decaimiento y la Confusión; quien vuela y queda congelado, dormido o petrificado, cae. Los que dejan quieto no se suman: manda el más fuerte (petrificado, congelado, dormido, inmovilizado, aturdido). Lo demás convive.
+- `variante`: qué forma usa, si la técnica tiene varias. `cantidad`: cuántas unidades manda, o cuánto invierte. `blancos`: entre cuántos se reparte. `aliados`: a quién da su efecto. `con`: la especialidad que se suma. `centro`: a qué punto apunta (13.13).
+- Una técnica que manda varias unidades se resuelve con un `resolver_ataque` por cada una.
+- Lo que solo vale para una técnica o para un clan está en `reglas-motor` (`leer_documento`), con el nombre del clan o del tema: «Cómo lee el motor el texto de una técnica», «Detalles de los estados y efectos generales», «Controles, ilusiones y petrificaciones», «Ver y no ver», «Elementos, clima y luz», «Protecciones y reflejos», «Gigante», «Akimichi: Gordura, Baika, Nikudan Sensha y píldoras», «Hōzuki: Hidratación», «Terumi: fuentes de agua», «Shijin: Furor», «Sarutobi: Voluntad de Fuego», «Kamizuru y Aburame: enjambres», «Clones», «Inuzuka: Ninken, rastro, Tsūga y formas», «Seres creados por técnicas de clan», «Otras técnicas».
 
-### 14.8 Ver y no ver
+### 14.2 Categorías
 
-- **Reducción de Visión [X]:** a quien ve peor le cuesta más descubrir a quien se oculta: resta X a su tirada para descubrir a otros (1d20 + Sigilo − X). No baja la Esquiva: lo que pasa es que de un golpe que no ve venir no se defiende (13.6). No cambia su propio Sigilo: él se oculta igual de bien. Dura los turnos que diga la técnica (si no los dice, como cualquier Reducción). Lo aplica el motor.
-- **Tormenta de arena**: un clima que solo se da en los lugares de Suna y en su desierto; se ve como con humo denso, y al irse a otro sitio o dentro de una cueva no la hay.
-- **Niebla de Kiri**: los combates en los lugares de Kiri empiezan con niebla clara si no se marca otra cosa, y esa niebla del lugar no quita visión a los de Kiri; la de un jutsu, sí.
-- **Niebla clara y densa**: son claras, con 5, la natural de Kiri y la que levantan el agua y el fuego (13.15); las demás nieblas y el humo son densas, con 10. Quien ve a través de la densa ve a través de la clara.
-- **La escena también quita visión:** de noche, 5, salvo a quien esté a la luz de un fuego (13.11); con niebla o humo denso, 10 (si coinciden, la mayor), salvo a quien tenga activo un dōjutsu que vea a través: el Byakugan y el Sharingan (ve el chakra a bastantes metros) de todo, y el Aokigan en la niebla.
-- **Los dōjutsu:** todos ven el chakra a bastantes metros: el Aokigan, el Ketsuryugan y el Shiryokugan activos tampoco pierden visión de noche ni con niebla o humo, y la niebla de chakra de los Heizu (Kōmu Enkai, Shikan Bakudan) no tapa a ningún dōjutsu, como dice el Aokigan.
-- De noche tampoco pierden visión el Shakuton: Hi No Me de los Pakura («ve en la oscuridad») ni el Taka No Me de las aves («visión nocturna perfecta»), mientras estén activos.
-- **Byakugan**: su Reducción de Sigilo resta sola en `tirada_sigilo`, y si la búsqueda falla, el motor gasta sus puntos de visión en búsquedas adicionales (una por punto y turno; con un ojo, un punto) hasta encontrarle.
-- Las técnicas que llenan el campo de niebla o humo la ponen solas mientras duran (mantenidas, mientras se mantengan; si no, los turnos de su texto o 3): Kōmu Enkai No Jutsu y Shikan Bakudan (Heizu), Kirigakure No Jutsu (Terumi, hasta el final del combate; su bando ve dentro), Kirigakure de Kiri (tapa también el Sharingan, como dice su texto) y Haisekishō (Sarutobi); también la estela del Unare Kiri No Jutsu (Heizu, los turnos de su texto aunque se mantenga) y la cúpula del Taihen Kerumi No Arashi (Iburi).
-- Las que traen su propia «Reducción de Visión» (Kerumi No Jutsu, Jinton: Jinmu No Kiri y Kasumi No Kumo, Ranton: Raiunkōha, el Mecanismo de Humo) la aplican con su efecto.
-- Los Iburi ven a través del humo (Kemukan). La bomba de humo y el Kerumi No Jutsu siguen con sus propios efectos.
+Cada técnica lleva todas las que cumpla.
 
-### 14.9 Elementos, empujes y clima
+| Categoría | Qué significa | Su norma |
+|---|---|---|
+| Ataque | Causa Daño, u otro efecto del grupo Ataque | No se usa con los estados Asustado ni En pánico |
+| Defensa | Evita o para un ataque | Es con lo que se responde a un Ataque |
+| Movimiento | Cambia de sitio a quien la usa | No se usa con el estado Inmovilizado |
+| Control | Decide o impide lo que hace el rival | Sin Ataque, no se responde con Defensa ni Choque: se comparan atributos y el empate es de quien se resiste |
+| Debilitar | Baja algo al rival |   |
+| Apoyo | Ayuda a quien la usa o a un aliado | No se responde con Defensa ni Choque: llega siempre |
+| Curación | Devuelve Vida o Salud, o revive | Quita los estados Infectado, Sangrando y Lesionado |
+| Terreno | Cambia el mapa | Su efecto va a todo el que entre, también a los aliados |
+| Sigilo | Oculta | Da el estado Oculto |
+| Visión | Descubre a quien se oculta | Cambia el estado Oculto a Visible, o pone Reducción de Sigilo |
+| Creación | Crea un clon, un ser o un arma | A un clon o un ser le da el estado Clon sólido, Clon ilusorio o Invocado |
+| Ninjutsu | Usa chakra | Su Ataque se responde con Defensa o Choque |
+| Taijutsu | Técnica física | Su Ataque se responde con Defensa, no con Choque. Contra otro Taijutsu se puede entablar |
+| Bukijutsu | Usa un arma o una herramienta | Su Ataque se responde con Defensa, no con Choque. No se usa con el estado Desarmado, si es con esa arma |
+| Genjutsu | Ilusión | No se responde con Defensa ni Choque: se resiste con una tirada. Da el estado En una ilusión |
+| Trampa | Se deja puesta y salta sola | Quien no la descubre no puede usar Defensa ni Choque |
+| Herramienta | Objeto que se gasta | Cada uso gasta 1 de munición |
+| Instantáneo | Se lanza, hace su efecto y termina | Interrumpir la corta solo en el segundo en que se lanza. El estado que deja dura 1 turno, si no se dice otra cosa |
+| Canalizado | Quien la usa sigue ocupado en ella | La cortan Interrumpir y los estados Inmovilizado, Congelado, Dormido, Petrificado, Aturdido e Inconsciente |
+| Concentración | Pide estar concentrado | La corta lo mismo que a Canalizado, el estado Cayendo y un Daño del 20 % de la Vida máxima |
+| Mantenido | Se activa y sigue en marcha | La cortan no pagar su coste, deshacerla y el estado Inconsciente. El estado que deja dura mientras se mantenga, si no se dice otra cosa |
+| Pasiva | Funciona sola, sin activarla ni gastar | No se responde y nada la corta |
+| Melee | Cuerpo a cuerpo | Llega a 2 metros |
+| Rango | A distancia | Llega a los metros que diga la técnica |
+| Objetivo único | Va contra uno | Solo le llega a ese |
+| Proyectil | Se lanza en línea recta | Le llega al primero de su línea que no lo esquive, del bando que sea |
+| Área | Cubre una zona | Les llega a todos los de dentro, también a los aliados |
+| Círculo | Área redonda | Les llega a todos los que estén dentro de su Radio |
+| Cono | Área que se abre desde quien la usa | Les llega a todos los de dentro |
+| Línea | Cubre una franja recta | Les llega a todos los de la franja |
+| Amigable | Sin fuego amigo | No les llega a los aliados |
+| Usuario | Quien la usa | El efecto va a quien la usa |
+| Aliados | Su bando | El efecto va a los aliados |
+| Enemigos | El bando rival | El efecto va a los enemigos |
+| Boca | Sale de la boca | No se usa ni se mantiene con el estado Mudo |
+| Voz | Hay que hablar o cantar | No se usa ni se mantiene con el estado Mudo |
+| Sellos | Se hacen sellos con las manos | No se usa con el estado Brazo inútil |
+| Ojos | Se hace con la mirada | No se usa con el estado Ciego |
+| Vista | Genjutsu que entra por los ojos | No afecta a quien tiene el estado Ciego |
+| Oído | Genjutsu que entra por el oído | No afecta a quien tiene el estado Sordo |
+| Suelo | Llega por el suelo | No afecta a quien tiene el estado Volando |
+| Físico | Actúa sobre el cuerpo | Afecta al cuerpo. Su Control se resiste con Fuerza |
+| Mental | Actúa sobre la mente | Afecta a la mente. Su Control se resiste con Destreza |
+| Fuego | Elemento fuego | En un Choque tiene ventaja contra Viento |
+| Viento | Elemento viento | En un Choque tiene ventaja contra Rayo |
+| Rayo | Elemento rayo | En un Choque tiene ventaja contra Tierra |
+| Tierra | Elemento tierra | En un Choque tiene ventaja contra Agua |
+| Agua | Elemento agua | En un Choque tiene ventaja contra Fuego |
+| Estado | Deja a alguien en un estado | Si no lleva Buff, el estado es malo |
+| Buff | Da un estado bueno o una mejora | Solo la quita el efecto Quitar Buff o que acabe la técnica |
+| Daño por Turno | Daño que se repite | Quita Vida al acabar cada turno |
+| Elemental | Cualquiera de los cinco elementos | Entran todas las técnicas de Fuego, Viento, Rayo, Tierra y Agua |
+| Yin | Naturaleza Yin | Entran todas las técnicas de tipo Yin |
+| Yang | Naturaleza Yang | Entran todas las técnicas de tipo Yang |
+| Chakra | Actúa sobre el Chakra | Afecta al Chakra o a los Tenketsu. Puede ir con Físico, como el Puño Suave |
+| Corte | Corta, se clava o perfora |   |
+| Clan | Es de ese clan, como Clan Nara |   |
+| Dōjutsu | Técnica de los ojos de un clan | Entran las que llevan Ojos + Clan + Técnica |
+| Senjutsu | Usa la energía natural | Entran las que reúnen o usan chakra natural. Solo las usa quien tiene un pacto |
+| Senpō | Técnica del modo Sennin | Solo se usa con un estado Sennin |
+| Invocación | Trae a un animal de un pacto | Entran todas las técnicas que invocan |
+| Técnica | Jutsu, golpe o especialidad | Entra todo lo que no es una Acción |
+| Arma | Se empuña o se arroja | Entran todas las que se empuñan o se lanzan |
+| Acción | Se hace en combate sin ser una técnica | Entra todo lo que no es una Técnica |
+| Todo | La llevan todas |   |
 
-- **Macro-efectos de los elementos:** Quemadura causa Lesión; Ráfaga causa Sangrado; Electro causa Parálisis durante 1 turno; Presión empuja; Rocoso da Resistencia mejorada y deja la estructura en el campo (jutsu base de cada `elemento-<nombre>.md`). El motor los añade solo a todo jutsu Katon, Fuuton, Raiton y Suiton, con [MCCKx1] de quien lo lanza, si la técnica no los trae ya. El Rocoso suma [CCK/2] de Resistencia a todo jutsu Doton que tenga Resistencia (jutsu base del Doton). El Rocoso crece con Sawarabi No Mai, que lo da además a los jutsus Kaguya con Resistencia ([MFUEx1]), y con Doton: Tsuchi No Bō ([MCCKx1]).
-- **Empuje [X]:** X metros (también «por Presión» o «por Ráfaga»), alejándose en línea recta de quien golpea, si el golpe llega al cuerpo (sin defensa, tras romper el Bloqueo o ganando el choque). Si choca con algo sólido (muro, árbol, roca), se para ahí y recibe de daño los metros que le faltaban. Si lo saca de donde estaba subido o lo echa a un agujero o una grieta, cae (13.11). **Aramijutsu** (FUUT301E, `con`): el Empuje por Ráfaga lo lanza hacia arriba esos metros y cae. Lo hace el motor y `resolver_ataque` lo dice; Claude lo narra. Se puede reducir la distancia moviéndose en sentido contrario.
-- **Clima de los Otenki** (Kikou): el clima elegido vale para todos los que luchan. El motor multiplica el Daño de sus elementos, cambia el Chakra que cuestan, moja el suelo o pone niebla y lo quita al acabarse sus turnos o si el Otenki cae inconsciente. Las técnicas del clan piden su clima. Kishoujouhou y Kageki Kishou lo potencian mientras se mantengan. Con bruma no se ve a más de 15 m (con Kishoujouhou, 10 los rivales y 25 los suyos; extrema, 1 m, tampoco los dōjutsu): a quien no se alcanza a ver no se le descubre si se oculta. Extremo, el motor también aplica el Diluvio (el campo sube 1 m de agua por turno: se camina por encima o se sumerge quien quiera), la Sequía (el agua, también la del escenario, se evapora al turno siguiente), la Tempestad (−20 % a la Resistencia de defensas, armaduras y estructuras) y el Huracán (en un turno se actúa o se desplaza; con 50 de Fuerza o menos no se desplaza). Taki Nobori deja un estanque en el mapa.
+### 14.3 Efectos
 
-### 14.10 Lo que protege
+Cada efecto está una sola vez. Una técnica con varias categorías se mira en cada grupo.
 
-- **Armadura [X]:** cubre y resta X a cada golpe, sea del tipo que sea. No se gasta. De varias, solo cuenta la mayor: Rakanken, Kame Koukaku, Shachihoko, Senninka y los materiales de Dōka.
-- **Armadura destructible [X]:** para el daño antes que la Vida y se va gastando; a 0 se rompe. Varias se suman. Lo son las armaduras, mantas y Escudos con Resistencia; Nenkin No Yoroi, Nuru Shita Yoroi, Shirukumyūto y la Tela Blindada se quedan puestas hasta que las rompan, sin mantenimiento.
-- **Las dos a la vez:** primero actúa la destructible y después la que resta. Si entre las dos paran todo el daño del golpe, no entra ningún efecto; si pasa algo, entran.
-- **Resistencia a [algo]** no es una armadura: es el propio cuerpo, que resta solo contra lo que nombra.
-- **Resistencia [X]:** el daño que aguanta una defensa, una barrera o una creación antes de romperse (como el Bloqueo, sección 13.4).
-- **Resistencia al Veneno o al Sangrado [X]:** resta X a ese efecto al recibirlo (al Daño por Turno del veneno; al Sangrado, antes de mirar su Intensidad). **Resistencia a Katon [X]** (pasiva de los Pakura): resta X a cada golpe de Katon. **Resistencia a Bukijutsu [X]** (Tajuken): resta X a cada golpe de Bukijutsu o con armas. **a Cortes y Clavadas [X]** (Konjiki): resta X a cada golpe que hace Sangrado o que corta, se clava o perfora (también senbon y flechas). **a Armas [X]** (Butsuri Yohishi, de los Maki): barrera que para X de daño de armas, empuñadas o arrojadas, hasta el final del turno; **a Proyectiles [X]** (Henkyaku, Kinuzu), lo mismo solo con lo arrojado. Cuentan como arrojadas las técnicas con el rasgo **Arrojadiza** en su ficha (lanzan proyectiles físicos; con «(forma)», solo en esa forma), y Kinuzu solo para las de su nivel o menos. Mientras la barrera aguante, no pasa ningún efecto de lo que para; si el daño la supera, pasa el daño que sobra. Lo aplica el motor. **Resistencia al daño recibido**, **a Aliados** (Miko Okage: a todo su bando, él incluido, o a quienes diga la técnica; mientras la mantiene, además, los efectos de una ofensiva solo les entran si su daño supera la Resistencia a Efectos Secundarios, y su Vida no baja de 1) y **contra ninjutsu elemental [X]:** paran ese daño antes que la Vida; la elemental, solo el de las técnicas de elementos (los documentos de Katon, Suiton, Doton, Fuuton y Raiton enteros, y las de clan o aldea con un elemento en su tipo, en su nombre, como «Yōton: Kagandan», o en el jutsu de su rama). Las demás («al Humo», «al Sellar»…) valen solo en la situación que explica su técnica.
-- **Reflejos** (solo lo que diga cada técnica): el Go-Banme lanzado como reacción, sin variante, refleja con `resolver_ataque` y defensa «reflejo» un Taijutsu de nivel igual o menor que el suyo desde el nivel 3, y desde el nivel 4 también armas arrojadas y técnicas Arrojadizas con el doble de daño: no le toca y le llega entero al atacante, con sus efectos. El Shidan Kagami (Senpō de las tortugas, lanzado como reacción) refleja con «reflejo» un ninjutsu (de elemento, Yin, Yang o Ninjutsu) de hasta su «Ninjutsu reflejado» de daño: no le toca, y el narrador puede desviarlo contra otro que no sea el lanzador con `resolver_ataque` y su usuario como atacante; si no, se pierde. Cada reflejo solo refleja el tipo de ataque que dice su técnica. Gyakuten No Kagami (Uchiha, con el Sharingan activo): si resiste o se libra de una ilusión de nivel hasta su [MINTx1], `resistir_control` con `reflejar` le cobra el coste de esa ilusión y el lanzador la resiste.
+- Categorías: las que lleva sí o sí una técnica que causa ese efecto. Si unas la llevan y otras no, no está aquí: el Veneno puede ser Melee o Rango. Solo cuenta si lo causa ella. Si hace que lo causen otras técnicas, es de Apoyo. Si el efecto malo cae sobre el propio usuario, no pone categoría.
+- A quién: quién recibe lo que hay en las columnas siguientes. Si una casilla es para otro, lo dice ella. Usuario: quien lanza la técnica. Objetivo: a quien alcanza. Es un enemigo, o también un aliado que esté en la zona si la técnica no es Amigable. Aliado: alguien de su bando.
+- Da: el estado que deja. Lo que pasa, con sus números, está en ese estado.
+- Quita: el estado que se va, sin poner otro en su lugar.
+- Cambia: pasa de un estado a su pareja, o modifica el que ya tenía.
 
-### 14.11 Bonos y cómo leer una técnica
+#### Ataque
 
-- **Daño escrito de otra forma:** el motor lee como Daño «Daño por X», el nombre del golpe entre paréntesis («Daño (Punzada)»), «Daño repartido entre…» (daño total; si va a varios blancos, Claude dice cuántos en `blancos` y el motor lo divide; después, `resolver_ataque` con cada blanco), «Daño en área» y «Daño (por golpe)», y separa «Daño y 1 de Sangrado» o «Daño y [MDESx1] de Inmovilización» en los dos efectos.
-- Si la línea trae varias formas con su nombre («(Cerca)» y «(Lejos)», «(Musoku Ryu)» y «(Ryūseigun)»), Claude dice cuál usa en `variante` de `usar_tecnica` o `tecnica_npc` y el motor toma solo la suya: cada nombre cierra su grupo y lo que queda al final es de todas; «… en modo Sotoro» y «… en modo Santoro» (Inuzuka) son variantes igual, y «Reducción de Fuerza o Destreza» (Yamanaka) también: `variante` «Fuerza» o «Destreza», y sus mejoras siguen la misma elección.
-- Si el coste trae uno por variante («60 / 75 / 95 / 115 de Chakra (Jigokuzuki) · 120 de Chakra (Busō Kaijo)»), el motor cobra el de la elegida: el que la nombra o, en la lista, el de su puesto entre las demás.
-- «Desarme»: el rival pierde el arma que empuña y no puede atacar con armas empuñadas hasta gastar 1 acción en volver a empuñar; el motor la cobra sola con su siguiente ataque empuñado, que cuesta 2. Los Kōketsu de los Akizu, los lazos de los Funato y las armas que son parte del cuerpo no se desarman.
-- «Reducción de Daño» (Yasui): resta a cada golpe que da el afectado mientras dure.
-- «1/3 de la Velocidad como Daño adicional» (Tai Atari): solo si el usuario ha recorrido al menos 15 m ese turno; suma 1/3 de su Velocidad a su siguiente golpe blanco (Taijutsu) de ese turno.
-- Tentai Kage (Shoku): zona de su Radio alrededor de quien la lanza, que va con él, 3 turnos; dentro no cuenta la niebla natural; de día tampoco las nieblas y humos de técnicas de nivel 2 o menor, y los efectos Hiru que hacen daño (Daño, Quemadura, Daño por Turno) de lo que se lance dentro suman su Daño Extra; de noche los rivales en la zona bajo el cielo no pueden ocultarse (`tirada_sigilo` los da por detectados).
-- «x2 al Daño del Senjutsu» (Sennin Perfecto): en Modo Perfecto, el Daño de las técnicas de Senjutsu y de las Senpō (base, mejoras y bonos) se dobla; sus demás efectos, no.
-- «Mitad de Daño a los Lados» (Senpō: Hakkei): tras resolverla contra su objetivo, `resolver_ataque` con cada uno que esté a 3 m o menos de él; cada uno recibe la mitad del Daño, sin los demás efectos, y reacciona por su cuenta.
-- «[X] de Velocidad y Sangrado» o «y Empuje»: X a los dos.
-- «Daño o Resistencia», «Daño/Resistencia» (mejoras de Senju, Akimichi, Sarutobi…): en una técnica que hace Daño suma al Daño; en una que crea o defiende (con Resistencia), a la Resistencia; si no tiene ninguno, lo aplica Claude. «Daño y Resistencia»: a los dos.
-- Daño con condición que aplica el motor: «al chocar», «en choques» o «(si choca)», solo en un choque; «a escudos», «a defensas», «contra Defensas» o «contra barreras y armaduras», solo contra un Bloqueo o contra una técnica que crea una defensa física o de chakra (muro, barrera, escudo) con la que choca; «contra heridos», solo si el objetivo sangra o tiene una Lesión; y los bonos de Daño a otras técnicas, que solo suman a técnicas que hacen daño: a las del usuario mientras mantiene la que lo da, o los turnos que diga su texto si no se mantiene (Kaiki, 6; la jalea real, 3), según su forma: «a Taijutsu», «a golpes blancos», «de arma», «Adicional por Ataque» (Bukijutsu), «Daño Katon», «al Doton», «Daño Fuuton», «del Clan» (técnicas del mismo clan), «en todos los Jutsus»; los de una pasiva de la ficha (Kyodai Sensu), todo el combate; «de Aliados» y «en las próximas 3 Ofensivas» (las 3 siguientes que hacen daño) llegan a quienes nombre Claude en `aliados` de `usar_tecnica` o `tecnica_npc` (si no, a todo su bando); «Daño Cuerpo a Cuerpo» de la jalea, a quien la toma (`aliados`; si no, al usuario); «Daño Katon del Campo», a todo Katon de cualquiera durante sus Turnos de Duración.
-- Contraataques: quien recibe un golpe cuerpo a cuerpo (Taijutsu o Bukijutsu) que le llega devuelve ese daño a quien le golpea, y `resolver_ataque` lo dice en `contraataque`: «Daño (Contraataque)» (de reacción, solo ese golpe), «Daño al Contraatacar» (mientras la mantiene), «Daño al Atacante Cuerpo a Cuerpo» (jutsu base de los Origami, todo el combate) y «Daño por Veneno al Agresor» (Daño por Turno de veneno, una vez).
-- Con una técnica activa: lo que lleva «(con X)» —«Daño (con Raiton Chakura Mōdo)», «Daño por Turno (Sangrado, con …)», «Reducción de Velocidad ([MDESx2] con …)»— solo cuenta si el usuario mantiene X; si no, se quita (o vale el número de fuera del paréntesis).
-- «Daño extra al combinar con Katon» (aceite de las salamandras): +ese daño al siguiente Katon de quien lo combina (`aliados`; si no, su bando), ese turno.
-- Las demás condiciones (posiciones, los reflejos de Go-Banme y del Sharingan) las aplica Claude.
-- **Por unidades**: las técnicas «por Enjambre», «por Clon» o «por Senbon» (daño y Chakra) se multiplican por las que se mandan (`cantidad` en `usar_tecnica` o `tecnica_npc`), sin pasar del máximo de la ficha («Enjambres Simultáneos», «hasta un máximo de 4»). Los enjambres y las abejas explosivas de los Kamizuru empiezan en 1 y suben 1 con cada nivel de su árbol, hasta 4 (sumando los niveles de sus ramas, sin contar el primero del árbol; lo aplica el motor). El motor lleva los enjambres vivos del PJ: solo se mandan los que quedan; muere el que pierde un choque (en empate, no) o el que recibe un ataque (`resolver_ataque` con `contra_enjambres`: cuántos alcanza, sin daño a su dueño); si impacta, lo bloquean o lo esquivan, vuelve. Hachimitsu No Kaifuku regenera los suyos al final de cada turno. Los de los Aburame (Kikaichū) mueren y vuelven igual: tienen tantos como su Tenketsu, mandan a la vez [MDESx1] a 20 metros, por muchos que impacten hacen un solo Bloqueo, cada uno da 2 de Reducción de Visión hasta el final del turno siguiente (o mientras siga pegado), no quitan Vida sin Gekido, no son armas (ni se arrojan ni se empuñan) y, en vez de regenerar Chakra ese turno, crean otro (`regenerar_chakra` con `enjambre`). Con Kikaichū No Hōi (`cantidad`: cuántos manda) los que impactan se quedan pegados y dan Restricción hasta que deje de mantenerla, aunque el objetivo salga del Rango, y cuentan entre los que maneja a la vez; mientras siga activa, los demás ataques con enjambres hacen lo mismo. Un ataque de área que haga daño y le dé mata a los que lleva; también se los sacude con 1 acción y su Fuerza contra el Control de Chakra del Aburame (`resistir_control`, `control_fisico`, `liberandose`), y vuelven vivos. Con Yūdō Mushi, los pegados repiten el Bloqueo y el daño del Gekido cada turno, desde el siguiente, y los que un ataque fuera a matar lo esquivan o lo bloquean solos con la Esquiva o el Bloqueo que el Aburame tenga activos, al mismo coste (lo cobra el motor) y sin cubrirlo a él. Con Kikaichū No Tate, los que siguen dentro del cuerpo paran cada golpe que entra sin defensa (si bloquea o choca, no actúa con lo que pase) hasta [CCKx1] de daño y todos sus efectos: muere uno y se bloquea 1 Tenketsu, o dos si el daño lo supera, y lo que sobra entra; se apaga y se enciende sin gastar nada (`desactivar_tecnica` con ABUR102E). Gekido suma [MCCKx1] de Daño por cada enjambre que ataca. Las que cobran por abeja, esfera, globo, sol, red, haz, flecha, columna o serie cobran cada una que se manda, hasta el máximo de su texto. Si el daño es «repartido», es el total, y si van a varios blancos se divide entre ellos. Si no lo dice, el Efecto es el de **cada una**: cada red, haz, sol, flecha o serie es un golpe aparte, que se esquiva o se bloquea aparte; si se esquiva uno, los demás siguen. Las mejoras de Daño de la rama van en un solo golpe: el que elija el jugador o, si no lo dice, el que elija Claude; el motor se las pone al primero que se resuelve con `resolver_ataque`. Claude llama a `resolver_ataque` una vez por cada una. Claude dice cuántas manda en `cantidad` y a cuántos blancos en `blancos`.
-- **Mejoras propias:** una técnica mantenida que da «[X] de Velocidad», «de Fuerza», «de Destreza», etc. sube eso a quien la mantiene mientras dure; lo aplica el motor. «Fuerza y Resistencia», «Control de Chakra y Velocidad» o «Velocidad y Percepción» dan X a cada una; esa Resistencia para el daño antes que la Vida. La Percepción la aplica Claude. «Velocidad y Destreza de Aliados» (Presto) se la da a los aliados mientras se mantenga; la jalea real, a quien la toma, 3 turnos. Claude dice a quiénes en `aliados`; si no, a todo su bando, con sus invocaciones. En una técnica que no se mantiene, Velocidad y Destreza son ventaja (13.8).
-- **Bonos de escena**: con la escena marcada, el motor aplica los efectos «Hiru:» de los Shoku de día y los «Yoru:» de noche (al amanecer y al anochecer, los dos; sin cielo, ninguno) y Hinoiri (al bajar del 75 % del Chakra, su Control de Chakra de día o su Velocidad de noche durante 5 turnos, una vez por combate). Bajo el agua, el Same No Ketsumyaku de los Hoshigaki da su Velocidad y su Daño a sus Suiton, Taijutsu y armas empuñadas (el doble con Same No Yūgō y el Samehada No Hifu activo). Con lluvia o nieve el terreno está húmedo: los de Yukigakure (Control de Nieve, HYOT101B) tienen +5 de Control de Chakra y pueden usar su Hyōton, que fuera de terreno húmedo no pueden lanzar. También es húmedo el agua del escenario, y todo el campo hasta el final del combate cuando alguien lanza un Suiton o cuando deja de llover o nevar; dentro de una cueva, no.
-- **Voluntad de Fuego** (Hi No Ishi): el Sarutobi que lucha en defensa de Konoha o en una misión de guerra por Konoha suma [MCCKx1] al Daño de cada golpe y resta [MCCKx1] a cada golpe que recibe; si además protege algo, otra vez. Con Hi No Ishi No Keishō, los aliados que Claude marque (Genin 1, Chūnin 2, Jōnin 3; Tokubetsu Jōnin y ANBU, todo su escuadrón), si defienden Konoha o protegen algo, lo aplican una vez más con su propio [MCCKx1], sin acumularse; si el Sarutobi muere, sigue mientras quien lo mató siga en el combate. El Keishō de un Kage, sobre toda la aldea, lo narra Claude.
-- **Henjinshiki y Ressōshiki** (Yang): Claude dice «Sangrado» o «Lesión» en `variante`. Como no tienen mantenimiento, duran hasta que el usuario las desactive (`desactivar_tecnica`) o acabe el combate. Ressōshiki lo suma a los Taijutsu y Bukijutsu del usuario que hacen daño. Henjinshiki es una manta: para el daño antes que el cuerpo (si aguanta, tampoco hay efectos) hasta que se rompe, y quien la golpea cuerpo a cuerpo recibe ese efecto; `resolver_ataque` lo dice en `manta` y `contraataque`.
-- **Materiales de Dōka**: el material va en `variante` («Kami», «Kami 3», «Tetsu 5»…; el número es el nivel del árbol desde el que vale). El motor aplica sus estadísticas, el daño que recibe y lo que suma a las técnicas del clan; lo que no tiene número lo narra Claude.
-- **Más técnicas de clanes de NPC**: las formas van en `variante`. **Rakanken** (RAKA101B): «Armadura» o «Lanza», con el nivel del árbol detrás («Lanza 4»); cambia Control de Chakra por Resistencia (resta a cada golpe) o Fuerza, y todo Rakan recibe 5 menos de cada Taijutsu. **Shishi Gekko** (RAKA201E) y **Houshoku Bakemono** (IZUN301E) se lanzan como reacción y se resuelven con la defensa «reflejo». **Suto Rakki** (IZUN301E): evade sola la siguiente ofensiva desde el turno siguiente; lanzar otra técnica antes la rompe. **Bakuonpa** (SUZU101E): empuja hasta sacar de los 15 m. **Tenrou** (TENR102E): el sello daña a la víctima cada vez que gasta Chakra; **Tensei**, con el caído en `aliados` y a 2 m (también recién acabado el combate): vuelve con la mitad de su Vida, el Chakra que le quedaba al usuario tras pagar la técnica y sin heridas; el usuario muere y ya no se le puede curar. **Koya Kahi** (NAGA203E): con `aplicar_curacion`. **Butou-Ka** (SHII002R): un aliado, en `aliados`. **Sousai No Ne** (SHII203E): anula los genjutsus en curso de todos. **Chouju Giga** (EMAK101B): «Hiru» y «Nezumi» con `cantidad` (hasta 10), «Sakana» por turno; **Tori Bakuha** (EMAK102E), `cantidad` de aves con su sello explosivo ya contado. **Kakusei Seikaku** (DOKA301E): con un material activo, «Despertar» y después «Atacar», «Muro» o «Atrapar», 15 de Chakra y 1 acción cada orden, sin cooldown. Los pergaminos de tinta gastados los cuenta Claude.
-- **Niji Shutsugen** (HYOT303E): con el altar en el campo, el siguiente jutsu con Chakra del usuario o de un aliado a menos de 5 m lleva +[CCKx1,5] de Daño o Resistencia. **Saibou Haishutsu** (TENB301E): cuesta 50 de Vida y 10 de cada estadística del cuerpo (sin bajar de 1) hasta usar Saibou Kyuoin; cura a otro que no esté caído, a 2 m, y cierra también las heridas graves.
+| Efecto | Categorías | Qué hace | A quién | Estado que da | Estado que quita | Estado que cambia |
+|---|---|---|---|---|---|---|
+| Daño [X] | Ataque, Enemigos | Quita X de Vida | Objetivo |  | Dormido. Concentrado, si quita el 20 % de la Vida máxima o más. Si es de Fuego, también Congelado y Aceitado, que estalla. Si es de Agua, también Quemado | Oculto a Visible. También al usuario, por atacar |
+| Daño contra heridos [X] | Ataque, Enemigos | Suma X al Daño si el objetivo está Sangrando o Lesionado | Objetivo |  |  |  |
+| Daño contra defensas [X] | Ataque, Enemigos | Suma X al Daño solo contra muros, escudos y armaduras | La defensa |  |  |  |
+| Daño por Turno [X] | Ataque, Daño por Turno, Enemigos | Quita X al acabar cada turno, 3 turnos. La Resistencia no lo para. La misma técnica no se suma; técnicas distintas, sí | Objetivo |  |  |  |
+| Quemadura [X] | Ataque, Daño por Turno, Estado, Físico, Enemigos | Quema: quita X de Vida cada turno | Objetivo | Quemado [X] |  |  |
+| Veneno [X] | Ataque, Daño por Turno, Estado, Físico, Enemigos | Envenena: quita X de Vida cada turno | Objetivo | Envenenado [X] |  |  |
+| Corrosión [X] | Ataque, Daño por Turno, Estado, Físico, Enemigos | Corroe: quita X de Vida cada turno y gasta la armadura | Objetivo | Corroído [X] |  | Protegido con armadura: baja X cada turno |
+| Infección [X] | Ataque, Daño por Turno, Estado, Físico, Enemigos | Infecta: quita Vida cada turno, y cada vez más | Objetivo | Infectado [X] |  |  |
+| Sangrado [X] | Ataque, Corte, Estado, Físico, Enemigos | Abre una herida que quita Salud | Objetivo | Sangrando, del nivel de X |  |  |
+| Lesión [X] | Ataque, Estado, Físico, Enemigos | Hiere y baja la Velocidad | Objetivo | Lesionado, del nivel de X |  |  |
+| Derribar | Ataque, Estado, Físico, Enemigos | Tira al suelo: levantarse gasta movimiento | Objetivo | Derribado |  | Volando a Cayendo |
+| Lanzar al aire | Ataque, Estado, Físico, Enemigos | Lo levanta del suelo y lo deja caer | Objetivo |  | Concentrado | En el suelo a Cayendo |
+| Empuje [X] | Ataque, Físico, Enemigos | Lo lanza X metros. Si choca, recibe de Daño los metros que faltaban | Objetivo |  |  | En el suelo a Cayendo, si se queda sin suelo |
+| Cargas | Ataque, Daño por Turno, Estado, Físico, Enemigos | Deja 1 carga de toxina, o las que diga la técnica. Máximo 10 a la vez | Objetivo | Cargado, con la primera carga |  | Cargado: otra carga se suma y vuelve a empezar la cuenta |
+| Robar Vida [X] | Ataque, Enemigos, Usuario | El objetivo pierde Vida y el usuario gana la parte que indica (ver 14.5) | Objetivo y usuario |  |  |  |
+| Perforar [X] | Ataque, Enemigos | Ignora X en total de todo lo que pare el golpe: Bloqueo, muros, armaduras y Resistencia a… | Objetivo |  |  |  |
+| Golpe sigiloso | Ataque, Enemigos | Contra este golpe, el objetivo no usa: Defensa ni Choque | Objetivo |  |  |  |
+| Ventaja de Velocidad o Destreza | Ataque, Enemigos | Gana el empate en quién llega antes, y esquivarlo gasta 1 más de Esquiva | Usuario |  |  |  |
 
-### 14.12 Gigante y Diminuto
+#### Debilitar
 
-- **Gigante:** tamaño de 2 a 4 veces; +5 a las estadísticas de cuerpo; +1 a todos los modificadores; Escudo [FUE+CCK] que se regenera cada turno; no esquiva ofensivas de no gigantes; solo puede Entablar Taijutsu con otro gigante.
-- **Destrozos del Gigante:** al moverse a pie, un Gigante no trepa ni rodea árboles ni rocas: va recto y los destruye; los muros, las casas y las paredes de roca siguen siendo obstáculos.
-- El motor pone y quita solo el Gigante de Chō Harite, Tate Eboshi, Sōtōrō y Santōrō, Raijinga y los jefes de invocación de 3 m o más (Katsuyu, Kurohane, Gozan, Hanzaki y Genbu); con Kyōyū Kankaku, los ataques del Akimichi son de Gigante. En lo demás, `cambiar_tamano`.
-- **Diminuto:** +5 Sigilo; −5 al resto de estadísticas de cuerpo; +1 MDES y MINT; −1 MFUE y MCCK; su daño se calcula al 50%; sin cooldown de Esquiva; no puede bloquear daño de no diminutos.
+| Efecto | Categorías | Qué hace | A quién | Estado que da | Estado que quita | Estado que cambia |
+|---|---|---|---|---|---|---|
+| Reducción de una estadística o atributo [X] | Debilitar, Estado, Enemigos. Si baja el Sigilo para descubrir a alguien, Visión en vez de Debilitar | Baja X lo que nombra | Objetivo | Debilitado [X]; si es Velocidad, Ralentizado [X] |  |  |
+| Daño aumentado [X] % de [categoría] | Debilitar, Estado, Enemigos | Los golpes que recibe le quitan un X % más | Objetivo | Vulnerable [X] |  | Vulnerable: otro se suma |
+| Daño reducido [X] | Debilitar, Enemigos | Hace X menos de Daño | Objetivo |  |  |  |
+| Extremidad incapacitada | Debilitar, Estado, Físico, Enemigos | Deja inútil un brazo o una pierna | Objetivo | Brazo inútil o Pierna inútil |  |  |
+| Bloqueo de Tenketsu [X] | Debilitar, Chakra, Estado, Enemigos | Cierra X Tenketsu: regenera menos Chakra | Objetivo | Tenketsu bloqueados [X] |  |  |
+| Restricción [X] | Debilitar, Chakra, Estado, Enemigos | Limita el nivel de los jutsus que puede lanzar | Objetivo | Restringido, del nivel de X |  |  |
+| Chakra drenado [X] | Debilitar, Chakra, Enemigos | Pierde X y nadie lo gana | Objetivo |  |  |  |
+| Robar Chakra [X] | Debilitar, Chakra, Enemigos, Usuario | El objetivo pierde X y el usuario lo gana (ver 14.5) | Objetivo y usuario |  |  |  |
+| Coste de Chakra [X] | Debilitar, Chakra, Enemigos | Sus técnicas cuestan X más hasta el turno siguiente o hasta que acabe la técnica | Objetivo |  |  |  |
+| Mareo [X] | Debilitar, Estado, Enemigos | Baja X el Sigilo; a 0, lo deja Inconsciente | Objetivo | Mareado [X] |  |  |
+| Confusión [X] | Debilitar, Estado, Enemigos | Baja el Sigilo según su nivel | Objetivo | Confundido, del nivel de X |  |  |
+| Reducción de Visión [X] | Debilitar, Estado, Enemigos | Le cuesta X más descubrir a quien se oculta | Objetivo | Visión reducida [X] |  |  |
+| Cegar | Debilitar, Estado, Enemigos | Le quita la vista | Objetivo | Ciego |  |  |
+| Ensordecer | Debilitar, Estado, Enemigos | Le quita el oído | Objetivo | Sordo |  |  |
+| Mudez [X] | Debilitar, Estado, Enemigos | Le quita la voz X turnos | Objetivo | Mudo, X turnos |  |  |
+| Aceite [X] | Debilitar, Estado, Físico, Enemigos | Lo cubre de aceite, que estalla con Fuego | Objetivo | Aceitado [X] |  |  |
+| Robar objeto [cuál] | Debilitar, Físico, Enemigos | El objetivo pierde el objeto que nombra y lo gana el usuario | Objetivo y usuario |  |  |  |
+| Olvidar técnica | Debilitar, Mental, Enemigos | No puede usar una técnica, la que elija el usuario, mientras se mantenga | Objetivo |  |  |  |
 
-### 14.13 Gordura, Hidratación, Furor y fuentes de agua
+#### Control
 
-- **Medidores de clan** (también de los NPC de clan, con los atributos y el cuerpo de su ficha y, para los enjambres, los niveles de árbol que tenga guardados o el primero): el motor lleva en combate la Gordura de los Akimichi (empieza en 20 + [MCCKx1]), la Hidratación de los Hōzuki (empieza en su Tenketsu) y el Furor de los Shijin (empieza en 0), y `estado` los enseña.
-- La Gordura que se invierte en un jutsu Akimichi (`cantidad`) suma 1 de Daño o Resistencia por punto, sin pasar de su «Gordura Máxima». Queda apartada mientras dura el jutsu y vuelve al acabarlo; solo se pierde si lo superan (un choque perdido, un Baika roto), y entonces la recupera el Shokuji No Jutsu. Al perder un choque, el Bubun Baika sigue sin esa Gordura; el Nikudan Sensha termina.
-- Cada punto invertido es 1 metro: con el Bubun Baika, la extremidad llega eso más lejos (y lo que den sus mejoras de Rango); en el Baika y el Nikudan Sensha, el cuerpo es eso más ancho, y las distancias se miden desde su borde. El mapa los dibuja con ese tamaño, y a los Gigantes, más grandes que a los demás.
-- **Chō Bubun Baika:** con ella el Bubun Baika admite hasta [MFUEx1] de Gordura de más, sin pasar de la «Gordura Máxima» del jutsu; el motor la pone sola, con su coste, si `cantidad` pasa de esa base. Al perder un choque solo se va la base. Si la extremidad pasa de 5 metros, sus golpes son de Gigante (un Gigante puede esquivarlos), pero el cuerpo no: sin Escudo ni bonos.
-- **Bubun Sōsa:** el Bubun Baika no gasta acción y va en `variante`: «Una extremidad», «Dos extremidades» (los dos costes; su Daño o Resistencia y su Gordura suman, el alcance es el de la más larga) o «Para moverse» (+1 de Velocidad por punto de Gordura, sin Daño). Cambiar de forma mientras dura solo cobra lo que cueste de más.
-- **Baika / Nikudan Sensha:** son dos partes del mismo jutsu, en `variante`. Pasar de una a otra o volver a rodar gasta 1 acción, no se paga otra vez y lleva la misma Gordura y las mismas mejoras. Rodar sin estar en el Baika gasta 2 acciones (expandirse y girar); con Shintai Kanri, 1.
-  - Baika: no se desplaza ni usa manos ni piernas (ni golpes, ni armas, ni sellos, ni bloquear). Con Shintai Kanri conserva manos y piernas, sin desplazarse.
-  - Nikudan Sensha: `centro` dice hacia dónde. Rueda en línea recta como el Tsūga: la mitad de su Velocidad por cada segundo que le quede, gastando ese movimiento, y golpea a todos los de su línea, que es tan ancha como el cuerpo. La Gordura suma 1 de Velocidad por punto. Se resuelve contra cada uno, con su reacción, y el motor lo deja al final. Rodando no usa manos ni piernas, tampoco con Shintai Kanri.
-  - Empuja a cada uno 1 metro por punto de Gordura, y 1 como poco. Solo lo resiste quien bloquea todo el daño y tiene al menos tanta Velocidad como el Akimichi; lo mira el motor.
-  - Quien lo bloquea recibe además un segundo impacto con la mitad del daño, que el Bloqueo no para. Si lo frenan (un Bloqueo que aguanta, un muro, un obstáculo, un empate), vuelve al Baika con la Resistencia que le quedaba; si pierde un choque, termina.
-  - Chō Nikudan Sensha: el «Impacto» son [MFUEx1] de Lesión a cada uno que golpea.
-- **Chō Mōdo:** da Volando. Mientras dura, el motor pone en cada jutsu Akimichi su «Gordura Máxima» sin gastarla ni pedir `cantidad`; llegan igual de lejos y hacen lo mismo, pero son golpes de chakra: ni el brazo ni el cuerpo crecen. Al acabar pierde 1 de Gordura por turno que duró y esos jutsus se quedan sin la prestada. Con la Gordura en negativo pierde 1 de Salud al final de cada turno, hasta recuperarla.
-- La Hidratación de «Daño por Punto de Hidratación» (`cantidad`) se gasta; «[-1] de Hidratación» se cobra al activar y cada turno (sin Hidratación, la técnica se desactiva); `regenerar_chakra` del Hōzuki le da también [MCCKx1] de Hidratación.
-- Un Terumi con el Dominio De La Forma Del Agua (TERU003R, el jutsu de su rama 3) lleva dentro [MCCKx1] fuentes de agua. Si lanza por la boca un ninjutsu Suiton (o Katon y Doton, con Naizai Rensei), suma [MCCKx1] de Lesión por 5 de Chakra (`con`: «TERU003R»), y con «TERU003R:3» gasta 3 fuentes para cubrir el agua que pida; el Suikōsen, el Enshōka y el Gōka Dan salen siempre de la boca y lo llevan solos. Mimesis pide 3, gasta 1 más por cada turno que la mantenga, y al terminar pierde las que queden. Naizai Rensei las gasta en cualquier ninjutsu elemental (`con`: «TERU301E:3»): cada una suma [MCCKx1] de Daño y cuenta como 1 metro de radio del agua que pida el jutsu. Recupera 1 cada vez que renuncia a regenerar Chakra (`regenerar_chakra` con `fuente`).
-- Cada Senritsu genera 1 carga de Furor (o su «Furor Generado»); si en un turno no toca ninguno, las pierde; Bis las consume todas: «Daño con 6 Cargas» solo con 6 o más y «Daño por Carga Extra desde 10» por cada carga desde la 10.ª.
-- Comer (Shokuji No Jutsu) recupera la Gordura perdida. Si no le faltaba nada, ese turno el motor dobla solo el Chakra que regenere. Sus mejoras de Resistencia paran el daño antes que la Vida hasta que se gasten; al volver a comer se renuevan, no se suman. Kuishinbō y Sokuseki actúan solas al comer, no se lanzan: Kuishinbō cuesta 10 de Chakra cada vez y da [MCCKx1] de Salud ese turno y el siguiente, sin acumularse; Sokuseki da [MFUEx1] más de Gordura máxima, hace gratis comer sin mejoras y, por 10 de Chakra, deja comer sin esperar el cooldown.
-- Las píldoras Akimichi (Sanshoku No Ganyaku) se toman con `usar_tecnica`, el color en `variante` y la especialidad que dan en `con` (la elige el jugador; si no dice, Claude; del clan, que no tenga ya y que no sea de la rama del Shokuji; mientras dure la usa como si fuera suya): el motor obliga al orden verde, amarilla, roja, llena la Gordura, da el bono y la especialidad durante [MFUEx1] turnos (una nueva sustituye a la anterior) y, al acabar, deja la Gordura a 0; tras la roja, el PJ cae inconsciente.
-- El Suika No Jutsu de los Hōzuki se usa como reacción: amortigua del siguiente golpe físico (Taijutsu o arma) de ese turno hasta su Resistencia, gastando 1 de Hidratación por cada [MDESx1] amortiguado (redondeando hacia arriba) y nunca más de lo que la Hidratación cubre; Sangrado, fracturas y lesiones entran igual.
+| Efecto | Categorías | Qué hace | A quién | Estado que da | Estado que quita | Estado que cambia |
+|---|---|---|---|---|---|---|
+| Inmovilización [X] | Control, Estado, Enemigos | Lo retiene en el sitio: no se mueve, pero actúa | Objetivo | Inmovilizado [X] | Concentrado, Girando |  |
+| Parálisis [X] | Control, Estado, Enemigos | Baja X la Velocidad; a 0, no se mueve ni actúa | Objetivo | Paralizado [X] |  |  |
+| Congelar | Control, Estado, Físico, Enemigos | Lo encierra en hielo: no puede hacer nada | Objetivo | Congelado | Concentrado, Girando | Volando a Cayendo |
+| Dormir | Control, Estado, Enemigos | Lo duerme: no puede hacer nada hasta que reciba daño o despierte | Objetivo | Dormido | Concentrado, Girando | Volando a Cayendo |
+| Petrificar | Control, Estado, Enemigos | Lo vuelve piedra poco a poco, de las piernas a todo el cuerpo | Objetivo | Petrificado | Concentrado, Girando | Volando a Cayendo |
+| Aturdir | Control, Estado, Enemigos | Le quita lo que le queda del turno y casi todo el siguiente | Objetivo | Aturdido | Concentrado, Girando | Volando a Cayendo |
+| Dejar inconsciente | Control, Estado, Enemigos | Solo si se cumple lo que pide la técnica | Objetivo | Inconsciente | Concentrado, Asustado, En pánico, Confundido | Volando a Cayendo |
+| Asfixia | Control, Estado, Físico, Enemigos | Lo deja sin aire: si dura, pierde Vida | Objetivo | Asfixiado |  |  |
+| Control | Control, Estado, Enemigos | Maneja su cuerpo: hace lo que decide el usuario | Objetivo | Controlado |  |  |
+| Imitación | Control, Estado, Enemigos | El objetivo copia los pasos, las esquivas y los golpes del usuario, como en un espejo, salvo que una pared se lo impida. Acaba también si la sombra ya no llega | Objetivo | Controlado |  |  |
+| Ilusión | Control, Genjutsu, Mental, Estado, Enemigos | Lo mete en un genjutsu y sufre lo que diga la técnica | Objetivo | En una ilusión |  |  |
+| Miedo | Control, Mental, Estado, Enemigos | Lo asusta: solo puede defenderse o alejarse. En pánico, solo defenderse | Objetivo | Asustado, o En pánico si lo dice |  |  |
+| Atraer | Control, Físico, Enemigos | Lo trae en línea recta hasta quedar a 1 metro del usuario, o los que diga la técnica. Un obstáculo lo para | Objetivo |  |  |  |
+| Interrumpir | Control, Enemigos | Anula el jutsu que lanza en ese segundo. Se corta: Canalizado y Concentración. El Golpe Rápido lo lleva solo si respondes con él a un jutsu | Objetivo |  | Concentrado, Girando |  |
+| Desarme | Control, Estado, Físico, Enemigos | Le quita el arma de las manos | Objetivo | Desarmado |  |  |
 
-### 14.14 Clones, Ninken y seres creados
+#### Defensa
 
-- **Clones sólidos**: los de Doton: Kage Bunshin (1; 3 desde nivel 3; 5 a nivel 5), Kerumi No Bunshin, Origami Bunshin, Sabaku Bunshin, Tori Bunshin, Doku Bunshin, Hari Bunshin, Iryo Kage Bushin y Sumi Bunshin. Los del Bunshin No Jutsu son ilusiones: no actúan.
-  - Cada clon es un luchador más, con su sitio en el mapa: 1 acción y 3 de movimiento por turno, que no gastan las de su dueño, se mueva este o no. Los del PJ hacen lo que diga el jugador; lanzan técnicas con `tecnica_npc` y el nombre del clon.
-  - Tiene su propia Vida, el 20 % de la de su dueño, y su propio Chakra, el 80 %; sus atributos, −5 (mínimo 1), y las estadísticas de cuerpo, −3. Sabe las mismas técnicas y paga las que lanza con su Chakra.
-  - Desaparece aturdido, inconsciente o con la Vida o el Chakra a 0, y si su dueño queda inconsciente o sin Chakra.
-  - **Despistan**: quien ataca a alguien con clones, sólidos o ilusorios, tira una vez por turno como para descubrir (13.6): 1d20 + Sigilo contra 1d20 + el Sigilo del original. Cada tirada que iguala o gana delata a uno de los clones, al azar, y ese ya no le vuelve a engañar; cuando se han delatado todos, sabe cuál es el original. Mientras, su ataque va al azar contra el original o uno de los clones sin delatar, entre los que le llegan. Lo hace el motor: en `centro` di a quién cree atacar un NPC, y `va_contra` dice contra quién va de verdad.
-    - El Sharingan activo los distingue todos: no ataca a un clon creyendo que es el original ni sufre la Confusión del Bunshin No Jutsu por atacar a uno. El Byakugan no: tira como los demás. Contra un Sumi Bunshin, quien detecte su chakra (con algo sensorial activo) compara su Control de Chakra con el del usuario, sin tirar, y si gana halla al original. Entablado con el original, no hay duda.
-    - Una ilusión también puede llevarse el ataque (objetivo «clon de X»), salvo que sea de área: las ilusiones están junto al original.
-    - **Pasa por el original**: solo cuentan los que se tienen a la vista. Si al original no se le ve (oculto, tras un obstáculo, en la bruma) y a un clon sin delatar sí, ese habla y actúa como si fuera él, y los NPC lo tratan como al original. Igual al revés: si el jugador solo ve al clon de un rival, no se le dice que lo es ni que hay clones. Fuera del combate, lo mismo: quien no haya visto salir los clones toma al que ve por el original hasta que lo delate una tirada de Sigilo (`tirada_sigilo`), una por escena. Si empieza un combate con clones fuera, van en `clones` de `empezar_combate`.
-    - **Perderlos de vista**: si un clon ya delatado y el original (u otro clon sin delatar) dejan de verse a la vez, a 10 m o menos uno de otro, ese clon vuelve a despistar. Tapan el humo y la niebla densa de un sitio, un obstáculo, la bruma y ocultarse; no, la niebla clara, la que llena todo el campo ni lo que el rival atraviesa con la vista. Mientras no se les vea, no se les puede delatar; al salir, se vuelve a tirar. Si el original sigue a la vista, no hay duda. Lo hace el motor.
-    - Los clones de un rival salen mezclados con él, y en el mapa todos se llaman igual; en el estado del combate van en uno solo, que dice cuántos hay. El que se delata sale aparte, como clon, y lleva los ojos en X. El PJ tira al salir los clones y al empezar cada turno, y elige a cuál ataca.
-  - **Al desaparecer, un Kage Bunshin** deja una nube de niebla densa solo donde estaba, 1 m, hasta el final del turno siguiente. Si el de barro se rehace, todavía no.
-  - **Concentrarse** (`concentrarse` con `clones`): cada clon que siga en pie al acabar el turno le da a su dueño 2 × el Tenketsu del clon por cada segundo. El dueño puede seguir luchando.
-  - **Zanzo Bunshin y Gōsuto Daibu**: dos imágenes mientras se mantienen, sin tirada para distinguirlas. En Zanzo elige el usuario: el ataque a un solo blanco da a una imagen, que no desaparece, salvo que él se defienda; un área sí le da. Sus golpes salen de cualquiera, hasta 10 m más allá, y mientras dura no hace sellos: solo Taijutsu, Bukijutsu, defensa y técnicas Jinsoku. A las réplicas de Gōsuto Daibu solo las distinguen un dōjutsu o algo sensorial activos, y cada una se va de un golpe.
-  - **Mizukagami** desde nivel 3: la copia lucha en el bando de quien levanta el espejo y refleja a quien digas en `aliados` o, si no, al rival más cercano. Tiene los atributos y la Vida que diga su nivel, cuerpo −3, el 20 % del Chakra del reflejado (y de su Vida a nivel 3), 1 acción y 3 de movimiento. Usa los taijutsus y defensas de academia y, a nivel 5, los jutsus que el reflejado haya lanzado en el combate, salvo invocaciones y Senjutsu.
-  - **Bunretsu**: dos cuerpos con la mitad de la Vida y del Chakra y −5 de cuerpo. Los dos son el original: no despistan, y el segundo tiene 1 acción y 3 de movimiento. Si cae uno, sigue el otro. Se juntan con `invocacion` «desinvocar» o al acabar el combate, y suman lo que les quede.
-  - **Sanpō Fūin**: lo hacen tres. Los otros dos pueden ser clones sólidos del usuario, de cualquier técnica y mezclados, o aliados que hayan aprendido el pacto de los monos de quien lo conoce. Cada uno, a 6 m como mucho de los otros, gasta 1 acción y 45 de Chakra (20 los clones, y también el usuario si los otros dos son clones). Donde da queda un agujero de 2 m de hondo.
-  - **Manda lo que diga cada técnica.** Un golpe cualquiera deshace a los de humo y papel; el de arena aguanta su Resistencia; el de barro se rehace una vez; el de pelo aguanta dos golpes físicos; el de veneno explota en 3 m; los de Iryo Kage Bushin se reparten la Vida y el Chakra con su dueño, que no los pierde, y al tocar corroen y se deshacen (`invocacion` «atacar»); los de Tori Bunshin regeneran su propio Chakra. Los de clan o pacto que lo dicen solo usan las técnicas suyas.
-  - **Ilusorios:** los clones del Bunshin No Jutsu los cuenta el motor: al lanzarlo, los de su nivel; si alguien ataca a uno, `resolver_ataque` con objetivo «clon de X»: el clon se desvanece, el ataque se gasta y el atacante sufre la Confusión que diga el Bunshin; con el Sharingan activo, el motor no lo deja. No tienen Vida ni sitio en el mapa, y despistan como los sólidos.
-- **Ninken**: el de un Inuzuka, PJ o NPC, entra en el combate con él, a su lado, con su ficha en el mapa, 1 acción y 3 de movimiento por turno. Tiene el 50 % de la Vida y el 80 % del Chakra del Inuzuka, sus atributos −5 y sus estadísticas de cuerpo −3 (mínimo 1), salvo la Velocidad, que es la del Inuzuka más su [MDESx1], y sube con él. El del PJ hace lo que diga el jugador; lanza con `tecnica_npc` y su nombre.
-  - Al narrar, el Inuzuka y su Ninken son una unidad: no pierden hasta que caen los dos, y si uno aún puede retirarse, su prioridad es escapar salvando al otro.
-  - No se aleja más que su Rango ([MDESx5] m; con Enshō Tsūga, [MDESx10]). Usa técnicas del clan y, de Taijutsu y Defensivo, los jutsus básicos sin especialidades; con Ninken Jūjin Bunshin, también Bukijutsu. No entabla Taijutsu: muerde y da zarpazos, y cada Taijutsu suyo que hace daño añade el [MDESx1] del Inuzuka de Sangrado (lo pone el motor). Su tamaño sale de la Destreza del Inuzuka más su [MDESx1] (el modificador que da esa suma) y las acciones se suman al crecer: pequeño (hasta 2), Golpe Rápido y Esquiva; mediano (3, desde 48 de Destreza), además Golpe Fuerte y Choque; grande (4 o más, desde 72), además Agarre y Bloqueo. Un golpe que le quita Vida lo desestabiliza hasta que pase un turno entero: sin Taijutsu.
-  - Si cae queda fuera de combate, pero ni desaparece ni muere. El bando no pierde hasta que caen los dos.
-  - Unido a su dueño (Yoshi No Ko), se mueve con él y no por su cuenta, pero conserva su acción; hay que tenerlo a 2 m para unirse, y si cae se acaba. La Velocidad del Inuzuka no cambia con un Ninken pequeño, gana [MDESx1] con uno mediano y [MDESx2] montado en uno grande; sus Taijutsu, no las armas, suman [MDESx1] de Daño y el [MDESx1] de Sangrado del Ninken, además del que ya tenga por el Shikyaku No Jutsu.
-  - Rastro (Yoshi No Ko): `herramienta` con «olfatear». Para memorizar un olor basta tener al rival, o un arma que haya lanzado, a 2 m, o haberlo mordido; también vale ropa, sangre u otro objeto suyo que ya haya salido en la historia. En combate gasta la acción del Ninken y queda listo 2 segundos después (1 con Shuryō Mark); fuera, nada. Un rastro por Ninken, lo que dure la misión. Ni al Ninken ni a su dueño los engañan los clones del rastreado, lo ven en humo, niebla y de noche, y su Sigilo no lleva modificadores.
-  - Marcar (Shuryō Mark): `herramienta` con «marcar». Con una acción, el Ninken marca a todos los rivales que vea a [MDESx5] m o menos de él, hasta [MDESx1] a la vez, del más cercano al más lejano. Para todo lo del rastro, un marcado cuenta como rastreado desde el momento, y también dura la misión. Contra marcados y rastreados, el motor suma [MDESx1] de Daño a lo que ataque el Ninken y a lo que hagan juntos (Taijutsu unidos o fundidos, Gatsūga). Y contra un NPC que el PJ ya conocía al empezar el combate, [MDESx1] a la tirada para descubrirlo.
-  - Tsūga y Gatsūga: `centro` dice hacia dónde. Avanza en línea recta la mitad de su Velocidad por cada segundo que le quede del turno y gasta ese movimiento (desde su segundo ya no esquiva, bloquea ni anda ese turno). Se resuelve contra cada uno de los que pilla en su línea, con su reacción, y el motor lo deja al final. Mientras lo mantiene solo usa jutsus del clan: si lanza otra cosa, el motor lo da por dejado y no vuelve a embestir ese turno. Si el Ninken no rastrea al objetivo, para esquivarlo cuenta con [6-MDES] niveles menos, mínimo 1. Cada turno que lo mantiene puede embestir otra vez: se vuelve a lanzar igual, gasta 1 acción (y la del Ninken en el Gatsūga) y no cobra más Chakra que el del turno; sigue con la misma forma y las mismas mejoras. Con Sōretsu Gatsūga, `centro` puede llevar un punto por participante, «el del Inuzuka; el de un Ninken; el del otro»: cada uno es un ataque por su línea, con el Daño de un Gatsūga de dos, y participan tantos Ninken como tenga libres (variantes «Gatsūga de tres», «de cuatro»…; cada uno gasta su acción y paga 25, y 15 por turno). Cada objetivo recibe como mucho un impacto menos que participantes: uno si son dos, dos si son tres; quien esquiva uno aún puede recibir otro. Con un solo punto van juntos por una línea, dos como mucho o tres con Garōga Kaidō. Se paran antes de separarse más de lo que puede alejarse el Ninken. Las armas y los jutsus que le vengan de frente en su mismo segundo chocan solos con él, sin Choque ni Kōgeki Sakidori: gana el de más Daño y sigue con lo que le sobra; el otro se para. Igual con los muros de jutsu y con un Bloqueo, contra su Resistencia. El Chakra del Gatsūga lo pagan a medias los dos que lo hacen, al lanzarlo y cada turno (25 y 15 cada uno); si a uno no le llega para el turno o cae, se acaba. Fundidos son uno solo y paga el Inuzuka.
-  - Garōga Kaidō: suma [FUE/2] de Daño y golpea un área a los lados de la línea: 2 m a cada lado en solitario, 4 con un Ninken y 6 con dos; fundidos, 3 por integrante (6 en Sōtōrō, 9 en Santōrō). Para esquivarlo hay que salir de toda el área. Si van por líneas separadas (Sōretsu), 2 m cada una. Con la variante «Gatsūga de tres» va un tercero, que gasta su acción y paga lo suyo (25, y 15 por turno): no suma su Velocidad base al Daño, pero sí sus bonos de Velocidad y su Sangrado.
-  - Enshō Tsūga: lo inicia un Ninken con `tecnica_npc` y su nombre, con sus atributos, su acción y su Chakra; con la variante «Gatsūga» se le une otro Ninken suelto, que gasta también su acción. El Inuzuka queda libre: se mueve y usa cualquier jutsu, menos otro Tsūga, porque entre él y los suyos solo puede haber uno a la vez. Las líneas acaban donde el Ninken se alejaría de su dueño más de lo que puede.
-  - Alfa (Ōkami No Alfa): su mejora la aplica el motor; el nombre y la descripción que le ha puesto el jugador van en su ficha, para narrarla.
-  - Transformado (Ninken Jūjin Bunshin) se ve como una copia del Inuzuka y despista como un clon sólido: hay que distinguirlo; no habla, y si cae recupera su forma. Para Sōtōrō y Santōrō hay que transformarlo antes (1 acción y 20 de Chakra, aunque no se tenga Ninken Jūjin Bunshin); después se funden y actúan como uno solo: ganan su Velocidad, que ninguna reducción frena, y sus golpes cuerpo a cuerpo, su Sangrado; cada Taijutsu suma además de Daño la Velocidad base del Inuzuka más la que da la forma (el Gatsūga no, que ya cuenta la Velocidad). El lobo solo usa técnicas del clan, Taijutsu y defensa, sin Bukijutsu, y no entabla Taijutsu; un golpe no lo desestabiliza. El Gatsūga suma la Velocidad y el Sangrado de los dos y gasta también la acción del Ninken. Fundidos, el Tsūga es siempre un Gatsūga y cuesta como un Tsūga: 25 de Chakra y 15 por turno.
-  - **Shikyaku No Jutsu**: a cuatro patas, el Inuzuka gana su [MDESx1] de Velocidad y sus Taijutsu que hacen daño añaden ese mismo Sangrado, además de las mejoras. Mientras dura solo puede usar técnicas del clan, Taijutsu, defensa y Bukijutsu, y no puede entablar Taijutsu; un golpe no lo desestabiliza. Lo lleva el motor. Con **Kirisaku No Inuzuka** se lanza con `variante`: «Postura a cuatro patas» y «Postura humana» gastan 1 acción cada una y nada de Chakra (solo el de las mejoras que ponga al bajar), sin mantenimiento y con un solo cambio por turno; en la humana conserva el [MDESx1] de Sangrado, sin mejoras ni límite de técnicas. «Shikyaku activo» es el de siempre, con su coste, y da además [MFUEx1] de Sangrado a sus Taijutsu.
-  - El PJ tiene la ficha de su Ninken desde que se crea la suya. Con Ninken Ikusei lleva tantos como su modificador de Destreza.
-- **Seres creados por técnicas de clan**: entran en el combate, en el mapa y en el bando del usuario al lanzar la técnica; su Resistencia es su Vida, gastan las acciones y el Chakra del usuario y llevan su Velocidad. Atacan con `invocacion` «atacar» y la orden en `ataque`. **León de tinta** (EMAK002R): golpe; 5 turnos, dos como mucho, a 25 m del usuario. **Dragón de tinta** (EMAK003R): kui y enge; 6 turnos; no con el halcón gigante ni el león. **Chousin Giga** (EMAK301E): Angyo (ken, y fuusa, que protege al usuario como un choque) y Ungyo (ken); 3 turnos, sin otra invocación, clon ni ser de tinta. **Bestia Kujaku** (KUJA003R): takku, hitto o kamu, una orden por turno; Kemono cae con un golpe y Gou tiene [CCKx1] de Vida. **Dragón Kujaku** (KUJA302E): gekiryuu, zan o tsubasa (vuela ese turno); sobrevive a 3 golpes; la segunda orden del turno cuesta 65 de Chakra. **Aokuchinawa** (NAGA202E): `cantidad` 1 o 2. **Doki** (SHII003R): Mizaru, Kikazaru e Iwazaru lanzan con su nombre SHII301E y SHII303E; Genbusou Kyoku (SHII302E) se corta al lanzar otra técnica. **Youkai** (KUJA303E): en `cantidad`, el Chakra que sella; al caer inconsciente el usuario sale un ente igual, con ese Chakra como Vida y solo técnicas Kujaku.
+| Efecto | Categorías | Qué hace | A quién | Estado que da | Estado que quita | Estado que cambia |
+|---|---|---|---|---|---|---|
+| Resistencia [X] | Defensa, si protege a alguien | Lo que aguanta antes de romperse | La defensa o la creación |  |  |  |
+| Rocoso | Defensa, Físico, Tierra | Suma [CCK/2] a su Resistencia, y se queda en el campo | La estructura |  |  |  |
+| Armadura [X] | Defensa, Buff, Estado, Físico, Usuario o Aliados | Cubre el cuerpo: cada golpe quita X menos | Usuario o aliado | Protegido con armadura [X] |  |  |
+| Armadura destructible [X] | Defensa, Buff, Estado, Físico, Usuario o Aliados | Cubre el cuerpo y para X de Daño en total antes de romperse | Usuario o aliado | Protegido con destructible [X] |  | Protegido con destructible: otra se suma |
+| Resistencia a [categoría] [X] | Defensa, Buff, Usuario o Aliados | Resta X al Daño que recibe de esa categoría: Elemental, Fuego, Bukijutsu, Corte… Una mezcla de elementos la resta una sola vez | Usuario o aliado |  |  |  |
+| Resistencia a [efecto] [X] | Defensa, Buff, Usuario o Aliados | Resta X a ese efecto al recibirlo: Veneno, Sangrado… | Usuario o aliado |  |  |  |
+| Inmunidad a [categoría o efecto] | Defensa, Buff, Estado, Usuario o Aliados | Lo que nombra no le hace nada | Usuario o aliado | Inmune a eso | El que cause lo que nombra |  |
+| Desviar [qué ataques] | Defensa | El ataque sigue de largo y puede dar a otro. Nombra los ataques por nivel (nivel 3 o menos), por Daño o por categoría (Arma); si no nombra nada, vale contra todos. Lo que no nombra entra completo. No desvía los de categoría Área | El ataque |  |  |  |
+| Absorber | Defensa | El ataque desaparece. Lo que gana el usuario se escribe como otro efecto: Recuperar Chakra 20, Recuperar Vida 30… Vale contra cualquier ataque, salvo que la técnica ponga hasta qué nivel o Daño; lo que lo supera entra completo | El ataque y el usuario |  |  |  |
+| Sellar | Defensa | El ataque queda guardado en un objeto. Vale contra cualquier ataque, salvo que la técnica ponga hasta qué nivel o Daño; lo que lo supera entra completo | El ataque |  |  |  |
+| Reflejo | Defensa, Buff, Usuario, Enemigos | El ataque del tipo que dice la técnica vuelve contra quien lo lanzó. Se quita tras ese golpe | Quien ataca |  |  |  |
+| Contraataque [X] | Defensa, Ataque, Buff, Usuario, Enemigos | Quien alcanza cuerpo a cuerpo a quien lo lleva recibe X de Daño. Se quita tras ese golpe o al acabar la técnica | Quien ataca |  |  |  |
+| Postura Defensiva | Defensa, Buff, Estado, Usuario | Esquiva o bloquea sola durante el turno | Usuario | En Postura Defensiva |  |  |
+
+#### Apoyo
+
+| Efecto | Categorías | Qué hace | A quién | Estado que da | Estado que quita | Estado que cambia |
+|---|---|---|---|---|---|---|
+| Curación [X] | Apoyo, Curación, Físico, Usuario o Aliados | Devuelve Vida según la Salud: × 1 la básica, × 5 la media y × 10 la crítica | Usuario o aliado |  | Infectado; Sangrando y Lesionado de su nivel o menos; Inconsciente, si era por la Vida a 0 |  |
+| Salud Curada [X] | Apoyo, Curación, Físico, Usuario o Aliados | Devuelve X puntos de Salud | Usuario o aliado |  | Infectado; Sangrando y Lesionado de su nivel o menos; Inconsciente, si era por la Salud a 0 |  |
+| Recuperar Vida [X] | Apoyo, Curación, Físico, Usuario o Aliados | Devuelve X de Vida, sin pasar del máximo | Usuario o aliado |  | Infectado; Sangrando y Lesionado de su nivel o menos; Inconsciente, si era por la Vida a 0 |  |
+| Recuperar Chakra [X] | Apoyo, Chakra, Usuario o Aliados | Devuelve X de Chakra, sin pasar del máximo | Usuario o aliado |  | Inconsciente, si era por el Chakra a 0 |  |
+| Revivir | Apoyo, Curación, Físico, Aliados | Devuelve a alguien caído o muerto hace poco, con la Vida y el Chakra que diga la técnica | Aliado |  | Inconsciente, Sangrando y Lesionado |  |
+| Quitar [estado o cantidad] | Apoyo, Usuario o Aliados | Si en vez de un estado pone un número, quita esa cantidad de estados malos, los que llevan Estado sin Buff | Usuario o aliado |  | Los que nombra la técnica |  |
+| Quitar Buff [cantidad] | Debilitar, Enemigos | Quita esa cantidad de Buff: estados buenos o efectos positivos | Objetivo |  | Los que llevan Buff |  |
+| Aumento de una estadística o atributo [X] | Apoyo, Buff, Usuario o Aliados | Suma X a lo que nombra | Usuario o aliado |  |  |  |
+| Daño adicional [X] de [categoría] | Apoyo, Buff, Usuario o Aliados | Sus ataques de esa categoría suman X al Daño | Usuario o aliado |  |  |  |
+| Aumento de alcance [X] | Apoyo, Buff, Usuario o Aliados | Sus técnicas suman X metros al Rango o al Radio | Usuario o aliado |  |  |  |
+| Ventaja en comparativa [X] | Apoyo, Buff, Usuario o Aliados | Suma X a su comparativa al retener, liberarse o entablar, según diga la técnica | Usuario o aliado |  |  |  |
+| Abaratar técnicas [X] | Apoyo, Buff, Chakra, Usuario o Aliados | Sus técnicas, o las que nombre, cuestan X menos de Chakra | Usuario o aliado |  |  |  |
+| Crecer | Apoyo, Buff, Estado, Físico, Usuario | Aumenta el tamaño y la fuerza del cuerpo | Usuario | Gigante |  |  |
+| Encoger | Apoyo, Buff, Estado, Físico, Usuario | Reduce el tamaño: más Sigilo y menos fuerza | Usuario | Diminuto |  |  |
+| Modo Sennin | Apoyo, Buff, Estado, Usuario | Entra en un modo Sennin si tiene los puntos de chakra natural que pide. Entrar no los gasta | Usuario | Sennin Inicial, Imperfecto o Perfecto |  |  |
+| Copiar [qué técnicas] | Apoyo, Usuario | Usa una técnica que ha visto entera, pagando su Chakra. Solo las que nombra, y durante los turnos que nombra | Usuario |  |  |  |
+
+#### Movimiento
+
+| Efecto | Categorías | Qué hace | A quién | Estado que da | Estado que quita | Estado que cambia |
+|---|---|---|---|---|---|---|
+| Volar | Movimiento, Buff, Estado, Usuario | Se eleva y pasa por encima del suelo y los obstáculos | Usuario, y a quien lleve la técnica |  |  | En el suelo o Cayendo a Volando |
+| Reaparecer [X] | Movimiento, Usuario | Pasa a un sitio a X metros como mucho, también a través de muros y sin gastar movimiento. Lo libra de lo que llega en ese segundo, salvo un área que cubra el sitio nuevo. | Usuario |  |  |  |
+| Enterrarse | Movimiento, Buff, Estado, Tierra, Usuario | Se mete bajo tierra, donde casi nada le alcanza | Usuario |  |  | En el suelo a Bajo tierra |
+| Tsūga | Movimiento, Ataque, Buff, Estado, Físico, Clan Inuzuka, Usuario, Enemigos | Gira en línea recta y golpea a quien se cruza. Puede seguir girando cada turno | Usuario | Girando |  |  |
+
+#### Sigilo y Visión
+
+| Efecto | Categorías | Qué hace | A quién | Estado que da | Estado que quita | Estado que cambia |
+|---|---|---|---|---|---|---|
+| Sigilo | Sigilo, Buff, Estado, Usuario | Tira Sigilo al cambiar de estado | Usuario |  |  | Visible a Oculto, si gana la tirada |
+| Detectar | Visión, Enemigos | Sin tirada. No lo evitan la cobertura ni el humo | Todos los enemigos dentro del radio |  |  | Oculto a Visible |
+| Rastrear | Visión, Estado, Enemigos | Sigue a un enemigo: no puede ocultarse ni engañar con clones | Un enemigo | Rastreado |  | Oculto a Visible |
+| Ver a través | Visión, Buff, Usuario | No le afecta: Visión reducida por la noche, la niebla o el humo | Usuario |  |  | A los enemigos que se oculten ahí: Oculto a Visible, para el usuario y su bando |
+
+#### Creación y Terreno
+
+| Efecto | Categorías | Qué hace | A quién | Estado que da | Estado que quita | Estado que cambia |
+|---|---|---|---|---|---|---|
+| Clones | Creación, Usuario | Crea copias del usuario, que luchan o solo engañan | Usuario y cada copia | Al usuario, Original. A cada copia, Clon sólido o Clon ilusorio |  |  |
+| Invocar | Creación, Físico | Trae una criatura que lucha por el usuario | La criatura | Invocado, o Jefe invocado si es un jefe |  |  |
+| Crear arma | Creación, Físico, Usuario | Empuña el arma que dice la técnica, mientras siga activa | Usuario |  |  |  |
+| Terreno: lava | Terreno, Estado, Físico | Quita el 10 % de la Vida máxima, una vez por turno, y causa Lesión: media si es del escenario, [MCCKx1] si es de un jutsu | Quien la pise, también los tuyos. No a quien esté Volando | Lesionado | Congelado |  |
+| Terreno: llamas | Terreno, Estado, Físico | Al acabar el turno causan Lesión: la que diga la técnica o, si no, [MCCKx1]. Duran 3 turnos, 1 sobre arena. Con aceite, Lesión [MCCKx2], o 30 si lo prende el escenario | Quien siga dentro, también los tuyos. No a quien esté Volando | Lesionado | Congelado |  |
+| Terreno: arena | Terreno, Físico | Se avanza una cuarta parte menos | Quien la pise, salvo los de Suna. No a quien esté Volando |  |  |  |
+| Terreno: barro | Terreno, Físico | Se avanza una cuarta parte menos, si la técnica no dice otra cosa | Quien lo pise, salvo quien lo hizo. No a quien esté Volando |  |  |  |
+| Terreno: agua | Terreno, Estado, Físico | Se anda por encima. Apaga las llamas que toca | Quien se meta debajo | Asfixiado, mientras siga debajo | Quemado |  |
+| Terreno: hielo | Terreno, Físico | Congela el agua que toca y se anda por encima. El fuego y la lava lo derriten | El sitio |  |  |  |
+| Terreno: hueco | Terreno, Estado, Físico | Agujero o grieta: quien queda encima cae, con 1 de Daño por metro. En un cráter se baja andando, sin caer | Quien esté encima. No a quien esté Volando |  |  | En el suelo a Cayendo, salvo en un cráter |
+| Muro [X] | Defensa, Terreno | Para lo que pasa por él hasta recibir X de Daño; lo que sobra sigue. Se rompe, se trepa o se rodea | El sitio |  |  |  |
+| Cúpula [X] | Defensa, Terreno | Como un Muro, pero cierra por todos lados: nadie entra ni sale sin romperla, salvo quien la hizo, y tampoco salen los ataques de este | El sitio y quien esté dentro |  |  |  |
+| Humo o Niebla [X] | Terreno, Debilitar, Estado, Enemigos | X es 10 si es densa y 5 si es clara | Quien esté dentro o mire a través, salvo quien tenga Ver a través. La niebla natural de Kiri tampoco afecta a los de Kiri | Visión reducida [X], mientras siga ahí |  |  |
+| Cambiar la escena | Terreno, Físico | Pone el clima, el día o la noche que dice la técnica | La escena |  |  | El momento o el clima de la escena, al que nombra la técnica |
+
+### 14.4 Estados
+
+Todas las tablas tienen las mismas columnas. «No usa» son las categorías de técnica que no puedes usar en ese estado; «se corta», las que tenías en marcha y pierdes; «no le afecta», las de los demás que no te hacen nada. «No usa: Todo» incluye también moverse, esquivar, bloquear y las acciones que no son técnicas.
+
+#### Pierdes Vida o Salud
+
+| Estado | Qué te pasa | Categorías | Qué lo quita |
+|---|---|---|---|
+| Quemado [X] | Pierdes X de Vida al acabar cada turno |  | 3 turnos, un ataque de Agua o estar bajo el agua |
+| Envenenado [X] | Pierdes X de Vida al acabar cada turno |  | 3 turnos |
+| Corroído [X] | Pierdes X de Vida al acabar cada turno, y tu armadura normal baja X hasta romperse |  | 3 turnos. La armadura perdida no vuelve sola |
+| Sangrando | Pierdes Salud: 1 por el primer Sangrado, 2 por el segundo y 3 por el tercero. El medio quita 1 más por turno; el crítico, cada turno 1 más que el anterior |  | Vendaje, técnica de Curación de su nivel u hospital. No se va solo |
+| Infectado [X] | Pierdes X de Vida al acabar cada turno, y X sube 1. Varias se juntan |  | Cualquier técnica de Curación. Cada punto de Salud perdido por Sangrado quita 1 |
+| Asfixiado | Sin aire: bajo el agua, en una cárcel de agua o en un agarre que ahoga. Aguantas 3 turnos, o 6 con Pulmón de Buceador; después pierdes cada turno la décima parte de tu Vida máxima |  | Volver a respirar |
+
+#### No puedes moverte o actuar
+
+| Estado | Qué te pasa | Categorías | Qué lo quita |
+|---|---|---|---|
+| Inmovilizado [X] | 0 de movimiento, también para esquivar y bloquear. X ayuda a quien te retiene | No usa: Movimiento. Se corta: Canalizado y Concentración | Ganar la comparativa de 14.5, o que te suelten |
+| Paralizado [X] | X menos de Velocidad. A 0, inmóvil y sin usar ni las manos |  | El turno siguiente |
+| Congelado | No puedes liberarte solo | No usa: Todo. Se corta: Canalizado y Concentración | Sus turnos, un ataque de Fuego, o tocar llamas o lava |
+| Dormido | Estás dormido: no haces nada ni te defiendes | No usa: Todo. Se corta: Canalizado y Concentración | Sus turnos o cualquier daño |
+| Petrificado | Un paso por turno: las piernas al recibirlo, el torso al turno siguiente y todo el cuerpo al otro | No usa: con el torso, Movimiento, Taijutsu y Bukijutsu; al final, Todo | Liberarte, si es una ilusión, o lo que diga la técnica |
+| Aturdido | Pierdes lo que te queda del turno; después, 1 acción y 1 de movimiento por turno | Se corta: Canalizado y Concentración | Sus turnos |
+| Derribado | Levantarte gasta 1 de movimiento en el turno siguiente |  | Levantarte |
+| Desarmado | Has perdido el arma empuñada | No usa: Bukijutsu con esa arma | 1 acción en volver a empuñar |
+| Inconsciente | También llegas aquí con la Vida o el Chakra a 0, o con una estadística de cuerpo a 0, salvo por Paralizado | No usa: Todo. Se corta: Canalizado y Concentración | Que se quite la causa. El primer turno despierto estás Aturdido |
+| Controlado | Otro decide tus acciones y tu movimiento y gasta tu Chakra, también contra los tuyos. Si intenta hacerte daño, se activa tu Instinto De Supervivencia. Ver 14.5. Por tu cuenta solo puedes intentar liberarte |  | Ganar la comparativa de 14.5, o que te suelten |
+
+#### Estás más débil
+
+| Estado | Qué te pasa | Categorías | Qué lo quita |
+|---|---|---|---|
+| Lesionado | Menos Velocidad: 1 la básica, 3 la media y 5 la crítica o «grave» |  | Vendaje, técnica de Curación de su nivel u hospital. No se va solo |
+| Brazo inútil | 1 acción menos por turno | No usa: Sellos | Lo que diga la técnica. Amputado, nada |
+| Pierna inútil | 1 de movimiento menos por turno |  | Lo que diga la técnica. Amputada, nada |
+| Tenketsu bloqueados [X] | X menos de Tenketsu, así que regeneras menos Chakra |  | Lo que diga la técnica |
+| Restringido | Solo jutsus hasta nivel 4 la básica, 3 la media y 1 la crítica. Cada nivel de más bloquea 1 Tenketsu |  | Lo que diga la técnica |
+| Debilitado [X] | X menos en la estadística o el atributo que nombra |  | Fin de la técnica; si es instantánea, el final del turno siguiente |
+| Ralentizado [X] | X menos de Velocidad |  | Igual que Debilitado |
+| Vulnerable [X] | Cada golpe te quita un X % más, de Todo o de la categoría que nombra. Varios se suman |  | Fin de la técnica |
+| Cargado [X] | Llevas X cargas, 10 como mucho. Cada una te quita su Daño al acabar cada turno. Otra carga se suma y vuelve a empezar la cuenta de turnos |  | Sus turnos: se van todas a la vez |
+| Aceitado [X] | El siguiente ataque de Fuego que te dé hace estallar el aceite: X de Daño más |  | Al estallar |
+
+#### Mente y sentidos
+
+| Estado | Qué te pasa | Categorías | Qué lo quita |
+|---|---|---|---|
+| Mareado [X] | X menos de Sigilo. A 0, Inconsciente |  | Lo que diga la técnica |
+| Confundido | Menos Sigilo: 5 la básica, 7 la media y 10 la crítica |  | Recuperas 1 por turno |
+| Visión reducida [X] | Restas X a la tirada para descubrir a quien se oculta |  | Fin de la técnica |
+| Ciego | Además, 10 de Visión reducida | No usa: Ojos. No le afecta: genjutsus de Vista | Sus turnos |
+| Sordo | No oyes | No le afecta: genjutsus de Oído | Sus turnos |
+| Mudo | No puedes hablar | No usa ni mantiene: Boca y Voz | Sus turnos |
+| En una ilusión | Sufres lo que diga el genjutsu |  | Ganar la tirada de 14.5, que se repite sola cada turno, o que la dejen de mantener |
+| Asustado | Tienes miedo: solo puedes defenderte o alejarte | Solo usa: Defensa y Movimiento, sin Ataque ni Choque | Fin de la técnica o caer Inconsciente |
+| En pánico | El miedo te bloquea: solo puedes defenderte | Solo usa: Defensa, sin Ataque ni Choque | Fin de la técnica o caer Inconsciente |
+
+#### Parejas: siempre estás en uno de los dos
+
+| Estado | Qué te pasa | Categorías | Qué lo quita |
+|---|---|---|---|
+| Visible | El otro bando te ve |  | Pasar a Oculto |
+| Oculto | Ningún rival te ve. Ver 14.5 | Contra tu ataque, el rival no usa: Defensa ni Choque | Pasar a Visible |
+| Rastreado | Eres Visible siempre para el bando que te rastrea, y sabe que eres el Original aunque tengas clones |  | Que deje de rastrearte |
+| En el suelo | El de siempre. Te frenan los obstáculos y el terreno, y te afecta lo que lleva Suelo |  | Pasar a Volando, a Cayendo o a Bajo tierra |
+| Volando | Pasas por encima de los obstáculos | No le afecta: Suelo | Fin de la técnica, o un efecto de Volando a Cayendo |
+| Cayendo | Entre Volando y En el suelo. 1 acción y 0 de movimiento. Si llegas abajo, 1 de Daño por metro |  | Agarrarte, volar o llegar abajo |
+| Bajo tierra | Te alcanzan también el Raiden No Jutsu, un Terreno: hueco y quien también esté Bajo tierra | No le afecta: Todo, salvo Tierra | Salir, o el fin de la técnica |
+
+#### Te ayudan
+
+| Estado | Qué te pasa | Categorías | Qué lo quita |
+|---|---|---|---|
+| Concentrado | Recuperas Chakra cada segundo | No usa: Todo | Dejarlo, Interrumpir, un golpe que te quite el 20 % de la Vida máxima, o quedar Aturdido, Inmovilizado, Congelado, Dormido, Petrificado, Inconsciente o Cayendo |
+| En Postura Defensiva | El motor usa por ti la Esquiva o el Bloqueo contra cada Ataque |  | Acabar el turno |
+| Girando | Sigues en el Tsūga: embistes otra vez con 1 acción y pagas su Chakra cada turno | Solo usa: Clan Inuzuka | Deshacerlo, Interrumpir, o quedar Aturdido o Inmovilizado |
+| Protegido con armadura [X] | Cada golpe te quita X menos. No se gasta con los golpes; solo la baja Corroído. Ver 14.5 |  | Fin de la técnica o llegar a 0 |
+| Protegido con destructible [X] | Para el daño antes que tu Vida y se va gastando. Ver 14.5 |  | Fin de la técnica o llegar a 0 |
+| Inmune | Lo que nombra no te hace nada | No le afecta: lo que nombre | Fin de la técnica |
+| Gigante | +5 a las estadísticas de cuerpo, +1 a los modificadores y un Escudo de [FUE+CCK] que se rehace cada turno. No esquivas a quien no es gigante y solo entablas con otro gigante |  | Fin de la técnica |
+| Diminuto | +5 de Sigilo y −5 al resto del cuerpo; +1 a MDES y MINT, −1 a MFUE y MCCK. Haces la mitad de daño, esquivas sin cooldown y no bloqueas a quien no es diminuto |  | Fin de la técnica |
+| Sennin Inicial | Entras con 3 puntos de chakra natural y ganas 1 por turno. Tus jutsus de pacto suman [MCCKx2] de Daño sin gastar puntos. Reserva extra de 100 de Chakra | Puedes usar: Senpō, solo los de tu pacto | Salir. Con más de 7 puntos no puedes, salvo que tengas Sennin Perfecto |
+| Sennin Imperfecto | Entras con 5 puntos. +5 a las estadísticas de cuerpo, sin límite. Reserva extra de 200 de Chakra. Se junta con Sennin Inicial | Puedes usar: Senpō, solo los de tu pacto | Salir. Con más de 7 puntos no puedes |
+| Sennin Perfecto | Entras con 10 puntos y gastas 5 por turno. +10 a las estadísticas de cuerpo, sin límite, y el doble de Daño del Senjutsu. Reserva extra de 300 de Chakra. Se junta con Sennin Inicial | Puedes usar: Senpō, solo los de tu pacto | Salir, o no poder pagar los 5 puntos al acabar el turno |
+
+#### Qué eres
+
+Los que luchan aparte tienen 1 acción y 3 de movimiento propios. Los números valen si la técnica no dice otros.
+
+| Estado | Quién lo lleva | Qué tiene | Qué lo quita |
+|---|---|---|---|
+| Original | Quien ha creado clones | Un ataque contra ti puede ir a un Clon. Ver 14.5 | Que no quede ningún Clon sin descubrir |
+| Clon sólido | Cada copia que puede luchar | Parece el Original. 20 % de su Vida, 80 % de su Chakra, 5 menos en los atributos y 3 menos en las estadísticas de cuerpo | Quedar Aturdido, Inconsciente o sin Vida ni Chakra, él o su Original |
+| Clon ilusorio | Cada copia que solo engaña | Parece el Original. No actúa, no hace daño y no tiene Vida. Quien lo ataca gasta el ataque y sufre lo que diga la técnica | Que lo ataquen, el fin de la técnica, o que su Original quede Inconsciente o sin Vida ni Chakra |
+| Ninken | Solo el perro de un Inuzuka | 50 % de la Vida y 80 % del Chakra de su dueño, 5 menos en los atributos, 3 menos en las estadísticas de cuerpo y la Velocidad de su dueño más su [MDESx1] | Nada: lo lleva siempre |
+| Invocado | Invocaciones y seres creados por una técnica | Solo sabe la técnica para la que lo invocan. Invocarlo gasta 1 acción y el Chakra de su dueño, y eso ya paga su acción de ese turno. Cada turno siguiente que actúe se vuelve a pagar. Quedarse sin actuar no cuesta | Quedar sin Vida, el fin de la técnica, que su dueño lo retire, o que este quede Inconsciente o sin Chakra |
+| Jefe invocado | Los jefes de invocación | Su propia ficha, con su Vida, su Chakra y 3 acciones. Invocarlo gasta 1 acción y el Chakra de su dueño; tenerlo en el campo no cuesta, y él paga lo que lanza. Acude y se marcha si quiere: lo decide Claude según su carácter | Quedar sin Vida, marcharse, que su dueño lo retire, o que este quede Inconsciente o sin Chakra |
+
+#### Estados de la escena
+
+No los lleva un personaje: los lleva la escena y afectan a todos los que están en el mapa, de los dos bandos, también clones, Ninken e invocaciones. La escena tiene siempre un estado de momento y, si lo hay, uno de clima, los dos a la vez. Si varios dan Visión reducida, solo cuenta la mayor.
+
+**Momento**
+
+| Estado | Qué les pasa a todos | A quién no | Qué lo cambia |
+|---|---|---|---|
+| De día | Valen los efectos con la condición «de día» |  | Que pase el tiempo |
+| De noche | Visión reducida 5. Valen los efectos «de noche» | Quien esté a 10 metros de un fuego o a 5 de la lava, o tenga Ver a través | Que pase el tiempo |
+| Amanecer o anochecer | Valen los efectos «de día» y «de noche» |  | Que pase el tiempo |
+| Sin cielo | Cueva o interior cerrado: Visión reducida 5. No valen «de día» ni «de noche», y el clima no entra | Quien esté a 10 metros de un fuego o a 5 de la lava, o tenga Ver a través | Salir |
+
+**Clima**
+
+| Estado | Qué les pasa a todos | A quién no | Qué lo quita |
+|---|---|---|---|
+| Despejado | Nada |  | Otro clima |
+| Lluvia | El suelo queda Húmedo |  | Que pare u otro clima |
+| Nieve | El suelo queda Húmedo |  | Que pare u otro clima |
+| Niebla | Visión reducida 5 si es clara y 10 si es densa. Kiri empieza siempre con niebla clara | Quien tenga Ver a través. En la natural de Kiri, los de Kiri | Que se levante u otro clima |
+| Tormenta de arena | Visión reducida 10. Solo en Suna y su desierto | Quien esté en una cueva o tenga Ver a través | Que pare o irse de allí |
+| Húmedo | Se puede usar Hyōton de Yukigakure, y los de Yukigakure tienen 5 más de Control de Chakra |  | Acabar el combate |
+
+Húmedo también lo deja un ataque de Agua, y se suma a cualquier clima.
+
+**Clima de los Otenki**
+
+Lo pone una técnica de Clan Otenki y sustituye al clima que haya. Acaba con sus turnos, con otro clima o si el Otenki queda Inconsciente.
+
+| Estado | 25 % más de Daño | 25 % menos de Daño | Cuesta 10 menos | Cuesta 10 más | Además, a todos |
+|---|---|---|---|---|---|
+| Soleado | Fuego | Agua | Tierra | Viento |  |
+| Nublado | Rayo | Tierra | Agua | Fuego |  |
+| Lluvioso | Rayo | Fuego | Agua | Tierra | El suelo queda Húmedo |
+| Brumoso | Agua | Tierra | Viento | Rayo | Visión reducida 10, y no se ve a más de 15 metros |
+| Nevado | Viento | Rayo | Agua | Tierra | El suelo queda Húmedo |
+| Ventoso | Rayo | Tierra | Viento | Fuego | Ralentizado [MDESx1], o [MDESx2] con menos de 60 de Fuerza |
+| Caluroso | Tierra | Viento | Fuego | Agua | Chakra drenado 5 por turno. El agua y la nieve se secan a los 3 turnos |
+| Tormentoso | Rayo | Fuego | Viento | Tierra | El suelo queda Húmedo. Los ataques de Rayo llegan 5 metros más lejos |
+
+Las técnicas que potencian el clima o lo vuelven extremo dicen en su texto lo que cambian.
+
+### 14.5 Reglas que valen para varios
+
+#### Oculto y Visible
+
+Cada bando comparte lo que ve: si un solo rival te ve, eres Visible para todos los suyos. Vale igual para el jugador y para los enemigos. Clones, Ninken e invocaciones también ven para su bando.
+
+| Cómo te ocultas | Tirada | Hasta cuándo |
+|---|---|---|
+| Sin línea de visión: detrás de un árbol, una roca o un muro | Ninguna | Hasta que un rival tenga línea hasta ti |
+| Con Sigilo, a la vista o detrás de algo | Una por bando al ocultarte, y otra cada turno | Hasta que te descubran, ataques o te den |
+| Dentro del humo o la niebla densa | Una por bando al entrar, y otra cada turno, gratis | Hasta que salgas, se disipe, te descubran, ataques o te den |
+
+- Quién tira: por cada bando, solo el que mejor descubre, con su Sigilo, su visión y sus dōjutsu.
+- La tirada: 1d20 + Sigilo de quien se oculta, contra 1d20 + Sigilo de quien busca, menos su Visión reducida. Un 20 suma 5 más. Si empatan, lo descubren.
+- La marca: los rivales solo pueden apuntar a donde te vieron por última vez. Si no te han visto en todo el combate, no hay marca.
+- Salir de detrás de algo: de Oculto a Visible en cuanto un rival tenga línea hasta ti. Con el efecto Sigilo ganado, sigues Oculto.
+- Ver no es alcanzar: si te ve un compañero suyo, el árbol sigue parando el ataque del rival.
+
+#### Clones
+
+- Una tirada cada turno; si la gana el rival, descubre un Clon, que sale en el mapa con los ojos en X.
+- Si lo pierde de vista, vuelve a engañarlo.
+- El Sharingan los distingue sin tirar.
+
+#### Qué para un golpe
+
+- Si se para todo el daño con una armadura, no entra ningún efecto. Si pasa algo de daño, entran.
+- Orden: primero Esquiva, Bloqueo, Choque y muros. A lo que pasa se le suma el Daño aumentado. Después restan, por orden, la Resistencia a su categoría, la Armadura destructible y la Armadura. Lo que queda quita Vida.
+- Varias destructibles se suman. De las normales solo cuenta la mayor.
+- Resistencia a… no es una armadura: es el propio cuerpo, que aguanta mejor solo lo que nombra.
+
+#### Robar Vida y Chakra
+
+- Cuánto: solo lo que el objetivo pierde de verdad, después de armaduras y defensas. Si no pierde nada, no se roba nada.
+- Al máximo: si quien roba ya está lleno, el objetivo lo pierde igual y lo que sobra se desperdicia.
+- Cuándo: al acertar, o al cerrar cada turno mientras siga el contacto o la técnica.
+- A dónde va: a quien roba, salvo que la técnica diga otra cosa.
+- Robar Salud es distinto: pasa puntos de la estadística, no de Vida.
+
+#### Varios estados a la vez
+
+Los que te dejan quieto no se suman, manda el más fuerte: Petrificado, Congelado, Dormido, Inmovilizado y Aturdido, en ese orden. Los demás conviven. Al acabar el combate solo siguen Sangrando y Lesionado, hasta que se curen.
+
+#### Lo que causa cada elemento
+
+Lo que causa todo jutsu de un elemento puro va en su jutsu base, no aquí: Katon causa Lesión; Fuuton, Sangrado; Raiton, Parálisis 1 turno; Suiton, Empuje; y Doton, Rocoso. Si la técnica pone además otro efecto, se aplican los dos: un Katon con «Quemadura 3 turnos» deja Lesionado y Quemado.
+
+#### Resistir y liberarse
+
+| Te hacen | Resistes con | Contra |
+|---|---|---|
+| Inmovilización o Control del cuerpo | Fuerza, sin dado | Inteligencia, sin dado |
+| Control de la mente | Destreza, sin dado | Inteligencia, sin dado |
+| Ilusión | 1d20 + Control de Chakra | 1d20 + Inteligencia |
+
+- Las técnicas de Clan Nara usan Control de Chakra en vez de Inteligencia. Si la técnica dice otra comparativa, vale la suya.
+- Si empatan, gana quien resiste.
+- Liberarse gasta 1 acción y repite la misma comparativa. Suma 10 por cada turno atrapado; en Inmovilizado [X], quien retiene suma X.
+- En una ilusión, la tirada se repite sola al acabar cada turno, sin gastar acción, desde el turno siguiente a caer. También suma 10 por turno, y un 20 suma 5 más. Con 1 acción se puede tirar otra vez.
+- Al salir de una ilusión se va todo lo que hacía, menos Sangrando, Lesionado, Infectado y Mareado.
+- Instinto De Supervivencia: si estás Controlado o En una ilusión y quien te tiene intenta hacerte daño, o percibes un ataque contra ti, pierde [MINTx5 tuyo] de Inteligencia ese turno para retenerte.
+
+#### Lo que salta solo
+
+No son efectos de una técnica: el motor los aplica en cuanto se cumplen sus condiciones, sin gastar nada más. Son dos golpes enfrentados, que entablan Taijutsu (13.5), y dos armas arrojadas que se cruzan en el aire (15.1).
+
+### 14.6 Acciones que no son técnicas
+
+| Acción | Efecto | A quién | Qué gasta | Herramienta |
+|---|---|---|---|---|
+| Rastrear (Ninken) | Deja Rastreado | Un rival | La acción del Ninken | `herramienta`, «olfatear» |
+| Marcar (Ninken) | Deja Rastreado, desde el momento | Hasta [MDESx1] rivales | La acción del Ninken | `herramienta`, «marcar» |
+| Mordisco | Daño [X] y Sangrado [X]. El Ninken: Daño [FUE/2] y Sangrado [MDESx1 de su dueño]. Categorías: Ataque, Taijutsu, Melee, Corte, Físico, Estado, Enemigos, Objetivo único e Instantáneo | Un rival a 2 m | 1 acción y 5 de Chakra de quien muerde | `tecnica_npc` |
+| Ocultarse | Sigilo: de Visible a Oculto, si gana la tirada | Uno mismo | 1 acción | `tirada_sigilo`; al moverse, con `moverse` |
+| Buscar | De Oculto a Visible, si gana la tirada | Un rival | Nada, una vez por turno y rival | `tirada_sigilo` con `buscar` |
+| Concentrarse | Deja Concentrado. Recupera Chakra: lo normal el primer segundo y 2 × Tenketsu cada segundo más | Uno mismo | 1 acción por segundo | `concentrarse` |
+| Regenerar Chakra | Recuperar Chakra 4 × Tenketsu | Uno mismo | 1 acción. Ese segundo no usa: Defensa | `regenerar_chakra` |
+| Meditar | 1 punto de chakra natural | Uno mismo | El turno | `senjutsu` |
+| Liberarse | Quita Inmovilizado o Controlado si gana la comparativa | Uno mismo | 1 acción | `resistir_control` con `liberandose` |
+| Agarrarse a la pared | Quita Cayendo | Uno mismo | 1 de movimiento |  |
+| Volver a empuñar | Quita Desarmado | Uno mismo | 1 acción |  |
+| Usar el Botiquín | Curación [MDESx2], o devuelve [MDESx1] de Salud o Velocidad, o para el Sangrado | Uno mismo o alguien a 2 m | 3 acciones |  |
+| Usar analgésicos | Devuelve [MINTx1] de una estadística de cuerpo y deja la misma Infección | Uno mismo o alguien a 2 m | 3 acciones |  |
+| Limpiarse | Quita la baba de Fushoku-Sei Suraimu | Uno mismo | Agua, un Suiton o un Fuuton |  |
+
+Moverse, atar un hilo o recoger un arma no llevan efecto. El daño de un sello o de una trampa es del objeto.
+
+### 14.7 Recursos de clan
+
+No son efectos ni estados: son contadores que lleva la ficha y que gastan las técnicas de ese clan.
+
+| Recurso | Clan | Para qué sirve | Cómo se gana y se gasta |
+|---|---|---|---|
+| Gordura | Akimichi | Cada punto invertido en un jutsu del clan suma 1 de Daño o Resistencia y 1 metro de tamaño | Empieza en 20 + [MCCKx1]. Vuelve al acabar el jutsu; si se lo superan, la pierde y la recupera comiendo |
+| Hidratación | Hōzuki | Hace daño por punto, o amortigua un golpe físico con el Suika No Jutsu | Empieza en su Tenketsu. Se gasta al usarla y vuelve al regenerar Chakra |
+| Furor | Shijin | Con 6 cargas Bis hace más daño, y desde la 10.ª crece con cada una | Una por Senritsu. Un turno sin Senritsu las pierde todas; Bis las consume |
+| Fuentes de agua | Terumi | Cubren el agua que pide un jutsu; cada una vale por 1 metro de radio | Empieza con [MCCKx1] y se gastan al usarlas |
+| Satetsu | Jiki | Cada técnica ocupa sus Unidades mientras dura | Dos, y una más por turno de Sabakuha en el mismo sitio. Si faltan, se sueltan las más antiguas |
+| Enjambres | Aburame | Cada uno que llega quita 2 de visión, y todos juntos hacen un solo Bloqueo de Tenketsu | Tantos como su Tenketsu, [MDESx1] a la vez. Mueren si pierden un choque o los atacan |
+| Rinkaichū | Aburame | Un Sangrado al entrar y otro cada turno, aunque se aleje | Mueren cuando quien los lleva recibe Sangrado o Lesión de su bando |
+| Enjambres | Kamizuru | Cada uno es un golpe aparte | Empieza con 1 y gana 1 por nivel de su árbol, hasta 4 |
+| Chakra natural | Cualquiera con Senjutsu | Cada punto gastado en un jutsu suma [MCCKx2] de Daño. También sirve para entrar en los modos Sennin | 1 por turno meditando, hasta 10. Quien se pasa del límite queda petrificado. |
+
+El motor lleva la cuenta, también la de los NPC de clan, y la enseña en `estado`. El detalle de cada uno está en `reglas-motor`, con el nombre de su clan.
 
 ---
 
@@ -1459,6 +1805,8 @@ La historia es larga y Claude puede perder el hilo. Para mantener la coherencia 
 ## 20. Estado del trabajo
 
 Normas completas y revisadas, y todos los documentos de técnicas resumidos. Tarea abierta: **blindar las normas** cuando el usuario las dé por cerradas: añadir entonces la norma de que las normas no se pueden cambiar, en `normas-juego-shinobi.md` y en `normas-jugador.md`. `normas-jugador.md` es la versión de este documento que la app muestra en «Normas del juego»: cada cambio de una norma que el jugador ve se copia también allí. Las tareas nuevas se anotan aquí y en el punto 7 de `indice.md`.
+
+Decisión del 31 de diciembre (sección 14 nueva, de Ivan): la 14 pasa a ser tres tablas, categorías, efectos y estados, con las reglas que valen para varios, las acciones que no son técnicas y los recursos de clan. El motor nuevo sale de ellas. Lo que solo vale para una técnica o un clan pasa a `reglas-motor.md`, sección 14, hasta que se escriba en cada técnica. Cambian estas reglas, de Ivan: la Quemadura con turnos es Daño por Turno, y lo que causa todo Katon es Lesión; sin aire se está Asfixiado, sin Infección; uno se oculta de todo el bando rival, también detrás de un obstáculo, y tira cada turno; contra quien ataca Oculto no hay defensa, tampoco desde el humo; con miedo o en pánico tampoco se choca; quien vuela cae también al aturdirlo, derribarlo o dejarlo inconsciente; Interrumpir corta lo Canalizado y lo que pide Concentración; una invocación tiene su propia acción y solo se paga cuando actúa; el Mordisco es una acción con Daño y Sangrado; la noche y el clima son estados de la escena; un estado sin duración escrita dura 1 turno si la técnica es Instantánea y mientras se mantenga si es Mantenida. Lo repetido entre la «Guía: combate», la 13 y la 14 queda en un solo sitio: la guía dice qué hace Claude; la 13 y la 14, qué pasa en el juego. Pendiente al revisar cada técnica: los nombres antiguos de la tabla de 14.1, las cuatro «Pasiva» que no lo son y las reglas de `tecnicas-invocaciones.md`.
 
 Decisión del 30 de diciembre (14.5 y 14.10, de Ivan): Armadura, Armadura destructible y Daño aumentado son efectos generales. Si una armadura para todo el daño, no entran efectos; primero la destructible y después la que resta; las destructibles se suman y de las que restan cuenta la mayor. Daño aumentado va siempre en tanto por ciento y varios se suman; Ryōshi No Rakuin, Bakuonpa y Kami No Ame, [MCCKx3] % (perder Resistencia es Daño aumentado). De Claude: se aplica tras el Bloqueo y antes de las armaduras; las Resistencias del cuerpo restan antes que ellas; la Tela Blindada no cubre la espalda; Nenkin No Yoroi se quita con `desactivar_tecnica`.
 

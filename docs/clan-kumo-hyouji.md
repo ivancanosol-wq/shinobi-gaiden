@@ -84,7 +84,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). El nivel 1 de una rama
 - **Gensora Shinban: Kumoryū Uragiri** (Especialidad · Nivel 4 · 100 de Chakra · HYOU302E)
   - No requiere sellos. Durante tres segundos el ninja gana ventaja para descubrir lo oculto y, con el arma imbuida en Katon, realiza una de las técnicas más emblemáticas del Moeru Honō: un amago de corte horizontal hacia delante, para darse la vuelta con ventaja de Velocidad o Destreza. Es lo bastante potente y diestro como para causar una Lesión grave en una extremidad.
   - **Efecto:** [CCKx2] de Daño - Lesión grave - [MDESx1] para Descubrir
-- **Kazoku No Tatū** (Especialidad · Nivel 5 · 75 de Chakra · HYOU303E)
+- **Kazoku No Tatū** (Especialidad · Nivel 5 · Sin coste indicado · HYOU303E)
   - Marca "superior" de la jerarquía Hyouji. Suele dibujarse solo a quienes han librado combates a muerte y resultado victoriosos. Cada vez que el shinobi elimina a un personaje con estadísticas, asimila una parte de su Salud o Chakra de forma pasiva, con tope. Cada vez que vence a un ninja puede sobrescribir las mejoras anteriores con las nuevas o mantener las anteriores.
   - **Efecto:** [MCCKx1] de Salud o Chakra Asimilado por Victoria (con tope)
 

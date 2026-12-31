@@ -68,6 +68,31 @@ describe('herramientas de documentos', () => {
     await expect(leerDocumento(rutaDocs).ejecutar({ documento: 'reglas-motor', seccion: '13.6' })).rejects.toThrow(ErrorHerramienta);
   });
 
+  it('la sección 14: tablas en las normas y lo propio de cada técnica en reglas-motor (Ivan, 31-12-2026)', async () => {
+    const r = (await leerNorma(rutaDocs, 'normas-juego-shinobi.md').ejecutar({ secciones: ['14.2', '14.4', '14.6'] })) as string;
+    expect(r).toContain('### 14.2 Categorías');
+    expect(r).toContain('| Asfixiado |');
+    expect(r).toContain('| Mordisco |');
+    const narrador = leerDocumento(rutaDocs, { narrador: true });
+    for (const tema of ['Ninken', 'Clones', 'Akimichi', 'Aburame', 'Ver y no ver']) {
+      expect(await narrador.ejecutar({ documento: 'reglas-motor', seccion: tema })).toMatch(/^### /);
+    }
+    expect(await narrador.ejecutar({ documento: 'reglas-motor', seccion: 'Ninken' })).toContain('Garōga Kaidō');
+  });
+
+  it('cada estado que da un efecto existe en la tabla de estados', async () => {
+    const normas = await seccionesDe(rutaDocs, 'normas-juego-shinobi.md');
+    const filas = (id: string) =>
+      buscarSeccion(normas, id)!.texto.split('\n').filter((l) => l.startsWith('| ')).map((l) => l.split('|').map((c) => c.trim()));
+    const estados = new Set(filas('14.4').map((f) => f[1]!.replace(/ \[X\]$/, '')));
+    const faltan = filas('14.3')
+      .filter((f) => f.length > 8 && f[1] !== 'Efecto' && f[5])
+      .flatMap((f) => f[5]!.replace(/^(Al usuario|Inmune a eso)/, (m) => (m === 'Inmune a eso' ? 'Inmune' : '')).split(/, | o |\. A cada copia, |; si es Velocidad, /))
+      .map((s) => s.replace(/ \[X\]$/, '').trim().replace(/^(Imperfecto|Perfecto)$/, 'Sennin $1'))
+      .filter((s) => s !== 'X turnos' && /^[A-ZÁÉÍÓÚ]/.test(s) && !estados.has(s));
+    expect(faltan).toEqual([]);
+  });
+
   it('leer_tecnica', async () => {
     const r = (await leerTecnica(rutaDocs).ejecutar({ ids: ['hyug001r', 'XXXX000X'] })) as string;
     expect(r).toContain('Hakke No Jutsu');

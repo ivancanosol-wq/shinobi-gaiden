@@ -55,7 +55,7 @@ export function leerDocumento(rutaDocs: string, opciones: { narrador?: boolean }
     definicion: {
       name: 'leer_documento',
       description:
-        'Lee una sección de un documento de consulta: «resumen-clanes» (secciones por aldea o por clan, por ejemplo «Konoha» o «Hyūga»), «tecnicas-academia» (por árbol: «Taijutsu», «Defensivo», «Bukijutsu», «Resistencia»), «tecnicas-aldeas», «tecnicas-generales», «elemento-katon»… y «clan-<aldea>-<clan>» (por ejemplo «clan-konoha-hyuga»). El narrador también: «personajes-del-mundo», «tecnicas-npc», «lore», «fichas-npc» (cómo crear la ficha de un NPC, entero) y «reglas-motor» (las mecánicas de combate con todo su detalle, con los números de la sección 13: «13.6»). Sin sección, devuelve el índice del documento.',
+        'Lee una sección de un documento de consulta: «resumen-clanes» (secciones por aldea o por clan, por ejemplo «Konoha» o «Hyūga»), «tecnicas-academia» (por árbol: «Taijutsu», «Defensivo», «Bukijutsu», «Resistencia»), «tecnicas-aldeas», «tecnicas-generales», «elemento-katon»… y «clan-<aldea>-<clan>» (por ejemplo «clan-konoha-hyuga»). El narrador también: «personajes-del-mundo», «tecnicas-npc», «lore», «fichas-npc» (cómo crear la ficha de un NPC, entero) y «reglas-motor» (las mecánicas de combate con todo su detalle, con los números de la sección 13: «13.6»; y lo propio de cada técnica o clan, por su nombre: «Ninken», «Clones», «Akimichi»). Sin sección, devuelve el índice del documento.',
       input_schema: {
         type: 'object',
         properties: { documento: { type: 'string' }, seccion: { type: 'string' } },

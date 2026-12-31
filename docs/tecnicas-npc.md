@@ -1180,8 +1180,8 @@ Cada uno usa el molde de clan (jutsu base, 3 ramas, y en cada rama un jutsu, has
 
 **Especialidades**
 
-- **Saibou Haishutsu** (Especialidad · Nivel 4 · 50 de Salud · TENB301E)
-  - Posa la mano y transfiere carne de su cuerpo al del otro para cerrar sus heridas a costa de la Salud del usuario. Es tan efectiva que cierra heridas graves mientras el objetivo no esté caído; el usuario aparenta varios años menos y pierde −10 a todas las estadísticas hasta restaurar su energía vital. Mejora desde el nivel 5.
+- **Saibou Haishutsu** (Especialidad · Nivel 4 · 50 de Vida · TENB301E)
+  - Posa la mano y transfiere carne de su cuerpo al del otro para cerrar sus heridas a costa de la Vida del usuario. Es tan efectiva que cierra heridas graves mientras el objetivo no esté caído; el usuario aparenta varios años menos y pierde −10 a todas las estadísticas hasta restaurar su energía vital. Mejora desde el nivel 5.
   - **Efecto:** [MCCKx3] de Curación - −10 a las estadísticas del usuario
 - **Saibou Kyuoin** (Especialidad · Nivel 4 · 50 de Chakra por turno · TENB302E)
   - Forma una aguja de [CCK/2] de Resistencia que clava en un ser vivo y drena su carne y energía vital, curando al usuario y devolviendo su aspecto habitual. La víctima pierde tanta Salud como la restaurada, sin bajar de 1.

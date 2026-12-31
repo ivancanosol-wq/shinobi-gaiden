@@ -13,7 +13,7 @@ Todos están en la carpeta `docs/` del repositorio `shinobi-gaiden` (fuente com�
 | Documento | Qué contiene | Cuándo leerlo |
 |---|---|---|
 | `normas-juego-shinobi.md` | **Todas las reglas** (20 secciones, ver punto 3). Fuente de verdad. | Ante cualquier duda de regla; antes de editar otro documento |
-| `reglas-motor.md` | Las mecánicas de combate de la sección 13 (desde la 13.2) con todo su detalle, con los mismos números: lo que aplica el motor. Es parte de las normas | Al tocar el motor o una regla de combate; el narrador, solo si duda (`leer_documento`) |
+| `reglas-motor.md` | Las mecánicas de combate de la sección 13 (desde la 13.2) con todo su detalle, con los mismos números: lo que aplica el motor. Su sección 14 reúne lo propio de cada técnica y de cada clan. Es parte de las normas | Al tocar el motor o una regla de combate; el narrador, solo si duda (`leer_documento`) |
 | `lore.md` | Canon de Naruto, aldeas, clanes y sus especialidades, y la época del juego (Kage actuales, organizaciones) | Ambientación, clanes, aldeas, policía de cada aldea |
 | `personajes-del-mundo.md` | Situación del mundo, 5 Kage, 12 Sannin, 3 organizaciones con 12 fichas, 6 villanos preparados, 13 fichas de sabios y jefes invocados | Crear historias; fichas de personajes del mundo y bosses |
 | `resumen-clanes.md` | Los 45 clanes: afinidad elemental, jutsu base y 3 ramas | Consulta rápida antes de abrir un archivo de clan |
@@ -51,7 +51,8 @@ El nombre va en minúsculas y sin acentos ni macrones (Hyūga = `hyuga`, Hōzuki
 | Una regla (combate, Bingo, rangos, misiones...) | `normas-juego-shinobi.md`, sección según el punto 3 |
 | Fórmula de Vida y Chakra | normas 6.3 |
 | Estructura de un árbol y topes por nivel | normas 10 |
-| Qué significa un efecto de una técnica (Inmovilización, Daño por Turno...) | normas 14 |
+| Qué es una categoría, qué hace un efecto o qué le pasa a quien tiene un estado | normas 14.2, 14.3 y 14.4 |
+| Lo que solo vale para una técnica o un clan (Ninken, clones, Gordura...) | `reglas-motor.md`, sección 14 |
 | Cómo se aprende una técnica, un elemento o un pacto, y cuándo hace falta maestro | normas 11 y 12 |
 | Qué es una misión y cuándo empieza y termina | normas 4 (inicio) |
 | Cuándo un ninja es renegado | normas 9.3 |
@@ -99,7 +100,7 @@ Las normas están ordenadas en 7 partes, siguiendo el camino del jugador, más d
 
 **Parte 5: Combate**
 13. Combate: turno (iniciativa, 3 acciones, 3 de movimiento y un Hide, respiración), inconsciencia y muerte (nada automático), niveles de jutsu, técnicas básicas, Entablar Taijutsu, Sigilo y Hide, 13.7 Choque e interrupciones, 13.8 Ventajas, comparativas e ilusiones, 13.9 Grupos, 13.10 Después del combate (recuperación de Vida y Chakra, heridas y tratamientos, huir y rendirse), 13.11 Escenario, movimiento y caídas, 13.12 Trampas y emboscadas, 13.13 Alcance y apuntar, 13.14 Hilos, sellos y humo, 13.15 Terreno; lo que vale solo para algunas técnicas: 13.16 Sombras de los Nara, 13.17 Insectos de los Aburame, 13.18 Jutsus que levantan, abren o tapan el terreno, 13.19 Jutsus de arena, lava, fuego, hielo, agua y vuelo
-14. Efectos y estadísticas de cuerpo en combate; glosario de efectos de las técnicas
+14. Categorías, efectos y estados: 14.1 Cómo se lee una técnica, 14.2 Categorías, 14.3 Efectos, 14.4 Estados (también los de la escena: noche y clima), 14.5 Reglas que valen para varios, 14.6 Acciones que no son técnicas, 14.7 Recursos de clan
 
 **Parte 6: Objetos y Tienda**
 15. Inventario y objetos, precios en Ryos (15.5), Tienda (15.6)
@@ -187,6 +188,8 @@ Todo lo que está en los documentos está acordado con el usuario. Lo nuevo que 
 - **Blindar las normas** cuando el usuario las dé por cerradas: añadir entonces la norma de que las normas no se pueden cambiar, en `normas-juego-shinobi.md` y en `normas-jugador.md`.
 
 Todos los documentos de técnicas están resumidos al mismo estilo.
+
+**Decisión del 31 de diciembre (sección 14 nueva, de Ivan):** la 14 de las normas son tablas de categorías, efectos y estados; lo propio de cada técnica pasa a `reglas-motor.md`, sección 14, y lo repetido con la «Guía: combate» queda en un solo sitio. Las reglas que cambian, en normas 20. Pendiente: la sección 14 de `normas-jugador.md`, que sigue como estaba, y revisar cada técnica.
 
 **Decisión del 24 de diciembre (técnicas que no encajaban, de Ivan):** diez arreglos en el motor y Sanpō Fūin con clones de cualquier técnica o aliados que hayan aprendido el pacto (normas 10.1, 11, 13.11 y 14). Queda leer enteras, con el mismo criterio, las técnicas de los clanes, Suiton, Yin, Yang, academia, invocaciones, Senjutsu y NPC.
 
