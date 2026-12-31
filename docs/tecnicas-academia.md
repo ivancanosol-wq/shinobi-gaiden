@@ -153,7 +153,7 @@ Los cuatro árboles con los que empiezan todos los personajes: Taijutsu, Defensi
   - El usuario gira el cuerpo y redirige la fuerza de una ofensiva física: el daño extra que venga de mejoras se desvía y no lo recibe, hasta el máximo que indica el efecto. Solo vale contra ataques físicos directos, no contra técnicas elementales ni de área. Va con el Bloqueo, sin gastar otra acción. Cuerpo a cuerpo, devuelve ese daño desviado a su atacante.
   - **Efecto:** [MFUEx5] de Daño Desviado
 - **Kōgeki No Kōtai** (Especialidad · Nivel 1 · Sin coste indicado · DEFE203E)
-  - Tras un bloqueo exitoso, el usuario responde con un contragolpe inmediato. Solo puede ser un Taijutsu, es sigiloso y exige estar a rango y no haber sido desplazado por el ataque. De forma pasiva, parte del daño del ataque (la que indica el efecto, y como mucho la mitad) pasa directamente al usuario sin reducir la resistencia del bloqueo, que así dura más.
+  - Tras un bloqueo exitoso, el usuario responde con un contragolpe inmediato. Solo puede ser un Taijutsu, es sigiloso y exige estar a rango y no haber sido desplazado por el ataque. Además, en cada golpe que bloquea, el usuario puede elegir que parte del daño (la que indica el efecto, y como mucho la mitad) le llegue directamente sin reducir la resistencia del bloqueo, que así dura más.
   - **Efecto:** [MFUEx10] de Daño
 
 **Mejoras**

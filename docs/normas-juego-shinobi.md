@@ -1373,6 +1373,7 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Efecto | Categorías | Qué hace | Estado que da | Estado que quita | Estado que cambia |
 |---|---|---|---|---|---|
 | Resistencia [X] | Defensa, si protege a alguien | Lo que aguanta antes de romperse |  |  |  |
+| Dejar pasar [X] | Ninguna: es el precio de la técnica | De un golpe que bloquea, X de Daño le quita Vida en vez de gastar la Resistencia del Bloqueo. No trae los efectos del golpe, y el Bloqueo cuenta como que lo ha parado |  |  |  |
 | Esquivar [nivel X] | Defensa, Usuario | Un ataque de nivel X o menos no le da. Gasta 1 de movimiento y tanto potencial como el nivel de la Esquiva |  |  |  |
 | Chocar | Defensa, Usuario o Aliados | El siguiente Ninjutsu con Daño que lance en el turno choca con el que le llegue a él, o a un aliado que tenga a su alcance: gana el mayor y la diferencia sigue (13.7). Si la técnica dice «Contra Arma», también choca así un arma con otra, sin lanzar Choque antes |  |  |  |
 | Umbral [X] | Defensa, Buff, Usuario | Si quien lo retiene no le gana por más de X, el estado no es total: la técnica dice qué puede hacer |  |  | Inmovilizado, Controlado o En una ilusión: no es total |
@@ -1978,6 +1979,8 @@ Decisión del 31 de diciembre (condiciones de arma): se añaden a la lista de 14
 Decisión del 31 de diciembre (Ocultar, de Ivan): lo que escondes queda Oculto si ganas la tirada, y tú sigues como estabas.
 
 Decisión del 31 de diciembre (Henge, de Ivan): efecto Disfrazarse y estado Disfrazado, para Henge Yang, Henge Yin y Henka Busōshiki.
+
+Decisión del 31 de diciembre (Kōgeki No Kōtai, de Ivan): el jugador elige en cada golpe si deja pasar parte del daño para que el Bloqueo dure más; antes pasaba siempre. Efecto nuevo: Dejar pasar.
 
 Decisión del 31 de diciembre (Aumento de duración, de Ivan): efecto nuevo, como Aumento de alcance pero con turnos. Con Mugen Hanshoku, la Esquiva dura 1 turno más.
 

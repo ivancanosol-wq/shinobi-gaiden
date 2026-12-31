@@ -9,13 +9,12 @@ def d(*a, afecta='Físico', mov='0', **k):
     return r
 # (propuesta, casilla o None, expresión regular)
 PROPUESTAS = [
- (5, '¿Qué efecto?', r'Dejar pasar \[.+\]'),
  (6, '¿Cuándo?', r'Al perder'), (6, '¿Con qué matiz?', r'Solo mejoras \+ Misma técnica \+ Salvo Aliados'),
  (7, '¿Qué efecto?', r'Daño adicional \[.+\] de Primer elemento|Sumar efectos de Técnica vencida'), (7, '¿Con qué matiz?', 'Contra Primer elemento'),
  (8, '¿Cuándo?', r'Al defenderse \+ Sin un rival a 10 metros'), (8, '¿Con qué matiz?', r'Mismo objetivo \+ En el mismo segundo'),
 ]
 # Para qué sirve cada efecto propuesto
-NUEVOS = {'Dejar pasar': set(), 'Daño adicional': {'Apoyo', 'Buff'}, 'Sumar efectos': {'Apoyo'}}
+NUEVOS = {'Daño adicional': {'Apoyo', 'Buff'}, 'Sumar efectos': {'Apoyo'}}
 TB, TR, TE = [f'Técnica, Taijutsu, {p}' for p in ('Base', 'Rama', 'Especialidad')]
 NR, NE = 'Técnica, Ninjutsu, Rama', 'Técnica, Ninjutsu, Especialidad'
 sin = ('Ninguna', 'Ninguno')
@@ -67,7 +66,7 @@ SECCION = [
   ('En respuesta','Rama','Contraataque [lo que resta Resistencia a Físico]','Contra Melee','Defensa, Ataque, Buff',E,N,'Al momento')]),
  d('DEFE203E','Kōgeki No Kōtai',TE,'Pasiva','Usuario','0','0','1',*sin,'Nada','Ninguno','Sin tope',[
   ('Al defenderse + Con un rival a 2 metros','Rama','Sumar efectos de Golpe sigiloso','En la siguiente acción + En Taijutsu + Mismo objetivo','Apoyo',U,N,'Final del turno siguiente'),
-  ('En respuesta','Rama','Dejar pasar [MFUEx10, la mitad como mucho]','Ninguno','Ninguna',U,N,'Al momento')])],
+  ('En respuesta','Rama','Dejar pasar [MFUEx10, la mitad del Daño como mucho]','Opcional','Ninguna',U,N,'Al momento')])],
  [(q,n,c,('Al lanzarla','Rama',f'Resistencia [{f}]','Acumulable','Defensa',U,N,'Mientras dure')) for q,n,c,f in
   (('1','Cero','10','MFUEx1'),('1','1','15','MFUEx2'),('1','1','20','MFUEx3'),('1','Cero','10','MCCKx1'),('1','1','15','MCCKx2'),('1','1','20','MCCKx3'))]),
 ('Rama 3', [

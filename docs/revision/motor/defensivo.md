@@ -200,7 +200,7 @@
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Al defenderse + Con un rival a 2 metros | Rama | Sumar efectos de Golpe sigiloso | En la siguiente acción + En Taijutsu + Mismo objetivo | Apoyo | Usuario | Ninguno | Final del turno siguiente |
-| En respuesta | Rama | Dejar pasar [MFUEx10, la mitad como mucho] | Ninguno | Ninguna | Usuario | Ninguno | Al momento |
+| En respuesta | Rama | Dejar pasar [MFUEx10, la mitad del Daño como mucho] | Opcional | Ninguna | Usuario | Ninguno | Al momento |
 
 ### Mejoras de la Rama 2
 
