@@ -26,7 +26,7 @@ ARMAS = {'Arma empuñada', 'Arma arrojada'}
 nombra = lambda c: c in CATS or c in ARMAS
 def cond(p):
     m = re.fullmatch(r'(Con|Sin) (?:un rival )?(.+)', p)
-    if m and m[2] in EST: return True
+    if m and all(e in EST for e in m[2].split(' o ')): return True
     if p in ('Con una sola arma', 'Con varias armas', 'Con una mano libre', 'Con el mismo Tamaño', 'Con más Tamaño') or re.fullmatch('Con un arma (pequeña|mediana|grande)', p): return True
     if p == 'Con ventaja' or re.fullmatch(r'(Con|Sin) un rival a \d+ metros', p): return True
     # Requisito de un atributo (Ivan, 31-12-2026): sin él no se puede usar
@@ -37,7 +37,8 @@ def cond(p):
     # Afinidad elemental: los elementos de la afinidad de su clan que ya ha aprendido (Ivan, 31-12-2026)
     if p == 'Con el mismo elemento': return True
     return p.startswith('Tener ') and (p[6:] in TEC or p[6:] == 'Afinidad elemental')
-def cuando(x): return all(p in CUANDO or cond(p) for p in x.split(' + ')) and any(p in CUANDO for p in x.split(' + '))
+def al(p): return p in CUANDO or (p.startswith('Al recibir ') and all(e in EFE or e in CATS for e in p[11:].split(' o ')))
+def cuando(x): return all(al(p) or cond(p) for p in x.split(' + ')) and any(al(p) for p in x.split(' + '))
 def efecto(x):
     if re.fullmatch('[−+]' + fm + ' a su comparativa', x): return 'Ventaja en comparativa'
     m = re.fullmatch('([−+])' + fm + ' de (.+)', x)
@@ -122,9 +123,12 @@ def fila(n, f):
     if e:  # lo que sirve y el estado que da tienen que ser los de su tabla
         pide = {c.strip() for c in EFE[e if e in EFE else base(e)][1].split('.')[0].split(',')} & set(FUN)
         pone = set(f[4].split(', ')) - {'Ninguna'}
+        # Lo malo que cae sobre el propio usuario no pone categoría (normas 14.3)
+        propio = 'Estado' in EFE[e][1] and pide <= {'Debilitar'} and f[5] == 'Usuario'
+        if propio: pide = set()
         if pide != pone: mal.append((n, 'para qué sirve no cuadra', f'{f[2]}: {f[4]}, y la tabla dice {sorted(pide)}'))
         quien = {q for q in ('Usuario', 'Aliados', 'Enemigos') if q in EFE[e][1]}  # Comparativa no dice a quién
-        if quien and not set(f[5].split(', ')) <= quien: mal.append((n, 'a quién no cuadra', f'{f[2]}: {f[5]}, y la tabla dice {sorted(quien)}'))
+        if quien and not propio and not set(f[5].split(', ')) <= quien: mal.append((n, 'a quién no cuadra', f'{f[2]}: {f[5]}, y la tabla dice {sorted(quien)}'))
         da = EFE[e][3]
         for s in f[6].split(' o '):
             if (s == 'Ninguno') != (not da) or (s != 'Ninguno' and s not in da): mal.append((n, 'estado no cuadra', f'{f[2]}: {f[6]}, y la tabla dice {da}'))

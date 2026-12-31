@@ -1,0 +1,1013 @@
+[
+ {
+  "rama": "Base",
+  "tecnicas": [
+   {
+    "id": "RESI101B",
+    "nombre": "Instinto De Supervivencia",
+    "preguntas": {
+     "¿Qué es?": "Técnica, Taijutsu, Base, Requisito",
+     "¿Cómo afecta?": "Mental",
+     "¿Cuánto dura?": "Pasiva",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "0",
+     "¿Qué nivel?": "Cero",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Con Controlado o En una ilusión",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "En respuesta",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "−[MINTx5] de Inteligencia",
+      "¿Con qué matiz?": "Salvo Golpe sigiloso + Contra quien lo retiene",
+      "¿Para qué sirve?": "Debilitar",
+      "¿A quién?": "Enemigos",
+      "¿Qué estado da?": "Debilitado",
+      "¿Hasta cuándo?": "Este turno"
+     },
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "−[MINTx5] de Inteligencia",
+      "¿Con qué matiz?": "Contra quien lo retiene",
+      "¿Para qué sirve?": "Debilitar",
+      "¿A quién?": "Enemigos",
+      "¿Qué estado da?": "Debilitado",
+      "¿Hasta cuándo?": "Este turno"
+     }
+    ]
+   },
+   {
+    "id": "",
+    "nombre": "Liberarse",
+    "preguntas": {
+     "¿Qué es?": "Acción, Requisito",
+     "¿Cómo afecta?": "Físico, Mental",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1",
+     "¿Qué nivel?": "Ninguno",
+     "¿Con qué técnica va?": "Resistencia Física y Resistencia Mental y Resistencia Ilusoria",
+     "¿Cómo va con ella?": "Además",
+     "¿Qué pide?": "Con Inmovilizado o Controlado o En una ilusión",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Resistencia Física",
+      "¿Qué efecto?": "Comparativa [FUEx1]",
+      "¿Con qué matiz?": "Contra Físico",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Resistencia Mental",
+      "¿Qué efecto?": "Comparativa [DESx1]",
+      "¿Con qué matiz?": "Contra Mental",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Resistencia Ilusoria",
+      "¿Qué efecto?": "Comparativa [1d20+CCKx1]",
+      "¿Con qué matiz?": "Contra Genjutsu",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al ganar",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Quitar Inmovilizado",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al ganar",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Quitar Controlado",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al ganar",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Quitar En una ilusión",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   }
+  ],
+  "mejoras": []
+ },
+ {
+  "rama": "Rama 1",
+  "tecnicas": [
+   {
+    "id": "RESI001R",
+    "nombre": "Resistencia Física",
+    "preguntas": {
+     "¿Qué es?": "Técnica, Taijutsu, Rama, Requisito",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "0",
+     "¿Qué nivel?": "Cero",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Con Inmovilizado o Controlado",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al recibir Control o Inmovilización",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Comparativa [FUEx1]",
+      "¿Con qué matiz?": "Contra Físico",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Cada turno",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "+[10] a su comparativa",
+      "¿Con qué matiz?": "Acumulable + Contra Físico",
+      "¿Para qué sirve?": "Apoyo, Buff",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Mientras dure"
+     },
+     {
+      "¿Cuándo?": "Al ganar",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Quitar Inmovilizado",
+      "¿Con qué matiz?": "Contra Físico",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al ganar",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Quitar Controlado",
+      "¿Con qué matiz?": "Contra Físico",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "RESI101E",
+    "nombre": "Tekkō",
+    "preguntas": {
+     "¿Qué es?": "Técnica, Taijutsu, Especialidad, Requisito",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Mantenido",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "25",
+     "¿Cuánto Chakra por turno?": "15",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1",
+     "¿Qué nivel?": "1",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Con Inmovilizado o Controlado",
+     "¿Cooldown?": "1 turno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Cada turno",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "+[MFUEx2] de Fuerza",
+      "¿Con qué matiz?": "Acumulable + En Comparativa + Contra Físico",
+      "¿Para qué sirve?": "Apoyo, Buff",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Mientras dure"
+     },
+     {
+      "¿Cuándo?": "Al ganar",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "Agotar",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Agotado",
+      "¿Hasta cuándo?": "Final del turno siguiente"
+     }
+    ]
+   },
+   {
+    "id": "RESI102E",
+    "nombre": "Ugoki",
+    "preguntas": {
+     "¿Qué es?": "Técnica, Taijutsu, Especialidad, Requisito",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Mantenido",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "35",
+     "¿Cuánto Chakra por turno?": "25",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1",
+     "¿Qué nivel?": "2",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Con Inmovilizado o Controlado",
+     "¿Cooldown?": "1 turno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Mientras dure",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Umbral [MFUEx2]",
+      "¿Con qué matiz?": "Contra Físico",
+      "¿Para qué sirve?": "Apoyo, Buff",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Mientras dure"
+     },
+     {
+      "¿Cuándo?": "Mientras dure + Dentro del Umbral",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Permitir Movimiento",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Mientras dure"
+     },
+     {
+      "¿Cuándo?": "Mientras dure + Dentro del Umbral + Con un rival a 2 metros",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Permitir Taijutsu",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Mientras dure"
+     },
+     {
+      "¿Cuándo?": "Mientras dure + Dentro del Umbral",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "−[MFUEx2] de Velocidad",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ralentizado",
+      "¿Hasta cuándo?": "Mientras dure"
+     }
+    ]
+   },
+   {
+    "id": "RESI103E",
+    "nombre": "Jihi",
+    "preguntas": {
+     "¿Qué es?": "Técnica, Taijutsu, Especialidad, Requisito",
+     "¿Cómo afecta?": "Físico",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "0",
+     "¿Qué nivel?": "Cero",
+     "¿Con qué técnica va?": "Rama",
+     "¿Cómo va con ella?": "Además",
+     "¿Qué pide?": "Con Inmovilizado o Controlado",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Encadenar Instinto De Supervivencia [1]",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "−[7-MFUE] de Velocidad",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ralentizado",
+      "¿Hasta cuándo?": "Final del turno siguiente"
+     }
+    ]
+   }
+  ],
+  "mejoras": [
+   {
+    "cuantas": "1",
+    "nivel": "Cero",
+    "chakra": "5",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "+[MCCKx1] de Fuerza",
+    "¿Con qué matiz?": "En Comparativa",
+    "¿Para qué sirve?": "Apoyo, Buff",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Siguiente comparativa"
+   },
+   {
+    "cuantas": "1",
+    "nivel": "1",
+    "chakra": "15",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "+[MCCKx2] de Fuerza",
+    "¿Con qué matiz?": "En Comparativa",
+    "¿Para qué sirve?": "Apoyo, Buff",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Siguiente comparativa"
+   },
+   {
+    "cuantas": "1",
+    "nivel": "2",
+    "chakra": "25",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "+[MCCKx3] de Fuerza",
+    "¿Con qué matiz?": "En Comparativa",
+    "¿Para qué sirve?": "Apoyo, Buff",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Siguiente comparativa"
+   },
+   {
+    "cuantas": "1",
+    "nivel": "Cero",
+    "chakra": "5",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "+[MDESx1] de Fuerza",
+    "¿Con qué matiz?": "En Comparativa",
+    "¿Para qué sirve?": "Apoyo, Buff",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Siguiente comparativa"
+   },
+   {
+    "cuantas": "1",
+    "nivel": "1",
+    "chakra": "15",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "+[MDESx2] de Fuerza",
+    "¿Con qué matiz?": "En Comparativa",
+    "¿Para qué sirve?": "Apoyo, Buff",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Siguiente comparativa"
+   },
+   {
+    "cuantas": "1",
+    "nivel": "2",
+    "chakra": "25",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "+[MDESx3] de Fuerza",
+    "¿Con qué matiz?": "En Comparativa",
+    "¿Para qué sirve?": "Apoyo, Buff",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Siguiente comparativa"
+   }
+  ]
+ },
+ {
+  "rama": "Rama 2",
+  "tecnicas": [
+   {
+    "id": "RESI002R",
+    "nombre": "Resistencia Mental",
+    "preguntas": {
+     "¿Qué es?": "Técnica, Ninjutsu, Rama, Requisito",
+     "¿Cómo afecta?": "Mental",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "0",
+     "¿Qué nivel?": "Cero",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Con Controlado",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al recibir Control",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Comparativa [DESx1]",
+      "¿Con qué matiz?": "Contra Mental",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Cada turno",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "+[10] a su comparativa",
+      "¿Con qué matiz?": "Acumulable + Contra Mental",
+      "¿Para qué sirve?": "Apoyo, Buff",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Mientras dure"
+     },
+     {
+      "¿Cuándo?": "Al ganar",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Quitar Controlado",
+      "¿Con qué matiz?": "Contra Mental",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "RESI201E",
+    "nombre": "Tōsō",
+    "preguntas": {
+     "¿Qué es?": "Técnica, Ninjutsu, Especialidad, Requisito",
+     "¿Cómo afecta?": "Mental",
+     "¿Cuánto dura?": "Mantenido",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "25",
+     "¿Cuánto Chakra por turno?": "15",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1",
+     "¿Qué nivel?": "1",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Con Controlado",
+     "¿Cooldown?": "1 turno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Cada turno",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "+[MDESx2] de Destreza",
+      "¿Con qué matiz?": "Acumulable + En Comparativa + Contra Mental",
+      "¿Para qué sirve?": "Apoyo, Buff",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Mientras dure"
+     },
+     {
+      "¿Cuándo?": "Al ganar",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "Agotar",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Agotado",
+      "¿Hasta cuándo?": "Final del turno siguiente"
+     }
+    ]
+   },
+   {
+    "id": "RESI202E",
+    "nombre": "Futatsu",
+    "preguntas": {
+     "¿Qué es?": "Técnica, Ninjutsu, Especialidad, Requisito",
+     "¿Cómo afecta?": "Mental",
+     "¿Cuánto dura?": "Mantenido",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "35",
+     "¿Cuánto Chakra por turno?": "25",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1",
+     "¿Qué nivel?": "2",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Con Controlado",
+     "¿Cooldown?": "1 turno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Mientras dure",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Umbral [MDESx2]",
+      "¿Con qué matiz?": "Contra Mental",
+      "¿Para qué sirve?": "Apoyo, Buff",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Mientras dure"
+     }
+    ]
+   },
+   {
+    "id": "RESI203E",
+    "nombre": "Ranhansha",
+    "preguntas": {
+     "¿Qué es?": "Técnica, Ninjutsu, Especialidad, Requisito",
+     "¿Cómo afecta?": "Mental",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "0",
+     "¿Qué nivel?": "Cero",
+     "¿Con qué técnica va?": "Rama",
+     "¿Cómo va con ella?": "Además",
+     "¿Qué pide?": "Con Controlado",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Encadenar Instinto De Supervivencia [1]",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Mareo [7-MDES]",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Mareado",
+      "¿Hasta cuándo?": "Final del turno siguiente"
+     }
+    ]
+   }
+  ],
+  "mejoras": [
+   {
+    "cuantas": "1",
+    "nivel": "Cero",
+    "chakra": "5",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "+[MCCKx1] de Destreza",
+    "¿Con qué matiz?": "En Comparativa",
+    "¿Para qué sirve?": "Apoyo, Buff",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Siguiente comparativa"
+   },
+   {
+    "cuantas": "1",
+    "nivel": "1",
+    "chakra": "15",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "+[MCCKx2] de Destreza",
+    "¿Con qué matiz?": "En Comparativa",
+    "¿Para qué sirve?": "Apoyo, Buff",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Siguiente comparativa"
+   },
+   {
+    "cuantas": "1",
+    "nivel": "2",
+    "chakra": "25",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "+[MCCKx3] de Destreza",
+    "¿Con qué matiz?": "En Comparativa",
+    "¿Para qué sirve?": "Apoyo, Buff",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Siguiente comparativa"
+   },
+   {
+    "cuantas": "1",
+    "nivel": "Cero",
+    "chakra": "5",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "+[MFUEx1] de Destreza",
+    "¿Con qué matiz?": "En Comparativa",
+    "¿Para qué sirve?": "Apoyo, Buff",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Siguiente comparativa"
+   },
+   {
+    "cuantas": "1",
+    "nivel": "1",
+    "chakra": "15",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "+[MFUEx2] de Destreza",
+    "¿Con qué matiz?": "En Comparativa",
+    "¿Para qué sirve?": "Apoyo, Buff",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Siguiente comparativa"
+   },
+   {
+    "cuantas": "1",
+    "nivel": "2",
+    "chakra": "25",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "+[MFUEx3] de Destreza",
+    "¿Con qué matiz?": "En Comparativa",
+    "¿Para qué sirve?": "Apoyo, Buff",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Siguiente comparativa"
+   }
+  ]
+ },
+ {
+  "rama": "Rama 3",
+  "tecnicas": [
+   {
+    "id": "RESI003R",
+    "nombre": "Resistencia Ilusoria",
+    "preguntas": {
+     "¿Qué es?": "Técnica, Ninjutsu, Rama, Requisito",
+     "¿Cómo afecta?": "Mental",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "0",
+     "¿Qué nivel?": "Cero",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Con En una ilusión",
+     "¿Cooldown?": "Ninguno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al recibir Genjutsu",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Comparativa [1d20+CCKx1]",
+      "¿Con qué matiz?": "Contra Genjutsu",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Cada turno",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Comparativa [1d20+CCKx1]",
+      "¿Con qué matiz?": "Contra Genjutsu",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Cada turno",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "+[10] a su comparativa",
+      "¿Con qué matiz?": "Acumulable + Contra Genjutsu",
+      "¿Para qué sirve?": "Apoyo, Buff",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Mientras dure"
+     },
+     {
+      "¿Cuándo?": "Al ganar",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Quitar En una ilusión",
+      "¿Con qué matiz?": "Contra Genjutsu",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     }
+    ]
+   },
+   {
+    "id": "RESI301E",
+    "nombre": "Gōryū",
+    "preguntas": {
+     "¿Qué es?": "Técnica, Ninjutsu, Especialidad, Requisito",
+     "¿Cómo afecta?": "Mental, Chakra",
+     "¿Cuánto dura?": "Mantenido",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "25",
+     "¿Cuánto Chakra por turno?": "15",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1",
+     "¿Qué nivel?": "1",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Con En una ilusión",
+     "¿Cooldown?": "1 turno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Cada turno",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "+[MCCKx2] de Control de Chakra",
+      "¿Con qué matiz?": "Acumulable + En Comparativa + Contra Genjutsu",
+      "¿Para qué sirve?": "Apoyo, Buff",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Mientras dure"
+     },
+     {
+      "¿Cuándo?": "Al ganar",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "Agotar",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Agotado",
+      "¿Hasta cuándo?": "Final del turno siguiente"
+     }
+    ]
+   },
+   {
+    "id": "RESI302E",
+    "nombre": "Meikaku",
+    "preguntas": {
+     "¿Qué es?": "Técnica, Ninjutsu, Especialidad, Requisito",
+     "¿Cómo afecta?": "Mental",
+     "¿Cuánto dura?": "Mantenido",
+     "¿Qué alcance tiene?": "Usuario",
+     "¿Cuántos metros?": "Ninguno",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "35",
+     "¿Cuánto Chakra por turno?": "25",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1",
+     "¿Qué nivel?": "2",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Con En una ilusión",
+     "¿Cooldown?": "1 turno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Mientras dure",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Umbral [MCCKx2]",
+      "¿Con qué matiz?": "Contra Genjutsu",
+      "¿Para qué sirve?": "Apoyo, Buff",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Mientras dure"
+     },
+     {
+      "¿Cuándo?": "Mientras dure + Dentro del Umbral",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Permitir Buscar",
+      "¿Con qué matiz?": "Contra quien lo retiene",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Mientras dure"
+     }
+    ]
+   },
+   {
+    "id": "RESI303E",
+    "nombre": "Hoshi Kai",
+    "preguntas": {
+     "¿Qué es?": "Técnica, Ninjutsu, Especialidad",
+     "¿Cómo afecta?": "Mental, Chakra",
+     "¿Cuánto dura?": "Instantáneo",
+     "¿Qué alcance tiene?": "Melee, Objetivo único",
+     "¿Cuántos metros?": "2",
+     "¿Con qué se hace?": "Nada",
+     "¿Dónde da?": "Donde sea",
+     "¿Cuánto Chakra?": "0",
+     "¿Cuánto Chakra por turno?": "0",
+     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuántas acciones?": "1",
+     "¿Qué nivel?": "Cero",
+     "¿Con qué técnica va?": "Ninguna",
+     "¿Cómo va con ella?": "Ninguno",
+     "¿Qué pide?": "Nada",
+     "¿Cooldown?": "1 turno",
+     "¿Cuántas veces?": "Sin tope"
+    },
+    "efectos": [
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "Comparativa [1d20+CCKx1]",
+      "¿Con qué matiz?": "Contra Genjutsu",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario, Aliados",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al ganar",
+      "¿De qué?": "Rama",
+      "¿Qué efecto?": "Quitar En una ilusión",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario, Aliados",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Encadenar Instinto De Supervivencia [1]",
+      "¿Con qué matiz?": "Opcional",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Bloqueo de Tenketsu [7-MCCK]",
+      "¿Con qué matiz?": "Opcional",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Tenketsu bloqueados",
+      "¿Hasta cuándo?": "Final del turno siguiente"
+     }
+    ]
+   }
+  ],
+  "mejoras": [
+   {
+    "cuantas": "1",
+    "nivel": "Cero",
+    "chakra": "5",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "+[MFUEx1] de Control de Chakra",
+    "¿Con qué matiz?": "En Comparativa",
+    "¿Para qué sirve?": "Apoyo, Buff",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Siguiente comparativa"
+   },
+   {
+    "cuantas": "1",
+    "nivel": "1",
+    "chakra": "15",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "+[MFUEx2] de Control de Chakra",
+    "¿Con qué matiz?": "En Comparativa",
+    "¿Para qué sirve?": "Apoyo, Buff",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Siguiente comparativa"
+   },
+   {
+    "cuantas": "1",
+    "nivel": "2",
+    "chakra": "25",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "+[MFUEx3] de Control de Chakra",
+    "¿Con qué matiz?": "En Comparativa",
+    "¿Para qué sirve?": "Apoyo, Buff",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Siguiente comparativa"
+   },
+   {
+    "cuantas": "1",
+    "nivel": "Cero",
+    "chakra": "5",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "+[MDESx1] de Control de Chakra",
+    "¿Con qué matiz?": "En Comparativa",
+    "¿Para qué sirve?": "Apoyo, Buff",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Siguiente comparativa"
+   },
+   {
+    "cuantas": "1",
+    "nivel": "1",
+    "chakra": "15",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "+[MDESx2] de Control de Chakra",
+    "¿Con qué matiz?": "En Comparativa",
+    "¿Para qué sirve?": "Apoyo, Buff",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Siguiente comparativa"
+   },
+   {
+    "cuantas": "1",
+    "nivel": "2",
+    "chakra": "25",
+    "¿Cuándo?": "Al lanzarla",
+    "¿De qué?": "Rama",
+    "¿Qué efecto?": "+[MDESx3] de Control de Chakra",
+    "¿Con qué matiz?": "En Comparativa",
+    "¿Para qué sirve?": "Apoyo, Buff",
+    "¿A quién?": "Usuario",
+    "¿Qué estado da?": "Ninguno",
+    "¿Hasta cuándo?": "Siguiente comparativa"
+   }
+  ]
+ }
+]

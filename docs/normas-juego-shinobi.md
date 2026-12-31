@@ -1382,7 +1382,6 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Dejar pasar [X] | Ninguna: es el precio de la técnica | De un golpe que bloquea, X de Daño le quita Vida en vez de gastar la Resistencia del Bloqueo. No trae los efectos del golpe, y el Bloqueo cuenta como que lo ha parado |  |  |  |
 | Esquivar [nivel X] | Defensa, Usuario | Un ataque de nivel X o menos no le da |  |  |  |
 | Chocar | Defensa, Usuario o Aliados | El siguiente Ninjutsu con Daño que lance en el turno choca con el que le llegue a él, o a un aliado que tenga a su alcance: gana el mayor y la diferencia sigue (13.7). Si la técnica dice «Contra Arma», también choca así un arma con otra, sin lanzar Choque antes |  |  |  |
-| Umbral [X] | Defensa, Buff, Usuario | Si quien lo retiene no le gana por más de X, el estado no es total: la técnica dice qué puede hacer |  |  | Inmovilizado, Controlado o En una ilusión: no es total |
 | Rocoso | Defensa, Físico, Tierra | Suma [CCK/2] a la Resistencia de la estructura, que se queda en el campo |  |  |  |
 | Armadura [X] | Defensa, Buff, Estado, Físico, Usuario o Aliados | Cubre el cuerpo: cada golpe quita X menos | Protegido con armadura [X] |  |  |
 | Armadura destructible [X] | Defensa, Buff, Estado, Físico, Usuario o Aliados | Cubre el cuerpo y para X de Daño en total antes de romperse | Protegido con destructible [X] |  | Protegido con destructible: otra se suma |
@@ -1415,6 +1414,7 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Aumento de alcance [X] | Apoyo, Buff, Usuario o Aliados | +X metros al Rango o al Radio de sus técnicas |  |  |  |
 | Aumento de duración [X] | Apoyo, Buff, Usuario o Aliados | La técnica que nombra dura X turnos más |  |  |  |
 | Ventaja en comparativa [X] | Apoyo, Buff, Usuario o Aliados | +X a su comparativa al retener, liberarse o entablar, según diga la técnica |  |  |  |
+| Umbral [X] | Apoyo, Buff, Usuario | Si quien lo retiene no le gana por más de X, el estado no es total: la técnica dice qué puede hacer |  |  | Inmovilizado, Controlado o En una ilusión: no es total |
 | Comparativa [X] | Ninguna: es el número con el que compara la técnica | Lo que pone al retener, resistir o entablar, en lugar de lo de 14.5 |  |  |  |
 | Abaratar técnicas [X] | Apoyo, Buff, Chakra, Usuario o Aliados | −X de Chakra al coste de sus técnicas, o de las que nombre |  |  |  |
 | Ahorrar acciones [X] de [qué] | Apoyo, Usuario | Lo que nombra gasta X acciones, en vez de las suyas. 0 es gratis |  |  |  |
@@ -1986,6 +1986,8 @@ Decisión del 31 de diciembre (condiciones de arma): se añaden a la lista de 14
 Decisión del 31 de diciembre (Ocultar, de Ivan): lo que escondes queda Oculto si ganas la tirada, y tú sigues como estabas.
 
 Decisión del 31 de diciembre (Henge, de Ivan): efecto Disfrazarse y estado Disfrazado, para Henge Yang, Henge Yin y Henka Busōshiki.
+
+Decisión del 31 de diciembre (árbol Resistencia, de Ivan): ninguna de sus 13 técnicas lleva Defensa, ni la pone el efecto Umbral, porque Defensa responde a un Ataque y aquí uno se suelta de un control. Instinto De Supervivencia lleva Debilitar y Enemigos.
 
 Decisión del 31 de diciembre (Esquivar, de Ivan): el efecto ya no dice lo que gasta; lo dice la técnica, con Gastar y con su movimiento. La Esquiva no cambia.
 
