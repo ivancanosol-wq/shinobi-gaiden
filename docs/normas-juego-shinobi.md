@@ -1193,7 +1193,7 @@ Cada técnica lleva todas las que cumpla.
 | Apoyo | Ayuda a quien la usa o a un aliado | No se responde con Defensa ni Choque: llega siempre |
 | Curación | Devuelve Vida o Salud, o revive | Quita los estados Infectado, Sangrando y Lesionado |
 | Terreno | Cambia el mapa | Su efecto va a todo el que entre, también a los aliados |
-| Sigilo | Oculta | Da el estado Oculto |
+| Sigilo | Oculta | Da el estado Oculto a quien la usa o a lo que esconde |
 | Visión | Descubre a quien se oculta | Cambia el estado Oculto a Visible, o pone Reducción de Sigilo |
 | Creación | Crea un clon, un ser o un arma | A un clon o un ser le da el estado Clon sólido, Clon ilusorio o Invocado |
 | Ninjutsu | Usa chakra | Su Ataque se responde con Defensa o Choque |
@@ -1204,7 +1204,7 @@ Cada técnica lleva todas las que cumpla.
 | Herramienta | Objeto que se gasta | Cada uso gasta 1 de munición |
 | Instantáneo | Se lanza, hace su efecto y termina | Interrumpir la corta solo en el segundo en que se lanza. El estado que deja dura 1 turno, si no se dice otra cosa |
 | Canalizado | Quien la usa sigue ocupado en ella | La cortan Interrumpir y los estados Inmovilizado, Congelado, Dormido, Petrificado, Aturdido e Inconsciente |
-| Concentración | Pide estar concentrado | La corta lo mismo que a Canalizado, el estado Cayendo y un Daño del 20 % de la Vida máxima |
+| Concentración | No puedes perder la concentración mientras dura | La corta lo mismo que a Canalizado, el estado Cayendo y un Daño del 20 % de la Vida máxima |
 | Mantenido | Se activa y sigue en marcha | La cortan no pagar su coste, deshacerla y el estado Inconsciente. El estado que deja dura mientras se mantenga, si no se dice otra cosa |
 | Pasiva | Funciona sola, sin activarla ni gastar | No se responde y nada la corta |
 | Melee | Cuerpo a cuerpo | Llega a 2 metros |
@@ -1250,7 +1250,7 @@ Cada técnica lleva todas las que cumpla.
 | Dōjutsu | Técnica de los ojos de un clan | Entran las que llevan Ojos + Clan + Técnica |
 | Senjutsu | Usa la energía natural | Entran las que reúnen o usan chakra natural. Solo las usa quien tiene un pacto |
 | Senpō | Técnica del modo Sennin | Solo se usa con un estado Sennin |
-| Invocación | Trae a un animal de un pacto | Entran todas las técnicas que invocan |
+| Invocación | Trae a un animal de un pacto | Entran todas las técnicas que invocan. Da el estado Invocado o Jefe invocado al animal |
 | Técnica | Jutsu, golpe o especialidad | Entra todo lo que no es una Acción |
 | Arma | Se empuña o se arroja | Entran todas las que se empuñan o se lanzan |
 | Acción | Se hace en combate sin ser una técnica | Entra todo lo que no es una Técnica |
