@@ -20,7 +20,7 @@ Lo que se hace en combate sin ser una técnica. Todas llevan además la categor�
 | Quitarse algo de encima | Apoyo, Físico, Instantáneo, Usuario | Se quita un sello explosivo pegado o un Tetsubishi clavado |  | 1 acción cada uno |
 | Limpiarse | Apoyo, Físico, Instantáneo, Usuario | Se quita la baba de Fushoku-Sei Suraimu | Quita Corroído | Agua, un Suiton o un Fuuton |
 | Empuñar un arma | Apoyo, Físico, Instantáneo, Usuario | La lleva a la mano, para atacar o bloquear con ella | Desarmada a Empuñada | Nada |
-| Volver a empuñar | Apoyo, Físico, Instantáneo, Usuario | Lo mismo, si te la quitó un Desarme | Desarmada a Empuñada | 1 acción |
+| Volver a empuñar | Apoyo, Físico, Instantáneo, Usuario | Llevar el arma a la mano, si te la quitó un Desarme | Desarmada a Empuñada | 1 acción |
 | Guardar un arma | Apoyo, Físico, Instantáneo, Usuario | Deja la mano libre | Empuñada a Desarmada | Nada |
 | Recoger un arma | Apoyo, Físico, Instantáneo, Melee, Usuario | Recupera un arma clavada o caída a 2 m o menos |  | 1 acción |
 | Combinar objetos | Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Usuario | Une hilo, sello o bomba de humo a un arma |  | 1 acción; sello e hilo en la misma arma, 3 |

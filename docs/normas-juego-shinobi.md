@@ -1679,7 +1679,7 @@ Van en la misma lista que las técnicas y se leen igual. Llevan la categoría Ac
 | Quitarse algo de encima | Acción, Apoyo, Físico, Instantáneo, Usuario | Se quita un sello explosivo pegado o un Tetsubishi clavado |  | 1 acción cada uno | `herramienta`, «recoger» |
 | Limpiarse | Acción, Apoyo, Físico, Instantáneo, Usuario | Se quita la baba de Fushoku-Sei Suraimu | Quita Corroído | Agua, un Suiton o un Fuuton | `huir_o_respirar`, «limpiar_baba» |
 | Empuñar un arma | Acción, Apoyo, Físico, Instantáneo, Usuario | La lleva a la mano, para atacar o bloquear con ella | Desarmada a Empuñada | Nada |  |
-| Volver a empuñar | Acción, Apoyo, Físico, Instantáneo, Usuario | Lo mismo, si te la quitó un Desarme | Desarmada a Empuñada | 1 acción |  |
+| Volver a empuñar | Acción, Apoyo, Físico, Instantáneo, Usuario | Llevar el arma a la mano, si te la quitó un Desarme | Desarmada a Empuñada | 1 acción |  |
 | Guardar un arma | Acción, Apoyo, Físico, Instantáneo, Usuario | Deja la mano libre | Empuñada a Desarmada | Nada |  |
 | Recoger un arma | Acción, Apoyo, Físico, Instantáneo, Melee, Usuario | Recupera un arma clavada o caída a 2 m o menos |  | 1 acción | `herramienta`, «recoger» |
 | Combinar objetos | Acción, Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Usuario | Une hilo, sello o bomba de humo a un arma |  | 1 acción; sello e hilo en la misma arma, 3 | `herramienta`, «atar» |
