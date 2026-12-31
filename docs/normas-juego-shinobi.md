@@ -1118,7 +1118,7 @@ Son las de las categorías, y se contestan con categorías. Todas contestan a to
 | Clan | La de su clan |
 | Qué deja | Estado, Buff, Daño por Turno |
 
-Lo que no es una categoría son sus datos: con qué técnica va, qué pide, nivel, Chakra, acciones, cooldown y, si lleva Rango, sus metros. Cómo se responde y qué la corta no se escribe: sale de la norma de sus categorías.
+Lo que no es una categoría son sus datos: con qué técnica va, qué pide, nivel, Chakra, acciones, cooldown, cuántas veces se usa, si tiene tope, y, si lleva Rango, sus metros. Cómo se responde y qué la corta no se escribe: sale de la norma de sus categorías.
 
 Cada efecto contesta además cuándo, qué hace, a quién (Usuario, Aliados o Enemigos) y cuánto dura. Si pasa y termina, «Al momento»; si deja un estado que hay que curar, «Hasta que se cure».
 
@@ -1277,14 +1277,14 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Corrosión [X] | Ataque, Daño por Turno, Estado, Físico, Enemigos | Corroe: −X de Vida cada turno y gasta la armadura | Corroído [X] |  | Protegido con armadura: baja X cada turno |
 | Infección [X] | Ataque, Daño por Turno, Estado, Físico, Enemigos | Infecta: quita Vida cada turno, y cada vez más | Infectado [X] |  |  |
 | Sangrado [X] | Ataque, Corte, Estado, Físico, Enemigos | Abre una herida que quita Salud | Sangrando, del nivel de X |  |  |
-| Lesión [X] | Ataque, Estado, Físico, Enemigos | Hiere y baja la Velocidad | Lesionado, del nivel de X |  |  |
+| Lesión [X] | Ataque, Estado, Físico, Enemigos | Hiere y baja la Velocidad. Con «acumulable», se suma a la que ya le causó esa técnica | Lesionado, del nivel de X |  | Lesionado: si es acumulable, su X sube |
 | Derribar | Ataque, Estado, Físico, Enemigos | Tira al suelo: levantarse gasta movimiento | Derribado |  | Volando a Cayendo |
 | Lanzar al aire | Ataque, Estado, Físico, Enemigos | Lo levanta del suelo y lo deja caer |  | Concentrado | En el suelo a Cayendo |
 | Empuje [X] | Ataque, Físico, Enemigos | Lo lanza X metros. Si choca, recibe de Daño los metros que faltaban |  |  | En el suelo a Cayendo, si se queda sin suelo |
 | Cargas | Ataque, Daño por Turno, Estado, Físico, Enemigos | Deja 1 carga de toxina, o las que diga la técnica. Máximo 10 a la vez | Cargado, con la primera carga |  | Cargado: otra carga se suma y vuelve a empezar la cuenta |
 | Robar Vida [X] | Ataque, Enemigos, Usuario | −Vida al objetivo y +Vida al usuario, la parte que indica (ver 14.5) |  |  |  |
 | Perforar [X] | Ataque, Enemigos | Ignora X en total de todo lo que pare el golpe: Bloqueo, muros, armaduras y Resistencia a… |  |  |  |
-| Golpe sigiloso | Ataque, Enemigos | Si gana la tirada de Sigilo, contra este golpe el objetivo no usa: Defensa ni Choque |  |  |  |
+| Golpe sigiloso | Ataque, Enemigos | Si gana la tirada de Sigilo, contra este golpe el objetivo no usa: Defensa ni Choque. Con «mismo objetivo», solo vale contra el rival al que dio el golpe anterior |  |  |  |
 | Entablar | Taijutsu, Físico, Estado, Usuario, Enemigos | Se enzarza cuerpo a cuerpo con el objetivo y comparan sus golpes (13.5) | Entablado, los dos |  |  |
 | Ventaja de Velocidad o Destreza | Ataque, Enemigos | Gana el empate en quién llega antes, y esquivarlo gasta 1 más de Esquiva |  |  |  |
 
@@ -1328,6 +1328,7 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Ilusión | Control, Genjutsu, Mental, Estado, Enemigos | Lo mete en un genjutsu y sufre lo que diga la técnica | En una ilusión |  |  |
 | Miedo | Control, Mental, Estado, Enemigos | Lo asusta: no puede atacar. En pánico, tampoco moverse | Asustado, o En pánico si lo dice |  |  |
 | Atraer | Control, Físico, Enemigos | Lo trae en línea recta hasta quedar a 1 metro del usuario, o los que diga la técnica. Un obstáculo lo para |  |  |  |
+| Sujetar | Control, Estado, Físico, Enemigos | No lo deja alejarse, pero hace todo lo demás | Sujetado |  |  |
 | Llevar consigo | Control, Físico, Enemigos | Al moverse, arrastra con él a quien tiene retenido |  |  |  |
 | Interrumpir | Control, Enemigos | Anula el jutsu que lanza en ese segundo. Se corta: Canalizado y Concentración. El Golpe Rápido lo lleva solo si respondes con él a un jutsu |  | Concentrado, Girando |  |
 | Desarme | Control, Estado, Físico, Enemigos | Le quita el arma de las manos | Desarmado |  |  |
@@ -1374,7 +1375,7 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Comparativa [X] | Ninguna: es el número con el que compara la técnica | Lo que pone al retener, resistir o entablar, en lugar de lo de 14.5 |  |  |  |
 | Abaratar técnicas [X] | Apoyo, Buff, Chakra, Usuario o Aliados | −X de Chakra al coste de sus técnicas, o de las que nombre |  |  |  |
 | Ahorrar acciones [X] de [qué] | Apoyo, Usuario | Lo que nombra gasta X acciones, en vez de las suyas. 0 es gratis |  |  |  |
-| Encadenar [técnica] [X] | Apoyo, Usuario | Justo después lanza lo que nombra, X veces como mucho, sin gastar otra acción. Cada una paga su Chakra |  |  |  |
+| Encadenar [técnica] [X] | Apoyo, Usuario | Justo después lanza lo que nombra, X veces como mucho, sin gastar otra acción. Cada una paga su Chakra. Con «solo mejoras», no hace su efecto base, pero sí el de sus mejoras |  |  |  |
 | Acumular [X] de [qué] | Apoyo, Usuario | Guarda X puntos de lo que nombra, para otra fila de la técnica |  |  |  |
 | Permitir [qué] | Apoyo, Usuario | Usa lo que nombra aunque su estado no le deje |  |  |  |
 | Quitar cooldown [de qué] | Apoyo, Usuario | Lo que nombra se puede volver a usar ya |  |  |  |
@@ -1445,7 +1446,8 @@ Todas las tablas tienen las mismas columnas. «No usa» son las categorías de t
 
 | Estado | Qué te pasa | Categorías | Qué lo quita |
 |---|---|---|---|
-| Inmovilizado [X] | 0 de movimiento, también para esquivar y bloquear. X ayuda a quien te retiene | No usa: Movimiento. Se corta: Canalizado y Concentración | Ganar la comparativa de 14.5, o que te suelten |
+| Inmovilizado [X] | 0 de movimiento, también para esquivar y bloquear. X ayuda a quien te retiene | No usa: Movimiento. Se corta: Canalizado y Concentración | Ganar la comparativa de 14.5, o que te suelten. Si es de un Agarre, también acertarle un Golpe Fuerte a quien te sujeta |
+| Sujetado | No puedes alejarte de quien te sujeta. Lo demás lo haces igual, también esquivar en el sitio y bloquear |  | El final del turno siguiente |
 | Paralizado [X] | X menos de Velocidad. A 0, inmóvil y sin usar ni las manos |  | El turno siguiente |
 | Congelado | No puedes liberarte solo | No usa: Todo. Se corta: Canalizado y Concentración | Sus turnos, un ataque de Fuego, o tocar llamas o lava |
 | Dormido | Estás dormido: no haces nada ni te defiendes | No usa: Todo. Se corta: Canalizado y Concentración | Sus turnos o cualquier daño |
@@ -1465,7 +1467,7 @@ Estando Entablado, estas técnicas hacen lo que dice esta tabla en lugar de lo s
 |---|---|---|---|
 | Golpe Rápido | [MDESx2] | Agarre | −[FUE/2] de Vida |
 | Golpe Fuerte | [MFUEx2] | Golpe Rápido | −[FUEx1] de Vida |
-| Agarre | [MFUE+MDES] | Golpe Fuerte | El rival no puede alejarse hasta el final del turno siguiente, y +[MFUEx1] a la comparativa de tu siguiente golpe. Se paga una vez, no cada turno |
+| Agarre | [MFUE+MDES] | Golpe Fuerte | Sujetar, hasta el final del turno siguiente, y +[MFUEx1] a la comparativa de tu siguiente golpe. Se paga una vez, no cada turno |
 
 - Ventaja: quien usa el golpe que vence al otro tiene +[MFUEx1] a su comparativa.
 - Golpes distintos y empate: se anulan los dos.
@@ -1478,7 +1480,7 @@ Estando Entablado, estas técnicas hacen lo que dice esta tabla en lugar de lo s
 | Kensei No Mōi | Golpe Rápido | Solo si ese golpe iba a ganar, y en su lugar: tu siguiente acción de este turno es un Golpe sigiloso. Si quieres, Quitar Entablado |
 | Rensoku Dageki | Golpe Rápido | No se usa |
 | Zutsū Uchi | Golpe Fuerte | No se usa |
-| Ichi-Ni | Golpe Rápido | Al ganar: Encadenar Golpe Fuerte [1], sin comparativa y como Golpe sigiloso. Si da: Quitar Entablado |
+| Ichi-Ni | Golpe Rápido | Al ganar: Encadenar Golpe Fuerte [1], como Golpe sigiloso. No se compara: el rival se defiende de él con Esquiva o Bloqueo, si supera el Sigilo. Si da: Quitar Entablado |
 | Kansetsu Uchi | Golpe Fuerte | Al ganar con ventaja y dar limpio: Lesión [MFUEx1] |
 | Sekkō Inyō | Agarre | Al ganar: guardas 1 sello, en lugar del + a la comparativa. Al acabar Entablado con [7-MDES] sellos: una técnica con Sellos no gasta acción, hasta el final del turno siguiente. Los Agarres no tienen que ser seguidos. Una vez por Entablado |
 | Kansetsu Dageki | Agarre | Al ganar con ventaja, si quieres: Lesión [MFUEx1], en lugar del + a la comparativa |
@@ -1932,6 +1934,8 @@ Decisión del 31 de diciembre (acciones y trampas, de Ivan): las acciones van co
 Decisión del 31 de diciembre (academia, primer grupo revisado; de Claude): efectos nuevos Entablar, Esquivar, Chocar, Umbral, Ahorrar acciones, Quitar cooldown, Sumar efectos, Agotar, Comparativa, Llevar consigo, Permitir, Manejar armas, Ocultar, Encadenar y Acumular; estados nuevos Entablado y Agotado. Golpe sigiloso pide ganar la tirada de Sigilo. Lo que da cada técnica está en `docs/revision/`.
 
 Decisión del 31 de diciembre (cómo lee el motor una técnica, de Ivan): cada técnica va en filas con su «cuándo», de una lista cerrada (14.1). Entablar Taijutsu es la base del árbol, no algo que se lanza: es Pasiva y da Entablado cuando dos golpes se cruzan. Lo que cambia estando entablado lo establece el estado Entablado, no cada técnica: lleva en 14.4 lo que hacen ahí los tres golpes y las nueve especialidades (Ivan). De Claude: el Agarre se paga una sola vez estando entablado.
+
+Decisión del 31 de diciembre (cierre de Taijutsu, de Ivan): el Golpe Fuerte de Ichi-Ni no se compara, el rival se defiende de él; efecto Sujetar y estado Sujetado, para el Agarre estando entablado; Encadenar puede decir «solo mejoras», Golpe sigiloso «mismo objetivo» y Lesión «acumulable»; cada técnica contesta también cuántas veces se usa. Los nombres son de Claude.
 
 Decisión del 31 de diciembre (puesto en el árbol, de Ivan): categorías Base, Rama y Especialidad, y cada Rama aplica siempre su Base. De Claude: una Base que se lanza, como el Byakugan, sigue activándose. Las de aldea y las generales no llevan ninguna.
 
