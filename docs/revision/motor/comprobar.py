@@ -36,6 +36,8 @@ def cond(p):
     if m and all(o in OBJETOS or o in CATS for o in m[1].split(' o ')): return True
     m = re.fullmatch(r'(Con|Sin) (?:un rival )?(.+?)( en un turno anterior)?', p)
     if m and all(e in EST for e in m[2].split(' o ')): return True
+    # Un estado que dejó un efecto concreto (Ivan, 31-12-2026)
+    if m and ' por ' in m[2] and m[2].split(' por ')[0] in EST and m[2].split(' por ')[1] in EFE: return True
     if p in ('Con una sola arma', 'Con varias armas', 'Con una mano libre', 'Con el mismo Tamaño', 'Con más Tamaño') or re.fullmatch('Con un arma (pequeña|mediana|grande)', p): return True
     if p in ('Con ventaja', 'Dentro del Umbral') or re.fullmatch(r'(Con|Sin) un rival a \d+ metros', p): return True
     # Requisito de un atributo (Ivan, 31-12-2026): sin él no se puede usar

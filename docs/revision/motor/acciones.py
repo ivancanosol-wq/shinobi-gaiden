@@ -48,7 +48,7 @@ SECCION = [
  a('Limpiarse','Apoyo',[f('Quitar Corroído')],acc='0',pide='Con Corroído + Con agua a 2 metros')], []),
 ('Armas', [
  a('Empuñar un arma','Apoyo',[f('Quitar Desarmada')],acc='0',pide='Con Desarmada',con='Brazos'),
- a('Volver a empuñar','Apoyo',[f('Quitar Desarmada')],pide='Con Desarmada',con='Brazos'),
+ a('Volver a empuñar','Apoyo',[f('Quitar Desarmada')],pide='Con Desarmada por Desarme',con='Brazos'),
  a('Guardar un arma','Apoyo',[f('Quitar Empuñada')],acc='0',pide='Con Empuñada',con='Brazos'),
  a('Recoger un arma','Apoyo',[f('Recoger Arma')],alcance='Melee',metros='2',pide='Con un arma a 2 metros',con='Brazos')], []),
 ('Herramientas', [

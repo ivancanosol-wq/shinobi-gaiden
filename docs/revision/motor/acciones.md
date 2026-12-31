@@ -433,7 +433,7 @@
 | ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 1 |
 | ¿Qué nivel? | Ninguno |
-| ¿Qué pide? | Con Desarmada |
+| ¿Qué pide? | Con Desarmada por Desarme |
 | ¿Cooldown? | Ninguno |
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
