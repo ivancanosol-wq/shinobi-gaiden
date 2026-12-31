@@ -30,6 +30,10 @@ nombra = lambda c: c in CATS or c in ARMAS
 # Lo que se coloca, pega, une o recoge (Ivan, 31-12-2026)
 OBJETOS = {'Arma', 'Herramienta', 'Trampa', 'Sello explosivo', 'Hilo metálico', 'Tetsubishi'}
 def cond(p):
+    # Lo que tiene cerca, encima, unido o puesto (Ivan, 31-12-2026)
+    if p == 'Con una técnica en marcha' or re.fullmatch(r'Con (una pared|agua|un arma) a \d+ metros', p): return True
+    m = re.fullmatch(r'Con un (.+) (?:encima|unido|colocado|clavada)(?: a \d+ metros| en un turno anterior)?', p)
+    if m and all(o in OBJETOS or o in CATS for o in m[1].split(' o ')): return True
     m = re.fullmatch(r'(Con|Sin) (?:un rival )?(.+)', p)
     if m and all(e in EST for e in m[2].split(' o ')): return True
     if p in ('Con una sola arma', 'Con varias armas', 'Con una mano libre', 'Con el mismo Tamaño', 'Con más Tamaño') or re.fullmatch('Con un arma (pequeña|mediana|grande)', p): return True
@@ -94,7 +98,7 @@ P = {'¿Qué es?': cats, '¿Cómo afecta?': cats, '¿Cuánto dura?': cats, '¿Qu
  '¿Cómo va con ella?': lambda x: x in ('Ninguno', 'Además', 'En lugar de sus efectos', 'En lugar de sus categorías'), '¿Qué pide?': lambda x: x == 'Nada' or all(map(cond, x.split(' + '))),
  '¿Cooldown?': lambda x: x in ('Ninguno', 'Lo dice el estado') or re.fullmatch(r'\d+ turnos?', x), '¿Cuántas veces?': veces}
 # Preguntas que trae cada categoría (aprobadas por Ivan, 31-12-2026): solo las contesta quien la lleva
-POR_CAT = {'Área': {'¿Desde dónde sale?': lambda x: x in ('Usuario', 'Objetivo', 'Donde cae', 'Usuario o delante'), '¿Cuánto cubre?': num},
+POR_CAT = {'Área': {'¿Desde dónde sale?': lambda x: x in ('Usuario', 'Objetivo', 'Donde cae', 'Usuario o delante'), '¿Cuánto cubre?': lambda x: num(x) or x == 'Lo dice su objeto'},
  'Proyectil': {'¿Cuántos se lanzan?': lambda x: num(x) or x == '1 por arma'}, 'Trampa': {'¿Qué la hace saltar?': lambda x: x == 'Lo dice su objeto'},
  'Bukijutsu': {'¿Con qué arma?': lambda x: x in ('Ninguna', 'Cualquiera', 'Shurikens o Fūma Shuriken') or re.fullmatch('(Una|Una o varias) (empuñada|arrojada)s?( pequeña| mediana| grande)?', x),
   '¿Cuánta munición gasta?': lambda x: x in ('0', '1', '1 por arma', '1 por objeto')}}

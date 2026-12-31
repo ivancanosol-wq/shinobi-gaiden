@@ -44,7 +44,7 @@ SECCION = [
  ya('Reforzar el Choque')], []),
 ('Librarse', [
  ya('Liberarse'),
- a('Quitarse algo de encima','Apoyo',[f('Recoger Sello explosivo','A elegir'),f('Recoger Tetsubishi','A elegir')],pide='Con un objeto encima',con='Brazos'),
+ a('Quitarse algo de encima','Apoyo',[f('Recoger Sello explosivo','A elegir'),f('Recoger Tetsubishi','A elegir')],pide='Con un Sello explosivo o Tetsubishi encima',con='Brazos'),
  a('Limpiarse','Apoyo',[f('Quitar Corroído')],acc='0',pide='Con Corroído + Con agua a 2 metros')], []),
 ('Armas', [
  a('Empuñar un arma','Apoyo',[f('Quitar Desarmada')],acc='0',pide='Con Desarmada',con='Brazos'),
@@ -56,10 +56,10 @@ SECCION = [
  a('Combinar sello e hilo',HB+', Apoyo',[f('Unir Sello explosivo'),f('Unir Hilo metálico')],acc='3',con='Brazos',mun='1 por objeto'),
  a('Colocar un sello',HB+', Apoyo',[f('Colocar Sello explosivo')],alcance='Melee',metros='2',con='Brazos',mun='1'),
  a('Pegar un sello a un rival',HB+', Ataque',[f('Pegar Sello explosivo',sirve='Ataque',quien=E,cuando='Al dar')],alcance=M1,metros='2',con='Brazos',mun='1'),
- a('Detonar un sello',HB+', Ataque, Estado',[OBJ],alcance='Rango, Área, Círculo',pide='Con un objeto colocado',mas={'¿Desde dónde sale?':'Objetivo','¿Cuánto cubre?':'[MCCKx1]'}),
- a('Tirar del hilo','Bukijutsu, Ataque',[f('Sumar efectos de Arma arrojada',cuando='Al dar'),f('Recoger Arma')],alcance='Rango, Línea',metros='[MDESx5]',pide='Con un objeto colocado',con='Brazos',arma='Una arrojada'),
- a('Soltar el hilo',HB+', Apoyo',[f('Colocar Hilo metálico')],acc='0',con='Brazos',pide='Con un objeto unido'),
- a('Coger el hilo',HB+', Apoyo',[f('Recoger Hilo metálico')],acc='0',con='Brazos',metros='2',pide='Con un objeto colocado'),
+ a('Activar un objeto',HB+', Ataque, Estado',[f('Sumar efectos de Activable')],alcance='Rango, Área, Círculo',pide='Con un Activable colocado en un turno anterior',mas={'¿Desde dónde sale?':'Objetivo','¿Cuánto cubre?':'Lo dice su objeto'}),
+ a('Tirar del hilo','Bukijutsu, Ataque',[f('Sumar efectos de Arma arrojada',cuando='Al dar'),f('Recoger Arma')],alcance='Rango, Línea',metros='[MDESx5]',pide='Con un Arma clavada + Con un Hilo metálico unido',con='Brazos',arma='Una arrojada'),
+ a('Soltar el hilo',HB+', Apoyo',[f('Colocar Hilo metálico')],acc='0',con='Brazos',pide='Con un Hilo metálico unido'),
+ a('Coger el hilo',HB+', Apoyo',[f('Recoger Hilo metálico')],acc='0',con='Brazos',metros='2',pide='Con un Hilo metálico colocado a 2 metros'),
  a('Lanzar una bomba de humo',HB+', Terreno, Control, Debilitar, Estado',[USA,OBJ],alcance='Rango, Área, Círculo',con='Brazos',mun='1',mas={'¿Desde dónde sale?':'Donde cae','¿Cuánto cubre?':'[MDESx2]'}),
  a('Colocar una trampa','Trampa, '+HB+', Apoyo',[f('Colocar Trampa')],acc='3',con='Brazos',mun='1',mas={'¿Qué la hace saltar?':'Lo dice su objeto'}),
  a('Usar el Botiquín',HB+', Apoyo, Curación, Buff',[USA,OBJ],acc='3',alcance=M1,metros='2',con='Brazos',mun='1'),
@@ -68,7 +68,3 @@ SECCION = [
 ('Invocar', [
  a('Invocar','Invocación, Creación',[f('Invocar',sirve='Creación',estado='Invocado o Jefe invocado',hasta='Lo dice el estado')],con='Sellos',chakra='[el de la técnica]')], []),
 ]
-OBJETO = '(Herramienta|Arma|Trampa|Sello explosivo|Hilo metálico|Tetsubishi)'
-# Sin aprobar: 5, condiciones con cosas del mapa.
-PROPUESTAS = [
- (5,'¿Qué pide?','(Con \\w+ \\+ )?Con (una pared|agua|un arma) a 2 metros'),(5,'¿Qué pide?','Con un objeto (encima|colocado|unido)|Con una técnica en marcha')]
