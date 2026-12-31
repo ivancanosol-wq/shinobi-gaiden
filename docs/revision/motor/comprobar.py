@@ -60,20 +60,17 @@ P = {'¿Qué es?': cats, '¿Cómo afecta?': cats, '¿Cuánto dura?': cats, '¿Qu
  '¿Cooldown?': lambda x: x in ('Ninguno', 'Lo dice el estado') or re.fullmatch(r'\d+ turnos?', x), '¿Cuántas veces?': veces}
 # Preguntas que trae cada categoría (aprobadas por Ivan, 31-12-2026): solo las contesta quien la lleva
 POR_CAT = {'Área': {'¿Desde dónde sale?': lambda x: x in ('Usuario', 'Objetivo', 'Donde cae', 'Usuario o delante'), '¿Cuánto cubre?': num},
- 'Proyectil': {'¿Cuántos se lanzan?': lambda x: num(x) or x == '1 por arma'}, 'Trampa': {'¿Qué la hace saltar?': lambda x: x == 'Lo dice su objeto'}}
+ 'Proyectil': {'¿Cuántos se lanzan?': lambda x: num(x) or x == '1 por arma'}, 'Trampa': {'¿Qué la hace saltar?': lambda x: x == 'Lo dice su objeto'},
+ 'Bukijutsu': {'¿Con qué arma?': lambda x: x in ('Ninguna', 'Cualquiera', 'Shurikens o Fūma Shuriken') or re.fullmatch('(Una|Una o varias) (empuñada|arrojada)s?( pequeña| mediana| grande)?', x),
+  '¿Cuánta munición gasta?': lambda x: x in ('0', '1', '1 por arma')}}
 P.update({q: f for d in POR_CAT.values() for q, f in d.items()})
 # Lo que está propuesto y sin aprobar: se cuenta aparte. Al aprobarse, pasa a las listas de arriba.
 PROP = getattr(MOD, 'PROPUESTAS', False)
-if PROP:
-    P['¿Con qué arma?'] = P['¿Cuánta munición gasta?'] = lambda x: None
-    POR_CAT['Bukijutsu'] = {'¿Con qué arma?': 1, '¿Cuánta munición gasta?': 1}
 def propuesta(q, x):
     """El número de la propuesta con la que se entiende, o None."""
     if not PROP: return None
     if x in ('Combinar sello e hilo', 'Ahorrar acciones [0] de Combinar sello e hilo'): return 8
     partes = x.split(' + ')
-    if q == '¿Con qué arma?': return 1 if x in ('Ninguna', 'Cualquiera', 'Shurikens o Fūma Shuriken') or re.fullmatch('(Una|Una o varias) (empuñada|arrojada)s?( pequeña| mediana| grande)?', x) else None
-    if q == '¿Cuánta munición gasta?': return 1 if x in ('0', '1', '1 por arma') else None
     if q in ('¿De qué?', '¿Con qué técnica va?'): return 6 if x == 'Esta rama' else 2 if lista(x) else None
     if q == '¿Cómo va con ella?': return 7 if x == 'Le da su forma' else None
     if q in ('¿Cuándo?', '¿Qué pide?'):
