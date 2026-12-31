@@ -1571,7 +1571,7 @@ Las especialidades dicen ellas mismas si piden estar Entablado y qué hacen ento
 | Estado | Qué te pasa | Categorías | Qué lo quita |
 |---|---|---|---|
 | Concentrado | Recuperas Chakra cada segundo | No usa: Todo | Dejarlo, Interrumpir, un golpe que te quite el 20 % de la Vida máxima, o quedar Aturdido, Inmovilizado, Congelado, Dormido, Petrificado, Inconsciente o Cayendo |
-| En Postura Defensiva | El motor usa por ti la Esquiva o el Bloqueo contra cada Ataque |  | Acabar el turno |
+| En Postura Defensiva | Contra cada Ataque, el motor usa por ti la Esquiva de nivel 1, sin mejoras; si no puede, el Bloqueo. No gastas más acciones ni movimiento, pero pagas el Chakra de las dos |  | Acabar el turno |
 | Girando | Sigues en el Tsūga: embistes otra vez con 1 acción y pagas su Chakra cada turno | Solo usa: Clan Inuzuka | Deshacerlo, Interrumpir, o quedar Aturdido o Inmovilizado |
 | Protegido con armadura [X] | Cada golpe te quita X menos. No se gasta con los golpes; solo la baja Corroído. Ver 14.5 |  | Fin de la técnica o llegar a 0 |
 | Protegido con destructible [X] | Para el daño antes que tu Vida y se va gastando. Ver 14.5 |  | Fin de la técnica o llegar a 0 |
@@ -1985,6 +1985,8 @@ Decisión del 31 de diciembre (condiciones de arma): se añaden a la lista de 14
 Decisión del 31 de diciembre (Ocultar, de Ivan): lo que escondes queda Oculto si ganas la tirada, y tú sigues como estabas.
 
 Decisión del 31 de diciembre (Henge, de Ivan): efecto Disfrazarse y estado Disfrazado, para Henge Yang, Henge Yin y Henka Busōshiki.
+
+Decisión del 31 de diciembre (En Postura Defensiva, de Ivan): el estado dice ya todo lo que hace. No cambia ninguna regla.
 
 Decisión del 31 de diciembre (Mugen Hanshoku, de Ivan): la app no avisa del golpe que no se ve venir: el jugador elige a ciegas en qué segundo esquiva. Si ahí llega uno, se paga siempre la diferencia de Sigilo, que se pierde el resto del combate. Sustituye a pagarla solo si no llega el potencial (25 de diciembre, de Claude), que es lo que aún hace el motor.
 
