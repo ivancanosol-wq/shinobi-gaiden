@@ -72,7 +72,7 @@ P = {'¿Qué es?': cats, '¿Cómo afecta?': cats, '¿Cuánto dura?': cats, '¿Qu
 POR_CAT = {'Área': {'¿Desde dónde sale?': lambda x: x in ('Usuario', 'Objetivo', 'Donde cae', 'Usuario o delante'), '¿Cuánto cubre?': num},
  'Proyectil': {'¿Cuántos se lanzan?': lambda x: num(x) or x == '1 por arma'}, 'Trampa': {'¿Qué la hace saltar?': lambda x: x == 'Lo dice su objeto'},
  'Bukijutsu': {'¿Con qué arma?': lambda x: x in ('Ninguna', 'Cualquiera', 'Shurikens o Fūma Shuriken') or re.fullmatch('(Una|Una o varias) (empuñada|arrojada)s?( pequeña| mediana| grande)?', x),
-  '¿Cuánta munición gasta?': lambda x: x in ('0', '1', '1 por arma')}}
+  '¿Cuánta munición gasta?': lambda x: x in ('0', '1', '1 por arma', '1 por objeto')}}
 P.update({q: f for d in POR_CAT.values() for q, f in d.items()})
 # Lo que está propuesto y sin aprobar: se cuenta aparte. Al aprobarse, pasa a las listas de arriba.
 PROP = getattr(MOD, 'PROPUESTAS', False)

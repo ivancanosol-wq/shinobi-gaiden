@@ -413,8 +413,8 @@
 | ¿Con qué técnica va? | Herramienta |
 | ¿Cómo va con ella? | Además |
 | ¿Cooldown? | Ninguno |
-| ¿Con qué arma? | Ninguna |
-| ¿Cuánta munición gasta? | 1 |
+| ¿Con qué arma? | Cualquiera |
+| ¿Cuánta munición gasta? | 1 por objeto |
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |

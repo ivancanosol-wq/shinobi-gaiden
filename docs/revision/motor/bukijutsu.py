@@ -94,7 +94,7 @@ SECCION = [
  b('BUKI003R','Uso De Herramientas',TR,'Instantáneo','Usuario','0','0','Cero','Herramienta','Además','Nada','Ninguno','Sin tope',[
   ('Al lanzarla','Herramienta','Usar objetos [1]','Ninguno','Ninguna',U,N,'Al momento'),
   ('Al lanzarla + Con Oculto','Herramienta','Ocultar Herramienta','Opcional','Apoyo, Sigilo, Buff',U,N,'Al momento'),
-  ('Al lanzarla + Con Visible','Herramienta','Ocultar Herramienta','Opcional + Solo de 1 acción','Apoyo, Sigilo, Buff',U,N,'Al momento')],arma='Ninguna',municion='1'),
+  ('Al lanzarla + Con Visible','Herramienta','Ocultar Herramienta','Opcional + Solo de 1 acción','Apoyo, Sigilo, Buff',U,N,'Al momento')],arma='Cualquiera',municion='1 por objeto'),
  b('BUKI301E','Shunkan Riyō',TE,'Instantáneo','Usuario','0','0','Cero','Herramienta','Además','Nada','Ninguno','Sin tope',[
   ('Al lanzarla','Herramienta','Ahorrar acciones [1] de Herramienta','Salvo Trampa','Apoyo',U,N,'Al momento')],arma='Ninguna',municion='1'),
  b('BUKI302E','Senryaku No Ura',TE,'Pasiva','Usuario','0','0','Cero',*sin,'Nada','Ninguno','Sin tope',[

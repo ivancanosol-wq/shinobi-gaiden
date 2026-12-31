@@ -1069,8 +1069,8 @@
      "¿Qué pide?": "Nada",
      "¿Cooldown?": "Ninguno",
      "¿Cuántas veces?": "Sin tope",
-     "¿Con qué arma?": "Ninguna",
-     "¿Cuánta munición gasta?": "1"
+     "¿Con qué arma?": "Cualquiera",
+     "¿Cuánta munición gasta?": "1 por objeto"
     },
     "efectos": [
      {
