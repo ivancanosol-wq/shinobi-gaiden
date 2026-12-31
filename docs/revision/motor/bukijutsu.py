@@ -42,14 +42,14 @@ SECCION = [
   ('Al dar','Ryūha No Chūkei','Sumar efectos [1] de Arma empuñada','Opcional + A elegir + Acumulable','Apoyo',U,N,'Al momento')],metros='2',arma='Una empuñada mediana'),
  b('BUKI103E','Ōgata No Kiryū',TE,'Pasiva','Usuario','0','0','Cero',*sin,'Sin Brazo inútil','Ninguno','Sin tope',[
   ('Siempre',X,'Permitir Sellos','Ninguno','Apoyo',U,N,'Siempre')],arma=EM),
- b('','Canalizar por el arma',AC,'Instantáneo',M1,'0','0','Ninguno','Ninjutsu + Ataque','Le da su forma','Tener Ōgata No Kiryū','Ninguno','Sin tope',[
+ b('','Canalizar por el arma',AC,'Instantáneo',M1,'0','0','Ninguno','Ninjutsu + Ataque','En lugar de sus categorías','Tener Ōgata No Kiryū','Ninguno','Sin tope',[
   ('Al dar','Ninjutsu + Ataque','Sumar efectos de Arma empuñada','Salvo Daño','Apoyo',U,N,'Al momento')],metros='2',arma='Una empuñada grande')],
- [('1','Cero','10',('Al dar','Técnica + Bukijutsu + Ataque + Melee','−[MDESx1] de Vida','Ninguno','Ataque',E,N,'Al momento')),
-  ('1','1','15',('Al dar','Técnica + Bukijutsu + Ataque + Melee','−[MDESx2] de Vida','Ninguno','Ataque',E,N,'Al momento')),
-  ('1','1','20',('Al dar','Técnica + Bukijutsu + Ataque + Melee','−[MDESx3] de Vida','Ninguno','Ataque',E,N,'Al momento')),
-  ('1','Cero','10',('Al dar','Técnica + Bukijutsu + Ataque + Melee','−[MFUEx1] de Vida','Ninguno','Ataque',E,N,'Al momento')),
-  ('1','1','15',('Al dar','Técnica + Bukijutsu + Ataque + Melee','−[MFUEx2] de Vida','Ninguno','Ataque',E,N,'Al momento')),
-  ('1','1','20',('Al dar','Técnica + Bukijutsu + Ataque + Melee','−[MFUEx3] de Vida','Ninguno','Ataque',E,N,'Al momento'))]),
+ [('1','Cero','10',('Al dar','Esta rama','−[MDESx1] de Vida','Ninguno','Ataque',E,N,'Al momento')),
+  ('1','1','15',('Al dar','Esta rama','−[MDESx2] de Vida','Ninguno','Ataque',E,N,'Al momento')),
+  ('1','1','20',('Al dar','Esta rama','−[MDESx3] de Vida','Ninguno','Ataque',E,N,'Al momento')),
+  ('1','Cero','10',('Al dar','Esta rama','−[MFUEx1] de Vida','Ninguno','Ataque',E,N,'Al momento')),
+  ('1','1','15',('Al dar','Esta rama','−[MFUEx2] de Vida','Ninguno','Ataque',E,N,'Al momento')),
+  ('1','1','20',('Al dar','Esta rama','−[MFUEx3] de Vida','Ninguno','Ataque',E,N,'Al momento'))]),
 ('Rama 2', [
  b('BUKI002R','Ataque Arrojadizo',TR,'Instantáneo',PR,'0','1','Cero',*sin,'Nada','Ninguno','Sin tope',[
   ('Al lanzarla',X,'Manejar armas [MDESx1]','Ninguno','Ninguna',U,N,'Al momento'),
@@ -81,20 +81,20 @@ SECCION = [
  b('BUKI203P','Kōshoku No Sōjutsu: arma clavada',TE,'Pasiva','Objetivo único','0','0','Cero',*sin,'Tener Kōshoku No Sōjutsu','Ninguno','Sin tope',[
   ('Al dar','Ataque Arrojadizo','Inmovilización','Ninguno','Control',E,'Inmovilizado','Lo dice el estado'),
   ('Al dar','Ataque Arrojadizo','Comparativa [FUEx1]','Ninguno','Ninguna',E,N,'Lo dice el estado')],arma='Una arrojada grande')],
- [('1','Cero','10',('Al dar','Técnica + Bukijutsu + Ataque + Proyectil','−[MFUEx1] de Vida','Ninguno','Ataque',E,N,'Al momento')),
-  ('1','1','15',('Al dar','Técnica + Bukijutsu + Ataque + Proyectil','−[MFUEx2] de Vida','Ninguno','Ataque',E,N,'Al momento')),
-  ('1','1','20',('Al dar','Técnica + Bukijutsu + Ataque + Proyectil','−[MFUEx3] de Vida','Ninguno','Ataque',E,N,'Al momento')),
-  ('1','Cero','10',('Al lanzarla','Técnica + Bukijutsu + Ataque + Proyectil','Aumento de alcance [MDESx1]','Ninguno',AB,U,N,'Al momento')),
-  ('1','1','20',('Al lanzarla','Técnica + Bukijutsu + Ataque + Proyectil','Aumento de alcance [MDESx2]','Ninguno',AB,U,N,'Al momento')),
-  ('1','1','30',('Al lanzarla','Técnica + Bukijutsu + Ataque + Proyectil','Aumento de alcance [MDESx3]','Ninguno',AB,U,N,'Al momento'))]),
+ [('1','Cero','10',('Al dar','Esta rama','−[MFUEx1] de Vida','Ninguno','Ataque',E,N,'Al momento')),
+  ('1','1','15',('Al dar','Esta rama','−[MFUEx2] de Vida','Ninguno','Ataque',E,N,'Al momento')),
+  ('1','1','20',('Al dar','Esta rama','−[MFUEx3] de Vida','Ninguno','Ataque',E,N,'Al momento')),
+  ('1','Cero','10',('Al lanzarla','Esta rama','Aumento de alcance [MDESx1]','Ninguno',AB,U,N,'Al momento')),
+  ('1','1','20',('Al lanzarla','Esta rama','Aumento de alcance [MDESx2]','Ninguno',AB,U,N,'Al momento')),
+  ('1','1','30',('Al lanzarla','Esta rama','Aumento de alcance [MDESx3]','Ninguno',AB,U,N,'Al momento'))]),
 ('Rama 3', [
  b('BUKI003R','Uso De Herramientas',TR,'Instantáneo','Usuario','0','0','Cero','Herramienta','Además','Nada','Ninguno','Sin tope',[
-  ('Al lanzarla','Bukijutsu + Herramienta','Usar objetos [1]','Ninguno','Ninguna',U,N,'Al momento'),
+  ('Al lanzarla','Herramienta','Usar objetos [1]','Ninguno','Ninguna',U,N,'Al momento'),
   ('Al lanzarla + Con Oculto','Herramienta','Ocultar Herramienta','Opcional','Apoyo, Sigilo, Buff',U,N,'Al momento'),
   ('Al lanzarla + Con Visible','Herramienta','Ocultar Herramienta','Opcional + Solo de 1 acción','Apoyo, Sigilo, Buff',U,N,'Al momento'),
   ('Al lanzarla + Con Visible','Herramienta','+[MINT-10] de Sigilo','En Ocultar',AB,U,N,'Al momento')],arma='Ninguna',municion='1'),
  b('BUKI301E','Shunkan Riyō',TE,'Instantáneo','Usuario','0','0','Cero','Herramienta','Además','Nada','Ninguno','Sin tope',[
-  ('Al lanzarla','Bukijutsu + Herramienta','Ahorrar acciones [1] de Herramienta','Salvo Trampa','Apoyo',U,N,'Al momento')],arma='Ninguna',municion='1'),
+  ('Al lanzarla','Herramienta','Ahorrar acciones [1] de Herramienta','Salvo Trampa','Apoyo',U,N,'Al momento')],arma='Ninguna',municion='1'),
  b('BUKI302E','Senryaku No Ura',TE,'Pasiva','Usuario','0','0','Cero',*sin,'Nada','Ninguno','Sin tope',[
   ('Siempre','Colocar una trampa','Ahorrar acciones [2] de Colocar una trampa','Ninguno','Apoyo',U,N,'Siempre')],arma='Ninguna'),
  b('','Trampa secreta',AC+', Trampa','Instantáneo','Usuario','0','0','Ninguno','Colocar una trampa','Además','Tener Senryaku No Ura','Ninguno','1 vez por misión',[
@@ -104,7 +104,7 @@ SECCION = [
   ('Al empezar el combate','Combinar objetos','Ahorrar acciones [0] de Combinar objetos','Opcional','Apoyo',U,N,'Al momento'),
   ('Al empezar el combate','Combinar sello e hilo','Ahorrar acciones [0] de Combinar sello e hilo','Opcional','Apoyo',U,N,'Al momento'),
   ('Al lanzarla + Con una mano libre','Ataque','Ahorrar acciones [0] de Combinar objetos','Opcional','Apoyo',U,N,'Al momento')],arma='Cualquiera')],
- [('1','Cero','15',('Al lanzarla','Bukijutsu + Herramienta','+[1] de Sigilo','En Ocultar',AB,U,N,'Al momento')),
-  ('2','1','15',('Al lanzarla','Bukijutsu + Herramienta','+[1] de Sigilo','En Ocultar',AB,U,N,'Al momento')),
-  ('3','1','15',('Al lanzarla','Bukijutsu + Herramienta','Usar objetos [1]','Acumulable','Ninguna',U,N,'Al momento'))]),
+ [('1','Cero','15',('Al lanzarla','Esta rama','+[1] de Sigilo','En Ocultar',AB,U,N,'Al momento')),
+  ('2','1','15',('Al lanzarla','Esta rama','+[1] de Sigilo','En Ocultar',AB,U,N,'Al momento')),
+  ('3','1','15',('Al lanzarla','Esta rama','Usar objetos [1]','Acumulable','Ninguna',U,N,'Al momento'))]),
 ]

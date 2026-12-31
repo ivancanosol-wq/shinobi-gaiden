@@ -1145,6 +1145,7 @@ El cuándo sale siempre de esta tabla, y las filas de una técnica van en este o
 
 - Se le suma con «+» lo que haga falta: Con [estado], Sin [estado], Con ventaja, Con un rival a X metros, Con [X] [acumulados], Con una sola arma, Con varias armas, Con un arma pequeña, mediana o grande, Con el mismo Tamaño o Con más Tamaño que el arma del rival, Con una mano libre, Con [X] de una estadística, de noche… Tienen que cumplirse todas.
 - «En lugar de»: el usuario elige entre esa fila y la que nombra.
+- «Esta» y «Esta rama»: a qué técnica se aplica. «Esta rama» vale para la técnica de la rama y sus especialidades, y para ninguna otra. Una mejora la dice así cuando sirve en toda su rama.
 - «Va con»: la técnica no se lanza sola. Se declara con la que nombra, en su misma acción, y se pagan las dos.
 
 #### Con qué matiz
@@ -1957,6 +1958,8 @@ La historia es larga y Claude puede perder el hilo. Para mantener la coherencia 
 Normas completas y revisadas, y todos los documentos de técnicas resumidos. Tarea abierta: **blindar las normas** cuando el usuario las dé por cerradas: añadir entonces la norma de que las normas no se pueden cambiar, en `normas-juego-shinobi.md` y en `normas-jugador.md`. `normas-jugador.md` es la versión de este documento que la app muestra en «Normas del juego»: cada cambio de una norma que el jugador ve se copia también allí. Las tareas nuevas se anotan aquí y en el punto 7 de `indice.md`.
 
 Decisión del 31 de diciembre (Bukijutsu, efectos nuevos, de Ivan): Cambiar Tamaño, para las armas que cuentan como más grandes o más pequeñas; y Usar objetos, cuántas herramientas se usan en la misma acción. Un aumento puede ser también «de Nivel»: cada arma de más de un Ataque Arrojadizo sube 1 el suyo. Chocar vale también entre dos armas.
+
+Decisión del 31 de diciembre (mejoras de una rama, de Ivan): las mejoras que sirven en toda su rama dicen «Esta rama», porque con categorías valdrían también en técnicas de otros clanes, como el Mecanismo de Senbon.
 
 Decisión del 31 de diciembre (matices, de Ivan): lista cerrada de matices en 14.1, con los nueve que pedía Bukijutsu.
 
