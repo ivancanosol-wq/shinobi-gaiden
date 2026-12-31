@@ -48,7 +48,7 @@ export const ESTADOS_MALOS = {
       "HYOU302E HYUG003R ICHI303E IWATAI JIKI301E JIKI302E KAGU002R KAGU202E KAZA003R KAZA302E KAZA303E KIDO303E KIRTAI " +
       "KONJ103E KONRAI KONSUI KUMDOT NARA002R NARA203E ORIG101E PAKU103E RAKA301E RAKA302E RYOT102E RYOT103E SPGA301E SPGA302E " +
       "SPOS303E SPSE302E SPTO303E TAIJ203E TAIJ302E TAIJ303E TAJU302E TAJU303E TERU302E TOKA103E TOKA303E YANG201E YANG202E " +
-      "YOTS203E YOTS301E YOTS302E YOTS303E", otros: ["Boomerang de Madera", "Chakram", "Fūma Shuriken", "Kunai", "Kunai Granada", "Senbon", "Senbons Diminutas", "Arco y Flechas", "Bō", "Espadas Kunai", "Hoz", "Kanabō no Samehada", "Katana", "Nudillera Kunai", "Tantō", "Ōishi no ha", "Sello explosivo", "Tetsubishi", "Colocar un sello"] },
+      "YOTS203E YOTS301E YOTS302E YOTS303E", otros: ["Boomerang de Madera", "Chakram", "Fūma Shuriken", "Kunai", "Kunai Granada", "Senbon", "Senbons Diminutas", "Arco y Flechas", "Bō", "Espadas Kunai", "Hoz", "Kanabō no Samehada", "Katana", "Nudillera Kunai", "Tantō", "Ōishi no ha", "Sello explosivo", "Tetsubishi", "Detonar un sello"] },
   "Brazo inútil": { tecnicas: "DOKA201E IWATAI NAGA003R NAGA201E NAGA302E TAIJ302E TERU302E" },
   "Pierna inútil": { tecnicas: "IWATAI NAGA003R NAGA201E TAIJ302E TERU302E" },
   "Tenketsu bloqueados": { tecnicas: "ABUR101B HEIZ302E HYUG302E" },
@@ -69,7 +69,7 @@ export const ESTADOS_MALOS = {
   "Confundido": { tecnicas: "AMAG101E GENBUN INGA303E IWAGEN KIRGEN KONGEN KUMGEN OTEN102E PAKU303E RAKA101E SHII001R SHII101E SHII102E SUNGEN SUZU003R " +
       "SUZU101B TENR202E TERU001R TERU103E UCHI001R YAMA202E YANG302E YIN201E YIN202E" },
   "Visión reducida": { tecnicas: "ABUR101B ARAS201E HEIZ001R HIGA101E IBUR002R IBUR203E IWAGEN KIDO301E KIRNIN KONGEN RYOT101B RYOT101E RYOT201E SPAV303E " +
-      "SPSA302E TAJU303E YOIC001R YOIC101E", otros: ["Bomba de humo"] },
+      "SPSA302E TAJU303E YOIC001R YOIC101E", otros: ["Bomba de humo", "Lanzar una bomba de humo"] },
   "Ciego": { tecnicas: "EMAK001R INTO201E KONNIN PAKU302E RYOT101B RYOT101E RYOT201E SPSE303E SUNSUI" },
   "Sordo": { tecnicas: "INGT202E SPSE303E SUZU102E SUZU301E YOIC001R YOIC101E" },
   "Mudo": { tecnicas: "CHIN302E ICHI002R" },

@@ -1205,152 +1205,157 @@ Cada técnica lleva todas las que cumpla.
 Cada efecto está una sola vez. Una técnica con varias categorías se mira en cada grupo.
 
 - Categorías: las que lleva sí o sí una técnica que causa ese efecto. Si unas la llevan y otras no, no está aquí: el Veneno puede ser Melee o Rango. Solo cuenta si lo causa ella. Si hace que lo causen otras técnicas, es de Apoyo. Si el efecto malo cae sobre el propio usuario, no pone categoría.
-- A quién: quién recibe lo que hay en las columnas siguientes. Si una casilla es para otro, lo dice ella. Usuario: quien lanza la técnica. Objetivo: a quien alcanza. Es un enemigo, o también un aliado que esté en la zona si la técnica no es Amigable. Aliado: alguien de su bando.
+- A quién: lo dicen las categorías de la técnica (Usuario, Aliados, Enemigos, Objetivo único, Área, Amigable…). Aquí solo se escriben las excepciones, en «Qué hace».
 - Da: el estado que deja. Lo que pasa, con sus números, está en ese estado.
 - Quita: el estado que se va, sin poner otro en su lugar.
 - Cambia: pasa de un estado a su pareja, o modifica el que ya tenía.
 
 #### Ataque
 
-| Efecto | Categorías | Qué hace | A quién | Estado que da | Estado que quita | Estado que cambia |
-|---|---|---|---|---|---|---|
-| Daño [X] | Ataque, Enemigos | Quita X de Vida | Objetivo |  | Dormido. Concentrado, si quita el 20 % de la Vida máxima o más. Si es de Fuego, también Congelado y Aceitado, que estalla. Si es de Agua, también Quemado | Oculto a Visible. También al usuario, por atacar |
-| Daño contra heridos [X] | Ataque, Enemigos | Suma X al Daño si el objetivo está Sangrando o Lesionado | Objetivo |  |  |  |
-| Daño contra defensas [X] | Ataque, Enemigos | Suma X al Daño solo contra muros, escudos y armaduras | La defensa |  |  |  |
-| Daño por Turno [X] | Ataque, Daño por Turno, Enemigos | Quita X al acabar cada turno, 3 turnos. La Resistencia no lo para. La misma técnica no se suma; técnicas distintas, sí | Objetivo |  |  |  |
-| Quemadura [X] | Ataque, Daño por Turno, Estado, Físico, Enemigos | Quema: quita X de Vida cada turno | Objetivo | Quemado [X] |  |  |
-| Veneno [X] | Ataque, Daño por Turno, Estado, Físico, Enemigos | Envenena: quita X de Vida cada turno | Objetivo | Envenenado [X] |  |  |
-| Corrosión [X] | Ataque, Daño por Turno, Estado, Físico, Enemigos | Corroe: quita X de Vida cada turno y gasta la armadura | Objetivo | Corroído [X] |  | Protegido con armadura: baja X cada turno |
-| Infección [X] | Ataque, Daño por Turno, Estado, Físico, Enemigos | Infecta: quita Vida cada turno, y cada vez más | Objetivo | Infectado [X] |  |  |
-| Sangrado [X] | Ataque, Corte, Estado, Físico, Enemigos | Abre una herida que quita Salud | Objetivo | Sangrando, del nivel de X |  |  |
-| Lesión [X] | Ataque, Estado, Físico, Enemigos | Hiere y baja la Velocidad | Objetivo | Lesionado, del nivel de X |  |  |
-| Derribar | Ataque, Estado, Físico, Enemigos | Tira al suelo: levantarse gasta movimiento | Objetivo | Derribado |  | Volando a Cayendo |
-| Lanzar al aire | Ataque, Estado, Físico, Enemigos | Lo levanta del suelo y lo deja caer | Objetivo |  | Concentrado | En el suelo a Cayendo |
-| Empuje [X] | Ataque, Físico, Enemigos | Lo lanza X metros. Si choca, recibe de Daño los metros que faltaban | Objetivo |  |  | En el suelo a Cayendo, si se queda sin suelo |
-| Cargas | Ataque, Daño por Turno, Estado, Físico, Enemigos | Deja 1 carga de toxina, o las que diga la técnica. Máximo 10 a la vez | Objetivo | Cargado, con la primera carga |  | Cargado: otra carga se suma y vuelve a empezar la cuenta |
-| Robar Vida [X] | Ataque, Enemigos, Usuario | El objetivo pierde Vida y el usuario gana la parte que indica (ver 14.5) | Objetivo y usuario |  |  |  |
-| Perforar [X] | Ataque, Enemigos | Ignora X en total de todo lo que pare el golpe: Bloqueo, muros, armaduras y Resistencia a… | Objetivo |  |  |  |
-| Golpe sigiloso | Ataque, Enemigos | Contra este golpe, el objetivo no usa: Defensa ni Choque | Objetivo |  |  |  |
-| Ventaja de Velocidad o Destreza | Ataque, Enemigos | Gana el empate en quién llega antes, y esquivarlo gasta 1 más de Esquiva | Usuario |  |  |  |
+| Efecto | Categorías | Qué hace | Estado que da | Estado que quita | Estado que cambia |
+|---|---|---|---|---|---|
+| Daño [X] | Ataque, Enemigos | Quita X de Vida |  | Dormido. Concentrado, si quita el 20 % de la Vida máxima o más. Si es de Fuego, también Congelado y Aceitado, que estalla. Si es de Agua, también Quemado | Oculto a Visible. También al usuario, por atacar |
+| Daño contra heridos [X] | Ataque, Enemigos | Suma X al Daño si el objetivo está Sangrando o Lesionado |  |  |  |
+| Daño contra defensas [X] | Ataque, Enemigos | Suma X al Daño solo contra muros, escudos y armaduras |  |  |  |
+| Daño por Turno [X] | Ataque, Daño por Turno, Enemigos | Quita X al acabar cada turno, 3 turnos. La Resistencia no lo para. La misma técnica no se suma; técnicas distintas, sí |  |  |  |
+| Quemadura [X] | Ataque, Daño por Turno, Estado, Físico, Enemigos | Quema: quita X de Vida cada turno | Quemado [X] |  |  |
+| Veneno [X] | Ataque, Daño por Turno, Estado, Físico, Enemigos | Envenena: quita X de Vida cada turno | Envenenado [X] |  |  |
+| Corrosión [X] | Ataque, Daño por Turno, Estado, Físico, Enemigos | Corroe: quita X de Vida cada turno y gasta la armadura | Corroído [X] |  | Protegido con armadura: baja X cada turno |
+| Infección [X] | Ataque, Daño por Turno, Estado, Físico, Enemigos | Infecta: quita Vida cada turno, y cada vez más | Infectado [X] |  |  |
+| Sangrado [X] | Ataque, Corte, Estado, Físico, Enemigos | Abre una herida que quita Salud | Sangrando, del nivel de X |  |  |
+| Lesión [X] | Ataque, Estado, Físico, Enemigos | Hiere y baja la Velocidad | Lesionado, del nivel de X |  |  |
+| Derribar | Ataque, Estado, Físico, Enemigos | Tira al suelo: levantarse gasta movimiento | Derribado |  | Volando a Cayendo |
+| Lanzar al aire | Ataque, Estado, Físico, Enemigos | Lo levanta del suelo y lo deja caer |  | Concentrado | En el suelo a Cayendo |
+| Empuje [X] | Ataque, Físico, Enemigos | Lo lanza X metros. Si choca, recibe de Daño los metros que faltaban |  |  | En el suelo a Cayendo, si se queda sin suelo |
+| Cargas | Ataque, Daño por Turno, Estado, Físico, Enemigos | Deja 1 carga de toxina, o las que diga la técnica. Máximo 10 a la vez | Cargado, con la primera carga |  | Cargado: otra carga se suma y vuelve a empezar la cuenta |
+| Robar Vida [X] | Ataque, Enemigos, Usuario | El objetivo pierde Vida y el usuario gana la parte que indica (ver 14.5) |  |  |  |
+| Perforar [X] | Ataque, Enemigos | Ignora X en total de todo lo que pare el golpe: Bloqueo, muros, armaduras y Resistencia a… |  |  |  |
+| Golpe sigiloso | Ataque, Enemigos | Contra este golpe, el objetivo no usa: Defensa ni Choque |  |  |  |
+| Ventaja de Velocidad o Destreza | Ataque, Enemigos | Gana el empate en quién llega antes, y esquivarlo gasta 1 más de Esquiva |  |  |  |
 
 #### Debilitar
 
-| Efecto | Categorías | Qué hace | A quién | Estado que da | Estado que quita | Estado que cambia |
-|---|---|---|---|---|---|---|
-| Reducción de una estadística o atributo [X] | Debilitar, Estado, Enemigos. Si baja el Sigilo para descubrir a alguien, Visión en vez de Debilitar | Baja X lo que nombra | Objetivo | Debilitado [X]; si es Velocidad, Ralentizado [X] |  |  |
-| Daño aumentado [X] % de [categoría] | Debilitar, Estado, Enemigos | Los golpes que recibe le quitan un X % más | Objetivo | Vulnerable [X] |  | Vulnerable: otro se suma |
-| Daño reducido [X] | Debilitar, Enemigos | Hace X menos de Daño | Objetivo |  |  |  |
-| Extremidad incapacitada | Debilitar, Estado, Físico, Enemigos | Deja inútil un brazo o una pierna | Objetivo | Brazo inútil o Pierna inútil |  |  |
-| Bloqueo de Tenketsu [X] | Debilitar, Chakra, Estado, Enemigos | Cierra X Tenketsu: regenera menos Chakra | Objetivo | Tenketsu bloqueados [X] |  |  |
-| Restricción [X] | Debilitar, Chakra, Estado, Enemigos | Limita el nivel de los jutsus que puede lanzar | Objetivo | Restringido, del nivel de X |  |  |
-| Chakra drenado [X] | Debilitar, Chakra, Enemigos | Pierde X y nadie lo gana | Objetivo |  |  |  |
-| Robar Chakra [X] | Debilitar, Chakra, Enemigos, Usuario | El objetivo pierde X y el usuario lo gana (ver 14.5) | Objetivo y usuario |  |  |  |
-| Coste de Chakra [X] | Debilitar, Chakra, Enemigos | Sus técnicas cuestan X más hasta el turno siguiente o hasta que acabe la técnica | Objetivo |  |  |  |
-| Mareo [X] | Debilitar, Estado, Enemigos | Baja X el Sigilo; a 0, lo deja Inconsciente | Objetivo | Mareado [X] |  |  |
-| Confusión [X] | Debilitar, Estado, Enemigos | Baja el Sigilo según su nivel | Objetivo | Confundido, del nivel de X |  |  |
-| Reducción de Visión [X] | Debilitar, Estado, Enemigos | Le cuesta X más descubrir a quien se oculta | Objetivo | Visión reducida [X] |  |  |
-| Cegar | Debilitar, Estado, Enemigos | Le quita la vista | Objetivo | Ciego |  |  |
-| Ensordecer | Debilitar, Estado, Enemigos | Le quita el oído | Objetivo | Sordo |  |  |
-| Mudez [X] | Debilitar, Estado, Enemigos | Le quita la voz X turnos | Objetivo | Mudo, X turnos |  |  |
-| Aceite [X] | Debilitar, Estado, Físico, Enemigos | Lo cubre de aceite, que estalla con Fuego | Objetivo | Aceitado [X] |  |  |
-| Robar objeto [cuál] | Debilitar, Físico, Enemigos | El objetivo pierde el objeto que nombra y lo gana el usuario | Objetivo y usuario |  |  |  |
-| Olvidar técnica | Debilitar, Mental, Enemigos | No puede usar una técnica, la que elija el usuario, mientras se mantenga | Objetivo |  |  |  |
+| Efecto | Categorías | Qué hace | Estado que da | Estado que quita | Estado que cambia |
+|---|---|---|---|---|---|
+| Reducción de una estadística o atributo [X] | Debilitar, Estado, Enemigos. Si baja el Sigilo para descubrir a alguien, Visión en vez de Debilitar | Baja X lo que nombra | Debilitado [X]; si es Velocidad, Ralentizado [X] |  |  |
+| Daño aumentado [X] % de [categoría] | Debilitar, Estado, Enemigos | Los golpes que recibe le quitan un X % más | Vulnerable [X] |  | Vulnerable: otro se suma |
+| Daño reducido [X] | Debilitar, Enemigos | Hace X menos de Daño |  |  |  |
+| Extremidad incapacitada | Debilitar, Estado, Físico, Enemigos | Deja inútil un brazo o una pierna | Brazo inútil o Pierna inútil |  |  |
+| Bloqueo de Tenketsu [X] | Debilitar, Chakra, Estado, Enemigos | Cierra X Tenketsu: regenera menos Chakra | Tenketsu bloqueados [X] |  |  |
+| Restricción [X] | Debilitar, Chakra, Estado, Enemigos | Limita el nivel de los jutsus que puede lanzar | Restringido, del nivel de X |  |  |
+| Chakra drenado [X] | Debilitar, Chakra, Enemigos | Pierde X y nadie lo gana |  |  |  |
+| Robar Chakra [X] | Debilitar, Chakra, Enemigos, Usuario | El objetivo pierde X y el usuario lo gana (ver 14.5) |  |  |  |
+| Coste de Chakra [X] | Debilitar, Chakra, Enemigos | Sus técnicas cuestan X más hasta el turno siguiente o hasta que acabe la técnica |  |  |  |
+| Mareo [X] | Debilitar, Estado, Enemigos | Baja X el Sigilo; a 0, lo deja Inconsciente | Mareado [X] |  |  |
+| Confusión [X] | Debilitar, Estado, Enemigos | Baja el Sigilo según su nivel | Confundido, del nivel de X |  |  |
+| Reducción de Visión [X] | Debilitar, Estado, Enemigos | Le cuesta X más descubrir a quien se oculta | Visión reducida [X] |  |  |
+| Cegar | Debilitar, Estado, Enemigos | Le quita la vista | Ciego |  |  |
+| Ensordecer | Debilitar, Estado, Enemigos | Le quita el oído | Sordo |  |  |
+| Mudez [X] | Debilitar, Estado, Enemigos | Le quita la voz X turnos | Mudo, X turnos |  |  |
+| Aceite [X] | Debilitar, Estado, Físico, Enemigos | Lo cubre de aceite, que estalla con Fuego | Aceitado [X] |  |  |
+| Robar objeto [cuál] | Debilitar, Físico, Enemigos | El objetivo pierde el objeto que nombra y lo gana el usuario |  |  |  |
+| Olvidar técnica | Debilitar, Mental, Enemigos | No puede usar una técnica, la que elija el usuario, mientras se mantenga |  |  |  |
 
 #### Control
 
-| Efecto | Categorías | Qué hace | A quién | Estado que da | Estado que quita | Estado que cambia |
-|---|---|---|---|---|---|---|
-| Inmovilización [X] | Control, Estado, Enemigos | Lo retiene en el sitio: no se mueve, pero actúa | Objetivo | Inmovilizado [X] | Concentrado, Girando |  |
-| Parálisis [X] | Control, Estado, Enemigos | Baja X la Velocidad; a 0, no se mueve ni actúa | Objetivo | Paralizado [X] |  |  |
-| Congelar | Control, Estado, Físico, Enemigos | Lo encierra en hielo: no puede hacer nada | Objetivo | Congelado | Concentrado, Girando | Volando a Cayendo |
-| Dormir | Control, Estado, Enemigos | Lo duerme: no puede hacer nada hasta que reciba daño o despierte | Objetivo | Dormido | Concentrado, Girando | Volando a Cayendo |
-| Petrificar | Control, Estado, Enemigos | Lo vuelve piedra poco a poco, de las piernas a todo el cuerpo | Objetivo | Petrificado | Concentrado, Girando | Volando a Cayendo |
-| Aturdir | Control, Estado, Enemigos | Le quita lo que le queda del turno y casi todo el siguiente | Objetivo | Aturdido | Concentrado, Girando | Volando a Cayendo |
-| Dejar inconsciente | Control, Estado, Enemigos | Solo si se cumple lo que pide la técnica | Objetivo | Inconsciente | Concentrado, Asustado, En pánico, Confundido | Volando a Cayendo |
-| Asfixia | Control, Estado, Físico, Enemigos | Lo deja sin aire: si dura, pierde Vida | Objetivo | Asfixiado |  |  |
-| Control | Control, Estado, Enemigos | Maneja su cuerpo: hace lo que decide el usuario | Objetivo | Controlado |  |  |
-| Imitación | Control, Estado, Enemigos | El objetivo copia los pasos, las esquivas y los golpes del usuario, como en un espejo, salvo que una pared se lo impida. Acaba también si la sombra ya no llega | Objetivo | Controlado |  |  |
-| Ilusión | Control, Genjutsu, Mental, Estado, Enemigos | Lo mete en un genjutsu y sufre lo que diga la técnica | Objetivo | En una ilusión |  |  |
-| Miedo | Control, Mental, Estado, Enemigos | Lo asusta: solo puede defenderse o alejarse. En pánico, solo defenderse | Objetivo | Asustado, o En pánico si lo dice |  |  |
-| Atraer | Control, Físico, Enemigos | Lo trae en línea recta hasta quedar a 1 metro del usuario, o los que diga la técnica. Un obstáculo lo para | Objetivo |  |  |  |
-| Interrumpir | Control, Enemigos | Anula el jutsu que lanza en ese segundo. Se corta: Canalizado y Concentración. El Golpe Rápido lo lleva solo si respondes con él a un jutsu | Objetivo |  | Concentrado, Girando |  |
-| Desarme | Control, Estado, Físico, Enemigos | Le quita el arma de las manos | Objetivo | Desarmado |  |  |
+| Efecto | Categorías | Qué hace | Estado que da | Estado que quita | Estado que cambia |
+|---|---|---|---|---|---|
+| Inmovilización [X] | Control, Estado, Enemigos | Lo retiene en el sitio: no se mueve, pero actúa | Inmovilizado [X] | Concentrado, Girando |  |
+| Parálisis [X] | Control, Estado, Enemigos | Baja X la Velocidad; a 0, no se mueve ni actúa | Paralizado [X] |  |  |
+| Congelar | Control, Estado, Físico, Enemigos | Lo encierra en hielo: no puede hacer nada | Congelado | Concentrado, Girando | Volando a Cayendo |
+| Dormir | Control, Estado, Enemigos | Lo duerme: no puede hacer nada hasta que reciba daño o despierte | Dormido | Concentrado, Girando | Volando a Cayendo |
+| Petrificar | Control, Estado, Enemigos | Lo vuelve piedra poco a poco, de las piernas a todo el cuerpo | Petrificado | Concentrado, Girando | Volando a Cayendo |
+| Aturdir | Control, Estado, Enemigos | Le quita lo que le queda del turno y casi todo el siguiente | Aturdido | Concentrado, Girando | Volando a Cayendo |
+| Dejar inconsciente | Control, Estado, Enemigos | Solo si se cumple lo que pide la técnica | Inconsciente | Concentrado, Asustado, En pánico, Confundido | Volando a Cayendo |
+| Asfixia | Control, Estado, Físico, Enemigos | Lo deja sin aire: si dura, pierde Vida | Asfixiado |  |  |
+| Control | Control, Estado, Enemigos | Maneja su cuerpo: hace lo que decide el usuario | Controlado |  |  |
+| Imitación | Control, Estado, Enemigos | El objetivo copia los pasos, las esquivas y los golpes del usuario, como en un espejo, salvo que una pared se lo impida. Acaba también si la sombra ya no llega | Controlado |  |  |
+| Ilusión | Control, Genjutsu, Mental, Estado, Enemigos | Lo mete en un genjutsu y sufre lo que diga la técnica | En una ilusión |  |  |
+| Miedo | Control, Mental, Estado, Enemigos | Lo asusta: solo puede defenderse o alejarse. En pánico, solo defenderse | Asustado, o En pánico si lo dice |  |  |
+| Atraer | Control, Físico, Enemigos | Lo trae en línea recta hasta quedar a 1 metro del usuario, o los que diga la técnica. Un obstáculo lo para |  |  |  |
+| Interrumpir | Control, Enemigos | Anula el jutsu que lanza en ese segundo. Se corta: Canalizado y Concentración. El Golpe Rápido lo lleva solo si respondes con él a un jutsu |  | Concentrado, Girando |  |
+| Desarme | Control, Estado, Físico, Enemigos | Le quita el arma de las manos | Desarmado |  |  |
 
 #### Defensa
 
-| Efecto | Categorías | Qué hace | A quién | Estado que da | Estado que quita | Estado que cambia |
-|---|---|---|---|---|---|---|
-| Resistencia [X] | Defensa, si protege a alguien | Lo que aguanta antes de romperse | La defensa o la creación |  |  |  |
-| Rocoso | Defensa, Físico, Tierra | Suma [CCK/2] a su Resistencia, y se queda en el campo | La estructura |  |  |  |
-| Armadura [X] | Defensa, Buff, Estado, Físico, Usuario o Aliados | Cubre el cuerpo: cada golpe quita X menos | Usuario o aliado | Protegido con armadura [X] |  |  |
-| Armadura destructible [X] | Defensa, Buff, Estado, Físico, Usuario o Aliados | Cubre el cuerpo y para X de Daño en total antes de romperse | Usuario o aliado | Protegido con destructible [X] |  | Protegido con destructible: otra se suma |
-| Resistencia a [categoría] [X] | Defensa, Buff, Usuario o Aliados | Resta X al Daño que recibe de esa categoría: Elemental, Fuego, Bukijutsu, Corte… Una mezcla de elementos la resta una sola vez | Usuario o aliado |  |  |  |
-| Resistencia a [efecto] [X] | Defensa, Buff, Usuario o Aliados | Resta X a ese efecto al recibirlo: Veneno, Sangrado… | Usuario o aliado |  |  |  |
-| Inmunidad a [categoría o efecto] | Defensa, Buff, Estado, Usuario o Aliados | Lo que nombra no le hace nada | Usuario o aliado | Inmune a eso | El que cause lo que nombra |  |
-| Desviar [qué ataques] | Defensa | El ataque sigue de largo y puede dar a otro. Nombra los ataques por nivel (nivel 3 o menos), por Daño o por categoría (Arma); si no nombra nada, vale contra todos. Lo que no nombra entra completo. No desvía los de categoría Área | El ataque |  |  |  |
-| Absorber | Defensa | El ataque desaparece. Lo que gana el usuario se escribe como otro efecto: Recuperar Chakra 20, Recuperar Vida 30… Vale contra cualquier ataque, salvo que la técnica ponga hasta qué nivel o Daño; lo que lo supera entra completo | El ataque y el usuario |  |  |  |
-| Sellar | Defensa | El ataque queda guardado en un objeto. Vale contra cualquier ataque, salvo que la técnica ponga hasta qué nivel o Daño; lo que lo supera entra completo | El ataque |  |  |  |
-| Reflejo | Defensa, Buff, Usuario, Enemigos | El ataque del tipo que dice la técnica vuelve contra quien lo lanzó. Se quita tras ese golpe | Quien ataca |  |  |  |
-| Contraataque [X] | Defensa, Ataque, Buff, Usuario, Enemigos | Quien alcanza cuerpo a cuerpo a quien lo lleva recibe X de Daño. Se quita tras ese golpe o al acabar la técnica | Quien ataca |  |  |  |
-| Postura Defensiva | Defensa, Buff, Estado, Usuario | Esquiva o bloquea sola durante el turno | Usuario | En Postura Defensiva |  |  |
+| Efecto | Categorías | Qué hace | Estado que da | Estado que quita | Estado que cambia |
+|---|---|---|---|---|---|
+| Resistencia [X] | Defensa, si protege a alguien | Lo que aguanta antes de romperse |  |  |  |
+| Rocoso | Defensa, Físico, Tierra | Suma [CCK/2] a la Resistencia de la estructura, que se queda en el campo |  |  |  |
+| Armadura [X] | Defensa, Buff, Estado, Físico, Usuario o Aliados | Cubre el cuerpo: cada golpe quita X menos | Protegido con armadura [X] |  |  |
+| Armadura destructible [X] | Defensa, Buff, Estado, Físico, Usuario o Aliados | Cubre el cuerpo y para X de Daño en total antes de romperse | Protegido con destructible [X] |  | Protegido con destructible: otra se suma |
+| Resistencia a [categoría] [X] | Defensa, Buff, Usuario o Aliados | Resta X al Daño que recibe de esa categoría: Elemental, Fuego, Bukijutsu, Corte… Una mezcla de elementos la resta una sola vez |  |  |  |
+| Resistencia a [efecto] [X] | Defensa, Buff, Usuario o Aliados | Resta X a ese efecto al recibirlo: Veneno, Sangrado… |  |  |  |
+| Inmunidad a [categoría o efecto] | Defensa, Buff, Estado, Usuario o Aliados | Lo que nombra no le hace nada | Inmune a eso | El que cause lo que nombra |  |
+| Desviar [qué ataques] | Defensa | El ataque sigue de largo y puede dar a otro. Nombra los ataques por nivel (nivel 3 o menos), por Daño o por categoría (Arma); si no nombra nada, vale contra todos. Lo que no nombra entra completo. No desvía los de categoría Área |  |  |  |
+| Absorber | Defensa | El ataque desaparece. Lo que gana el usuario se escribe como otro efecto: Recuperar Chakra 20, Recuperar Vida 30… Vale contra cualquier ataque, salvo que la técnica ponga hasta qué nivel o Daño; lo que lo supera entra completo |  |  |  |
+| Sellar | Defensa | El ataque queda guardado en un objeto. Vale contra cualquier ataque, salvo que la técnica ponga hasta qué nivel o Daño; lo que lo supera entra completo |  |  |  |
+| Reflejo | Defensa, Buff, Usuario, Enemigos | El ataque del tipo que dice la técnica vuelve contra quien lo lanzó. Se quita tras ese golpe |  |  |  |
+| Contraataque [X] | Defensa, Ataque, Buff, Usuario, Enemigos | Quien alcanza cuerpo a cuerpo a quien lo lleva recibe X de Daño. Se quita tras ese golpe o al acabar la técnica |  |  |  |
+| Postura Defensiva | Defensa, Buff, Estado, Usuario | Esquiva o bloquea sola durante el turno | En Postura Defensiva |  |  |
 
 #### Apoyo
 
-| Efecto | Categorías | Qué hace | A quién | Estado que da | Estado que quita | Estado que cambia |
-|---|---|---|---|---|---|---|
-| Curación [X] | Apoyo, Curación, Físico, Usuario o Aliados | Devuelve Vida según la Salud: × 1 la básica, × 5 la media y × 10 la crítica | Usuario o aliado |  | Infectado; Sangrando y Lesionado de su nivel o menos; Inconsciente, si era por la Vida a 0 |  |
-| Salud Curada [X] | Apoyo, Curación, Físico, Usuario o Aliados | Devuelve X puntos de Salud | Usuario o aliado |  | Infectado; Sangrando y Lesionado de su nivel o menos; Inconsciente, si era por la Salud a 0 |  |
-| Recuperar Vida [X] | Apoyo, Curación, Físico, Usuario o Aliados | Devuelve X de Vida, sin pasar del máximo | Usuario o aliado |  | Infectado; Sangrando y Lesionado de su nivel o menos; Inconsciente, si era por la Vida a 0 |  |
-| Recuperar Chakra [X] | Apoyo, Chakra, Usuario o Aliados | Devuelve X de Chakra, sin pasar del máximo | Usuario o aliado |  | Inconsciente, si era por el Chakra a 0 |  |
-| Revivir | Apoyo, Curación, Físico, Aliados | Devuelve a alguien caído o muerto hace poco, con la Vida y el Chakra que diga la técnica | Aliado |  | Inconsciente, Sangrando y Lesionado |  |
-| Quitar [estado o cantidad] | Apoyo, Usuario o Aliados | Si en vez de un estado pone un número, quita esa cantidad de estados malos, los que llevan Estado sin Buff | Usuario o aliado |  | Los que nombra la técnica |  |
-| Quitar Buff [cantidad] | Debilitar, Enemigos | Quita esa cantidad de Buff: estados buenos o efectos positivos | Objetivo |  | Los que llevan Buff |  |
-| Aumento de una estadística o atributo [X] | Apoyo, Buff, Usuario o Aliados | Suma X a lo que nombra | Usuario o aliado |  |  |  |
-| Daño adicional [X] de [categoría] | Apoyo, Buff, Usuario o Aliados | Sus ataques de esa categoría suman X al Daño | Usuario o aliado |  |  |  |
-| Aumento de alcance [X] | Apoyo, Buff, Usuario o Aliados | Sus técnicas suman X metros al Rango o al Radio | Usuario o aliado |  |  |  |
-| Ventaja en comparativa [X] | Apoyo, Buff, Usuario o Aliados | Suma X a su comparativa al retener, liberarse o entablar, según diga la técnica | Usuario o aliado |  |  |  |
-| Abaratar técnicas [X] | Apoyo, Buff, Chakra, Usuario o Aliados | Sus técnicas, o las que nombre, cuestan X menos de Chakra | Usuario o aliado |  |  |  |
-| Crecer | Apoyo, Buff, Estado, Físico, Usuario | Aumenta el tamaño y la fuerza del cuerpo | Usuario | Gigante |  |  |
-| Encoger | Apoyo, Buff, Estado, Físico, Usuario | Reduce el tamaño: más Sigilo y menos fuerza | Usuario | Diminuto |  |  |
-| Modo Sennin | Apoyo, Buff, Estado, Usuario | Entra en un modo Sennin si tiene los puntos de chakra natural que pide. Entrar no los gasta | Usuario | Sennin Inicial, Imperfecto o Perfecto |  |  |
-| Copiar [qué técnicas] | Apoyo, Usuario | Usa una técnica que ha visto entera, pagando su Chakra. Solo las que nombra, y durante los turnos que nombra | Usuario |  |  |  |
+| Efecto | Categorías | Qué hace | Estado que da | Estado que quita | Estado que cambia |
+|---|---|---|---|---|---|
+| Curación [X] | Apoyo, Curación, Físico, Usuario o Aliados | Devuelve Vida según la Salud: × 1 la básica, × 5 la media y × 10 la crítica |  | Infectado; Sangrando y Lesionado de su nivel o menos; Inconsciente, si era por la Vida a 0 |  |
+| Salud Curada [X] | Apoyo, Curación, Físico, Usuario o Aliados | Devuelve X puntos de Salud |  | Infectado; Sangrando y Lesionado de su nivel o menos; Inconsciente, si era por la Salud a 0 |  |
+| Recuperar Vida [X] | Apoyo, Curación, Físico, Usuario o Aliados | Devuelve X de Vida, sin pasar del máximo |  | Infectado; Sangrando y Lesionado de su nivel o menos; Inconsciente, si era por la Vida a 0 |  |
+| Recuperar Chakra [X] | Apoyo, Chakra, Usuario o Aliados | Devuelve X de Chakra, sin pasar del máximo |  | Inconsciente, si era por el Chakra a 0 |  |
+| Recuperar una estadística [X] | Apoyo, Físico, Usuario o Aliados | Devuelve X puntos de la que nombra, sin pasar del máximo. Si es Salud, es Salud Curada |  |  |  |
+| Concentrarse | Apoyo, Buff, Estado, Chakra, Concentración, Usuario | Recupera Chakra cada segundo mientras siga concentrado | Concentrado |  |  |
+| Chakra natural [X] | Apoyo, Senjutsu, Chakra, Usuario | Reúne X puntos de chakra natural, 10 como mucho |  |  |  |
+| Revivir | Apoyo, Curación, Físico, Aliados | Devuelve a alguien caído o muerto hace poco, con la Vida y el Chakra que diga la técnica |  | Inconsciente, Sangrando y Lesionado |  |
+| Quitar [estado o cantidad] | Apoyo, Usuario o Aliados | Si en vez de un estado pone un número, quita esa cantidad de estados malos, los que llevan Estado sin Buff |  | Los que nombra la técnica |  |
+| Quitar Buff [cantidad] | Debilitar, Enemigos | Quita esa cantidad de Buff: estados buenos o efectos positivos |  | Los que llevan Buff |  |
+| Aumento de una estadística o atributo [X] | Apoyo, Buff, Usuario o Aliados | Suma X a lo que nombra |  |  |  |
+| Daño adicional [X] de [categoría] | Apoyo, Buff, Usuario o Aliados | Sus ataques de esa categoría suman X al Daño |  |  |  |
+| Aumento de alcance [X] | Apoyo, Buff, Usuario o Aliados | Sus técnicas suman X metros al Rango o al Radio |  |  |  |
+| Ventaja en comparativa [X] | Apoyo, Buff, Usuario o Aliados | Suma X a su comparativa al retener, liberarse o entablar, según diga la técnica |  |  |  |
+| Abaratar técnicas [X] | Apoyo, Buff, Chakra, Usuario o Aliados | Sus técnicas, o las que nombre, cuestan X menos de Chakra |  |  |  |
+| Crecer | Apoyo, Buff, Estado, Físico, Usuario | Aumenta el tamaño y la fuerza del cuerpo | Gigante |  |  |
+| Encoger | Apoyo, Buff, Estado, Físico, Usuario | Reduce el tamaño: más Sigilo y menos fuerza | Diminuto |  |  |
+| Modo Sennin | Apoyo, Buff, Estado, Usuario | Entra en un modo Sennin si tiene los puntos de chakra natural que pide. Entrar no los gasta | Sennin Inicial, Imperfecto o Perfecto |  |  |
+| Copiar [qué técnicas] | Apoyo, Usuario | Usa una técnica que ha visto entera, pagando su Chakra. Solo las que nombra, y durante los turnos que nombra |  |  |  |
 
 #### Movimiento
 
-| Efecto | Categorías | Qué hace | A quién | Estado que da | Estado que quita | Estado que cambia |
-|---|---|---|---|---|---|---|
-| Volar | Movimiento, Buff, Estado, Usuario | Se eleva y pasa por encima del suelo y los obstáculos | Usuario, y a quien lleve la técnica |  |  | En el suelo o Cayendo a Volando |
-| Reaparecer [X] | Movimiento, Usuario | Pasa a un sitio a X metros como mucho, también a través de muros y sin gastar movimiento. Lo libra de lo que llega en ese segundo, salvo un área que cubra el sitio nuevo. | Usuario |  |  |  |
-| Enterrarse | Movimiento, Buff, Estado, Tierra, Usuario | Se mete bajo tierra, donde casi nada le alcanza | Usuario |  |  | En el suelo a Bajo tierra |
-| Tsūga | Movimiento, Ataque, Buff, Estado, Físico, Clan Inuzuka, Usuario, Enemigos | Gira en línea recta y golpea a quien se cruza. Puede seguir girando cada turno | Usuario | Girando |  |  |
+| Efecto | Categorías | Qué hace | Estado que da | Estado que quita | Estado que cambia |
+|---|---|---|---|---|---|
+| Avanzar [X] | Movimiento, Físico, Usuario | Se mueve X metros, andando, trepando o saltando |  |  |  |
+| Volar | Movimiento, Buff, Estado, Usuario | Se eleva y pasa por encima del suelo y los obstáculos. Vale también para quien lleve la técnica |  |  | En el suelo o Cayendo a Volando |
+| Reaparecer [X] | Movimiento, Usuario | Pasa a un sitio a X metros como mucho, también a través de muros y sin gastar movimiento. Lo libra de lo que llega en ese segundo, salvo un área que cubra el sitio nuevo. |  |  |  |
+| Enterrarse | Movimiento, Buff, Estado, Tierra, Usuario | Se mete bajo tierra, donde casi nada le alcanza |  |  | En el suelo a Bajo tierra |
+| Tsūga | Movimiento, Ataque, Buff, Estado, Físico, Clan Inuzuka, Usuario, Enemigos | Gira en línea recta y golpea a quien se cruza. Puede seguir girando cada turno | Girando |  |  |
 
 #### Sigilo y Visión
 
-| Efecto | Categorías | Qué hace | A quién | Estado que da | Estado que quita | Estado que cambia |
-|---|---|---|---|---|---|---|
-| Sigilo | Sigilo, Buff, Estado, Usuario | Tira Sigilo al cambiar de estado | Usuario |  |  | Visible a Oculto, si gana la tirada |
-| Detectar | Visión, Enemigos | Sin tirada. No lo evitan la cobertura ni el humo | Todos los enemigos dentro del radio |  |  | Oculto a Visible |
-| Rastrear | Visión, Estado, Enemigos | Sigue a un enemigo: no puede ocultarse ni engañar con clones | Un enemigo | Rastreado |  | Oculto a Visible |
-| Ver a través | Visión, Buff, Usuario | No le afecta: Visión reducida por la noche, la niebla o el humo | Usuario |  |  | A los enemigos que se oculten ahí: Oculto a Visible, para el usuario y su bando |
+| Efecto | Categorías | Qué hace | Estado que da | Estado que quita | Estado que cambia |
+|---|---|---|---|---|---|
+| Sigilo | Sigilo, Buff, Estado, Usuario | Tira Sigilo al cambiar de estado |  |  | Visible a Oculto, si gana la tirada |
+| Detectar | Visión, Enemigos | Descubre sin tirada a todos los enemigos dentro del radio. No lo evitan la cobertura ni el humo |  |  | Oculto a Visible |
+| Buscar | Visión, Enemigos | Tira Sigilo para descubrir a un enemigo |  |  | Oculto a Visible, si gana la tirada |
+| Rastrear | Visión, Estado, Enemigos | Sigue a un enemigo: no puede ocultarse ni engañar con clones | Rastreado |  | Oculto a Visible |
+| Ver a través | Visión, Buff, Usuario | No le afecta: Visión reducida por la noche, la niebla o el humo |  |  | A los enemigos que se oculten ahí: Oculto a Visible, para el usuario y su bando |
 
 #### Creación y Terreno
 
-| Efecto | Categorías | Qué hace | A quién | Estado que da | Estado que quita | Estado que cambia |
-|---|---|---|---|---|---|---|
-| Clones | Creación, Usuario | Crea copias del usuario, que luchan o solo engañan | Usuario y cada copia | Al usuario, Original. A cada copia, Clon sólido o Clon ilusorio |  |  |
-| Invocar | Creación, Físico | Trae una criatura que lucha por el usuario | La criatura | Invocado, o Jefe invocado si es un jefe |  |  |
-| Crear arma | Creación, Físico, Usuario | Empuña el arma que dice la técnica, mientras siga activa | Usuario |  |  |  |
-| Terreno: lava | Terreno, Estado, Físico | Quita el 10 % de la Vida máxima, una vez por turno, y causa Lesión: media si es del escenario, [MCCKx1] si es de un jutsu | Quien la pise, también los tuyos. No a quien esté Volando | Lesionado | Congelado |  |
-| Terreno: llamas | Terreno, Estado, Físico | Al acabar el turno causan Lesión: la que diga la técnica o, si no, [MCCKx1]. Duran 3 turnos, 1 sobre arena. Con aceite, Lesión [MCCKx2], o 30 si lo prende el escenario | Quien siga dentro, también los tuyos. No a quien esté Volando | Lesionado | Congelado |  |
-| Terreno: arena | Terreno, Físico | Se avanza una cuarta parte menos | Quien la pise, salvo los de Suna. No a quien esté Volando |  |  |  |
-| Terreno: barro | Terreno, Físico | Se avanza una cuarta parte menos, si la técnica no dice otra cosa | Quien lo pise, salvo quien lo hizo. No a quien esté Volando |  |  |  |
-| Terreno: agua | Terreno, Estado, Físico | Se anda por encima. Apaga las llamas que toca | Quien se meta debajo | Asfixiado, mientras siga debajo | Quemado |  |
-| Terreno: hielo | Terreno, Físico | Congela el agua que toca y se anda por encima. El fuego y la lava lo derriten | El sitio |  |  |  |
-| Terreno: hueco | Terreno, Estado, Físico | Agujero o grieta: quien queda encima cae, con 1 de Daño por metro. En un cráter se baja andando, sin caer | Quien esté encima. No a quien esté Volando |  |  | En el suelo a Cayendo, salvo en un cráter |
-| Muro [X] | Defensa, Terreno | Para lo que pasa por él hasta recibir X de Daño; lo que sobra sigue. Se rompe, se trepa o se rodea | El sitio |  |  |  |
-| Cúpula [X] | Defensa, Terreno | Como un Muro, pero cierra por todos lados: nadie entra ni sale sin romperla, salvo quien la hizo, y tampoco salen los ataques de este | El sitio y quien esté dentro |  |  |  |
-| Humo o Niebla [X] | Terreno, Debilitar, Estado, Enemigos | X es 10 si es densa y 5 si es clara | Quien esté dentro o mire a través, salvo quien tenga Ver a través. La niebla natural de Kiri tampoco afecta a los de Kiri | Visión reducida [X], mientras siga ahí |  |  |
-| Cambiar la escena | Terreno, Físico | Pone el clima, el día o la noche que dice la técnica | La escena |  |  | El momento o el clima de la escena, al que nombra la técnica |
+| Efecto | Categorías | Qué hace | Estado que da | Estado que quita | Estado que cambia |
+|---|---|---|---|---|---|
+| Clones | Creación, Usuario | Crea copias del usuario, que luchan o solo engañan | Al usuario, Original. A cada copia, Clon sólido o Clon ilusorio |  |  |
+| Invocar | Creación, Físico | Trae una criatura que lucha por el usuario | Invocado, o Jefe invocado si es un jefe |  |  |
+| Crear arma | Creación, Físico, Usuario | Empuña el arma que dice la técnica, mientras siga activa |  |  |  |
+| Terreno: lava | Terreno, Estado, Físico | Quita el 10 % de la Vida máxima, una vez por turno, y causa Lesión: media si es del escenario, [MCCKx1] si es de un jutsu. No afecta a quien esté Volando | Lesionado | Congelado |  |
+| Terreno: llamas | Terreno, Estado, Físico | Al acabar el turno causan Lesión: la que diga la técnica o, si no, [MCCKx1]. Duran 3 turnos, 1 sobre arena. Con aceite, Lesión [MCCKx2], o 30 si lo prende el escenario. No afecta a quien esté Volando | Lesionado | Congelado |  |
+| Terreno: arena | Terreno, Físico | Se avanza una cuarta parte menos. No afecta a los de Suna ni a quien esté Volando |  |  |  |
+| Terreno: barro | Terreno, Físico | Se avanza una cuarta parte menos, si la técnica no dice otra cosa. No afecta a quien lo hizo ni a quien esté Volando |  |  |  |
+| Terreno: agua | Terreno, Estado, Físico | Se anda por encima. Apaga las llamas que toca | Asfixiado, mientras siga debajo | Quemado |  |
+| Terreno: hielo | Terreno, Físico | Congela el agua que toca y se anda por encima. El fuego y la lava lo derriten |  |  |  |
+| Terreno: hueco | Terreno, Estado, Físico | Agujero o grieta: quien queda encima cae, con 1 de Daño por metro. En un cráter se baja andando, sin caer. No afecta a quien esté Volando |  |  | En el suelo a Cayendo, salvo en un cráter |
+| Muro [X] | Defensa, Terreno | Para lo que pasa por él hasta recibir X de Daño; lo que sobra sigue. Se rompe, se trepa o se rodea |  |  |  |
+| Cúpula [X] | Defensa, Terreno | Como un Muro, pero cierra por todos lados: nadie entra ni sale sin romperla, salvo quien la hizo, y tampoco salen los ataques de este |  |  |  |
+| Humo o Niebla [X] | Terreno, Debilitar, Estado, Enemigos | X es 10 si es densa y 5 si es clara. Afecta a quien esté dentro o mire a través, salvo a quien tenga Ver a través. La natural de Kiri tampoco afecta a los de Kiri | Visión reducida [X], mientras siga ahí |  |  |
+| Cambiar la escena | Terreno, Físico | Pone el clima, el día o la noche que dice la técnica |  |  | El momento o el clima de la escena, al que nombra la técnica |
 
 ### 14.4 Estados
 
@@ -1420,7 +1425,7 @@ Todas las tablas tienen las mismas columnas. «No usa» son las categorías de t
 | Rastreado | Eres Visible siempre para el bando que te rastrea, y sabe que eres el Original aunque tengas clones |  | Que deje de rastrearte |
 | En el suelo | El de siempre. Te frenan los obstáculos y el terreno, y te afecta lo que lleva Suelo |  | Pasar a Volando, a Cayendo o a Bajo tierra |
 | Volando | Pasas por encima de los obstáculos | No le afecta: Suelo | Fin de la técnica, o un efecto de Volando a Cayendo |
-| Cayendo | Entre Volando y En el suelo. 1 acción y 0 de movimiento. Si llegas abajo, 1 de Daño por metro |  | Agarrarte, volar o llegar abajo |
+| Cayendo | Entre Volando y En el suelo. 1 acción y 0 de movimiento, salvo 1 para agarrarte. Si llegas abajo, 1 de Daño por metro |  | Agarrarte, volar o llegar abajo |
 | Bajo tierra | Te alcanzan también el Raiden No Jutsu, un Terreno: hueco y quien también esté Bajo tierra | No le afecta: Todo, salvo Tierra | Salir, o el fin de la técnica |
 
 #### Te ayudan
@@ -1563,24 +1568,41 @@ No son efectos de una técnica: el motor los aplica en cuanto se cumplen sus con
 
 ### 14.6 Acciones que no son técnicas
 
-| Acción | Efecto | A quién | Qué gasta | Herramienta |
-|---|---|---|---|---|
-| Rastrear (Ninken) | Deja Rastreado | Un rival | La acción del Ninken | `herramienta`, «olfatear» |
-| Marcar (Ninken) | Deja Rastreado, desde el momento | Hasta [MDESx1] rivales | La acción del Ninken | `herramienta`, «marcar» |
-| Mordisco | Daño [X] y Sangrado [X]. El Ninken: Daño [FUE/2] y Sangrado [MDESx1 de su dueño]. Categorías: Ataque, Taijutsu, Melee, Corte, Físico, Estado, Enemigos, Objetivo único e Instantáneo | Un rival a 2 m | 1 acción y 5 de Chakra de quien muerde | `tecnica_npc` |
-| Ocultarse | Sigilo: de Visible a Oculto, si gana la tirada | Uno mismo | 1 acción | `tirada_sigilo`; al moverse, con `moverse` |
-| Buscar | De Oculto a Visible, si gana la tirada | Un rival | Nada, una vez por turno y rival | `tirada_sigilo` con `buscar` |
-| Concentrarse | Deja Concentrado. Recupera Chakra: lo normal el primer segundo y 2 × Tenketsu cada segundo más | Uno mismo | 1 acción por segundo | `concentrarse` |
-| Regenerar Chakra | Recuperar Chakra 4 × Tenketsu | Uno mismo | 1 acción. Ese segundo no usa: Defensa | `regenerar_chakra` |
-| Meditar | 1 punto de chakra natural | Uno mismo | El turno | `senjutsu` |
-| Liberarse | Quita Inmovilizado o Controlado si gana la comparativa | Uno mismo | 1 acción | `resistir_control` con `liberandose` |
-| Agarrarse a la pared | Quita Cayendo | Uno mismo | 1 de movimiento |  |
-| Volver a empuñar | Quita Desarmado | Uno mismo | 1 acción |  |
-| Usar el Botiquín | Curación [MDESx2], o devuelve [MDESx1] de Salud o Velocidad, o para el Sangrado | Uno mismo o alguien a 2 m | 3 acciones |  |
-| Usar analgésicos | Devuelve [MINTx1] de una estadística de cuerpo y deja la misma Infección | Uno mismo o alguien a 2 m | 3 acciones |  |
-| Limpiarse | Quita la baba de Fushoku-Sei Suraimu | Uno mismo | Agua, un Suiton o un Fuuton |  |
+| Acción | Categorías | Efecto | Estado que da, quita o cambia | Qué gasta | Herramienta |
+|---|---|---|---|---|---|
+| Moverse | Acción, Movimiento, Físico, Instantáneo, Usuario | Avanzar [Velocidad/2] |  | 1 de movimiento por segundo | `mover` |
+| Levantarse | Acción, Movimiento, Físico, Instantáneo, Usuario | Quitar Derribado | Quita Derribado | 1 de movimiento |  |
+| Agarrarse a la pared | Acción, Movimiento, Físico, Instantáneo, Usuario | Parar la caída, desde el turno siguiente a empezar a caer | Cayendo a En el suelo | 1 de movimiento |  |
+| Huir | Acción, Movimiento, Físico, Instantáneo, Usuario | Sale del combate si al acabar el turno es más rápido que quienes lo persiguen |  | 1 acción | `huir_o_respirar`, «huir» |
+| Ocultarse | Acción, Sigilo, Buff, Estado, Físico, Instantáneo, Usuario | Sigilo | Visible a Oculto, si gana la tirada | 1 acción | `tirada_sigilo`; al moverse, con `moverse` |
+| Buscar | Acción, Visión, Físico, Instantáneo, Rango, Objetivo único, Enemigos | Buscar | Oculto a Visible, si gana la tirada | Nada, una vez por turno y rival | `tirada_sigilo` con `buscar` |
+| Rastrear (Ninken) | Acción, Visión, Estado, Físico, Instantáneo, Rango, Objetivo único, Enemigos | Rastrear | Da Rastreado. Oculto a Visible | La acción del Ninken | `herramienta`, «olfatear» |
+| Marcar (Ninken) | Acción, Visión, Estado, Físico, Instantáneo, Rango, Objetivo único, Enemigos | Rastrear, hasta a [MDESx1] rivales | Da Rastreado. Oculto a Visible | La acción del Ninken | `herramienta`, «marcar» |
+| Mordisco | Acción, Ataque, Taijutsu, Corte, Estado, Físico, Instantáneo, Melee, Objetivo único, Enemigos | Daño [X] y Sangrado [X]. El Ninken: Daño [FUE/2] y Sangrado [MDESx1 de su dueño] | Da Sangrando | 1 acción y 5 de Chakra de quien muerde | `tecnica_npc` |
+| Concentrarse | Acción, Apoyo, Buff, Estado, Chakra, Concentración, Usuario | Concentrarse. Recuperar Chakra: lo normal el primer segundo y 2 × Tenketsu cada segundo más | Da Concentrado | 1 acción por segundo | `concentrarse` |
+| Regenerar Chakra | Acción, Apoyo, Chakra, Instantáneo, Usuario | Recuperar Chakra 4 × Tenketsu |  | 1 acción. Ese segundo no usa: Defensa | `regenerar_chakra` |
+| Meditar | Acción, Senjutsu, Apoyo, Chakra, Concentración, Usuario | Chakra natural [1] |  | El turno | `senjutsu` |
+| Liberarse | Acción, Apoyo, Físico, Mental, Instantáneo, Usuario | Quitar el estado que lo retiene, si gana la comparativa de 14.5 | Quita Inmovilizado, Controlado o En una ilusión, y Petrificado si es una ilusión | 1 acción | `resistir_control` con `liberandose` |
+| Quitarse algo de encima | Acción, Apoyo, Físico, Instantáneo, Usuario | Se quita un sello explosivo pegado o un Tetsubishi clavado |  | 1 acción cada uno | `herramienta`, «recoger» |
+| Limpiarse | Acción, Apoyo, Físico, Instantáneo, Usuario | Se quita la baba de Fushoku-Sei Suraimu | Quita Corroído | Agua, un Suiton o un Fuuton | `huir_o_respirar`, «limpiar_baba» |
+| Volver a empuñar | Acción, Apoyo, Físico, Instantáneo, Usuario | Quitar Desarmado | Quita Desarmado | 1 acción |  |
+| Recoger un arma | Acción, Apoyo, Físico, Instantáneo, Melee, Usuario | Recupera un arma clavada o caída a 2 m o menos |  | 1 acción | `herramienta`, «recoger» |
+| Combinar objetos | Acción, Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Usuario | Une hilo, sello o bomba de humo a un arma |  | 1 acción; sello e hilo en la misma arma, 3 | `herramienta`, «atar» |
+| Colocar un sello | Acción, Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Melee, Usuario | Lo deja en un sitio a 2 m o menos, listo para detonarlo |  | 1 acción | `usar_tecnica` con BUKI003R |
+| Pegar un sello a un rival | Acción, Herramienta, Bukijutsu, Ataque, Físico, Instantáneo, Melee, Objetivo único, Enemigos | Sin Daño: si no lo esquiva, lleva el sello encima |  | 1 acción por sello | `usar_tecnica` con BUKI003R |
+| Detonar un sello | Acción, Herramienta, Bukijutsu, Ataque, Estado, Físico, Instantáneo, Rango, Área, Círculo, Aliados, Enemigos | Daño y Lesión del objeto | Da Lesionado | 1 acción, desde el turno siguiente a dejarlo | `herramienta`, «detonar» |
+| Tirar del hilo | Acción, Arma, Bukijutsu, Ataque, Físico, Instantáneo, Rango, Línea, Enemigos, y Corte y Estado si los lleva el arma | El arma vuelve a la mano y golpea a quien esté en medio: Daño y efectos del arma | Los del arma | 1 acción | `herramienta`, «tirar_hilo» |
+| Soltar o coger el hilo | Acción, Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Usuario | Deja la punta del hilo en el suelo, o la vuelve a coger a 2 m o menos |  | Nada | `herramienta`, «soltar_hilo» y «coger_hilo» |
+| Lanzar una bomba de humo | Acción, Herramienta, Bukijutsu, Terreno, Debilitar, Estado, Físico, Instantáneo, Rango, Área, Círculo, Aliados, Enemigos | Humo [10], 2 turnos | Da Visión reducida [10], mientras siga ahí | 1 acción | `usar_tecnica` con BUKI003R |
+| Colocar una trampa | Acción, Trampa, Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Usuario | Deja puesta la trampa. Al saltar, lo que hace es del objeto o la técnica que lleva |  | 3 acciones | `trampa`, «colocar» |
+| Activar una trampa | Acción, Trampa, Bukijutsu, Apoyo, Físico, Instantáneo, Usuario | Hace saltar a distancia una trampa suya, desde el turno siguiente a ponerla |  | Nada | `trampa`, «activar» |
+| Usar el Botiquín | Acción, Herramienta, Bukijutsu, Apoyo, Curación, Físico, Instantáneo, Melee, Objetivo único, Usuario, Aliados | A uno mismo o a alguien a 2 m, una cosa: Curación [MDESx2], Salud Curada [MDESx1], Recuperar Velocidad [MDESx1] o Quitar Sangrando | Quita Infectado; Sangrando y Lesionado de su nivel o menos | 3 acciones | `herramienta`, «botiquin» |
+| Usar analgésicos | Acción, Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Melee, Objetivo único, Usuario, Aliados | A uno mismo o a alguien a 2 m: Recuperar una estadística de cuerpo [MINTx1] | Da Infectado [MINTx1] | 3 acciones | `herramienta`, «analgesico» |
+| Tomar una píldora | Acción, Herramienta, Apoyo, Físico, Instantáneo, Usuario | Lo que diga la píldora |  | Lo que diga la píldora | `usar_tecnica` |
+| Invocar | Acción, Invocación, Creación, Físico, Instantáneo, Usuario, Sellos | Invocar | Da Invocado o Jefe invocado a la criatura | 1 acción y el Chakra de la técnica | `invocacion`, «invocar» |
+| Dejar una técnica | Acción, Apoyo, Chakra, Instantáneo, Usuario | Acaba una técnica Mantenido suya, sale del modo Sennin o retira a su invocación | Quita el estado que daba | Nada | `desactivar_tecnica`; `senjutsu`, «salir»; `invocacion`, «desinvocar» |
 
-Moverse, atar un hilo o recoger un arma no llevan efecto. El daño de un sello o de una trampa es del objeto.
+Cortar un hilo o anular un sello es un Ataque Arrojadizo (13.14), no una acción.
 
 ### 14.7 Recursos de clan
 
@@ -1805,6 +1827,8 @@ La historia es larga y Claude puede perder el hilo. Para mantener la coherencia 
 ## 20. Estado del trabajo
 
 Normas completas y revisadas, y todos los documentos de técnicas resumidos. Tarea abierta: **blindar las normas** cuando el usuario las dé por cerradas: añadir entonces la norma de que las normas no se pueden cambiar, en `normas-juego-shinobi.md` y en `normas-jugador.md`. `normas-jugador.md` es la versión de este documento que la app muestra en «Normas del juego»: cada cambio de una norma que el jugador ve se copia también allí. Las tareas nuevas se anotan aquí y en el punto 7 de `indice.md`.
+
+Decisión del 31 de diciembre (acciones, 14.6): a quién va un efecto lo dicen las categorías, sin columna aparte (Ivan). De Claude: categorías en todas las acciones; acciones que faltaban en la tabla (levantarse, huir, quitarse algo de encima, sellos, hilo, bomba de humo, trampas, píldoras, invocar y dejar una técnica); efectos nuevos Avanzar, Buscar, Concentrarse, Chakra natural y Recuperar una estadística; colocar un sello o una trampa no es Ataque, lo es que estalle o salte; liberarse es Apoyo, no Defensa.
 
 Decisión del 31 de diciembre (sección 14 nueva, de Ivan): la 14 pasa a ser tres tablas, categorías, efectos y estados, con las reglas que valen para varios, las acciones que no son técnicas y los recursos de clan. El motor nuevo sale de ellas. Lo que solo vale para una técnica o un clan pasa a `reglas-motor.md`, sección 14, hasta que se escriba en cada técnica. Cambian estas reglas, de Ivan: la Quemadura con turnos es Daño por Turno, y lo que causa todo Katon es Lesión; sin aire se está Asfixiado, sin Infección; uno se oculta de todo el bando rival, también detrás de un obstáculo, y tira cada turno; contra quien ataca Oculto no hay defensa, tampoco desde el humo; con miedo o en pánico tampoco se choca; quien vuela cae también al aturdirlo, derribarlo o dejarlo inconsciente; Interrumpir corta lo Canalizado y lo que pide Concentración; una invocación tiene su propia acción y solo se paga cuando actúa; el Mordisco es una acción con Daño y Sangrado; la noche y el clima son estados de la escena; un estado sin duración escrita dura 1 turno si la técnica es Instantánea y mientras se mantenga si es Mantenida. Lo repetido entre la «Guía: combate», la 13 y la 14 queda en un solo sitio: la guía dice qué hace Claude; la 13 y la 14, qué pasa en el juego. Pendiente al revisar cada técnica: los nombres antiguos de la tabla de 14.1, las cuatro «Pasiva» que no lo son y las reglas de `tecnicas-invocaciones.md`.
 

@@ -1352,28 +1352,38 @@ const OBJETOS: Record<string, string> = {
  * hilo, sello o bomba de humo a un arma), sellos, trampas y remedios son usos de Uso De Herramientas (BUKI003R): Bukijutsu.
  */
 const ACCIONES: Record<string, string> = {
+  // Mordisco: Daño y Sangrado; no es solo del Ninken, también puede usarlo otra técnica (Ivan, 31-12-2026). Sin Boca: un Mudo también muerde.
   "Moverse": "Acción · Movimiento · Físico · Instantáneo · Usuario",
-  "Agarrarse a la pared": "Acción · Defensa · Movimiento · Físico · Instantáneo · Usuario",
+  "Levantarse": "Acción · Movimiento · Físico · Instantáneo · Usuario",
+  "Agarrarse a la pared": "Acción · Movimiento · Físico · Instantáneo · Usuario",
+  "Huir": "Acción · Movimiento · Físico · Instantáneo · Usuario",
   "Ocultarse": "Acción · Sigilo · Físico · Instantáneo · Usuario",
   "Buscar": "Acción · Visión · Físico · Instantáneo · Rango · Objetivo único · Enemigos",
   "Rastrear": "Acción · Visión · Físico · Instantáneo · Rango · Objetivo único · Enemigos",
   "Marcar": "Acción · Visión · Físico · Instantáneo · Rango · Objetivo único · Enemigos",
-  // Daño y Sangrado; no es solo del Ninken: también puede usarlo otra técnica (Ivan, 31-12-2026). Sin Boca, como los demás mordiscos: un Mudo también muerde.
-  "Mordisco": "Acción · Taijutsu · Ataque · Físico · Instantáneo · Melee · Objetivo único · Enemigos · Corte",
+  "Mordisco": "Acción · Ataque · Taijutsu · Corte · Físico · Instantáneo · Melee · Objetivo único · Enemigos",
   "Concentrarse": "Acción · Apoyo · Chakra · Concentración · Usuario",
   "Regenerar Chakra": "Acción · Apoyo · Chakra · Instantáneo · Usuario",
-  "Meditar": "Acción · Senjutsu · Apoyo · Chakra · Instantáneo · Usuario",
-  "Liberarse": "Acción · Defensa · Físico · Mental · Instantáneo · Usuario",
-  "Limpiarse": "Acción · Defensa · Físico · Instantáneo · Usuario",
+  "Meditar": "Acción · Senjutsu · Apoyo · Chakra · Concentración · Usuario",
+  "Liberarse": "Acción · Apoyo · Físico · Mental · Instantáneo · Usuario",
+  "Quitarse algo de encima": "Acción · Apoyo · Físico · Instantáneo · Usuario",
+  "Limpiarse": "Acción · Apoyo · Físico · Instantáneo · Usuario",
   "Volver a empuñar": "Acción · Apoyo · Físico · Instantáneo · Usuario",
   "Recoger un arma": "Acción · Apoyo · Físico · Instantáneo · Melee · Usuario",
   "Combinar objetos": "Acción · Herramienta · Bukijutsu · Apoyo · Físico · Instantáneo · Usuario",
-  "Colocar un sello": "Acción · Herramienta · Bukijutsu · Ataque · Físico · Instantáneo · Melee · Área · Círculo · Aliados · Enemigos",
-  "Colocar una trampa": "Acción · Trampa · Bukijutsu · Ataque · Sigilo · Físico · Instantáneo · Rango · Objetivo único · Enemigos · Suelo",
-  "Usar el botiquín": "Acción · Herramienta · Bukijutsu · Apoyo · Curación · Físico · Instantáneo · Melee · Objetivo único · Usuario · Aliados",
+  "Colocar un sello": "Acción · Herramienta · Bukijutsu · Apoyo · Físico · Instantáneo · Melee · Usuario",
+  "Pegar un sello a un rival": "Acción · Herramienta · Bukijutsu · Ataque · Físico · Instantáneo · Melee · Objetivo único · Enemigos",
+  "Detonar un sello": "Acción · Herramienta · Bukijutsu · Ataque · Físico · Instantáneo · Rango · Área · Círculo · Aliados · Enemigos",
+  "Tirar del hilo": "Acción · Arma · Bukijutsu · Ataque · Físico · Instantáneo · Rango · Línea · Enemigos",
+  "Soltar o coger el hilo": "Acción · Herramienta · Bukijutsu · Apoyo · Físico · Instantáneo · Usuario",
+  "Lanzar una bomba de humo": "Acción · Herramienta · Bukijutsu · Terreno · Debilitar · Físico · Instantáneo · Rango · Área · Círculo · Aliados · Enemigos",
+  "Colocar una trampa": "Acción · Trampa · Herramienta · Bukijutsu · Apoyo · Físico · Instantáneo · Usuario",
+  "Activar una trampa": "Acción · Trampa · Bukijutsu · Apoyo · Físico · Instantáneo · Usuario",
+  "Usar el Botiquín": "Acción · Herramienta · Bukijutsu · Apoyo · Curación · Físico · Instantáneo · Melee · Objetivo único · Usuario · Aliados",
   "Usar analgésicos": "Acción · Herramienta · Bukijutsu · Apoyo · Físico · Instantáneo · Melee · Objetivo único · Usuario · Aliados",
-  "Invocar": "Acción · Invocación · Creación · Físico · Instantáneo · Usuario · Sellos",
   "Tomar una píldora": "Acción · Herramienta · Apoyo · Físico · Instantáneo · Usuario",
+  "Invocar": "Acción · Invocación · Creación · Físico · Instantáneo · Usuario · Sellos",
+  "Dejar una técnica": "Acción · Apoyo · Chakra · Instantáneo · Usuario",
 };
 
 const partir = (texto: string | undefined, clave: string, clan?: string): Categoria[] => {
