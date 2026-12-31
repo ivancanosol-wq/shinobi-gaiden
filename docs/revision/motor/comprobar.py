@@ -72,7 +72,9 @@ veces = lambda x: x == 'Sin tope' or (x.split()[0].isdigit() and matiz(x))
 P = {'¿Qué es?': cats, '¿Cómo afecta?': cats, '¿Cuánto dura?': cats, '¿Qué alcance tiene?': cats,
  '¿Cuántos metros?': lambda x: x == 'Ninguno' or num(re.sub(r', \d+ como poco$', '', x)), '¿Cuánto Chakra?': num, '¿Cuánto Chakra por turno?': num,
  '¿Con qué se hace?': lambda x: x == 'Nada' or lista(x), '¿Dónde da?': lambda x: x in ('Donde sea', 'Cabeza'),
- '¿Cuánto tarda en prepararse?': lambda x: x == 'Nada' or re.fullmatch(r'\d+ segundos?', x), '¿Cuántas acciones?': num, '¿Qué nivel?': lambda x: x in ('Cero', 'Ninguno') or num(x), '¿Con qué técnica va?': lambda x: x == 'Ninguna' or lista(x),
+ '¿Cuánto tarda en prepararse?': lambda x: x == 'Nada' or re.fullmatch(r'\d+ segundos?', x), '¿Cuántas acciones?': lambda x: num(x) or x == '1 por segundo',
+ # Solo se escribe si no es 0 (Ivan, 31-12-2026)
+ '¿Cuánto movimiento gasta?': lambda x: num(x) or x == '1 por segundo', '¿Qué nivel?': lambda x: x in ('Cero', 'Ninguno') or num(x), '¿Con qué técnica va?': lambda x: x == 'Ninguna' or lista(x),
  '¿Cómo va con ella?': lambda x: x in ('Ninguno', 'Además', 'En lugar de sus efectos', 'En lugar de sus categorías'), '¿Qué pide?': lambda x: x == 'Nada' or all(map(cond, x.split(' + '))),
  '¿Cooldown?': lambda x: x in ('Ninguno', 'Lo dice el estado') or re.fullmatch(r'\d+ turnos?', x), '¿Cuántas veces?': veces}
 # Preguntas que trae cada categoría (aprobadas por Ivan, 31-12-2026): solo las contesta quien la lleva

@@ -114,7 +114,7 @@
      "¿Qué pide?": "Nada",
      "¿Cooldown?": "1 turno",
      "¿Cuántas veces?": "Sin tope",
-     "¿Cuánto movimiento?": "1 por segundo"
+     "¿Cuánto movimiento gasta?": "1 por segundo"
     },
     "efectos": [
      {
@@ -200,7 +200,7 @@
      "¿Qué pide?": "Con En Postura Defensiva",
      "¿Cooldown?": "Ninguno",
      "¿Cuántas veces?": "Sin tope",
-     "¿Cuánto movimiento?": "1 por segundo"
+     "¿Cuánto movimiento gasta?": "1 por segundo"
     },
     "efectos": [
      {
@@ -462,7 +462,7 @@
      "¿Qué pide?": "Nada",
      "¿Cooldown?": "1 turno",
      "¿Cuántas veces?": "Sin tope",
-     "¿Cuánto movimiento?": "1 por segundo"
+     "¿Cuánto movimiento gasta?": "1 por segundo"
     },
     "efectos": [
      {

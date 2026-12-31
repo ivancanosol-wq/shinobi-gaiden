@@ -2,14 +2,13 @@
 # lo que aún no está en las listas lo cuenta aparte comprobar.py con PROPUESTAS (número -> cómo se reconoce).
 from taijutsu import t as _t
 E, U, N, AB, X = 'Enemigos', 'Usuario', 'Ninguno', 'Apoyo, Buff', 'Esta'
-MOV = '¿Cuánto movimiento?'
+MOV = '¿Cuánto movimiento gasta?'
 def d(*a, afecta='Físico', mov='0', **k):
     r = _t(*a, **k); r['preguntas']['¿Cómo afecta?'] = afecta
     if mov != '0': r['preguntas'][MOV] = mov
     return r
 # (propuesta, casilla o None, expresión regular)
 PROPUESTAS = [
- (1, MOV, r'1 por segundo'), (1, '¿Cuántas acciones?', r'1 por segundo'),
  (2, '¿Qué efecto?', r'Gastar \[.+\] de Esquiva'),
  (2, '¿Con qué matiz?', 'En lugar de Gastar'),
  (3, '¿Con qué matiz?', r'(.+ \+ )?Contra (nivel 0|Golpe sigiloso)'),

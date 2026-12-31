@@ -36,7 +36,7 @@
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | 1 |
 | ¿Cooldown? | 1 turno |
-| ¿Cuánto movimiento? | 1 por segundo |
+| ¿Cuánto movimiento gasta? | 1 por segundo |
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -62,7 +62,7 @@
 | ¿Cómo va con ella? | Además |
 | ¿Qué pide? | Con En Postura Defensiva |
 | ¿Cooldown? | Ninguno |
-| ¿Cuánto movimiento? | 1 por segundo |
+| ¿Cuánto movimiento gasta? | 1 por segundo |
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -139,7 +139,7 @@
 | ¿Cuántas acciones? | 1 por segundo |
 | ¿Qué nivel? | Cero |
 | ¿Cooldown? | 1 turno |
-| ¿Cuánto movimiento? | 1 por segundo |
+| ¿Cuánto movimiento gasta? | 1 por segundo |
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |

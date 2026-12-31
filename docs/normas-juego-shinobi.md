@@ -1121,7 +1121,7 @@ Son las de las categorías, y se contestan con categorías. Todas contestan a to
 
 En «Con qué se hace», «Brazos y Piernas» quiere decir que basta con una: el motor usa la que esté sana, sin preguntar al jugador. Lo que va con otra técnica se hace con lo mismo que ella. «Dónde da» solo se contesta si el sitio cambia el efecto («Cabeza», en Zutsū Uchi).
 
-Lo que no es una categoría son sus datos: con qué técnica va, qué pide, nivel, Chakra, acciones, cooldown, cuántas veces se usa, si tiene tope, y, si lleva Rango, sus metros. Cómo se responde y qué la corta no se escribe: sale de la norma de sus categorías.
+Lo que no es una categoría son sus datos: con qué técnica va, qué pide, nivel, Chakra, acciones, movimiento, cooldown, cuántas veces se usa, si tiene tope, y, si lleva Rango, sus metros. El movimiento que gasta solo se escribe si no es 0; «1 por segundo» es 1 en cada segundo en que la usa. Cómo se responde y qué la corta no se escribe: sale de la norma de sus categorías.
 
 Cada efecto contesta además cuándo, qué hace, a quién (Usuario, Aliados o Enemigos) y cuánto dura. Si pasa y termina, «Al momento»; si deja un estado que hay que curar, «Hasta que se cure».
 
@@ -1976,6 +1976,8 @@ Decisión del 31 de diciembre (condiciones de arma): se añaden a la lista de 14
 Decisión del 31 de diciembre (Ocultar, de Ivan): lo que escondes queda Oculto si ganas la tirada, y tú sigues como estabas.
 
 Decisión del 31 de diciembre (Henge, de Ivan): efecto Disfrazarse y estado Disfrazado, para Henge Yang, Henge Yin y Henka Busōshiki.
+
+Decisión del 31 de diciembre (movimiento, de Ivan): toda técnica puede decir cuánto movimiento gasta. Esquivar, 1 por segundo; bloquear, 1 de movimiento y 1 acción por segundo. No cambia ninguna regla.
 
 Decisión del 31 de diciembre (categoría Requisito, de Ivan): la lleva toda técnica o acción que pide algo para usarse, para que nada quede fuera de categorías, efectos y estados. Lo que ya pone otra categoría (Ojos, Sellos, Boca, Voz) no lo repite.
 
