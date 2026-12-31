@@ -1149,6 +1149,7 @@ El cuándo sale siempre de esta tabla, y las filas de una técnica van en este o
 
 - Se le suma con «+» lo que haga falta: Con [estado], Sin [estado], Con ventaja, Con un rival a X metros, Con [X] [acumulados], Con una sola arma, Con varias armas, Con un arma pequeña, mediana o grande, Con el mismo Tamaño o Con más Tamaño que el arma del rival, Con una mano libre, Requisito [X] de [atributo], de noche… Tienen que cumplirse todas.
 - **Requisito [X] de [atributo]:** hay que tener X o más de ese atributo, o de su modificador si lo dice. El motor lo mira antes de lanzar y, si no llegas, no te deja usarla. Si vale para toda la técnica, va en «Qué pide»; si es solo para una parte, en el «Cuándo» de esa fila.
+- **Afinidad elemental:** los elementos de la afinidad de su clan que ya ha aprendido (sección 12). Si su clan tiene afinidad con Katon y aprende Katon, lo tiene con afinidad; si no lo aprende, o su clan pone «Ninguno», no. Con el mismo elemento: su jutsu y el del rival son del mismo.
 - «En lugar de»: el usuario elige entre esa fila y la que nombra.
 - Base, Rama y Especialidad, dichas en un efecto, son siempre las suyas: su base, su rama y las especialidades de su rama, nunca las de otro árbol. Una mejora que sirve en toda su rama dice «Rama y Especialidad».
 - «Va con»: la técnica no se lanza sola. Se declara con la que nombra, en su misma acción, y se pagan las dos.
@@ -1982,6 +1983,8 @@ Decisión del 31 de diciembre (condiciones de arma): se añaden a la lista de 14
 Decisión del 31 de diciembre (Ocultar, de Ivan): lo que escondes queda Oculto si ganas la tirada, y tú sigues como estabas.
 
 Decisión del 31 de diciembre (Henge, de Ivan): efecto Disfrazarse y estado Disfrazado, para Henge Yang, Henge Yin y Henka Busōshiki.
+
+Decisión del 31 de diciembre (Ippan No Chikara, de Ivan): vale con los elementos de la afinidad de su clan que haya aprendido, no con el primero que obtuvo; sin afinidad, no se puede usar.
 
 Decisión del 31 de diciembre (Reforzar el Choque, de Ivan): es una acción aparte. La regla no cambia. Con ella entran el cuándo «Al perder» y el matiz «Misma técnica».
 

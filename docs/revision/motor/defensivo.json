@@ -816,7 +816,7 @@
     "id": "DEFE302E",
     "nombre": "Ippan No Chikara",
     "preguntas": {
-     "¿Qué es?": "Técnica, Ninjutsu, Especialidad",
+     "¿Qué es?": "Técnica, Ninjutsu, Especialidad, Requisito",
      "¿Cómo afecta?": "Chakra",
      "¿Cuánto dura?": "Pasiva",
      "¿Qué alcance tiene?": "Usuario",
@@ -830,16 +830,16 @@
      "¿Qué nivel?": "Cero",
      "¿Con qué técnica va?": "Ninguna",
      "¿Cómo va con ella?": "Ninguno",
-     "¿Qué pide?": "Nada",
+     "¿Qué pide?": "Tener Afinidad elemental",
      "¿Cooldown?": "Ninguno",
      "¿Cuántas veces?": "Sin tope"
     },
     "efectos": [
      {
-      "¿Cuándo?": "Al cruzarse",
+      "¿Cuándo?": "Al cruzarse + Con el mismo elemento",
       "¿De qué?": "Choque",
-      "¿Qué efecto?": "Daño adicional [MCCKx10] de Primer elemento",
-      "¿Con qué matiz?": "Contra Primer elemento",
+      "¿Qué efecto?": "Daño adicional [MCCKx10] de Afinidad elemental",
+      "¿Con qué matiz?": "Ninguno",
       "¿Para qué sirve?": "Apoyo, Buff",
       "¿A quién?": "Usuario",
       "¿Qué estado da?": "Ninguno",

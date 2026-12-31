@@ -275,18 +275,19 @@
 
 | Pregunta | Respuesta |
 | --- | --- |
-| ¿Qué es? | Técnica, Ninjutsu, Especialidad |
+| ¿Qué es? | Técnica, Ninjutsu, Especialidad, Requisito |
 | ¿Cuánto dura? | Pasiva |
 | ¿Qué alcance tiene? | Usuario |
 | ¿Cuánto Chakra? | 0 |
 | ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | Cero |
+| ¿Qué pide? | Tener Afinidad elemental |
 | ¿Cooldown? | Ninguno |
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Al cruzarse | Choque | Daño adicional [MCCKx10] de Primer elemento | Contra Primer elemento | Apoyo, Buff | Usuario | Ninguno | Al momento |
+| Al cruzarse + Con el mismo elemento | Choque | Daño adicional [MCCKx10] de Afinidad elemental | Ninguno | Apoyo, Buff | Usuario | Ninguno | Al momento |
 
 ### Utsushi No Kage · DEFE303E
 

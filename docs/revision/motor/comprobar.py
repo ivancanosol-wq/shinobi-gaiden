@@ -34,7 +34,9 @@ def cond(p):
     if m: return m[1] in CUERPO
     m = re.fullmatch('Con ' + fm + ' de (.+)', p)
     if m: return m[1] in CATS or m[1] in EFE or m[1] in CUERPO
-    return p.startswith('Tener ') and p[6:] in TEC
+    # Afinidad elemental: los elementos de la afinidad de su clan que ya ha aprendido (Ivan, 31-12-2026)
+    if p == 'Con el mismo elemento': return True
+    return p.startswith('Tener ') and (p[6:] in TEC or p[6:] == 'Afinidad elemental')
 def cuando(x): return all(p in CUANDO or cond(p) for p in x.split(' + ')) and any(p in CUANDO for p in x.split(' + '))
 def efecto(x):
     if re.fullmatch('[−+]' + fm + ' a su comparativa', x): return 'Ventaja en comparativa'
@@ -52,7 +54,7 @@ def efecto(x):
     if b.startswith('Ocultar ') and b[8:] in CATS: return 'Ocultar'
     if b.startswith('Quitar cooldown de ') and b[19:] in CATS: return 'Quitar cooldown'
     m = re.fullmatch('(Acumular|Gastar|Ahorrar acciones|Daño adicional) ' + fm + ' de (.+)', x)
-    if m and all(nombra(c) or c in TEC for c in re.split(r' \+ | y ', m[2])): return m[1]
+    if m and all(nombra(c) or c in TEC or c == 'Afinidad elemental' for c in re.split(r' \+ | y ', m[2])): return m[1]
     m = re.fullmatch('Sumar efectos( ' + fm + ')? de (.+)', x)
     if m and nombra(m[2]): return 'Sumar efectos'
 def lista(x): return all(all(c in CATS or c in TEC for c in p.split(' + ')) for p in x.split(' y '))

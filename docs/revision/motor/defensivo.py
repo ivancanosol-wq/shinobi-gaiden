@@ -9,11 +9,11 @@ def d(*a, afecta='Físico', mov='0', **k):
     return r
 # (propuesta, casilla o None, expresión regular)
 PROPUESTAS = [
- (7, '¿Qué efecto?', r'Daño adicional \[.+\] de Primer elemento|Sumar efectos de Técnica vencida'), (7, '¿Con qué matiz?', 'Contra Primer elemento'),
+ (7, '¿Qué efecto?', r'Sumar efectos de Técnica vencida'),
  (8, '¿Cuándo?', r'Al defenderse \+ Sin un rival a 10 metros'), (8, '¿Con qué matiz?', r'Mismo objetivo \+ En el mismo segundo'),
 ]
 # Para qué sirve cada efecto propuesto
-NUEVOS = {'Daño adicional': {'Apoyo', 'Buff'}, 'Sumar efectos': {'Apoyo'}}
+NUEVOS = {'Sumar efectos': {'Apoyo'}}
 TB, TR, TE = [f'Técnica, Taijutsu, {p}' for p in ('Base', 'Rama', 'Especialidad')]
 NR, NE = 'Técnica, Ninjutsu, Rama', 'Técnica, Ninjutsu, Especialidad'
 sin = ('Ninguna', 'Ninguno')
@@ -75,8 +75,8 @@ SECCION = [
   ('Al perder','Choque','Encadenar Ninjutsu [1]','Solo mejoras + Misma técnica + Salvo Aliados','Apoyo',U,N,'Al momento')],afecta='Chakra'),
  d('DEFE301E','Kōgeki Sakidori',NE,'Instantáneo','Usuario','0','0','Cero','Rama','Además','Nada','Ninguno','Sin tope',[
   ('Al lanzarla','Rama','Chocar','Sin mejoras + Sin reintento + Contra Taijutsu y Bukijutsu','Defensa',U,N,'Este turno')],afecta='Chakra'),
- d('DEFE302E','Ippan No Chikara',NE,'Pasiva','Usuario','0','0','Cero',*sin,'Nada','Ninguno','Sin tope',[
-  ('Al cruzarse','Choque','Daño adicional [MCCKx10] de Primer elemento','Contra Primer elemento',AB,U,N,'Al momento')],afecta='Chakra'),
+ d('DEFE302E','Ippan No Chikara',NE,'Pasiva','Usuario','0','0','Cero',*sin,'Tener Afinidad elemental','Ninguno','Sin tope',[
+  ('Al cruzarse + Con el mismo elemento','Choque','Daño adicional [MCCKx10] de Afinidad elemental','Ninguno',AB,U,N,'Al momento')],afecta='Chakra'),
  d('DEFE303E','Utsushi No Kage',NE,'Pasiva','Usuario','0','0','Cero',*sin,'Nada','Ninguno','Sin tope',[
   ('Al ganar','Choque','Sumar efectos de Técnica vencida','Salvo Daño','Apoyo',U,N,'Al momento')],afecta='Chakra')],
  [(q,n,c,('Al lanzarla','Rama',f'Daño adicional [{f}] de Ninjutsu','En Chocar',AB,U,N,'Al momento')) for q,n,c,f in
