@@ -1095,6 +1095,53 @@ La **categoría** dice qué clase de técnica es, el **efecto** es lo que hace y
 
 Si una técnica se puede esquivar, bloquear o chocar no es un efecto: lo dicen sus categorías (14.2).
 
+#### Las preguntas que contesta toda técnica
+
+Todas contestan a todas, sin dejar ninguna en blanco. Vale igual para las acciones.
+
+| De la técnica | Qué se contesta |
+|---|---|
+| Cómo se usa | Se lanza, funciona sola o va con otra |
+| Cuándo se puede usar | Siempre, o con qué estado, distancia o condición |
+| Qué nivel tiene | De cero a 5: es lo que mira la Esquiva |
+| Cuánto cuesta | Su Chakra y sus acciones |
+| Cuánto tarda en volver | Sus turnos de cooldown, o ninguno |
+| A quién y hasta dónde | El objetivo y los metros |
+| Cómo se responde | Defensa, Choque, una comparativa o nada. Sale de sus categorías |
+| Qué la corta | Sale de sus categorías, más lo que diga la técnica |
+
+| De cada efecto | Qué se contesta |
+|---|---|
+| Cuándo | Uno de la tabla de abajo |
+| Qué hace | Un efecto de 14.3, con su número |
+| A quién | Usuario, rival, aliado o los dos |
+| Cuánto dura | Al momento, sus turnos o hasta qué |
+
+#### Cuándo se aplica cada efecto
+
+El cuándo sale siempre de esta tabla, y las filas de una técnica van en este orden.
+
+| Cuándo | Qué quiere decir |
+|---|---|
+| Siempre | Vale sin hacer nada |
+| Al lanzarla | En cuanto se usa, dé o no dé |
+| En respuesta | Al usarla contra un ataque que te llega |
+| Al cruzarse | Tu golpe y el del rival, uno contra otro en el mismo segundo |
+| Al ganar | Ganas la comparativa o la tirada de esa técnica |
+| Al dar | El ataque llega al objetivo, aunque le paren una parte |
+| Al dar limpio | Llega sin que nada lo pare |
+| Al defenderse | Tu Bloqueo para todo el Daño, o tu Esquiva lo evita |
+| Al recibir [qué] | Te da lo que nombra |
+| Mientras dure | Desde que se aplica hasta que acaba |
+| Cada turno | Al acabar cada turno mientras dure |
+| Al librarse el rival | Justo cuando se iba a soltar |
+| Al acabar | Cuando termina la técnica o el estado que nombra |
+
+- Se le suma con «+» lo que haga falta: Con [estado], Sin [estado], Con ventaja, Con un rival a X metros, Con [X] [acumulados], de noche… Tienen que cumplirse todas.
+- «En lugar de»: el usuario elige entre esa fila y la que nombra.
+- «Va con»: la técnica no se lanza sola. Se declara con la que nombra, en su misma acción, y se pagan las dos.
+- «Al momento»: el efecto pasa y termina. Si deja un estado que hay que curar, dura «hasta que se cure».
+
 #### Niveles: básico, medio y crítico
 
 Solo van por niveles Sangrado, Lesión, Confusión, Restricción y Curación. En los demás, X es la cantidad.
@@ -1231,7 +1278,7 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Robar Vida [X] | Ataque, Enemigos, Usuario | El objetivo pierde Vida y el usuario gana la parte que indica (ver 14.5) |  |  |  |
 | Perforar [X] | Ataque, Enemigos | Ignora X en total de todo lo que pare el golpe: Bloqueo, muros, armaduras y Resistencia a… |  |  |  |
 | Golpe sigiloso | Ataque, Enemigos | Si gana la tirada de Sigilo, contra este golpe el objetivo no usa: Defensa ni Choque |  |  |  |
-| Entablar | Ataque, Taijutsu, Físico, Estado, Enemigos | Se enzarza cuerpo a cuerpo con el objetivo y comparan sus golpes (13.5) | Entablado, los dos |  |  |
+| Entablar | Taijutsu, Físico, Estado, Usuario, Enemigos | Se enzarza cuerpo a cuerpo con el objetivo y comparan sus golpes (13.5) | Entablado, los dos |  |  |
 | Ventaja de Velocidad o Destreza | Ataque, Enemigos | Gana el empate en quién llega antes, y esquivarlo gasta 1 más de Esquiva |  |  |  |
 
 #### Debilitar
@@ -1320,6 +1367,8 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Comparativa [X] | Ninguna: es el número con el que compara la técnica | Lo que pone al retener, resistir o entablar, en lugar de lo de 14.5 |  |  |  |
 | Abaratar técnicas [X] | Apoyo, Buff, Chakra, Usuario o Aliados | Sus técnicas, o las que nombre, cuestan X menos de Chakra |  |  |  |
 | Ahorrar acciones [X] de [qué] | Apoyo, Usuario | Lo que nombra gasta X acciones, en vez de las suyas. 0 es gratis |  |  |  |
+| Encadenar [técnica] [X] | Apoyo, Usuario | Justo después lanza lo que nombra, X veces como mucho, sin gastar otra acción. Cada una paga su Chakra |  |  |  |
+| Acumular [X] de [qué] | Apoyo, Usuario | Guarda X puntos de lo que nombra, para otra fila de la técnica |  |  |  |
 | Permitir [qué] | Apoyo, Usuario | Usa lo que nombra aunque su estado no le deje |  |  |  |
 | Quitar cooldown [de qué] | Apoyo, Usuario | Lo que nombra se puede volver a usar ya |  |  |  |
 | Manejar armas [X] | Bukijutsu | Usa a la vez las armas cuyos Tamaños sumen X como mucho: 1 la pequeña, 2 la mediana y 3 la grande |  |  |  |
@@ -1397,7 +1446,7 @@ Todas las tablas tienen las mismas columnas. «No usa» son las categorías de t
 | Aturdido | Pierdes lo que te queda del turno; después, 1 acción y 1 de movimiento por turno | Se corta: Canalizado y Concentración | Sus turnos |
 | Derribado | Levantarte gasta 1 de movimiento en el turno siguiente |  | Levantarte |
 | Desarmado | Has perdido el arma empuñada | No usa: Bukijutsu con esa arma | 1 acción en volver a empuñar |
-| Entablado | Tú y un rival estáis enzarzados. Golpe Rápido, Golpe Fuerte y Agarre no tienen cooldown y se comparan: Golpe Fuerte vence a Golpe Rápido, Agarre a Golpe Fuerte y Golpe Rápido a Agarre. Quien vence suma [MFUEx1] a su comparativa, y solo entra el golpe de quien la gana | Contra esos golpes, no usas: Defensa, salvo con Uke Nagashi | Alejarse más de lo que el otro avanza en un segundo. Entablar tiene entonces 1 turno de cooldown para los dos |
+| Entablado | Tú y un rival estáis enzarzados. Golpe Rápido, Golpe Fuerte y Agarre no tienen cooldown y se comparan: Golpe Fuerte vence a Golpe Rápido, Agarre a Golpe Fuerte y Golpe Rápido a Agarre. Quien vence suma [MFUEx1] a su comparativa, y solo entra el golpe de quien la gana | Contra el golpe que gana la comparativa, no usas: Defensa | Alejarse más de lo que el otro avanza en un segundo. Entablar tiene entonces 1 turno de cooldown para los dos |
 | Inconsciente | También llegas aquí con la Vida o el Chakra a 0, o con una estadística de cuerpo a 0, salvo por Paralizado | No usa: Todo. Se corta: Canalizado y Concentración | Que se quite la causa. El primer turno despierto estás Aturdido |
 | Controlado | Otro decide tus acciones y tu movimiento y gasta tu Chakra, también contra los tuyos. Si intenta hacerte daño, se activa tu Instinto De Supervivencia. Ver 14.5. Por tu cuenta solo puedes intentar liberarte |  | Ganar la comparativa de 14.5, o que te suelten |
 
@@ -1846,7 +1895,9 @@ Normas completas y revisadas, y todos los documentos de técnicas resumidos. Tar
 
 Decisión del 31 de diciembre (acciones y trampas, de Ivan): las acciones van con las técnicas y llevan la categoría Acción en vez de Técnica. Las trampas saltan solas, sin gastar acción: las de sello, con un enemigo a su alcance; las de hilo, al cruzarlo. Desaparece la acción Activar una trampa. El Agarre no cambia si es por la espalda: quien está agarrado puede actuar igual.
 
-Decisión del 31 de diciembre (academia, primer grupo revisado; de Claude): efectos nuevos Entablar, Esquivar, Chocar, Umbral, Ahorrar acciones, Quitar cooldown, Sumar efectos, Agotar, Comparativa, Llevar consigo, Permitir, Manejar armas y Ocultar; estados nuevos Entablado y Agotado. Golpe sigiloso pide ganar la tirada de Sigilo. Lo que da cada técnica está en `docs/revision/academia.md`.
+Decisión del 31 de diciembre (academia, primer grupo revisado; de Claude): efectos nuevos Entablar, Esquivar, Chocar, Umbral, Ahorrar acciones, Quitar cooldown, Sumar efectos, Agotar, Comparativa, Llevar consigo, Permitir, Manejar armas, Ocultar, Encadenar y Acumular; estados nuevos Entablado y Agotado. Golpe sigiloso pide ganar la tirada de Sigilo. Lo que da cada técnica está en `docs/revision/`.
+
+Decisión del 31 de diciembre (cómo lee el motor una técnica, de Ivan): cada técnica va en filas con su «cuándo», de una lista cerrada (14.1). Entablar Taijutsu es la base del árbol, no algo que se lanza: es Pasiva y da Entablado cuando dos golpes se cruzan.
 
 Decisión del 31 de diciembre (acciones, 14.6): a quién va un efecto lo dicen las categorías, sin columna aparte (Ivan). De Claude: categorías en todas las acciones; acciones que faltaban en la tabla (levantarse, huir, quitarse algo de encima, sellos, hilo, bomba de humo, trampas, píldoras, invocar y dejar una técnica); efectos nuevos Avanzar, Buscar, Concentrarse, Chakra natural y Recuperar una estadística; colocar un sello o una trampa no es Ataque, lo es que estalle o salte; liberarse es Apoyo, no Defensa. Buscar gasta 1 acción, además de la tirada que se repite sola cada turno (Ivan). Con miedo se pueden usar todas las acciones que no sean Ataque (Ivan); En pánico, tampoco moverse ni huir (Claude, porque ya solo dejaba defenderse).
 

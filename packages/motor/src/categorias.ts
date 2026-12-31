@@ -817,7 +817,7 @@ const TECNICAS: Record<string, string> = {
   YIN302E: "Técnica · Genjutsu · Yin · Ataque · Control · Sigilo · Mental · Instantáneo · Rango · Objetivo único · Usuario · Enemigos",
   YIN303E: "Técnica · Genjutsu · Yin · Control · Debilitar · Mental · Chakra · Instantáneo · Rango · Área · Círculo · Enemigos · Vista",
   // tecnicas-academia
-  TAIJ101B: "Técnica · Taijutsu · Ataque · Físico · Mantenido · Melee · Objetivo único · Enemigos",
+  TAIJ101B: "Técnica · Taijutsu · Apoyo · Físico · Pasiva · Melee · Objetivo único · Usuario · Enemigos",
   TAIJ001R: "Técnica · Taijutsu · Ataque · Control · Físico · Instantáneo · Melee · Objetivo único · Enemigos",
   TAIJ101E: "Técnica · Taijutsu · Ataque · Defensa · Apoyo · Físico · Instantáneo · Melee · Objetivo único · Usuario · Enemigos",
   TAIJ102E: "Técnica · Taijutsu · Apoyo · Físico · Instantáneo · Usuario",
@@ -1435,7 +1435,6 @@ export interface AtributosDeParte {
 const SI: Atributo = { valor: "Sí" };
 const NO: Atributo = { valor: "No" };
 const SIN_CHOQUE: Atributo = { valor: "Sin Choque" };
-const CON_UKE_NAGASHI: Atributo = { valor: "No", salvo: "TAIJ101E" };
 const SEGUN_VISION: Atributo = { valor: "No", hastaNivel: "puntos de visión sobre el objetivo" };
 
 /** Los que tocan por categoría (reglas-motor 13.4 a 13.8). */
@@ -1450,7 +1449,6 @@ const losLleva = (clave: string, c: Categoria[]): boolean =>
 type Excepcion = { parte?: string; desdeNivel?: number } & Atributos;
 /** ID o nombre del objeto → en qué se aparta de sus categorías, según su texto. Lo que no se dice, como toque por categoría. */
 const EXCEPCIONES: Record<string, Excepcion> = {
-  TAIJ101B: { esquivable: CON_UKE_NAGASHI, bloqueable: CON_UKE_NAGASHI }, // Entablar Taijutsu
   TAIJ003R: { bloqueable: NO }, // Agarre
   DEFE202E: { esquivable: NO, bloqueable: NO }, // Uchi Mawashi: el daño que devuelve
   KUMDOT: { desdeNivel: 5, bloqueable: NO }, // Doton: Jishin
