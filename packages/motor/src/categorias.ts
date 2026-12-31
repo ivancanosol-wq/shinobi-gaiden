@@ -837,7 +837,7 @@ const TECNICAS: Record<string, string> = {
   TAIJ303E: "Técnica · Taijutsu · Ataque · Control · Físico · Instantáneo · Melee · Objetivo único · Enemigos",
   DEFE101B: "Técnica · Taijutsu · Defensa · Apoyo · Físico · Instantáneo · Usuario",
   DEFE001R: "Técnica · Taijutsu · Defensa · Movimiento · Físico · Instantáneo · Usuario",
-  DEFE101E: "Técnica · Ninjutsu · Defensa · Movimiento · Sigilo · Apoyo · Físico · Instantáneo · Usuario",
+  DEFE101E: "Técnica · Taijutsu · Defensa · Movimiento · Sigilo · Apoyo · Físico · Instantáneo · Usuario",
   DEFE102E: "Técnica · Taijutsu · Defensa · Apoyo · Físico · Pasiva · Usuario",
   DEFE103E: "Técnica · Taijutsu · Defensa · Apoyo · Físico · Instantáneo · Usuario",
   DEFE002R: "Técnica · Taijutsu · Defensa · Físico · Mantenido · Usuario",
