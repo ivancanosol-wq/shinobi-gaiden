@@ -1106,6 +1106,7 @@ Son las de las categorías, y se contestan con categorías. Todas contestan a to
 | Arte | Ninjutsu, Taijutsu, Genjutsu, Bukijutsu, Dōjutsu, Senjutsu, Senpō, Invocación |
 | Puesto en su árbol | Base, Rama, Especialidad |
 | Si pide algo | Requisito |
+| Si se activa | Activable |
 | Naturaleza | Yin, Yang, Fuego, Agua, Tierra, Rayo, Viento, Elemental |
 | Para qué sirve | Ataque, Defensa, Movimiento, Control, Debilitar, Apoyo, Curación, Terreno, Sigilo, Visión, Creación |
 | Cómo afecta | Físico, Mental, Chakra |
@@ -1293,6 +1294,7 @@ Cada técnica lleva todas las que cumpla.
 | Invocación | Trae a un animal de un pacto | Entran todas las técnicas que invocan. Da el estado Invocado o Jefe invocado al animal |
 | Técnica | Jutsu, golpe o especialidad | Entra todo lo que no es una Acción |
 | Arma | Un objeto que se empuña o se arroja, o una técnica que crea armas | Entran todas las que se empuñan o se lanzan. Una Acción no la lleva |
+| Activable | Objeto que, una vez puesto, su dueño activa cuando quiere | Se activa con la Acción Activar un objeto |
 | Acción | Se hace en combate sin ser una técnica | Entra todo lo que no es una Técnica |
 | Todo | La llevan todas |   |
 
@@ -1726,7 +1728,7 @@ Van en la misma lista que las técnicas y se leen igual. Llevan la categoría Ac
 | Ocultarse | Acción, Sigilo, Buff, Estado, Físico, Instantáneo, Usuario | Sigilo | Visible a Oculto, si gana la tirada | 1 acción | `tirada_sigilo`; al moverse, con `moverse` |
 | Buscar | Acción, Visión, Físico, Instantáneo, Rango, Objetivo único, Enemigos | Buscar | Oculto a Visible, si gana la tirada | 1 acción. Se suma a la tirada de cada turno (14.5) | `tirada_sigilo` con `buscar` |
 | Rastrear (Ninken) | Acción, Requisito, Visión, Estado, Físico, Instantáneo, Rango, Objetivo único, Enemigos | Rastrear | Da Rastreado. Oculto a Visible | La acción del Ninken | `herramienta`, «olfatear» |
-| Marcar (Ninken) | Acción, Requisito, Visión, Estado, Físico, Instantáneo, Rango, Objetivo único, Enemigos | Rastrear, hasta a [MDESx1] rivales | Da Rastreado. Oculto a Visible | La acción del Ninken | `herramienta`, «marcar» |
+| Marcar (Ninken) | Acción, Requisito, Visión, Estado, Amigable, Físico, Instantáneo, Rango, Área, Círculo, Enemigos | Rastrear, hasta a [MDESx1] rivales | Da Rastreado. Oculto a Visible | La acción del Ninken | `herramienta`, «marcar» |
 | Mordisco | Acción, Requisito, Ataque, Taijutsu, Corte, Estado, Físico, Instantáneo, Melee, Objetivo único, Enemigos | −[X] de Vida y Sangrado [X]. El Ninken: −[FUE/2] de Vida y Sangrado [MDESx1 de su dueño] | Da Sangrando | 1 acción y 5 de Chakra de quien muerde | `tecnica_npc` |
 | Concentrarse | Acción, Apoyo, Buff, Estado, Chakra, Concentración, Usuario | Concentrarse. +Chakra: lo normal el primer segundo y +[2 × Tenketsu] cada segundo más | Da Concentrado | 1 acción por segundo | `concentrarse` |
 | Regenerar Chakra | Acción, Apoyo, Chakra, Instantáneo, Usuario | +[4 × Tenketsu] de Chakra |  | 1 acción. Ese segundo no usa: Defensa | `regenerar_chakra` |

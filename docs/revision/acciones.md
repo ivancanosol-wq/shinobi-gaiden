@@ -27,7 +27,7 @@ Lo que se hace en combate sin ser una técnica. Todas llevan además la categor�
 | Combinar sello e hilo | Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Usuario | Une un sello explosivo y un hilo a la misma arma |  | 3 acciones |
 | Colocar un sello | Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Melee, Usuario | Lo deja en un sitio a 2 m o menos, listo para detonarlo |  | 1 acción |
 | Pegar un sello a un rival | Herramienta, Bukijutsu, Ataque, Físico, Instantáneo, Melee, Objetivo único, Enemigos | Sin Daño: si no lo esquiva, lleva el sello encima |  | 1 acción por sello |
-| Detonar un sello | Herramienta, Bukijutsu, Ataque, Estado, Físico, Instantáneo, Rango, Área, Círculo, Aliados, Enemigos | Daño y Lesión del objeto | Da Lesionado | 1 acción, desde el turno siguiente a dejarlo |
+| Activar un objeto | Herramienta, Bukijutsu, Ataque, Estado, Físico, Instantáneo, Rango, Área, Círculo, Aliados, Enemigos | Daño y Lesión del objeto | Da Lesionado | 1 acción, desde el turno siguiente a dejarlo |
 | Tirar del hilo | Bukijutsu, Ataque, Físico, Instantáneo, Rango, Línea, Enemigos, y Corte y Estado si los lleva el arma | El arma vuelve a la mano y golpea a quien esté en medio: Daño y efectos del arma | Los del arma | 1 acción |
 | Soltar o coger el hilo | Herramienta, Bukijutsu, Apoyo, Físico, Instantáneo, Usuario | Deja la punta del hilo en el suelo, o la vuelve a coger a 2 m o menos |  | Nada |
 | Lanzar una bomba de humo | Herramienta, Bukijutsu, Terreno, Control, Debilitar, Estado, Físico, Instantáneo, Rango, Área, Círculo, Aliados, Enemigos | Humo [10], 2 turnos. Inmovilización, 2 segundos, a quien tenga menos Destreza que quien la lanza | Da Visión reducida [10], mientras siga ahí, e Inmovilizado | 1 acción |

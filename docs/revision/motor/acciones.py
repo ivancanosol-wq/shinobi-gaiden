@@ -13,7 +13,7 @@ def f(que, matiz='Ninguno', sirve='Apoyo', quien=U, estado=N, hasta='Al momento'
 HB, M1 = 'Herramienta, Bukijutsu', 'Melee, Objetivo único'
 OBJ = f('Sumar efectos de Herramienta')
 USA = f('Usar objetos [1]', sirve='Ninguna')
-RASTRO = lambda n: f('Rastrear'+n, sirve='Visión', quien=E, estado='Rastreado', hasta='Lo dice el estado')
+RASTRO = lambda n: f('Rastrear'+n, sirve='Visión', quien=E, estado='Rastreado', hasta='La misión')
 YA = {x['nombre']: x for m in (taijutsu, defensivo, resistencia) for _, ts, _ in m.SECCION for x in ts if not x['id']}
 def ya(n): return YA[n]
 SECCION = [
@@ -27,9 +27,9 @@ SECCION = [
   f('Escapar',sirve='Movimiento',cuando='Al acabar + Con Oculto')])], []),
 ('Verse y esconderse', [
  a('Ocultarse','Sigilo, Buff, Estado',[f('Sigilo',sirve='Sigilo, Buff',hasta='Lo dice el estado')]),
- a('Buscar','Visión',[f('Buscar',sirve='Visión',quien=E)],alcance='Rango, Objetivo único'),
- a('Rastrear','Visión, Estado',[RASTRO('')],alcance='Rango, Objetivo único',pide='Con Ninken + Tener Yoshi No Ko'),
- a('Marcar','Visión, Estado',[RASTRO(' [MDESx1]')],alcance='Rango, Objetivo único',pide='Con Ninken + Tener Shuryō Mark')], []),
+ a('Buscar','Visión',[f('Buscar',sirve='Visión',quien=E)],alcance='Rango, Objetivo único',metros='Sin límite'),
+ a('Rastrear','Visión, Estado',[RASTRO('')],alcance='Rango, Objetivo único',metros='2',mas={'¿Cuánto tarda en prepararse?':'2 segundos'},pide='Con Ninken + Tener Yoshi No Ko'),
+ a('Marcar','Visión, Estado, Amigable',[RASTRO(' [MDESx1]')],alcance='Rango, Área, Círculo',mas={'¿Desde dónde sale?':'Usuario','¿Cuánto cubre?':'[MDESx5]'},pide='Con Ninken + Tener Shuryō Mark')], []),
 ('Golpear', [
  a('Mordisco del Ninken','Ataque, Taijutsu, Corte, Estado',[
   f('−[FUE/2] de Vida',sirve='Ataque',quien=E,cuando='Al dar'),
@@ -37,7 +37,7 @@ SECCION = [
  ya('Cortar un jutsu'), ya('Llevar al agarrado'), ya('Tirar al agarrado')], []),
 ('Chakra', [
  a('Concentrarse','Apoyo, Buff, Estado',[f('Concentrarse',sirve=AB,estado='Concentrado',hasta='Lo dice el estado'),
-  f('Recuperar Chakra [4 x Tenketsu]','1 vez por turno'),f('Recuperar Chakra [2 x Tenketsu]','Acumulable',cuando='Mientras dure')],acc='1 por segundo',dura='Concentración',afecta='Chakra'),
+  f('Recuperar Chakra [2 x Tenketsu]'),f('Recuperar Chakra [2 x Tenketsu]','1 vez por turno',de='Regenerar Chakra'),f('Recuperar Chakra [2 x Tenketsu]','En el segundo siguiente + Acumulable',cuando='Mientras dure')],acc='1 por segundo',dura='Concentración',afecta='Chakra'),
  a('Regenerar Chakra','Apoyo',[f('Recuperar Chakra [4 x Tenketsu]'),f('Renunciar a Defensa','En el mismo segundo',sirve='Ninguna')],afecta='Chakra',veces='1 vez por turno'),
  a('Meditar','Senjutsu, Apoyo',[f('Chakra natural [1]')],acc='3',dura='Concentración',afecta='Chakra'),
  a('Dejar una técnica','Apoyo',[f('Deshacer Mantenido','A elegir')],acc='0',afecta='Chakra',pide='Con una técnica en marcha'),
@@ -56,11 +56,11 @@ SECCION = [
  a('Combinar sello e hilo',HB+', Apoyo',[f('Unir Sello explosivo'),f('Unir Hilo metálico')],acc='3',con='Brazos',mun='1 por objeto'),
  a('Colocar un sello',HB+', Apoyo',[f('Colocar Sello explosivo')],alcance='Melee',metros='2',con='Brazos',mun='1'),
  a('Pegar un sello a un rival',HB+', Ataque',[f('Pegar Sello explosivo',sirve='Ataque',quien=E,cuando='Al dar')],alcance=M1,metros='2',con='Brazos',mun='1'),
- a('Activar un objeto',HB+', Ataque, Estado',[f('Sumar efectos de Activable')],alcance='Rango, Área, Círculo',pide='Con un Activable colocado en un turno anterior',mas={'¿Desde dónde sale?':'Objetivo','¿Cuánto cubre?':'Lo dice su objeto'}),
+ a('Activar un objeto',HB+', Ataque, Estado',[f('Sumar efectos de Activable')],alcance='Rango, Área, Círculo',metros='Sin límite',pide='Con un Activable colocado en un turno anterior',mas={'¿Desde dónde sale?':'Objetivo','¿Cuánto cubre?':'Lo dice su objeto'}),
  a('Tirar del hilo','Bukijutsu, Ataque',[f('Sumar efectos de Arma arrojada',cuando='Al dar'),f('Recoger Arma')],alcance='Rango, Línea',metros='[MDESx5]',pide='Con un Arma clavada + Con un Hilo metálico unido',con='Brazos',arma='Una arrojada'),
  a('Soltar el hilo',HB+', Apoyo',[f('Colocar Hilo metálico')],acc='0',con='Brazos',pide='Con un Hilo metálico unido'),
  a('Coger el hilo',HB+', Apoyo',[f('Recoger Hilo metálico')],acc='0',con='Brazos',metros='2',pide='Con un Hilo metálico colocado a 2 metros'),
- a('Lanzar una bomba de humo',HB+', Terreno, Control, Debilitar, Estado',[USA,OBJ],alcance='Rango, Área, Círculo',con='Brazos',mun='1',mas={'¿Desde dónde sale?':'Donde cae','¿Cuánto cubre?':'[MDESx2]'}),
+ a('Lanzar una bomba de humo',HB+', Terreno, Control, Debilitar, Estado',[USA,OBJ],alcance='Rango, Área, Círculo',metros='[MFUEx10]',con='Brazos',mun='1',mas={'¿Desde dónde sale?':'Donde cae','¿Cuánto cubre?':'[MDESx2]'}),
  a('Colocar una trampa','Trampa, '+HB+', Apoyo',[f('Colocar Trampa')],acc='3',con='Brazos',mun='1',mas={'¿Qué la hace saltar?':'Lo dice su objeto'}),
  a('Usar el Botiquín',HB+', Apoyo, Curación, Buff',[USA,OBJ],acc='3',alcance=M1,metros='2',con='Brazos',mun='1'),
  a('Usar analgésicos',HB+', Apoyo, Buff',[USA,OBJ],acc='3',alcance=M1,metros='2',con='Brazos',mun='1'),

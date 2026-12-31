@@ -214,7 +214,7 @@
      "¿Cómo afecta?": "Físico",
      "¿Cuánto dura?": "Instantáneo",
      "¿Qué alcance tiene?": "Rango, Objetivo único",
-     "¿Cuántos metros?": "Ninguno",
+     "¿Cuántos metros?": "Sin límite",
      "¿Con qué se hace?": "Nada",
      "¿Dónde da?": "Donde sea",
      "¿Cuánto Chakra?": "0",
@@ -249,12 +249,12 @@
      "¿Cómo afecta?": "Físico",
      "¿Cuánto dura?": "Instantáneo",
      "¿Qué alcance tiene?": "Rango, Objetivo único",
-     "¿Cuántos metros?": "Ninguno",
+     "¿Cuántos metros?": "2",
      "¿Con qué se hace?": "Nada",
      "¿Dónde da?": "Donde sea",
      "¿Cuánto Chakra?": "0",
      "¿Cuánto Chakra por turno?": "0",
-     "¿Cuánto tarda en prepararse?": "Nada",
+     "¿Cuánto tarda en prepararse?": "2 segundos",
      "¿Cuántas acciones?": "1",
      "¿Qué nivel?": "Ninguno",
      "¿Con qué técnica va?": "Ninguna",
@@ -272,7 +272,7 @@
       "¿Para qué sirve?": "Visión",
       "¿A quién?": "Enemigos",
       "¿Qué estado da?": "Rastreado",
-      "¿Hasta cuándo?": "Lo dice el estado"
+      "¿Hasta cuándo?": "La misión"
      }
     ]
    },
@@ -280,10 +280,10 @@
     "id": "",
     "nombre": "Marcar",
     "preguntas": {
-     "¿Qué es?": "Acción, Visión, Estado, Requisito",
+     "¿Qué es?": "Acción, Visión, Estado, Amigable, Requisito",
      "¿Cómo afecta?": "Físico",
      "¿Cuánto dura?": "Instantáneo",
-     "¿Qué alcance tiene?": "Rango, Objetivo único",
+     "¿Qué alcance tiene?": "Rango, Área, Círculo",
      "¿Cuántos metros?": "Ninguno",
      "¿Con qué se hace?": "Nada",
      "¿Dónde da?": "Donde sea",
@@ -296,7 +296,9 @@
      "¿Cómo va con ella?": "Ninguno",
      "¿Qué pide?": "Con Ninken + Tener Shuryō Mark",
      "¿Cooldown?": "Ninguno",
-     "¿Cuántas veces?": "Sin tope"
+     "¿Cuántas veces?": "Sin tope",
+     "¿Desde dónde sale?": "Usuario",
+     "¿Cuánto cubre?": "[MDESx5]"
     },
     "efectos": [
      {
@@ -307,7 +309,7 @@
       "¿Para qué sirve?": "Visión",
       "¿A quién?": "Enemigos",
       "¿Qué estado da?": "Rastreado",
-      "¿Hasta cuándo?": "Lo dice el estado"
+      "¿Hasta cuándo?": "La misión"
      }
     ]
    }
@@ -519,7 +521,17 @@
      {
       "¿Cuándo?": "Al lanzarla",
       "¿De qué?": "Esta",
-      "¿Qué efecto?": "Recuperar Chakra [4 x Tenketsu]",
+      "¿Qué efecto?": "Recuperar Chakra [2 x Tenketsu]",
+      "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Apoyo",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Regenerar Chakra",
+      "¿Qué efecto?": "Recuperar Chakra [2 x Tenketsu]",
       "¿Con qué matiz?": "1 vez por turno",
       "¿Para qué sirve?": "Apoyo",
       "¿A quién?": "Usuario",
@@ -530,7 +542,7 @@
       "¿Cuándo?": "Mientras dure",
       "¿De qué?": "Esta",
       "¿Qué efecto?": "Recuperar Chakra [2 x Tenketsu]",
-      "¿Con qué matiz?": "Acumulable",
+      "¿Con qué matiz?": "En el segundo siguiente + Acumulable",
       "¿Para qué sirve?": "Apoyo",
       "¿A quién?": "Usuario",
       "¿Qué estado da?": "Ninguno",
@@ -807,7 +819,7 @@
      "¿Qué nivel?": "Ninguno",
      "¿Con qué técnica va?": "Ninguna",
      "¿Cómo va con ella?": "Ninguno",
-     "¿Qué pide?": "Con un objeto encima",
+     "¿Qué pide?": "Con un Sello explosivo o Tetsubishi encima",
      "¿Cooldown?": "Ninguno",
      "¿Cuántas veces?": "Sin tope"
     },
@@ -1181,13 +1193,13 @@
    },
    {
     "id": "",
-    "nombre": "Detonar un sello",
+    "nombre": "Activar un objeto",
     "preguntas": {
      "¿Qué es?": "Acción, Herramienta, Bukijutsu, Ataque, Estado, Requisito",
      "¿Cómo afecta?": "Físico",
      "¿Cuánto dura?": "Instantáneo",
      "¿Qué alcance tiene?": "Rango, Área, Círculo",
-     "¿Cuántos metros?": "Ninguno",
+     "¿Cuántos metros?": "Sin límite",
      "¿Con qué se hace?": "Nada",
      "¿Dónde da?": "Donde sea",
      "¿Cuánto Chakra?": "0",
@@ -1197,19 +1209,19 @@
      "¿Qué nivel?": "Ninguno",
      "¿Con qué técnica va?": "Ninguna",
      "¿Cómo va con ella?": "Ninguno",
-     "¿Qué pide?": "Con un objeto colocado",
+     "¿Qué pide?": "Con un Activable colocado en un turno anterior",
      "¿Cooldown?": "Ninguno",
      "¿Cuántas veces?": "Sin tope",
      "¿Con qué arma?": "Ninguna",
      "¿Cuánta munición gasta?": "0",
      "¿Desde dónde sale?": "Objetivo",
-     "¿Cuánto cubre?": "[MCCKx1]"
+     "¿Cuánto cubre?": "Lo dice su objeto"
     },
     "efectos": [
      {
       "¿Cuándo?": "Al lanzarla",
       "¿De qué?": "Esta",
-      "¿Qué efecto?": "Sumar efectos de Herramienta",
+      "¿Qué efecto?": "Sumar efectos de Activable",
       "¿Con qué matiz?": "Ninguno",
       "¿Para qué sirve?": "Apoyo",
       "¿A quién?": "Usuario",
@@ -1236,7 +1248,7 @@
      "¿Qué nivel?": "Ninguno",
      "¿Con qué técnica va?": "Ninguna",
      "¿Cómo va con ella?": "Ninguno",
-     "¿Qué pide?": "Con un objeto colocado",
+     "¿Qué pide?": "Con un Arma clavada + Con un Hilo metálico unido",
      "¿Cooldown?": "Ninguno",
      "¿Cuántas veces?": "Sin tope",
      "¿Con qué arma?": "Una arrojada",
@@ -1283,7 +1295,7 @@
      "¿Qué nivel?": "Ninguno",
      "¿Con qué técnica va?": "Ninguna",
      "¿Cómo va con ella?": "Ninguno",
-     "¿Qué pide?": "Con un objeto unido",
+     "¿Qué pide?": "Con un Hilo metálico unido",
      "¿Cooldown?": "Ninguno",
      "¿Cuántas veces?": "Sin tope",
      "¿Con qué arma?": "Ninguna",
@@ -1320,7 +1332,7 @@
      "¿Qué nivel?": "Ninguno",
      "¿Con qué técnica va?": "Ninguna",
      "¿Cómo va con ella?": "Ninguno",
-     "¿Qué pide?": "Con un objeto colocado",
+     "¿Qué pide?": "Con un Hilo metálico colocado a 2 metros",
      "¿Cooldown?": "Ninguno",
      "¿Cuántas veces?": "Sin tope",
      "¿Con qué arma?": "Ninguna",
@@ -1347,7 +1359,7 @@
      "¿Cómo afecta?": "Físico",
      "¿Cuánto dura?": "Instantáneo",
      "¿Qué alcance tiene?": "Rango, Área, Círculo",
-     "¿Cuántos metros?": "Ninguno",
+     "¿Cuántos metros?": "[MFUEx10]",
      "¿Con qué se hace?": "Brazos",
      "¿Dónde da?": "Donde sea",
      "¿Cuánto Chakra?": "0",

@@ -102,6 +102,7 @@
 | ¿Qué es? | Acción, Visión |
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Rango, Objetivo único |
+| ¿Cuántos metros? | Sin límite |
 | ¿Cuánto Chakra? | 0 |
 | ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 1 |
@@ -119,8 +120,9 @@
 | ¿Qué es? | Acción, Visión, Estado, Requisito |
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Rango, Objetivo único |
+| ¿Cuántos metros? | 2 |
 | ¿Cuánto Chakra? | 0 |
-| ¿Cuánto tarda en prepararse? | Nada |
+| ¿Cuánto tarda en prepararse? | 2 segundos |
 | ¿Cuántas acciones? | 1 |
 | ¿Qué nivel? | Ninguno |
 | ¿Qué pide? | Con Ninken + Tener Yoshi No Ko |
@@ -128,25 +130,27 @@
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Al lanzarla | Esta | Rastrear | Ninguno | Visión | Enemigos | Rastreado | Lo dice el estado |
+| Al lanzarla | Esta | Rastrear | Ninguno | Visión | Enemigos | Rastreado | La misión |
 
 ### Marcar · Acción
 
 | Pregunta | Respuesta |
 | --- | --- |
-| ¿Qué es? | Acción, Visión, Estado, Requisito |
+| ¿Qué es? | Acción, Visión, Estado, Amigable, Requisito |
 | ¿Cuánto dura? | Instantáneo |
-| ¿Qué alcance tiene? | Rango, Objetivo único |
+| ¿Qué alcance tiene? | Rango, Área, Círculo |
 | ¿Cuánto Chakra? | 0 |
 | ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 1 |
 | ¿Qué nivel? | Ninguno |
 | ¿Qué pide? | Con Ninken + Tener Shuryō Mark |
 | ¿Cooldown? | Ninguno |
+| ¿Desde dónde sale? | Usuario |
+| ¿Cuánto cubre? | [MDESx5] |
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Al lanzarla | Esta | Rastrear [MDESx1] | Ninguno | Visión | Enemigos | Rastreado | Lo dice el estado |
+| Al lanzarla | Esta | Rastrear [MDESx1] | Ninguno | Visión | Enemigos | Rastreado | La misión |
 
 ## Golpear
 
@@ -252,8 +256,9 @@
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Al lanzarla | Esta | Concentrarse | Ninguno | Apoyo, Buff | Usuario | Concentrado | Lo dice el estado |
-| Al lanzarla | Esta | Recuperar Chakra [4 x Tenketsu] | 1 vez por turno | Apoyo | Usuario | Ninguno | Al momento |
-| Mientras dure | Esta | Recuperar Chakra [2 x Tenketsu] | Acumulable | Apoyo | Usuario | Ninguno | Al momento |
+| Al lanzarla | Esta | Recuperar Chakra [2 x Tenketsu] | Ninguno | Apoyo | Usuario | Ninguno | Al momento |
+| Al lanzarla | Regenerar Chakra | Recuperar Chakra [2 x Tenketsu] | 1 vez por turno | Apoyo | Usuario | Ninguno | Al momento |
+| Mientras dure | Esta | Recuperar Chakra [2 x Tenketsu] | En el segundo siguiente + Acumulable | Apoyo | Usuario | Ninguno | Al momento |
 
 ### Regenerar Chakra · Acción
 
@@ -369,7 +374,7 @@
 | ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 1 |
 | ¿Qué nivel? | Ninguno |
-| ¿Qué pide? | Con un objeto encima |
+| ¿Qué pide? | Con un Sello explosivo o Tetsubishi encima |
 | ¿Cooldown? | Ninguno |
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
@@ -559,27 +564,28 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Al dar | Esta | Pegar Sello explosivo | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
 
-### Detonar un sello · Acción
+### Activar un objeto · Acción
 
 | Pregunta | Respuesta |
 | --- | --- |
 | ¿Qué es? | Acción, Herramienta, Bukijutsu, Ataque, Estado, Requisito |
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Rango, Área, Círculo |
+| ¿Cuántos metros? | Sin límite |
 | ¿Cuánto Chakra? | 0 |
 | ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 1 |
 | ¿Qué nivel? | Ninguno |
-| ¿Qué pide? | Con un objeto colocado |
+| ¿Qué pide? | Con un Activable colocado en un turno anterior |
 | ¿Cooldown? | Ninguno |
 | ¿Con qué arma? | Ninguna |
 | ¿Cuánta munición gasta? | 0 |
 | ¿Desde dónde sale? | Objetivo |
-| ¿Cuánto cubre? | [MCCKx1] |
+| ¿Cuánto cubre? | Lo dice su objeto |
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Al lanzarla | Esta | Sumar efectos de Herramienta | Ninguno | Apoyo | Usuario | Ninguno | Al momento |
+| Al lanzarla | Esta | Sumar efectos de Activable | Ninguno | Apoyo | Usuario | Ninguno | Al momento |
 
 ### Tirar del hilo · Acción
 
@@ -594,7 +600,7 @@
 | ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 1 |
 | ¿Qué nivel? | Ninguno |
-| ¿Qué pide? | Con un objeto colocado |
+| ¿Qué pide? | Con un Arma clavada + Con un Hilo metálico unido |
 | ¿Cooldown? | Ninguno |
 | ¿Con qué arma? | Una arrojada |
 | ¿Cuánta munición gasta? | 0 |
@@ -616,7 +622,7 @@
 | ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | Ninguno |
-| ¿Qué pide? | Con un objeto unido |
+| ¿Qué pide? | Con un Hilo metálico unido |
 | ¿Cooldown? | Ninguno |
 | ¿Con qué arma? | Ninguna |
 | ¿Cuánta munición gasta? | 0 |
@@ -638,7 +644,7 @@
 | ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | Ninguno |
-| ¿Qué pide? | Con un objeto colocado |
+| ¿Qué pide? | Con un Hilo metálico colocado a 2 metros |
 | ¿Cooldown? | Ninguno |
 | ¿Con qué arma? | Ninguna |
 | ¿Cuánta munición gasta? | 0 |
@@ -654,6 +660,7 @@
 | ¿Qué es? | Acción, Herramienta, Bukijutsu, Terreno, Control, Debilitar, Estado |
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Rango, Área, Círculo |
+| ¿Cuántos metros? | [MFUEx10] |
 | ¿Con qué se hace? | Brazos |
 | ¿Cuánto Chakra? | 0 |
 | ¿Cuánto tarda en prepararse? | Nada |

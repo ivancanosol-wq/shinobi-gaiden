@@ -90,7 +90,7 @@ def matiz(x):
     return all(uno(p) for p in x.split(' + '))
 veces = lambda x: x == 'Sin tope' or (x.split()[0].isdigit() and matiz(x))
 P = {'¿Qué es?': cats, '¿Cómo afecta?': cats, '¿Cuánto dura?': cats, '¿Qué alcance tiene?': cats,
- '¿Cuántos metros?': lambda x: x == 'Ninguno' or num(re.sub(r', \d+ como poco$', '', x)), '¿Cuánto Chakra?': num, '¿Cuánto Chakra por turno?': num,
+ '¿Cuántos metros?': lambda x: x in ('Ninguno', 'Sin límite') or num(re.sub(r', \d+ como poco$', '', x)), '¿Cuánto Chakra?': num, '¿Cuánto Chakra por turno?': num,
  '¿Con qué se hace?': lambda x: x == 'Nada' or lista(x), '¿Dónde da?': lambda x: x in ('Donde sea', 'Cabeza'),
  '¿Cuánto tarda en prepararse?': lambda x: x == 'Nada' or re.fullmatch(r'\d+ segundos?', x), '¿Cuántas acciones?': lambda x: num(x) or x == '1 por segundo',
  # Solo se escribe si no es 0 (Ivan, 31-12-2026)
