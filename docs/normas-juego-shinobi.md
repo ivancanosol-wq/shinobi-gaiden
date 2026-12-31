@@ -1988,6 +1988,8 @@ Decisión del 31 de diciembre (Ocultar, de Ivan): lo que escondes queda Oculto s
 
 Decisión del 31 de diciembre (Henge, de Ivan): efecto Disfrazarse y estado Disfrazado, para Henge Yang, Henge Yin y Henka Busōshiki.
 
+Decisión del 31 de diciembre (Jihi, de Ivan): la autolesión es una Lesión básica, 1 menos de Velocidad hasta que se cure. Sustituye a perder [7-MFUE] de Velocidad, que es lo que aún dicen el texto de la técnica y el motor.
+
 Decisión del 31 de diciembre (Instinto De Supervivencia, de Ivan): salta con cualquier jutsu Yin, también si deja Inmovilizado. Un agarre que no es Yin no lo activa.
 
 Decisión del 31 de diciembre (Jihi y Ranhansha, de Ivan): no gastan acción propia; van con el intento de liberarse, que gasta 1.

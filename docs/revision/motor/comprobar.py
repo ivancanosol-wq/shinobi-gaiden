@@ -126,7 +126,7 @@ def fila(n, f):
         pide = {c.strip() for c in EFE[e if e in EFE else base(e)][1].split('.')[0].split(',')} & set(FUN)
         pone = set(f[4].split(', ')) - {'Ninguna'}
         # Lo malo que cae sobre el propio usuario no pone categoría (normas 14.3)
-        propio = 'Estado' in EFE[e][1] and pide <= {'Debilitar'} and f[5] == 'Usuario'
+        propio = 'Estado' in EFE[e][1] and pide <= {'Debilitar', 'Ataque'} and f[5] == 'Usuario'
         if propio: pide = set()
         if pide != pone: mal.append((n, 'para qué sirve no cuadra', f'{f[2]}: {f[4]}, y la tabla dice {sorted(pide)}'))
         quien = {q for q in ('Usuario', 'Aliados', 'Enemigos') if q in EFE[e][1]}  # Comparativa no dice a quién

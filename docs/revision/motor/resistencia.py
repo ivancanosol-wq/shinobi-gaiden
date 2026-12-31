@@ -21,10 +21,10 @@ def sube(id, nombre, arte, afecta, pide, f, de, contra):
 def umbral(id, nombre, arte, afecta, pide, f, contra, mas=()):
     return r(id, nombre, tipo(arte, 'Especialidad'), 'Mantenido', '35','1','2','Ninguna','Ninguno',pide,'1 turno','Sin tope',[
       ('Mientras dure',X,f'Umbral [{f}]',contra,AB,U,N,'Mientras dure'), *mas], porTurno='25', afecta=afecta)
-def despierta(id, nombre, arte, afecta, pide, malo, estado):
+def despierta(id, nombre, arte, afecta, pide, malo, estado, hasta=SIG):
     return r(id, nombre, tipo(arte, 'Especialidad'), 'Instantáneo', '0','0','Cero','Rama','Además',pide,'Ninguno','Sin tope',[
       ('Al lanzarla',X,f'Encadenar {INS} [1]','Ninguno','Apoyo',U,N,'Al momento'),
-      ('Al lanzarla',X,malo,'Ninguno','Ninguna',U,estado,SIG)], afecta=afecta)
+      ('Al lanzarla',X,malo,'Ninguno','Ninguna',U,estado,hasta)], afecta=afecta)
 def mejoras(de, a, b):
     return [('1', n, c, ('Al lanzarla','Rama',f'+[{m}x{i}] de {de}','En Comparativa',AB,U,N,'Siguiente comparativa')) for m in (a, b) for i, n, c in (('1','Cero','5'),('2','1','15'),('3','2','25'))]
 TB = ' + Con Tenketsu bloqueados'
@@ -47,7 +47,7 @@ SECCION = [
   ('Mientras dure'+DU,X,'Permitir Movimiento','Ninguno','Apoyo',U,N,'Mientras dure'),
   ('Mientras dure'+DU+' + Con un rival a 2 metros',X,'Permitir Taijutsu','Ninguno','Apoyo',U,N,'Mientras dure'),
   ('Mientras dure'+DU,X,'−[MFUEx2] de Velocidad','Ninguno','Ninguna',U,'Ralentizado','Mientras dure')]),
- despierta('RESI103E','Jihi','Taijutsu','Físico',FIS,'−[7-MFUE] de Velocidad','Ralentizado')],
+ despierta('RESI103E','Jihi','Taijutsu','Físico',FIS,'Lesión [1]','Lesionado','Lo dice el estado')],
  mejoras('Fuerza','MCCK','MDES')),
 ('Rama 2', [
  rama('RESI002R','Resistencia Mental','Ninjutsu','Mental',MEN,'Control','DESx1',CM,['Controlado'],[MAS(CM)]),

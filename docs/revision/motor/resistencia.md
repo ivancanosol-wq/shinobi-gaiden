@@ -129,7 +129,7 @@
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Al lanzarla | Esta | Encadenar Instinto De Supervivencia [1] | Ninguno | Apoyo | Usuario | Ninguno | Al momento |
-| Al lanzarla | Esta | −[7-MFUE] de Velocidad | Ninguno | Ninguna | Usuario | Ralentizado | Final del turno siguiente |
+| Al lanzarla | Esta | Lesión [1] | Ninguno | Ninguna | Usuario | Lesionado | Lo dice el estado |
 
 ### Mejoras de la Rama 1
 
