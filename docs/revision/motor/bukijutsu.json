@@ -1044,7 +1044,7 @@
       "¿De qué?": "Herramienta",
       "¿Qué efecto?": "Ocultar Herramienta",
       "¿Con qué matiz?": "Opcional",
-      "¿Para qué sirve?": "Apoyo",
+      "¿Para qué sirve?": "Apoyo, Sigilo, Buff",
       "¿A quién?": "Usuario",
       "¿Qué estado da?": "Ninguno",
       "¿Hasta cuándo?": "Al momento"
@@ -1054,7 +1054,7 @@
       "¿De qué?": "Herramienta",
       "¿Qué efecto?": "Ocultar Herramienta",
       "¿Con qué matiz?": "Opcional + Solo de 1 acción",
-      "¿Para qué sirve?": "Apoyo",
+      "¿Para qué sirve?": "Apoyo, Sigilo, Buff",
       "¿A quién?": "Usuario",
       "¿Qué estado da?": "Ninguno",
       "¿Hasta cuándo?": "Al momento"
@@ -1170,7 +1170,7 @@
       "¿De qué?": "Colocar una trampa",
       "¿Qué efecto?": "Ocultar Trampa",
       "¿Con qué matiz?": "Sin comparativa",
-      "¿Para qué sirve?": "Apoyo",
+      "¿Para qué sirve?": "Apoyo, Sigilo, Buff",
       "¿A quién?": "Usuario",
       "¿Qué estado da?": "Ninguno",
       "¿Hasta cuándo?": "Mientras dure"

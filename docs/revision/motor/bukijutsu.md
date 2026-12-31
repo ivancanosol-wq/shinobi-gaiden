@@ -410,8 +410,8 @@
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Al lanzarla | Herramienta | Usar objetos [1] | Ninguno | Ninguna | Usuario | Ninguno | Al momento |
-| Al lanzarla + Con Oculto | Herramienta | Ocultar Herramienta | Opcional | Apoyo | Usuario | Ninguno | Al momento |
-| Al lanzarla + Con Visible | Herramienta | Ocultar Herramienta | Opcional + Solo de 1 acción | Apoyo | Usuario | Ninguno | Al momento |
+| Al lanzarla + Con Oculto | Herramienta | Ocultar Herramienta | Opcional | Apoyo, Sigilo, Buff | Usuario | Ninguno | Al momento |
+| Al lanzarla + Con Visible | Herramienta | Ocultar Herramienta | Opcional + Solo de 1 acción | Apoyo, Sigilo, Buff | Usuario | Ninguno | Al momento |
 | Al lanzarla + Con Visible | Herramienta | +[MINT-10] de Sigilo | En Ocultar | Apoyo, Buff | Usuario | Ninguno | Al momento |
 
 ### Shunkan Riyō · BUKI301E
@@ -476,7 +476,7 @@
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Al lanzarla | Colocar una trampa | Ocultar Trampa | Sin comparativa | Apoyo | Usuario | Ninguno | Mientras dure |
+| Al lanzarla | Colocar una trampa | Ocultar Trampa | Sin comparativa | Apoyo, Sigilo, Buff | Usuario | Ninguno | Mientras dure |
 | Al lanzarla | Colocar una trampa | Usar objetos [1] | Sin mejoras | Ninguna | Usuario | Ninguno | Al momento |
 
 ### Kōgu No Ketsugō · BUKI303E

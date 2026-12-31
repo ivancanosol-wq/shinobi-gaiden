@@ -1382,7 +1382,7 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Permitir [qué] | Apoyo, Usuario | Usa lo que nombra aunque su estado no le deje |  |  |  |
 | Quitar cooldown [de qué] | Apoyo, Usuario | Lo que nombra se puede volver a usar ya |  |  |  |
 | Manejar armas [X] | Bukijutsu | Usa a la vez las armas cuyos Tamaños sumen X como mucho: 1 la pequeña, 2 la mediana y 3 la grande |  |  |  |
-| Ocultar [qué] | Apoyo, Usuario | Tira Sigilo para que el rival no vea lo que nombra: un arma, un hilo, una trampa o una acción. No da el estado Oculto |  |  |  |
+| Ocultar [qué] | Apoyo, Sigilo, Buff, Estado, Usuario | Tira Sigilo para que el rival no vea lo que nombra: un arma, un hilo, una trampa o una acción. El usuario no cambia de estado |  |  | Lo que nombra: Visible a Oculto, si gana la tirada |
 | Sumar efectos [de qué] | Apoyo, Usuario | Su ataque causa además los efectos que nombra |  |  |  |
 | Agotar | Ninguna: es el precio de la técnica | Al acabar, no puede atacar en el turno siguiente | Agotado, a quien la usa |  |  |
 | Crecer | Apoyo, Buff, Estado, Físico, Usuario | Aumenta el tamaño y la fuerza del cuerpo | Gigante |  |  |
@@ -1513,7 +1513,7 @@ Las especialidades dicen ellas mismas si piden estar Entablado y qué hacen ento
 | Estado | Qué te pasa | Categorías | Qué lo quita |
 |---|---|---|---|
 | Visible | El otro bando te ve |  | Pasar a Oculto |
-| Oculto | Ningún rival te ve. Ver 14.5 | Contra tu ataque, el rival no usa: Defensa ni Choque | Pasar a Visible |
+| Oculto | Ningún rival te ve. Lo lleva también una cosa escondida: un arma, un hilo, una trampa o una sombra. Ver 14.5 | Contra tu ataque, el rival no usa: Defensa ni Choque | Pasar a Visible |
 | Rastreado | Eres Visible siempre para el bando que te rastrea, y sabe que eres el Original aunque tengas clones |  | Que deje de rastrearte |
 | Disfrazado | El rival te ve con otro aspecto y no sabe que eres tú |  | Que te descubra con su tirada de Sigilo, o el fin de la técnica |
 | En el suelo | El de siempre. Te frenan los obstáculos y el terreno, y te afecta lo que lleva Suelo |  | Pasar a Volando, a Cayendo o a Bajo tierra |
@@ -1928,6 +1928,8 @@ La historia es larga y Claude puede perder el hilo. Para mantener la coherencia 
 ## 20. Estado del trabajo
 
 Normas completas y revisadas, y todos los documentos de técnicas resumidos. Tarea abierta: **blindar las normas** cuando el usuario las dé por cerradas: añadir entonces la norma de que las normas no se pueden cambiar, en `normas-juego-shinobi.md` y en `normas-jugador.md`. `normas-jugador.md` es la versión de este documento que la app muestra en «Normas del juego»: cada cambio de una norma que el jugador ve se copia también allí. Las tareas nuevas se anotan aquí y en el punto 7 de `indice.md`.
+
+Decisión del 31 de diciembre (Ocultar, de Ivan): lo que escondes queda Oculto si ganas la tirada, y tú sigues como estabas.
 
 Decisión del 31 de diciembre (Henge, de Ivan): efecto Disfrazarse y estado Disfrazado, para Henge Yang, Henge Yin y Henka Busōshiki.
 

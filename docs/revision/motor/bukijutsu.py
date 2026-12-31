@@ -90,15 +90,15 @@ SECCION = [
 ('Rama 3', [
  b('BUKI003R','Uso De Herramientas',TR,'Instantáneo','Usuario','0','0','Cero','Herramienta','Además','Nada','Ninguno','Sin tope',[
   ('Al lanzarla','Herramienta','Usar objetos [1]','Ninguno','Ninguna',U,N,'Al momento'),
-  ('Al lanzarla + Con Oculto','Herramienta','Ocultar Herramienta','Opcional','Apoyo',U,N,'Al momento'),
-  ('Al lanzarla + Con Visible','Herramienta','Ocultar Herramienta','Opcional + Solo de 1 acción','Apoyo',U,N,'Al momento'),
+  ('Al lanzarla + Con Oculto','Herramienta','Ocultar Herramienta','Opcional','Apoyo, Sigilo, Buff',U,N,'Al momento'),
+  ('Al lanzarla + Con Visible','Herramienta','Ocultar Herramienta','Opcional + Solo de 1 acción','Apoyo, Sigilo, Buff',U,N,'Al momento'),
   ('Al lanzarla + Con Visible','Herramienta','+[MINT-10] de Sigilo','En Ocultar',AB,U,N,'Al momento')],arma='Ninguna',municion='1'),
  b('BUKI301E','Shunkan Riyō',TE,'Instantáneo','Usuario','0','0','Cero','Herramienta','Además','Nada','Ninguno','Sin tope',[
   ('Al lanzarla','Herramienta','Ahorrar acciones [1] de Herramienta','Salvo Trampa','Apoyo',U,N,'Al momento')],arma='Ninguna',municion='1'),
  b('BUKI302E','Senryaku No Ura',TE,'Pasiva','Usuario','0','0','Cero',*sin,'Nada','Ninguno','Sin tope',[
   ('Siempre','Colocar una trampa','Ahorrar acciones [2] de Colocar una trampa','Ninguno','Apoyo',U,N,'Siempre')],arma='Ninguna'),
  b('','Trampa secreta',AC+', Trampa','Instantáneo','Usuario','0','0','Ninguno','Colocar una trampa','Además','Tener Senryaku No Ura','Ninguno','1 vez por misión',[
-  ('Al lanzarla','Colocar una trampa','Ocultar Trampa','Sin comparativa','Apoyo',U,N,'Mientras dure'),
+  ('Al lanzarla','Colocar una trampa','Ocultar Trampa','Sin comparativa','Apoyo, Sigilo, Buff',U,N,'Mientras dure'),
   ('Al lanzarla','Colocar una trampa','Usar objetos [1]','Sin mejoras','Ninguna',U,N,'Al momento')],arma='Ninguna',**{'¿Qué la hace saltar?':'Lo dice su objeto'}),
  b('BUKI303E','Kōgu No Ketsugō',TE,'Pasiva','Usuario','0','0','Cero',*sin,'Nada','Ninguno','Sin tope',[
   ('Al empezar el combate','Combinar objetos','Ahorrar acciones [0] de Combinar objetos','Opcional','Apoyo',U,N,'Al momento'),
