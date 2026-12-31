@@ -1438,6 +1438,7 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Encoger | Apoyo, Buff, Estado, Físico, Usuario | Reduce el tamaño: más Sigilo y menos fuerza | Diminuto |  |  |
 | Modo Sennin | Apoyo, Buff, Estado, Usuario | Entra en un modo Sennin si tiene los puntos de chakra natural que pide. Entrar no los gasta | Sennin Inicial, Imperfecto o Perfecto |  |  |
 | Copiar [qué técnicas] | Apoyo, Usuario | Usa una técnica que ha visto entera, pagando su Chakra. Solo las que nombra, y durante los turnos que nombra |  |  |  |
+| Deshacer [qué] | Apoyo, Usuario | Acaba lo que nombra, si es suyo y sigue activo: una técnica, un modo o una invocación. Deja de pagar su Chakra por turno |  | Los que daba lo que deshace |  |
 
 #### Movimiento
 
@@ -1993,7 +1994,7 @@ Decisión del 31 de diciembre (Ocultar, de Ivan): lo que escondes queda Oculto s
 
 Decisión del 31 de diciembre (Henge, de Ivan): efecto Disfrazarse y estado Disfrazado, para Henge Yang, Henge Yin y Henka Busōshiki.
 
-Decisión del 31 de diciembre (manejar objetos, de Ivan): efectos nuevos Colocar, Unir, Recoger y Pegar. Pegar es un Ataque que se puede esquivar; los otros tres, Apoyo. Escapar, «sale del combate», para Huir; cuándo lo consigue lo dice la acción, como hasta ahora (13.10).
+Decisión del 31 de diciembre (manejar objetos, de Ivan): efectos nuevos Colocar, Unir, Recoger y Pegar. Pegar es un Ataque que se puede esquivar; los otros tres, Apoyo. Escapar, «sale del combate», para Huir; cuándo lo consigue lo dice la acción, como hasta ahora (13.10). Deshacer, para Dejar una técnica, que es gratis.
 
 Decisión del 31 de diciembre (categorías de las acciones, de Ivan): llevan Requisito las que piden algo, Brazos las que se hacen con las manos (con los dos brazos inútiles no se pueden usar) y Buff el Botiquín y los analgésicos.
 

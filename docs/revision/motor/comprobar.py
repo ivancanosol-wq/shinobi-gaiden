@@ -56,6 +56,7 @@ def efecto(x):
     if b.startswith('Resistencia a ') and (b[14:] in CATS or b[14:] in EFE): return 'Resistencia a'
     if b.startswith('Ocultar ') and b[8:] in TEC: return 'Ocultar'
     if b.startswith('Encadenar ') and b[10:] in CATS: return 'Encadenar'
+    if b.startswith('Deshacer ') and (b[9:] in CATS or b[9:] in TEC): return 'Deshacer'
     m = re.fullmatch('(Colocar|Pegar|Unir|Recoger) (.+)', b)
     if m and m[2] in OBJETOS: return m[1]
     if b.startswith('Desviar ') and nombra(b[8:]): return 'Desviar'
