@@ -1,5 +1,4 @@
-# Defensivo de academia para el motor. Misma forma que taijutsu.py. Categorías aprobadas por Ivan (31-12-2026);
-# lo que aún no está en las listas lo cuenta aparte comprobar.py con PROPUESTAS (número -> cómo se reconoce).
+# Defensivo de academia para el motor. Misma forma que taijutsu.py. Categorías aprobadas por Ivan (31-12-2026).
 from taijutsu import t as _t
 E, U, N, AB, X = 'Enemigos', 'Usuario', 'Ninguno', 'Apoyo, Buff', 'Esta'
 MOV = '¿Cuánto movimiento gasta?'
@@ -7,12 +6,6 @@ def d(*a, afecta='Físico', mov='0', **k):
     r = _t(*a, **k); r['preguntas']['¿Cómo afecta?'] = afecta
     if mov != '0': r['preguntas'][MOV] = mov
     return r
-# (propuesta, casilla o None, expresión regular)
-PROPUESTAS = [
- (8, '¿Cuándo?', r'Al defenderse \+ Sin un rival a 10 metros'), (8, '¿Con qué matiz?', r'Mismo objetivo \+ En el mismo segundo'),
-]
-# Para qué sirve cada efecto propuesto
-NUEVOS = {'Sumar efectos': {'Apoyo'}}
 TB, TR, TE = [f'Técnica, Taijutsu, {p}' for p in ('Base', 'Rama', 'Especialidad')]
 NR, NE = 'Técnica, Ninjutsu, Rama', 'Técnica, Ninjutsu, Especialidad'
 sin = ('Ninguna', 'Ninguno')

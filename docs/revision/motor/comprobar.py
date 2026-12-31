@@ -13,7 +13,7 @@ EST = {base(f[0]) for f in filas(sec('### 14.4 ', '### 14.5 ')) if len(f) == 4}
 CUANDO = ['Siempre','Al empezar el combate','Al lanzarla','En respuesta','Al cruzarse','Al ganar','Al perder','Al dar','Al dar limpio','Al defenderse','Mientras dure','Cada turno','Al librarse el rival','Al acabar']
 HASTA = ['Al momento','Este turno','Final del turno siguiente','Siguiente comparativa','Mientras dure','Siempre','Lo dice el estado','El combate','La misión']
 MATIZ = ['Ninguno','Opcional','Acumulable','Solo mejoras','Mismo objetivo','Misma técnica','Sin comparativa','Sin reintento','A elegir','En el siguiente Ataque','En la siguiente acción',
- 'Con manos libres','Única en el turno','Sin mejoras','Igual que el primero','En el segundo siguiente','Solo de 1 acción']
+ 'Con manos libres','Única en el turno','Sin mejoras','Igual que el primero','En el segundo siguiente','En el mismo segundo','Solo de 1 acción']
 FUN = ['Ataque','Defensa','Movimiento','Control','Debilitar','Apoyo','Curación','Terreno','Sigilo','Visión','Creación','Buff']
 TEC = {t['nombre'] for _, ts, _ in S for t in ts} | {'Esquiva', 'Bloqueo'} | {f[0] for f in filas(sec('### 14.6 ', '### 14.7 ')) if len(f) == 6}
 CUERPO = {'Vida','Chakra','Fuerza','Destreza','Inteligencia','Control de Chakra','Velocidad','Salud','Sigilo'}
@@ -28,7 +28,7 @@ def cond(p):
     m = re.fullmatch(r'(Con|Sin) (?:un rival )?(.+)', p)
     if m and m[2] in EST: return True
     if p in ('Con una sola arma', 'Con varias armas', 'Con una mano libre', 'Con el mismo Tamaño', 'Con más Tamaño') or re.fullmatch('Con un arma (pequeña|mediana|grande)', p): return True
-    if p == 'Con ventaja' or re.fullmatch(r'Con un rival a \d+ metros', p): return True
+    if p == 'Con ventaja' or re.fullmatch(r'(Con|Sin) un rival a \d+ metros', p): return True
     # Requisito de un atributo (Ivan, 31-12-2026): sin él no se puede usar
     m = re.fullmatch('Requisito ' + fm + ' de (?:Modificador de )?(.+)', p)
     if m: return m[1] in CUERPO
