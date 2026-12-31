@@ -1459,7 +1459,7 @@ Todas las tablas tienen las mismas columnas. «No usa» son las categorías de t
 
 **Entablado: los golpes de Taijutsu**
 
-Estando Entablado, estas técnicas hacen lo que dice esta tabla en lugar de lo suyo. Cuestan el mismo Chakra. Solo hace efecto el golpe que gana la comparativa.
+Estando Entablado, estas técnicas hacen lo que dice esta tabla en lugar de lo suyo. Cuestan el mismo Chakra. Solo hace efecto el golpe que gana la comparativa. Cada uno elige su golpe en secreto, sin gastar su Hide, y se ven al resolver.
 
 | Golpe | Comparativa | Vence a | Al ganar |
 |---|---|---|---|
@@ -1479,8 +1479,8 @@ Estando Entablado, estas técnicas hacen lo que dice esta tabla en lugar de lo s
 | Rensoku Dageki | Golpe Rápido | No se usa |
 | Zutsū Uchi | Golpe Fuerte | No se usa |
 | Ichi-Ni | Golpe Rápido | Al ganar: Encadenar Golpe Fuerte [1], sin comparativa y como Golpe sigiloso. Si da: Quitar Entablado |
-| Kansetsu Uchi | Golpe Fuerte | Al ganar con ventaja: Lesión [MFUEx1] |
-| Sekkō Inyō | Agarre | Al ganar: guardas 1 sello, en lugar del + a la comparativa. Al acabar Entablado con [7-MDES] sellos: una técnica con Sellos no gasta acción, hasta el final del turno siguiente. Una vez por Entablado |
+| Kansetsu Uchi | Golpe Fuerte | Al ganar con ventaja y dar limpio: Lesión [MFUEx1] |
+| Sekkō Inyō | Agarre | Al ganar: guardas 1 sello, en lugar del + a la comparativa. Al acabar Entablado con [7-MDES] sellos: una técnica con Sellos no gasta acción, hasta el final del turno siguiente. Los Agarres no tienen que ser seguidos. Una vez por Entablado |
 | Kansetsu Dageki | Agarre | Al ganar con ventaja, si quieres: Lesión [MFUEx1], en lugar del + a la comparativa |
 | Kōsoku Shime | Agarre | No se usa |
 
