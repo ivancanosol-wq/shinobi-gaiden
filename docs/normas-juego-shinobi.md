@@ -1271,7 +1271,7 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Control | Control, Estado, Enemigos | Maneja su cuerpo: hace lo que decide el usuario | Controlado |  |  |
 | Imitación | Control, Estado, Enemigos | El objetivo copia los pasos, las esquivas y los golpes del usuario, como en un espejo, salvo que una pared se lo impida. Acaba también si la sombra ya no llega | Controlado |  |  |
 | Ilusión | Control, Genjutsu, Mental, Estado, Enemigos | Lo mete en un genjutsu y sufre lo que diga la técnica | En una ilusión |  |  |
-| Miedo | Control, Mental, Estado, Enemigos | Lo asusta: solo puede defenderse o alejarse. En pánico, solo defenderse | Asustado, o En pánico si lo dice |  |  |
+| Miedo | Control, Mental, Estado, Enemigos | Lo asusta: no puede atacar. En pánico, tampoco moverse | Asustado, o En pánico si lo dice |  |  |
 | Atraer | Control, Físico, Enemigos | Lo trae en línea recta hasta quedar a 1 metro del usuario, o los que diga la técnica. Un obstáculo lo para |  |  |  |
 | Interrumpir | Control, Enemigos | Anula el jutsu que lanza en ese segundo. Se corta: Canalizado y Concentración. El Golpe Rápido lo lleva solo si respondes con él a un jutsu |  | Concentrado, Girando |  |
 | Desarme | Control, Estado, Físico, Enemigos | Le quita el arma de las manos | Desarmado |  |  |
@@ -1413,8 +1413,8 @@ Todas las tablas tienen las mismas columnas. «No usa» son las categorías de t
 | Sordo | No oyes | No le afecta: genjutsus de Oído | Sus turnos |
 | Mudo | No puedes hablar | No usa ni mantiene: Boca y Voz | Sus turnos |
 | En una ilusión | Sufres lo que diga el genjutsu |  | Ganar la tirada de 14.5, que se repite sola cada turno, o que la dejen de mantener |
-| Asustado | Tienes miedo: solo puedes defenderte o alejarte | Solo usa: Defensa y Movimiento, sin Ataque ni Choque | Fin de la técnica o caer Inconsciente |
-| En pánico | El miedo te bloquea: solo puedes defenderte | Solo usa: Defensa, sin Ataque ni Choque | Fin de la técnica o caer Inconsciente |
+| Asustado | Tienes miedo: no puedes atacar | Solo usa: Defensa, Movimiento y Acción, sin Ataque ni Choque | Fin de la técnica o caer Inconsciente |
+| En pánico | El miedo te bloquea: no puedes atacar ni moverte del sitio | Solo usa: Defensa y Acción, sin Ataque, Movimiento ni Choque | Fin de la técnica o caer Inconsciente |
 
 #### Parejas: siempre estás en uno de los dos
 
@@ -1571,8 +1571,8 @@ No son efectos de una técnica: el motor los aplica en cuanto se cumplen sus con
 | Acción | Categorías | Efecto | Estado que da, quita o cambia | Qué gasta | Herramienta |
 |---|---|---|---|---|---|
 | Moverse | Acción, Movimiento, Físico, Instantáneo, Usuario | Avanzar [Velocidad/2] |  | 1 de movimiento por segundo | `mover` |
-| Levantarse | Acción, Movimiento, Físico, Instantáneo, Usuario | Quitar Derribado | Quita Derribado | 1 de movimiento |  |
-| Agarrarse a la pared | Acción, Movimiento, Físico, Instantáneo, Usuario | Parar la caída, desde el turno siguiente a empezar a caer | Cayendo a En el suelo | 1 de movimiento |  |
+| Levantarse | Acción, Apoyo, Físico, Instantáneo, Usuario | Quitar Derribado | Quita Derribado | 1 de movimiento |  |
+| Agarrarse a la pared | Acción, Apoyo, Físico, Instantáneo, Usuario | Parar la caída, desde el turno siguiente a empezar a caer | Cayendo a En el suelo | 1 de movimiento |  |
 | Huir | Acción, Movimiento, Físico, Instantáneo, Usuario | Sale del combate si al acabar el turno es más rápido que quienes lo persiguen |  | 1 acción | `huir_o_respirar`, «huir» |
 | Ocultarse | Acción, Sigilo, Buff, Estado, Físico, Instantáneo, Usuario | Sigilo | Visible a Oculto, si gana la tirada | 1 acción | `tirada_sigilo`; al moverse, con `moverse` |
 | Buscar | Acción, Visión, Físico, Instantáneo, Rango, Objetivo único, Enemigos | Buscar | Oculto a Visible, si gana la tirada | 1 acción. Se suma a la tirada de cada turno (14.5) | `tirada_sigilo` con `buscar` |
@@ -1828,7 +1828,7 @@ La historia es larga y Claude puede perder el hilo. Para mantener la coherencia 
 
 Normas completas y revisadas, y todos los documentos de técnicas resumidos. Tarea abierta: **blindar las normas** cuando el usuario las dé por cerradas: añadir entonces la norma de que las normas no se pueden cambiar, en `normas-juego-shinobi.md` y en `normas-jugador.md`. `normas-jugador.md` es la versión de este documento que la app muestra en «Normas del juego»: cada cambio de una norma que el jugador ve se copia también allí. Las tareas nuevas se anotan aquí y en el punto 7 de `indice.md`.
 
-Decisión del 31 de diciembre (acciones, 14.6): a quién va un efecto lo dicen las categorías, sin columna aparte (Ivan). De Claude: categorías en todas las acciones; acciones que faltaban en la tabla (levantarse, huir, quitarse algo de encima, sellos, hilo, bomba de humo, trampas, píldoras, invocar y dejar una técnica); efectos nuevos Avanzar, Buscar, Concentrarse, Chakra natural y Recuperar una estadística; colocar un sello o una trampa no es Ataque, lo es que estalle o salte; liberarse es Apoyo, no Defensa. Buscar gasta 1 acción, además de la tirada que se repite sola cada turno (Ivan).
+Decisión del 31 de diciembre (acciones, 14.6): a quién va un efecto lo dicen las categorías, sin columna aparte (Ivan). De Claude: categorías en todas las acciones; acciones que faltaban en la tabla (levantarse, huir, quitarse algo de encima, sellos, hilo, bomba de humo, trampas, píldoras, invocar y dejar una técnica); efectos nuevos Avanzar, Buscar, Concentrarse, Chakra natural y Recuperar una estadística; colocar un sello o una trampa no es Ataque, lo es que estalle o salte; liberarse es Apoyo, no Defensa. Buscar gasta 1 acción, además de la tirada que se repite sola cada turno (Ivan). Con miedo se pueden usar todas las acciones que no sean Ataque (Ivan); En pánico, tampoco moverse ni huir (Claude, porque ya solo dejaba defenderse).
 
 Decisión del 31 de diciembre (sección 14 nueva, de Ivan): la 14 pasa a ser tres tablas, categorías, efectos y estados, con las reglas que valen para varios, las acciones que no son técnicas y los recursos de clan. El motor nuevo sale de ellas. Lo que solo vale para una técnica o un clan pasa a `reglas-motor.md`, sección 14, hasta que se escriba en cada técnica. Cambian estas reglas, de Ivan: la Quemadura con turnos es Daño por Turno, y lo que causa todo Katon es Lesión; sin aire se está Asfixiado, sin Infección; uno se oculta de todo el bando rival, también detrás de un obstáculo, y tira cada turno; contra quien ataca Oculto no hay defensa, tampoco desde el humo; con miedo o en pánico tampoco se choca; quien vuela cae también al aturdirlo, derribarlo o dejarlo inconsciente; Interrumpir corta lo Canalizado y lo que pide Concentración; una invocación tiene su propia acción y solo se paga cuando actúa; el Mordisco es una acción con Daño y Sangrado; la noche y el clima son estados de la escena; un estado sin duración escrita dura 1 turno si la técnica es Instantánea y mientras se mantenga si es Mantenida. Lo repetido entre la «Guía: combate», la 13 y la 14 queda en un solo sitio: la guía dice qué hace Claude; la 13 y la 14, qué pasa en el juego. Pendiente al revisar cada técnica: los nombres antiguos de la tabla de 14.1, las cuatro «Pasiva» que no lo son y las reglas de `tecnicas-invocaciones.md`.
 

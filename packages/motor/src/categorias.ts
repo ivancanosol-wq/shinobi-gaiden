@@ -1354,8 +1354,8 @@ const OBJETOS: Record<string, string> = {
 const ACCIONES: Record<string, string> = {
   // Mordisco: Daño y Sangrado; no es solo del Ninken, también puede usarlo otra técnica (Ivan, 31-12-2026). Sin Boca: un Mudo también muerde.
   "Moverse": "Acción · Movimiento · Físico · Instantáneo · Usuario",
-  "Levantarse": "Acción · Movimiento · Físico · Instantáneo · Usuario",
-  "Agarrarse a la pared": "Acción · Movimiento · Físico · Instantáneo · Usuario",
+  "Levantarse": "Acción · Apoyo · Físico · Instantáneo · Usuario",
+  "Agarrarse a la pared": "Acción · Apoyo · Físico · Instantáneo · Usuario",
   "Huir": "Acción · Movimiento · Físico · Instantáneo · Usuario",
   "Ocultarse": "Acción · Sigilo · Físico · Instantáneo · Usuario",
   "Buscar": "Acción · Visión · Físico · Instantáneo · Rango · Objetivo único · Enemigos",
