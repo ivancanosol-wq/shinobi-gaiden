@@ -765,6 +765,32 @@
 | Al lanzarla | Esta | Infección [MINTx1] | Baja 1 por turno | Ninguna | Usuario, Aliados | Infectado | Lo dice el estado |
 | Al recibir Recuperar Chakra | Esta | Recuperar una estadística [1] | Misma estadística | Apoyo | Usuario, Aliados | Ninguno | Mientras dure Infectado |
 
+### Píldora soldado · Acción
+
+| Pregunta | Respuesta |
+| --- | --- |
+| ¿Qué es? | Objeto, Herramienta, Apoyo, Curación |
+| ¿Cuánto dura? | Instantáneo |
+| ¿Qué alcance tiene? | Usuario |
+| ¿Con qué se hace? | Brazos |
+| ¿Cuánto Chakra? | 0 |
+| ¿Cuánto tarda en prepararse? | Nada |
+| ¿Cuántas acciones? | 1 |
+| ¿Qué nivel? | Ninguno |
+| ¿Con qué técnica va? | Tomar una píldora |
+| ¿Cómo va con ella? | Además |
+| ¿Cooldown? | Ninguno |
+| ¿Qué Tamaño tiene? | 0 |
+| ¿Cuántos trae? | 5 |
+| ¿Cuántas manos pide? | 1 |
+| ¿Cuántos metros suma? | 0 |
+| ¿Qué le pasa al usarlo? | Se gasta |
+
+| ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Al lanzarla | Esta | Recuperar Chakra [4 x Tenketsu] | Solo una | Apoyo | Usuario | Ninguno | Al momento |
+| Al lanzarla | Esta | Curación [1] | Solo una | Apoyo, Curación | Usuario | Ninguno | Al momento |
+
 ### Kit de Trampas · Acción
 
 | Pregunta | Respuesta |

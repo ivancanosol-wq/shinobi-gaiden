@@ -85,6 +85,9 @@ SECCION = [
   f('Recuperar una estadística [MINTx1]','A elegir',quien=UA),
   f('Infección [MINTx1]','Baja 1 por turno','Ninguna',UA,'Infectado','Lo dice el estado'),
   f('Recuperar una estadística [1]','Misma estadística',quien=UA,hasta='Mientras dure Infectado',cuando='Al recibir Recuperar Chakra')]),
+ o('Píldora soldado','Herramienta, Apoyo, Curación','Tomar una píldora','Usuario','0','5','1',GASTA,[
+  f('Recuperar Chakra [4 x Tenketsu]','Solo una'),
+  f('Curación [1]','Solo una',sirve='Apoyo, Curación')],mas={'¿Cuántas acciones?':'1'}),
  o('Kit de Trampas','Herramienta, Apoyo, Sigilo, Buff','Colocar una trampa','Usuario','3','5','1',GASTA,[
   f('Permitir Bukijutsu','Salvo Especialidad'),
   sigilo('MINTx1','En Ocultar')],mas={'¿Qué la hace saltar?':'Pisarla'}),
