@@ -53,12 +53,14 @@ export const MODELO_SESION = MODELO;
 /**
  * Mensajes de la sesión que se mandan a Claude; lo anterior está resumido en la memoria (<historia>).
  * Unos 20 (antes 40) por decisión de Ivan, 13-12-2026: menos mensajes largos que imitar.
- * El recorte va por bloques (entre 15 y 24 mensajes) y no de uno en uno: si cada turno se cae
+ * El recorte va por bloques y no de uno en uno: si cada turno se cae
  * el mensaje más antiguo, cambia el principio de la conversación y la caché se escribe entera
- * otra vez (18-12-2026). Así el principio solo cambia cada 10 mensajes.
+ * otra vez (18-12-2026). Bloques de 24 (entre 15 y 38 mensajes; Ivan, 1-1-2027): cada recorte
+ * reescribe unos 25.000 tokens y costaba el 13 % de la partida del 27-12-2026 cuando era cada
+ * 5 turnos; cada 12 cuesta la mitad, y leer los mensajes de más en caché es barato.
  */
 const MENSAJES_DE_SESION_MIN = 15;
-const MENSAJES_DE_SESION_BLOQUE = 10;
+const MENSAJES_DE_SESION_BLOQUE = 24;
 
 /** Los últimos mensajes, recortados por bloques para que el principio no cambie en cada turno. */
 export function ventanaDeHistorial<T>(previos: T[], minimo = MENSAJES_DE_SESION_MIN, bloque = MENSAJES_DE_SESION_BLOQUE): T[] {
