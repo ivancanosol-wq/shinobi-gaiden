@@ -26,6 +26,7 @@
  * Lesión extrema suma la de lanzar por la boca (Dominio, con su coste).
  */
 import type { EfectoActivo, Participante, TecnicaLanzada } from "./base.js";
+import { extremidadesDeTabla } from "../tablas/momento.js";
 import { BRAZO, PIERNA, brazosPerdidos } from "./cuerpo-ajeno.js";
 import { empujeDe } from "./ataque.js";
 import { atributosEnCombate, esDaño, normal, valorDe } from "./preparar.js";
@@ -103,7 +104,7 @@ export const EN_EL_BRAZO = "Brazo";
 export const EN_LA_PIERNA = "Pierna";
 const SOEKI = "DOKA102E";
 /** Las que dejan elegir la extremidad en «variante»; si no se dice, un brazo. */
-export const formasDeExtremidad = (id: string): string[] => (id === "TAIJ302E" || id === SOEKI ? [EN_EL_BRAZO, EN_LA_PIERNA] : []);
+export const formasDeExtremidad = (id: string): string[] => (id === SOEKI ? [EN_EL_BRAZO, EN_LA_PIERNA] : extremidadesDeTabla(id).map((x) => (x === PIERNA ? EN_LA_PIERNA : EN_EL_BRAZO)));
 export const extremidadDe = (variante: string | undefined): string => (variante === EN_LA_PIERNA ? PIERNA : BRAZO);
 
 // ---- Mimesis ----

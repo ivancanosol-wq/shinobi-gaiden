@@ -32,7 +32,7 @@ import { distanciaEntre, type Punto } from "./posiciones.js";
 import { atributosEnCombate, buscarParticipante, ganaComparativa, normal, valorDe } from "./preparar.js";
 import { limpiarSinCausa } from "./sangre.js";
 import { desactivarMantenida } from "./tecnicas.js";
-import { toca } from "../tablas/momento.js";
+import { daEstado, hastaElTurno, toca } from "../tablas/momento.js";
 
 export const EN_ILUSION = "En una ilusión";
 /** No se mueve ni esquiva, pero sí actúa y bloquea. */
@@ -360,10 +360,12 @@ export function ponerControl(a: Participante, o: Participante, t: TecnicaLanzada
   // El Agarre, lo que diga su tabla.
   const fila = t.id === "TAIJ003R" ? toca(t.id, "Inmovilización", { momento: "Al ganar", entablado: !!a.entablado, golpe: { id: t.id } }) : undefined;
   if (fila === null) return;
-  const nombre = tipo === "control_fisico" ? CONTROL_FISICO : BAJO_CONTROL;
-  const seMantiene = mantiene(a, t.id);
+  const nombre = fila ? daEstado(fila) : tipo === "control_fisico" ? CONTROL_FISICO : BAJO_CONTROL;
+  if (!nombre) return;
+  const hasta = fila && hastaElTurno(fila, 0);
+  const seMantiene = fila ? hasta === null : mantiene(a, t.id);
   o.efectos = o.efectos.filter((e) => !(e.nombre === nombre && e.origen === t.id && e.lanzador === a.nombre));
-  o.efectos.push({ nombre, valor: 1, nivel: null, turnos: seMantiene ? null : 2, origen: t.id, tecnica: t.nombre, lanzador: a.nombre, ...(seMantiene ? { de: a.nombre } : {}), ...(t.mareo ? { mareo: t.mareo } : {}), ...(t.doble ? { doble: true as const } : {}) });
+  o.efectos.push({ nombre, valor: 1, nivel: null, turnos: seMantiene ? null : typeof hasta === "number" ? hasta + 1 : 2, origen: t.id, tecnica: t.nombre, lanzador: a.nombre, ...(seMantiene ? { de: a.nombre } : {}), ...(t.mareo ? { mareo: t.mareo } : {}), ...(t.doble ? { doble: true as const } : {}) });
 }
 export const bajoControl = (p: Participante): boolean => p.efectos.some((e) => e.nombre === CONTROL_FISICO || e.nombre === BAJO_CONTROL);
 /** Las piernas no le responden: absorto en una ilusión o bajo un control del cuerpo. */

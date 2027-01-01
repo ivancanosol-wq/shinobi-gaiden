@@ -678,7 +678,7 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
     const vida = o?.vida ?? 0;
     const cuenta = x.atacante === pj!.nombre ? `Tu ${x.tecnica.nombre}` : `${x.tecnica.nombre} de ${x.atacante}`;
     // Golpe contra golpe en el mismo segundo es Entablar (13.5 y 13.7), también con un Agarre.
-    if (o && !x.tecnica.encadenado && !x.tecnica.ichiNi && x.tecnica === buscarParticipante(c!, x.atacante)?.ultima && MANIOBRAS.includes(x.tecnica.id)) {
+    if (o && !x.tecnica.encadenado && !x.tecnica.sinComparativa && x.tecnica === buscarParticipante(c!, x.atacante)?.ultima && MANIOBRAS.includes(x.tecnica.id)) {
       const y = (c!.pendientes ?? []).find((z) => z.atacante === o.nombre && z.tecnica === o.ultima && (z.segundo ?? 1) === s && MANIOBRAS.includes(z.tecnica.id) && !z.resueltoContra.length);
       const a = buscarParticipante(c!, x.atacante)!;
       if (y && contraQuienes(c!, y)[0] === a.nombre) {

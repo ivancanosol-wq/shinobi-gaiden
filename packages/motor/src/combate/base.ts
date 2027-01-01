@@ -158,6 +158,8 @@ export interface TecnicaLanzada {
   cabeza?: true;
   sello?: true;
   ichiNi?: true;
+  /** «Sin comparativa»: dentro del entablado se defiende, no se compara. */
+  sinComparativa?: true;
   /** Ōgata No Kiryū: el jutsu va por el arma grande con la que golpea. */
   canalizada?: true;
   /** Lo que suma a esa tirada (Tōmei Sōbi: armas x2). */
@@ -494,7 +496,7 @@ export interface Participante {
   cadena?: number;
   trasRapido?: string;
   sellos?: number;
-  sellosCaducan?: true;
+  sellosHasta?: number;
   torsion?: string;
   /** Su acción siguiente es sigilosa (Kensei No Mōi, Kawarimi), hasta ese turno. */
   siguienteSigilosa?: { como: string; hasta: number; /** Solo un Taijutsu contra este (Kōgeki No Kōtai). */ contra?: string };
@@ -571,7 +573,7 @@ export interface Participante {
   /** Un golpe sigiloso que no ha visto venir: no puede defenderse de él (Ivan, 25-12-2026). `valor`: la diferencia de las tiradas. */
   sorpresa?: { de: string; valor: number; /** Cuál de sus ataques es (Pendiente.id); sin él, el siguiente. */ ataque?: number };
   /** Dio un Golpe Fuerte: su siguiente ataque contra ese rival es sigiloso (golpes.ts). */
-  trasGolpeFuerte?: { contra: string; hasta: number };
+  trasGolpeFuerte?: { /** Sin él, contra cualquiera. */ contra?: string; hasta: number };
   /** Concentrado (concentrado.ts): segundos por cobrar; `espera`: el PJ, hasta recibir los ataques del turno siguiente. */
   concentrado?: { segundos: number; espera?: true };
   /** De quién se ha ocultado y dónde lo vio cada uno por última vez (oculto.ts). */

@@ -15,8 +15,8 @@ import { motivoNoEntabla } from "./ninken.js";
 import { atributosEnCombate, buscarParticipante, modDe, valorDe } from "./preparar.js";
 import { ENTABLADO } from "../tablas/entablado.js";
 import { comoEfecto } from "../tablas/lector.js";
-import { aQuien, conMatiz, formulaDeFila, hastaElTurno, metrosMinimos, toca } from "../tablas/momento.js";
-import { AGARRE, ENTABLAR, ICHI_NI, KENSEI, SEKKO, UCHI, UKE, ZUTSU, pararConUke, siguienteEsSigilosa } from "./maniobras.js";
+import { aQuien, conMatiz, daEstado, esPasivaDeTabla, formulaDeFila, metrosMinimos, toca } from "../tablas/momento.js";
+import { AGARRE, ENTABLAR, ICHI_NI, KENSEI, SEKKO, UCHI, UKE, ZUTSU, darSigilo, pararConUke } from "./maniobras.js";
 import { desactivarMantenida } from "./tecnicas.js";
 import { derribarAlPasar, terrenoDe } from "./gigante.js";
 import { finalDeRuta, recortarRuta } from "./ruta.js";
@@ -63,7 +63,8 @@ export function entablarTaijutsu(
     if (p.cooldowns[COOLDOWN_ENTABLAR]) return { motivo: `${p.nombre} rompió un entablado y no puede entablar hasta el turno siguiente (normas 13.5).` };
     if (p.entablado && p.entablado.toLowerCase() !== (p === a ? b : a).nombre.toLowerCase()) return { motivo: `${p.nombre} ya tiene entablado el Taijutsu con ${p.entablado}.` };
   }
-  if (!toca(ENTABLAR, "Entablar", { momento: "Al cruzarse", entablado: !!a.entablado })) return { motivo: "Esos dos golpes no entablan Taijutsu (su tabla)." };
+  const entabla = toca(ENTABLAR, "Entablar", { momento: "Al cruzarse", entablado: !!a.entablado });
+  if (!entabla || daEstado(entabla) !== "Entablado") return { motivo: "Esos dos golpes no entablan Taijutsu (su tabla)." };
   const pend = (c.pendientes ?? []).find((x) => x.atacante === a.nombre && x.tecnica === a.ultima);
   const otro = a.entablado ? null : motivoBlanco(c, a, b.nombre, pend);
   if (otro) return { motivo: otro };
@@ -102,7 +103,7 @@ export function entablarTaijutsu(
   // Su ventaja, solo «Al defenderse».
   const deUke = (p: Participante) => {
     const f = toca(UKE, "a su comparativa", { momento: "Al defenderse", entablado: true });
-    return f ? suma(p, formulaDeFila(f)) : 0;
+    return f && conMatiz(f, "En Golpe Rápido encadenado") && f["¿Hasta cuándo?"] === "Siguiente comparativa" ? suma(p, formulaDeFila(f)) : 0;
   };
   const comp = (p: Participante, t: TecnicaLanzada, parado: boolean) => valorDe(t.efectos, /^de comparativa en entablar taijutsu$/) - (t.uke && !parado ? deUke(p) : 0);
   const misma = ta.id === tb.id;
@@ -139,21 +140,23 @@ export function entablarTaijutsu(
   if ((gana === a ? paraA : paraB) && !toca(UKE, "Encadenar Golpe Rápido", { momento: "Al defenderse", entablado: true })) return { resumen: `${acerca}${texto}: ${gana.nombre} para el golpe y no contraataca.`, daño: 0, receptor: null, efectos: [], comparativas };
   if (t.finta) {
     const f = toca(KENSEI, "Sumar efectos de Golpe sigiloso", { momento: "Al ganar", entablado: true, golpe: { id: t.id } });
-    if (f) siguienteEsSigilosa(aQuien(f, gana, pierde), "Kensei No Mōi", hastaElTurno(f, c.turno)!);
+    if (f) darSigilo(aQuien(f, gana, pierde), pierde, f, "Kensei No Mōi", c.turno);
     const rompe = toca(KENSEI, "Quitar Entablado", { momento: "Al ganar", entablado: true, golpe: { id: t.id } });
-    return { resumen: `${acerca}${texto}: gana ${gana.nombre}, pero era una finta (Kensei No Mōi): no hace daño${f ? " y su acción inmediata es sigilosa" : ""}.${rompe ? " Si quiere, puede romper ahora el entablado (accion «romper»)." : ""}`, daño: 0, receptor: null, efectos: [], comparativas };
+    const solo = rompe && !conMatiz(rompe, "Opcional") ? romperEntablado(c, gana.nombre) : null;
+    return { resumen: `${acerca}${texto}: gana ${gana.nombre}, pero era una finta (Kensei No Mōi): no hace daño${f ? " y su acción inmediata es sigilosa" : ""}.${solo && "resumen" in solo ? ` ${solo.resumen}` : rompe ? " Si quiere, puede romper ahora el entablado (accion «romper»)." : ""}`, daño: 0, receptor: null, efectos: [], comparativas };
   }
   const uke = (gana === a ? paraB : paraA) ? null : pararConUke(c, pierde, suya, t, daño(gana, t));
   const d = uke ? uke.daño : daño(gana, t);
   // Kansetsu Uchi (TAIJ203E): su Golpe Fuerte ganado con ventaja y limpio causa además Lesión.
   const conVentaja = VENCE_A[t.id] === (gana === a ? tb : ta).id || (gana === a ? ventajaA : ventajaB);
-  const filaUchi = gana.especialidades?.includes(UCHI) ? toca(UCHI, "Lesión", { momento: uke ? "Al dar" : ["Al dar", "Al dar limpio"], entablado: true, ventaja: conVentaja, golpe: { id: t.id } }) : null;
+  const filaUchi = gana.especialidades?.includes(UCHI) && esPasivaDeTabla(UCHI) ? toca(UCHI, "Lesión", { momento: uke ? "Al dar" : ["Al dar", "Al dar limpio"], entablado: true, ventaja: conVentaja, golpe: { id: t.id } }) : null;
   const extraEsp = filaUchi ? efectosDe(comoEfecto(filaUchi)!, atributosEnCombate(gana), t.nivel) : [];
   // Zutsū Uchi solo vale fuera del entablado: si el golpe acaba en uno, no marea.
   const efectos = efectosAlCuerpo([...(t.cabeza && !toca(ZUTSU, "Mareo", { momento: ["Al dar", "Al dar limpio"], entablado: true, golpe: { id: t.id } }) ? t.efectos.filter((e) => !/mareo/i.test(e.tipo)) : t.efectos), ...extraEsp], t.id);
   if (t.id === "TAIJ003R") {
     // Sekkō Inyō: un sello en vez de la ventaja.
-    const sello = t.sello ? toca(SEKKO, "Acumular de Sellos", { momento: "Al ganar", entablado: true, golpe: { id: t.id } }) : null;
+    const suFila = t.sello || gana.especialidades?.includes(SEKKO) ? toca(SEKKO, "Acumular de Sellos", { momento: "Al ganar", entablado: true, golpe: { id: t.id } }) : null;
+    const sello = suFila && (t.sello || !conMatiz(suFila, "Opcional")) ? suFila : null;
     if (sello) gana.sellos = (gana.sellos ?? 0) + suma(gana, formulaDeFila(sello));
     if (!sello || !conMatiz(sello, "En lugar de Ventaja en comparativa")) gana.ventajaEntablado = true;
     pierde.agarradoPor = gana.nombre;
@@ -161,7 +164,7 @@ export function entablarTaijutsu(
   }
   if (toca(ICHI_NI, "Encadenar Golpe Fuerte", { momento: "Al ganar", entablado: true, golpe: { id: t.id } })) gana.trasRapido = pierde.nombre;
   const res = conCritico({
-    resumen: `${acerca}${texto}: gana ${gana.nombre}${uke ? `; ${uke.frase}` : d ? ` y hace ${d} de daño` : ""}${t.id === "TAIJ003R" ? `; tiene agarrado a ${pierde.nombre} (${t.sello ? `Sekkō Inyō: ${gana.sellos} sello${gana.sellos! > 1 ? "s" : ""}, sin la ventaja` : "ventaja en la siguiente maniobra"}; no puede romper el entablado hasta que acabe el turno siguiente)` : ""}.`,
+    resumen: `${acerca}${texto}: gana ${gana.nombre}${uke ? `; ${uke.frase}` : d ? ` y hace ${d} de daño` : ""}${t.id === "TAIJ003R" ? `; tiene agarrado a ${pierde.nombre} (${t.sello && !gana.ventajaEntablado ? `Sekkō Inyō: ${gana.sellos} sello${gana.sellos! > 1 ? "s" : ""}, sin la ventaja` : "ventaja en la siguiente maniobra"}; no puede romper el entablado hasta que acabe el turno siguiente)` : ""}.`,
     daño: d,
     receptor: pierde.nombre,
     comparativas,

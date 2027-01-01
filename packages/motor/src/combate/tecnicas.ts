@@ -59,7 +59,7 @@ import { tirarDado, type Aleatorio } from "../dados.js";
 import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../pasivas.js";
 import { AGARRE, prepararManiobra } from "./maniobras.js";
 import { esperaDeTabla, sinEsperaDeTabla } from "../tablas/lector.js";
-import { toca } from "../tablas/momento.js";
+import { duraDeTabla, toca } from "../tablas/momento.js";
 import { DOMINIO, MIMESIS, NAIZAI, amputar, gastarFuentes, lanzarPorLaBoca, motivoBoca, motivoFuentes, yaPorLaBoca } from "./manos.js";
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
@@ -329,7 +329,7 @@ export function registrarTecnica(
   const deja = opciones.combate && motivoGirando(p, t.id) && puedeDejarDeGirar(opciones.combate, p) && desactivarMantenida(p, TSUGA);
   const giro = retomarTsuga(p, t);
   // La postura de Kirisaku se mantiene sin pagar.
-  const mantiene = !!opciones.porTurno || esPosturaAnimal(t.id, t.variante);
+  const mantiene = (duraDeTabla(t.id) ? duraDeTabla(t.id) === "Mantenido" : !!opciones.porTurno) || esPosturaAnimal(t.id, t.variante);
   const aliados = aliadosDeTecnica(opciones.combate, p, t, opciones.aliados);
   if (t.id === CENIZA && t.variante === HONO) {
     const da = prestarCeniza(opciones.combate, p, t, opciones.aliados);

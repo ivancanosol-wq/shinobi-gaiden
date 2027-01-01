@@ -9,7 +9,7 @@
  */
 
 import { chakraDeTabla, comoEfecto, leerEfecto, tecnicaDeTabla } from "./tablas/lector.js";
-import { conMatiz, pideEntablado, vaConDeTabla } from "./tablas/momento.js";
+import { conMatiz, entendida, pideEntablado, vaConDeTabla } from "./tablas/momento.js";
 
 /** A qué técnicas afecta: por ID, por naturaleza o por un efecto que ya lleven. */
 export interface CondicionEsp {
@@ -100,7 +100,7 @@ function deTaijutsu(id: string, { despues, parte }: { despues?: true; parte?: st
       return {
         cond: { ids: [vaConDeTabla(id)!.id], ...(pide === true ? { enEntablado: true } : pide === false ? { fueraDeEntablado: true } : {}) },
         ...(repite ? { sinDañoBase: true, ignoraCooldown: true } : {}),
-        ...(f ? { añade: comoEfecto(f)! } : {}),
+        ...(f ? { añade: comoEfecto(entendida(tecnicaDeTabla(id)!, f))! } : {}),
         ...(coste ? { coste } : {}),
       };
     },

@@ -94,6 +94,7 @@ import { caerAlHueco, empezarACaer, fraseHueco, librarseDeLaCaida, recolocarse, 
 import type { Aleatorio } from "../dados.js";
 import { alturaDe, bordeEntre, enCupula, apoyoDe, asentar, desnivel, encimaDe, finalDeRuta, huecoEn, recortarRuta, rutaEntre, type Punto, type Ruta, paredCercana } from "./ruta.js";
 import { llevarPegados } from "./herramientas.js";
+import { soloAlAgarrado } from "./maniobras.js";
 import { metrosDeTabla } from "../tablas/momento.js";
 
 export type { Punto } from "./ruta.js";
@@ -1000,7 +1001,7 @@ function fueraDelSuelo(atq: Participante, obj: Participante, t: TecnicaLanzada):
 /** Si no llega: la frase de por qué (más lejos que su Rango o su alcance, o un obstáculo en medio). */
 export function noLlega(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, pos: Posicion): string | null {
   if (obj.invocacion?.ninken?.fundido) return `${obj.nombre} está fundido con ${obj.invocador}: el objetivo es ${obj.invocador}.`;
-  const deCamino = fueraDelSuelo(atq, obj, t);
+  const deCamino = soloAlAgarrado(c, atq, obj, t) ?? fueraDelSuelo(atq, obj, t);
   if (deCamino) return deCamino;
   if (pos.distancia === undefined || !atq.pos || !obj.pos || t.suelta) return null;
   // Ha cruzado su línea o su zona: le llega, esté donde esté ahora.

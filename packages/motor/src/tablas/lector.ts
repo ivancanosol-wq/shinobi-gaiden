@@ -7,6 +7,7 @@
  * Sin imports del combate: lo cargan archivos que se importan entre sí (arranque.test.ts).
  */
 import { ENTABLADO } from "./entablado.js";
+import { entendida } from "./momento.js";
 import { TAIJUTSU } from "./taijutsu.datos.js";
 import type { FilaTabla, MejoraTabla, SeccionTabla, TecnicaTabla } from "./tipos.js";
 
@@ -120,15 +121,25 @@ export function datosDeTabla(id: string): { nivel: string; activacion: number | 
 
 // ---- En la forma que ya usa el motor (pasivas.ts: efectosDe) ----
 
+/** El estado que deja cada efecto con número, y cuánto: lo que sabe hacer `aplicarEfecto` (ataque.ts). */
+const DEJA: Record<string, { da: string; hasta: string }> = { Lesión: { da: "Lesionado", hasta: "Lo dice el estado" }, Mareo: { da: "Mareado", hasta: "El combate" } };
+
 /** «−[X] de Vida» → «[X] de Daño»; «+[1] a su comparativa» → «[1] de Comparativa en Entablar Taijutsu». null: no es un número que se sume. */
-export function comoEfecto(f: Pick<FilaTabla, "¿Qué efecto?">): string | null {
+export function comoEfecto(f: Pick<FilaTabla, "¿Qué efecto?" | "¿Qué estado da?" | "¿Hasta cuándo?" | "¿A quién?">): string | null {
   const { signo, formula, que } = leerEfecto(f["¿Qué efecto?"]);
   if (!formula) return null;
+  if (signo !== "+" && f["¿A quién?"] !== "Enemigos" && (que === "de Vida" || que === "Empuje" || que in DEJA)) throw new Error(`«${f["¿Qué efecto?"]}» a «${f["¿A quién?"]}»: el motor no sabe hacerlo.`);
   if (signo === "−" && que === "de Vida") return `[${formula}] de Daño`;
   if (signo === "+" && que === "a su comparativa") return `[${formula}] de Comparativa en Entablar Taijutsu`;
   if (signo === "+") return `[${formula}] ${que}`;
   if (que === "Comparativa") return `[${formula}] de Comparativa en Control Físico`;
-  return ["Lesión", "Mareo", "Empuje"].includes(que) ? `[${formula}] de ${que}` : null;
+  if (que === "Empuje") return `[${formula}] de Empuje`;
+  const estado = DEJA[que];
+  if (!estado) return null;
+  // La Lesión y el Mareo son el estado que dejan: si la tabla no lo da, no hay nada que poner.
+  if (f["¿Qué estado da?"] === "Ninguno") return null;
+  if (f["¿Qué estado da?"] !== estado.da || f["¿Hasta cuándo?"] !== estado.hasta) throw new Error(`«${f["¿Qué efecto?"]}»: la tabla dice «${f["¿Qué estado da?"]}», «${f["¿Hasta cuándo?"]}» y el motor no sabe hacerlo.`);
+  return `[${formula}] de ${que}`;
 }
 
 /** Lo que se aplica al usarla; lo de «Cada turno», «Al librarse»… lo hace el motor en su momento (momento.ts). */
@@ -138,7 +149,7 @@ const vaConElGolpe = (f: FilaTabla): boolean => /^(Al lanzarla|Al dar|Al dar lim
 export function efectoDeTabla(id: string): string | null {
   const t = tecnicaDeTabla(id);
   if (!t) return null;
-  const suyos = t.efectos.filter(vaConElGolpe).flatMap((f) => comoEfecto(f) ?? []);
+  const suyos = t.efectos.map((f) => entendida(t, f)).filter(vaConElGolpe).flatMap((f) => comoEfecto(f) ?? []);
   const golpe = ENTABLADO.golpes.find((g) => g.id === id);
   if (golpe) suyos.push(`[${golpe.comparativa}] de Comparativa en Entablar Taijutsu`);
   return [...new Set(suyos)].join(", ");
@@ -167,3 +178,6 @@ export function mejorasDeTabla(id: string, rama: number | null): { indice: numbe
   const seguidas = seccion.mejoras.flatMap((m) => Array.from({ length: Number(m.cuantas) }, () => comoMejora(m)));
   return seguidas.map((_, indice) => ({ indice, ...seguidas[arbol.orden[rama]?.[indice] ?? indice]! }));
 }
+
+/** Las especialidades que su tabla da por «Pasiva». */
+export const pasivasDeTabla = (): string[] => TODAS.filter((t) => /^.{7}E$/.test(t.id) && t.preguntas["¿Cuánto dura?"] === "Pasiva").map((t) => t.id);
