@@ -109,7 +109,7 @@ export { esPosturaAnimal, formasDeShikyaku, NINKEN, POSTURA_ANIMAL, POSTURA_HUMA
 export { enjambresListos, llevaEnjambresDe, ponerTate, tateDe, sacudirse, motivoEnjambres } from "./combate/kikaichu.js";
 export { armaCreada, armasCreadasAhora, moldear, motivoCantidadCreada, type ArmaCreada } from "./combate/armas-creadas.js";
 export { apuntarACortar, cortar, leerCorte, sitioDelCorte } from "./combate/cortar.js";
-export { DESARMADO, accionDeEmpunar, apuntarLanzamiento, avisarDesvio, motivoArmas, motivoDesarmado, motivoKageShuriken, motivoSombra, recuperarMunicion, segundoLanzamiento, seSueltan, sombraDe, usarArmas, volverAEmpunar, type ArmaEnMano, type Sombra, type UsoEnTurno } from "./combate/armas-turno.js";
+export { DESARMADO, accionDeEmpunar, apuntarLanzamiento, avisarDesvio, motivoArmas, motivoDesarmado, motivoKageShuriken, motivoSombra, paresQuePide, recuperarMunicion, romper, rotasAlUsar, segundoLanzamiento, seSueltan, sombraDe, usarArmas, volverAEmpunar, type ArmaEnMano, type Sombra, type UsoEnTurno } from "./combate/armas-turno.js";
 export { ANALGESICOS, BOTIQUIN, USOS_DE_REMEDIO, costeDeRemedio, motivoRemedio, motivoSinEfecto, objetoDeRemedio, usarRemedio, type Remedio } from "./combate/remedios.js";
 export { HIRU_TO_YORU, momentoEn } from "./combate/cielo.js";
 export { metrosDeSalto } from "./combate/desplazar.js";

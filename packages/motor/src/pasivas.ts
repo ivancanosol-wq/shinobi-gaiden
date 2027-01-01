@@ -217,6 +217,12 @@ export function calcularFormula(formula: string, atr: Atr): number | null {
   // «MFUE+MDES», «MDES+MINT»: suma de dos (Agarre, Esquiva).
   m = new RegExp(`^${ATRIBUTO}\\+${ATRIBUTO}$`).exec(f);
   if (m) return valorAtributo(m[1]!, m[2] as "FUE" | "DES" | "CCK" | "INT", atr) + valorAtributo(m[3]!, m[4] as "FUE" | "DES" | "CCK" | "INT", atr);
+  // «MFUE+2xMDES» (la Katana).
+  const suma = /^([^+]+)\+(\d+)x([A-Z]+)$/.exec(f);
+  if (suma) {
+    const [a, b] = [calcularFormula(suma[1]!, atr), calcularFormula(`${suma[3]}x${suma[2]}`, atr)];
+    return a === null || b === null ? null : a + b;
+  }
   m = new RegExp(`^(\\d+)-${ATRIBUTO}$`).exec(f);
   if (m) return Number(m[1]) - valorAtributo(m[2]!, m[3] as "FUE" | "DES" | "CCK" | "INT", atr);
   return null;

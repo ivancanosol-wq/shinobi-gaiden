@@ -16,13 +16,15 @@
  * - Quien atraviesa un área en línea recta que aún no se ha resuelto recibe su daño, aunque
  *   acabe fuera de ella.
  */
+import { vuelveSiNoDa } from "../tablas/objetos.js";
+import { recuperarMunicion } from "./armas-turno.js";
 import { siguenALaReina } from "./reina.js";
 import { estaInconsciente, metrosDelante, objetivoDe, RADIO_DE_AREA, vaEnRecta } from "./ataque.js";
 import type { ArmaClavada, Combate, LineaDeCono, Participante, Pendiente, TecnicaLanzada } from "./base.js";
 import { dentroDe, distanciaEntre, rangoDe, salioAntes, type ElementoMapa } from "./posiciones.js";
 import { bulto } from "./gordura.js";
 import { describirOlaPendiente } from "./ola.js";
-import { esHilo, esSello, partesDeArma, quedanEnExplosion, sinHilo } from "./herramientas.js";
+import { esGranada, esHilo, esSello, granadaRotaEn, partesDeArma, quedanEnExplosion, sinHilo } from "./herramientas.js";
 import { buscarParticipante, normal, valorDe } from "./preparar.js";
 import { alturaDe, bordeEntre, enCupula, type Punto } from "./ruta.js";
 import { blancoAlDeclarar, textoBlanco } from "./despiste.js";
@@ -107,7 +109,7 @@ export function parteDelCono(t: TecnicaLanzada, k: number): TecnicaLanzada {
     if (t.enjambres && /^de reduccion de vision/.test(normal(e.tipo))) return { ...e, valor: parte(e.valor) };
     return reparte.test(normal(e.tipo).trim()) ? { ...e, valor: parte(e.valor) } : e;
   });
-  return { ...t, efectos, ...(t.enjambres && Number.isInteger(k) ? { enjambres: Math.min(k, t.enjambres) } : {}), ...(t.tamanos && Number.isInteger(k) ? { tamanos: [...t.tamanos].sort((x, y) => y - x).slice(0, k) } : {}), ...(t.dañoBase ? { dañoBase: parte(t.dañoBase) } : {}) };
+  return { ...t, efectos, ...(t.limpio ? { limpio: t.limpio.map((e) => (e.valor === null ? e : { ...e, valor: parte(e.valor) })) } : {}), ...(t.enjambres && Number.isInteger(k) ? { enjambres: Math.min(k, t.enjambres) } : {}), ...(t.tamanos && Number.isInteger(k) ? { tamanos: [...t.tamanos].sort((x, y) => y - x).slice(0, k) } : {}), ...(t.dañoBase ? { dañoBase: parte(t.dañoBase) } : {}) };
 }
 
 /** Fija hacia dónde va lo que acaba de lanzar en recta: un punto, no una persona. */
@@ -254,6 +256,9 @@ export function finDeTrayectorias(c: Combate): string[] {
   const frases: string[] = [];
   for (const x of c.pendientes ?? []) {
     const t = x.tecnica;
+    // La granada que ha estallado sin nadie cerca también se queda ahí, rota.
+    const quien = t.explosion && t.vuelo && t.centro && !x.opcional ? buscarParticipante(c, x.atacante) : null;
+    if (quien && t.arrojadas?.some((n) => esGranada(partesDeArma(n).arma))) granadaRotaEn(c, quien, t.centro!);
     if (!t.tiro || t.taladro || x.opcional) continue;
     const todas = t.tiro.cono ? t.tiro.cono.map((l, i) => ({ hacia: l.hacia, parado: l.parado, i })) : [{ hacia: t.tiro.hacia, parado: t.parado, i: 0 }];
     // La que ha dado a alguien (o se la han parado) solo cuenta si lleva algo atado: cae a sus pies.
@@ -268,6 +273,14 @@ export function finDeTrayectorias(c: Combate): string[] {
     for (const l of lineas) {
       const nombre = t.arrojadas?.[l.i];
       if (!nombre) continue;
+      const suyo = buscarParticipante(c, x.atacante);
+      if (suyo && vuelveSiNoDa(partesDeArma(nombre).arma)) {
+        const { arma, lleva } = partesDeArma(nombre);
+        if (suyo.esPJ) c.vuelven = [...(c.vuelven ?? []), nombre];
+        else recuperarMunicion(suyo, [arma, ...lleva]);
+        frases.push(`${arma} de ${x.atacante} no ha dado a nadie y vuelve a su mano.`);
+        continue;
+      }
       const fin = finDeTiro(c, t, l.hacia);
       const en = topeDe(c, t, desde, l.hacia, distanciaEntre(desde, fin) + 0.2)?.en;
       const clavada = clavar(c, x, nombre, { x: fin.x, y: fin.y, ...(en ? { en: en.nombre } : {}) });

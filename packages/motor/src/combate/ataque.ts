@@ -11,7 +11,7 @@ import { BAJO_CONTROL, CONTROL_FISICO, avisarInstinto, motivoContraQuienControla
 import { desestabilizar } from "./ninken.js";
 import { llevaPuesta, pararConArmadura } from "./armaduras.js";
 import { motivoBlanco } from "./despiste.js";
-import type { ModoArma } from "../armas.js";
+import { RYUHA_NO_CHUKEI, type ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
 import { esCritico, tirarDado, type Aleatorio } from "../dados.js";
@@ -92,7 +92,7 @@ import { esOla, moverOla, resolverOla } from "./ola.js";
 import { salirDelAgua, soltarCarceles } from "./agua.js";
 import { descargaDe, describirAgua, electrifica, porElAgua } from "./electricidad.js";
 import { quienGasta, reservaPropia } from "./invocaciones.js";
-import { alcanzaAlDueño, alcanzarAlResto, llevarPegados, pegarSellos } from "./herramientas.js";
+import { alcanzaAlDueño, alcanzarAlResto, esGranada, granadaRotaEn, llevarPegados, partesDeArma, pegarSellos } from "./herramientas.js";
 import { apuntar, describirTrayectoria, enCono, enSuCamino, finDeTiro, cuantosProyectiles, dejarCaer, dondeSeCruzan, lineasQueLlegan, MARGEN_PROYECTIL, motivoTrayectoria, parteDelCono, puntoDeExplosion, variosProyectiles } from "./trayectoria.js";
 import { avanzar, cortarFila, dondeLoEspera, fotoDeFila, loHecho, ponerDondeLePilla, yaDefendido, yaHabiaDeclarado } from "./segundos.js";
 import { defenderEnPostura, enGuardia } from "./postura.js";
@@ -1105,6 +1105,7 @@ function resolverConReaccion(
       entera.centro = punto;
       delete entera.vuelo;
       // Si la paran por el camino, no llega a estallar contra nadie más.
+      if (estalla && !["choque", "reflejo"].includes(defensa) && entera.arrojadas?.some((n) => esGranada(partesDeArma(n).arma))) granadaRotaEn(c, a, punto);
       if (estalla && !["choque", "reflejo"].includes(defensa)) return { ...r, resumen: [r.resumen + alcanzarAlResto(c, a, p, explosion), encadenar(c, a, { sitio: punto, radio: entera.explosion!.find((e) => e.tipo === "de Radio")?.valor ?? 0 }, p, opciones.respuesta)].filter(Boolean).join(" ") };
     }
     return r;
@@ -1368,6 +1369,19 @@ function fijarUno(c: Combate, p: Participante, centro: string): { resumen: strin
   const puertas = t.id === PUERTAS;
   const terreno = ponTerreno(c, p, t);
   if (radio <= 0 && !t.forma && !recta && !puertas && !terreno && !t.ola && !esChoetsu(t) && !metrosDeSalto(t) && !esDePolvo(t) && !esReina(t) && !t.enjambres) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
+  // «Usuario o delante» (BUKI102E): si apunta a un lado, el círculo se abre ante él, hasta donde llega.
+  if (t.id === RYUHA_NO_CHUKEI && p.pos) {
+    const { punto: pide, persona } = puntoPedido(c, centro);
+    const a = persona ? dondeLoCree(p, persona) : pide;
+    const d = a ? distanciaEntre(p.pos, a) : 0;
+    if (a && d >= 0.5) {
+      const aDecimas = (x: number) => Math.round(x * 10) / 10 + 0;
+      const k = Math.min(1, radio / d);
+      t.centroUsuario = false;
+      t.centro = { x: aDecimas(p.pos.x + (a.x - p.pos.x) * k), y: aDecimas(p.pos.y + (a.y - p.pos.y) * k) };
+      return { resumen: `${t.nombre} va delante de ${p.nombre}: ${radio} m alrededor de (${t.centro.x}, ${t.centro.y}).` };
+    }
+  }
   if (t.centroUsuario && !t.salvoCono && !t.ola) return { resumen: `${t.nombre} sale de ${p.nombre}: su área (${radio} m) va a su alrededor.` };
   const pedido = puntoPedido(c, centro);
   const q = pedido.persona;
@@ -1732,7 +1746,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
   const daño = atq.tamano === "diminuto" ? Math.floor(bruto / 2) : bruto;
   // Zutsū Uchi: con cualquier defensa por medio, el golpe no llega limpio a la cabeza.
   const suyosT = t.cabeza && !toca("TAIJ201E", "Mareo", { momento: defensa === "ninguna" ? ["Al dar", "Al dar limpio"] : "Al dar", entablado: false, golpe: { id: t.id } }) ? t.efectos.filter((e) => !/mareo/i.test(e.tipo)) : t.efectos;
-  const efectos = conKugiri(atq, obj, t, efectosAlCuerpo([...suyosT, ...efectosPorPosicion(t, pos, daño)], t.id, atq.mantenidas.some((m) => m.id === t.id) ? atq.nombre : undefined));
+  const efectos = conKugiri(atq, obj, t, efectosAlCuerpo([...suyosT, ...(defensa === "ninguna" ? (t.limpio ?? []) : []), ...efectosPorPosicion(t, pos, daño)], t.id, atq.mantenidas.some((m) => m.id === t.id) ? atq.nombre : undefined));
   efectos.push(...efectosDeParo(t, sangra(obj)));
   if (atq.marca) {
     // La marca va con esta técnica: solo queda si llega al cuerpo, y se gasta igual si falla.

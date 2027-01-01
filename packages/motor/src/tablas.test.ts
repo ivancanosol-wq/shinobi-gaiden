@@ -4,13 +4,21 @@ import { describe, expect, it } from "vitest";
 import { calcularFormula, efectosDe } from "./pasivas.js";
 import { ENTABLADO } from "./tablas/entablado.js";
 import { QUIEN_LO_HACE, accionesDeTabla, comoEfecto, condicionDeTabla, datosDeTabla, efectoDeTabla, esperaDeTabla, formulaDeTabla, leerEfecto, mejorasDeTabla, seccionesDeTabla, tecnicaDeTabla } from "./tablas/lector.js";
+import { entendida } from "./tablas/momento.js";
+import { BUKIJUTSU } from "./tablas/bukijutsu.datos.js";
+import { OBJETOS } from "./tablas/objetos.datos.js";
 import { TAIJUTSU } from "./tablas/taijutsu.datos.js";
 
 const docs = (f: string) => readFileSync(new URL(`../../../docs/${f}`, import.meta.url), "utf8");
 
+/** Lo que va entre corchetes y lee quien lo hace: metros de una carrera, Tamaño, Tenketsu, cuánto cambia el Tamaño y qué se rompe. */
+const NO_ES_UN_NUMERO = /^(Velocidad\/2|.* x Tamaño|4 x Tenketsu|[x/+]\d|Sangrado|Sigilo|Todo)$/;
+
 describe("Tablas de las técnicas (Ivan, 31-12-2026: el motor lee su documento)", () => {
   it("la copia del motor es la de docs/revision/motor: si falla, node packages/motor/scripts/tablas.mjs", () => {
     expect(TAIJUTSU).toEqual(JSON.parse(docs("revision/motor/taijutsu.json")));
+    expect(BUKIJUTSU).toEqual(JSON.parse(docs("revision/motor/bukijutsu.json")));
+    expect(OBJETOS).toEqual(JSON.parse(docs("revision/motor/objetos.json")));
   });
 
   it("el estado Entablado es el de las normas 14.4", () => {
@@ -34,10 +42,14 @@ describe("Tablas de las técnicas (Ivan, 31-12-2026: el motor lee su documento)"
     const filas = seccionesDeTabla().flatMap((s) => [...s.tecnicas.flatMap((t) => t.efectos), ...s.mejoras]);
     for (const f of filas) {
       const { formula } = leerEfecto(f["¿Qué efecto?"]);
-      if (formula && formula !== "Velocidad/2") expect(calcularFormula(formula, atr), f["¿Qué efecto?"]).not.toBeNull();
+      if (formula && !NO_ES_UN_NUMERO.test(formula)) expect(calcularFormula(formula, atr), f["¿Qué efecto?"]).not.toBeNull();
       const e = comoEfecto(f);
       if (e) expect(efectosDe(e, atr, 1)[0]?.valor, e).not.toBeNull();
     }
+  });
+
+  it("entiende cada palabra de cada fila: lo que no conozca da error, no se ignora", () => {
+    for (const t of seccionesDeTabla().flatMap((s) => s.tecnicas)) for (const f of t.efectos) expect(() => entendida(t, f)).not.toThrow();
   });
 
   it("lee signos, corchetes y condiciones", () => {

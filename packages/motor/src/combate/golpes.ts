@@ -121,7 +121,7 @@ export function sigiloDeKageShuriken(c: Combate, atq: Participante, obj: Partici
 export function sigiloDeManiobra(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, defensa: Defensa): string | null {
   if (!t.sigilosa || defensa === "fuera_de_alcance" || obj.sorpresa?.de === atq.nombre || atq === obj || t.vistaPor?.includes(obj.nombre) || (t.soloContra && t.soloContra !== obj.nombre)) return null;
   t.vistaPor = [...(t.vistaPor ?? []), obj.nombre];
-  return tirarSinVerse(c, atq, obj, t.sigilosa, t.sigiloDeMas);
+  return tirarSinVerse(c, atq, obj, t.sigilosa);
 }
 
 /**
@@ -159,9 +159,9 @@ export function gastarSigiloDelGolpeFuerte(atq: Participante, obj: Participante)
   if (g && (!g.contra || g.contra === obj.nombre)) delete atq.trasGolpeFuerte;
 }
 
-function tirarSinVerse(c: Combate, atq: Participante, obj: Participante, como: string, deMas = 0): string {
+function tirarSinVerse(c: Combate, atq: Participante, obj: Participante, como: string): string {
   const r = tiradaSigilo(
-    sigiloAnte(c, obj, atq, deMas + sigiloPorPosicion(c, atq, obj).valor + sigiloDelHumo(c, atq)),
+    sigiloAnte(c, obj, atq, sigiloPorPosicion(c, atq, obj).valor + sigiloDelHumo(c, atq)),
     reduccionDeteccion(obj, c.turno, atq) + loNotaDentro(obj),
     undefined,
     Math.max(0, obj.cuerpoActual.sigilo - visionAnte(c, obj, atq)) + ventajaAlDescubrir(obj, true, { c, o: atq }).valor,

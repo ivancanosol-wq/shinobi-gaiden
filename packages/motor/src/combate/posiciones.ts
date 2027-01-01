@@ -1024,7 +1024,7 @@ export function noLlega(c: Combate, atq: Participante, obj: Participante, t: Tec
   // Raitoningu Sutorēto: con el Raiton Chakura Mōdo se desplaza desde 5 metros.
   const max = t.id === "YOTS201E" && atq.mantenidas.some((m) => m.id === "YOTS101B") ? 5 : DISTANCIA_MAXIMA[t.id];
   if (max !== undefined) return distancia > max ? `${t.nombre} solo llega a ${max} metros y ${obj.nombre} está a ${distancia}.` : tapa(cupula);
-  if (esCuerpoACuerpo(t) && !t.taladro && !(t.id === RYUHA_NO_CHUKEI && t.centroUsuario)) {
+  if (esCuerpoACuerpo(t) && !t.taladro && !(t.id === RYUHA_NO_CHUKEI && (t.centroUsuario || t.centro))) {
     // Dōka, Gomu: sus golpes se estiran 5 o 10 m (materiales.ts).
     if (distancia > alcanceDeZanzo(atq) + Math.max(metrosDeTabla(t.id) ?? ALCANCE_CUERPO, alcanceDeGoma(atq), alcanceDeBubun(atq, t)) + (t.alcanceArma ?? 0)) return `${t.nombre} es cuerpo a cuerpo y ${obj.nombre} está a ${distancia} m: primero hay que acercarse (mover).`;
     // Los muros de jutsu también paran los golpes (terreno.ts).
@@ -1081,11 +1081,13 @@ export function efectosPorPosicion(t: TecnicaLanzada, pos: Posicion, daño: numb
  */
 export function sigiloPorPosicion(c: Combate, oculto: Participante, busca: Participante): { valor: number; notas: string[] } {
   const t = oculto.ultima;
-  if (!t || !c.mapa || !oculto.pos || !busca.pos) return { valor: 0, notas: [] };
+  const armas = t?.sigiloDeMas ?? 0;
+  const deArmas = armas ? [`lo que suman sus armas: +${armas}`] : [];
+  if (!t || !c.mapa || !oculto.pos || !busca.pos) return { valor: armas, notas: deArmas };
   const pos = posicionEntre(c, oculto, busca);
   const espalda = !!pos.espalda;
-  const notas: string[] = [];
-  let valor = 0;
+  const notas: string[] = deArmas;
+  let valor = armas;
   const sumar = (v: number, nota: string) => {
     if (!v) return;
     valor += v;

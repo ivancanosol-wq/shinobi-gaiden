@@ -71,7 +71,8 @@ const VA_CON: Record<string, string> = {
   TERU003R: "el ninjutsu que lance por la boca",
 };
 const conQueVa = (id: string): string | null => {
-  const t = vaConDeTabla(id);
+  // La que gasta su propia acción (Kage Shuriken, «Encadenar») se lanza después, no con la otra.
+  const t = accionesDeTabla(id) ? null : vaConDeTabla(id);
   return t ? `${t.nombre} (${t.id})` : (VA_CON[id] ?? null);
 };
 export const vaConOtra = (id: string): boolean => conQueVa(id) !== null;

@@ -224,7 +224,8 @@ async function fuerza(m: Mesa, turnos: number) {
   }
 }
 
-const filas = seccionesDeTabla().flatMap((s) =>
+const SECCIONES = seccionesDeTabla('taijutsu');
+const filas = SECCIONES.flatMap((s) =>
   s.tecnicas.flatMap((t) =>
     t.efectos.map((fila) => {
       const iguales = t.efectos.filter((f) => f['¿Qué efecto?'] === fila['¿Qué efecto?']);
@@ -251,7 +252,7 @@ describe('La tabla de Taijutsu, fila a fila', () => {
   });
 
   it('las mejoras también: cada una en su golpe', async () => {
-    for (const [i, s] of seccionesDeTabla().filter((x) => x.mejoras.length).entries()) {
+    for (const [i, s] of SECCIONES.filter((x) => x.mejoras.length).entries()) {
       const id = `TAIJ00${i + 1}R`;
       const efectos = async (mejoras: number[]) => {
         const m = await mesa('jugador');
@@ -391,7 +392,7 @@ describe('La tabla de Taijutsu, fila a fila', () => {
   it('ninguna casilla se ignora: con algo que el motor no conoce, avisa', async () => {
     const vacio = /^(Ningun[oa]|Nada|0|Sin tope|Al momento)$/;
     const faltan: string[] = [];
-    for (const t of seccionesDeTabla().flatMap((s) => s.tecnicas)) {
+    for (const t of SECCIONES.flatMap((s) => s.tecnicas)) {
       const suyas = filas.filter((f) => t.efectos.includes(f.fila));
       const mira = async (o: Record<string, string>, q: string, claves: string[]) => {
         if (vacio.test(o[q]!)) return;

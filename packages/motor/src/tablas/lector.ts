@@ -8,6 +8,8 @@
  */
 import { ENTABLADO } from "./entablado.js";
 import { entendida } from "./momento.js";
+import { BUKIJUTSU } from "./bukijutsu.datos.js";
+import { OBJETOS } from "./objetos.datos.js";
 import { TAIJUTSU } from "./taijutsu.datos.js";
 import type { FilaTabla, MejoraTabla, SeccionTabla, TecnicaTabla } from "./tipos.js";
 
@@ -15,6 +17,7 @@ import type { FilaTabla, MejoraTabla, SeccionTabla, TecnicaTabla } from "./tipos
 const ARBOLES: { codigo: string; secciones: SeccionTabla[]; orden: Record<number, number[]> }[] = [
   // La ficha guarda la mejora por su sitio (0 a 5) en tecnicas-academia.md, y ahí la rama 3 lleva antes las de comparativa.
   { codigo: "TAIJ", secciones: TAIJUTSU, orden: { 3: [3, 4, 5, 0, 1, 2] } },
+  { codigo: "BUKI", secciones: BUKIJUTSU, orden: {} },
 ];
 
 const TODAS = ARBOLES.flatMap((a) => a.secciones.flatMap((s) => s.tecnicas));
@@ -22,7 +25,9 @@ const POR_ID = new Map(TODAS.filter((t) => t.id).map((t) => [t.id, t]));
 
 export const tecnicaDeTabla = (id: string): TecnicaTabla | null => POR_ID.get(id) ?? null;
 export const accionDeTabla = (nombre: string): TecnicaTabla | null => TODAS.find((t) => !t.id && t.nombre === nombre) ?? null;
-export const seccionesDeTabla = (): SeccionTabla[] => ARBOLES.flatMap((a) => a.secciones);
+/** Las armas y herramientas; cómo se buscan, en objetos.ts. */
+export const objetosDeTabla = (): TecnicaTabla[] => OBJETOS.flatMap((s) => s.tecnicas);
+export const seccionesDeTabla = (de?: "taijutsu" | "bukijutsu" | "objetos"): SeccionTabla[] => (de ? { taijutsu: TAIJUTSU, bukijutsu: BUKIJUTSU, objetos: OBJETOS }[de] : [...ARBOLES.flatMap((a) => a.secciones), ...OBJETOS]);
 
 // ---- Un efecto ----
 
@@ -71,6 +76,51 @@ export const QUIEN_LO_HACE: Record<string, string> = {
   "Acumular de Sellos": "entablar.ts",
   "Ahorrar acciones de Técnica + Sellos": "maniobras.ts (sinAccion)",
   "Extremidad incapacitada": "maniobras.ts (lesionar)",
+  // Bukijutsu y sus objetos.
+  "Daño adicional de Arma empuñada y Arma arrojada": "armas.ts",
+  "Manejar armas": "armas.ts (caben)",
+  "Cambiar Tamaño": "armas.ts",
+  "de Nivel": "armas.ts",
+  "Sumar efectos de Arma empuñada": "armas.ts",
+  "Sumar efectos de Arma arrojada": "armas.ts",
+  "Sumar efectos de Herramienta": "armas.ts",
+  "de Sigilo": "armas.ts, golpes.ts, posiciones.ts, trampas.ts y herramientas.ts",
+  "Golpe sigiloso": "golpes.ts",
+  "Aumento de alcance": "armas.ts y maniobras.ts (hilo en el Agarre)",
+  Sangrado: "armas.ts y ataque.ts",
+  Chocar: "choque.ts",
+  "Desviar Arma arrojada": "armas-turno.ts (chocarEnElAire)",
+  "Encadenar Ataque Arrojadizo": "armas-turno.ts (Kage Shuriken)",
+  "Quitar cooldown de Bukijutsu": "tecnicas.ts",
+  "Permitir Sellos": "manos.ts",
+  "Ahorrar acciones de Volver a empuñar": "armas-turno.ts (seSueltan)",
+  "Ahorrar acciones de Herramienta": "herramientas.ts y remedios.ts",
+  "Ahorrar acciones de Colocar una trampa": "trampas.ts",
+  "Ahorrar acciones de Combinar objetos": "herramientas.ts",
+  "Ahorrar acciones de Combinar sello e hilo": "herramientas.ts",
+  "Usar objetos": "armas.ts (motivoCosas)",
+  "Ocultar Herramienta": "sesion.ts (tirada_sigilo) y posiciones.ts",
+  "Ocultar Hilo metálico": "herramientas.ts (descubrirHilo) y trampas.ts",
+  "Ocultar Trampa": "trampas.ts (Trampa secreta)",
+  Romper: "armas-turno.ts (romper) y herramientas.ts",
+  "Unir Arma": "herramientas.ts",
+  Resistencia: "escudos.ts",
+  "Inmunidad a Arma": "escudos.ts",
+  "Inmunidad a Ninjutsu + Elemental": "escudos.ts",
+  "Encadenar Activar un objeto": "herramientas.ts (explota al llegar)",
+  "Encadenar Sello explosivo": "cadena.ts",
+  "Humo o Niebla": "herramientas.ts (soltarHumo)",
+  Curación: "remedios.ts y pildoras.ts",
+  "Salud Curada": "remedios.ts",
+  "Recuperar Velocidad": "remedios.ts",
+  "Quitar Sangrando": "remedios.ts",
+  "Recuperar una estadística": "remedios.ts",
+  Infección: "remedios.ts",
+  "Recuperar Chakra": "pildoras.ts",
+  "Permitir Bukijutsu": "trampas.ts",
+  "Pegar Tetsubishi": "trampas.ts",
+  "Renunciar a Movimiento": "manta.ts",
+  "Renunciar a Ataque": "manta.ts",
 };
 
 // ---- Sus números ----
@@ -98,7 +148,7 @@ const numero = (t: string | undefined): number => Number(/\d+/.exec(t ?? "")?.[0
 
 export const chakraDeTabla = (id: string): number => numero(pregunta(id, "¿Cuánto Chakra?"));
 /** Acciones que gasta, o null si no tiene tabla. */
-export const accionesDeTabla = (id: string): number | null => (tecnicaDeTabla(id) ? numero(pregunta(id, "¿Cuántas acciones?")) : null);
+export const accionesDeTabla = (id: string): number | null => (tecnicaDeTabla(id) && pregunta(id, "¿Con qué técnica va?") !== "Herramienta" ? numero(pregunta(id, "¿Cuántas acciones?")) : null);
 /** Cuánto espera al lanzarla: «1 turno» o «1 vez por turno». Sin nada de eso, o sin tabla, null. */
 export function esperaDeTabla(id: string): "turno siguiente" | "este turno" | null {
   if (/^1 turno$/.test(pregunta(id, "¿Cooldown?") ?? "")) return "turno siguiente";
@@ -122,7 +172,7 @@ export function datosDeTabla(id: string): { nivel: string; activacion: number | 
 // ---- En la forma que ya usa el motor (pasivas.ts: efectosDe) ----
 
 /** El estado que deja cada efecto con número, y cuánto: lo que sabe hacer `aplicarEfecto` (ataque.ts). */
-const DEJA: Record<string, { da: string; hasta: string }> = { Lesión: { da: "Lesionado", hasta: "Lo dice el estado" }, Mareo: { da: "Mareado", hasta: "El combate" } };
+const DEJA: Record<string, { da: string; hasta: string }> = { Sangrado: { da: "Sangrando", hasta: "Lo dice el estado" }, Lesión: { da: "Lesionado", hasta: "Lo dice el estado" }, Mareo: { da: "Mareado", hasta: "El combate" } };
 
 /** «−[X] de Vida» → «[X] de Daño»; «+[1] a su comparativa» → «[1] de Comparativa en Entablar Taijutsu». null: no es un número que se sume. */
 export function comoEfecto(f: Pick<FilaTabla, "¿Qué efecto?" | "¿Qué estado da?" | "¿Hasta cuándo?" | "¿A quién?">): string | null {
@@ -132,6 +182,8 @@ export function comoEfecto(f: Pick<FilaTabla, "¿Qué efecto?" | "¿Qué estado 
   if (signo === "−" && que === "de Vida") return `[${formula}] de Daño`;
   if (signo === "+" && que === "a su comparativa") return `[${formula}] de Comparativa en Entablar Taijutsu`;
   if (signo === "+") return `[${formula}] ${que}`;
+  if (que === "Usar objetos") return `[${formula}] de Herramienta o Arma extra`;
+  if (que === "Aumento de alcance") return `[${formula}] de Rango`;
   if (que === "Comparativa") return `[${formula}] de Comparativa en Control Físico`;
   if (que === "Empuje") return `[${formula}] de Empuje`;
   const estado = DEJA[que];
@@ -143,13 +195,21 @@ export function comoEfecto(f: Pick<FilaTabla, "¿Qué efecto?" | "¿Qué estado 
 }
 
 /** Lo que se aplica al usarla; lo de «Cada turno», «Al librarse»… lo hace el motor en su momento (momento.ts). */
-const vaConElGolpe = (f: FilaTabla): boolean => /^(Al lanzarla|Al dar|Al dar limpio|Al cruzarse|Mientras dure)( \+|$)/.test(f["¿Cuándo?"]);
+const vaConElGolpe = (f: FilaTabla): boolean => /^(Al lanzarla|Al dar|Al dar limpio|Al cruzarse|Mientras dure)( \+|$)/.test(f["¿Cuándo?"]) && !/^Por cada/.test(f["¿Con qué matiz?"]);
+/** Con «Rango», los metros a los que llega; con «Área», lo que cubre. El alcance del arma lo suma armas.ts. */
+function metrosDelEfecto(t: TecnicaTabla): string[] {
+  const alcance = (t.preguntas["¿Qué alcance tiene?"] ?? "").split(", ");
+  const de = (p: string) => /^\[(.+?)( \+ alcance del arma)?\]$/.exec(t.preguntas[p] ?? "")?.[1];
+  const [rango, radio] = [alcance.includes("Rango") ? de("¿Cuántos metros?") : undefined, alcance.includes("Área") ? de("¿Cuánto cubre?") : undefined];
+  return [...(rango ? [`[${rango}] de Rango`] : []), ...(radio ? [`[${radio}] de Radio`] : [])];
+}
 
 /** La línea de efecto de una técnica: lo suyo y, si es uno de los tres golpes, su comparativa del estado Entablado. */
 export function efectoDeTabla(id: string): string | null {
   const t = tecnicaDeTabla(id);
   if (!t) return null;
-  const suyos = t.efectos.map((f) => entendida(t, f)).filter(vaConElGolpe).flatMap((f) => comoEfecto(f) ?? []);
+  const suyos = t.efectos.map((f) => entendida(t, f)).filter(vaConElGolpe).flatMap((f) => (/^Usar objetos/.test(f["¿Qué efecto?"]) ? [] : (comoEfecto(f) ?? [])));
+  suyos.push(...metrosDelEfecto(t));
   const golpe = ENTABLADO.golpes.find((g) => g.id === id);
   if (golpe) suyos.push(`[${golpe.comparativa}] de Comparativa en Entablar Taijutsu`);
   return [...new Set(suyos)].join(", ");
@@ -163,7 +223,7 @@ export function parteDeTabla(id: string, que: string): string {
   return e;
 }
 
-const NOMBRE_DE_MEJORA: Record<string, string> = { "de Vida": "Daño", "a su comparativa": "Comparativa en entablar taijutsu", "de Fuerza": "Fuerza" };
+const NOMBRE_DE_MEJORA: Record<string, string> = { "de Vida": "Daño", "a su comparativa": "Comparativa en entablar taijutsu", "de Fuerza": "Fuerza", "de Sigilo": "Sigilo", "Aumento de alcance": "Rango", "Usar objetos": "Herramienta o arma extra" };
 const comoMejora = (m: MejoraTabla) => {
   const { formula, que } = leerEfecto(m["¿Qué efecto?"]);
   return { nombre: `[${formula}] ${NOMBRE_DE_MEJORA[que] ?? que}`, nivel: m.nivel === "Cero" ? "CERO" : m.nivel, coste: `${m.chakra} de Chakra`, efecto: (vaConElGolpe(m) && comoEfecto(m)) || "" };

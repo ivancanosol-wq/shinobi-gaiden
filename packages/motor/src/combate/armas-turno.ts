@@ -11,7 +11,7 @@
  * - Kage Shuriken: el segundo lanzamiento, oculto en la sombra del primero.
  * - Kōshoku No Sōjutsu: un arma grande que da deja clavado al objetivo.
  */
-import { ID_ATAQUE_ARROJADIZO, KAGE_SHURIKEN, type ModoArma, type ObjetoEnUso } from "../armas.js";
+import { ID_ATAQUE_ARROJADIZO, KAGE_SHURIKEN, tamanoDe, type ModoArma, type ObjetoEnUso } from "../armas.js";
 import { CAPACIDAD_POR_CATEGORIA } from "../ryos.js";
 import { modificador } from "../atributos.js";
 import { accionesLibres, gastarAccion } from "./acciones.js";
@@ -22,6 +22,8 @@ import { noLoVeVenir } from "./comparativas.js";
 import { brazosPerdidos } from "./cuerpo-ajeno.js";
 import { atributosEnCombate, normal } from "./preparar.js";
 import { ordenar } from "./segundos.js";
+import { conMatiz, toca, tocan } from "../tablas/momento.js";
+import { cuantasTrae, esArco, esCadena, manosDeObjeto, parDe, piezasDe } from "../tablas/objetos.js";
 import { enLinea, enSuCamino, parteDelCono } from "./trayectoria.js";
 
 export const DESARMADO = "Desarmado";
@@ -48,7 +50,8 @@ type ArmaQueSuelta = { cuerpo?: boolean; /** Valor de Tamaño. */ peso?: number 
 /** Si con esas armas le hace falta volver a empuñar: ni las de su cuerpo ni la pequeña que lleva oculta con Tōmei Sōbi (Ivan, 25-12-2026). */
 export const seSueltan = (armas: ArmaQueSuelta[], especialidades: readonly string[] = []): boolean => {
   const suyas = armas.filter((o) => !o.cuerpo);
-  return suyas.length > 0 && !(especialidades.includes(TOMEI) && suyas.length === 1 && suyas[0]!.peso === 1);
+  const gratis = () => toca("BUKI101P", "Ahorrar acciones de Volver a empuñar", { momento: "Siempre", entablado: false, hay: ["Con Desarmada", ...(suyas[0]!.peso === 1 ? (["Con un arma pequeña"] as const) : [])] });
+  return suyas.length > 0 && !(especialidades.includes(TOMEI) && suyas.length === 1 && gratis());
 };
 
 /** En las ventanas del turno: la acción de más que gasta por estar desarmado. Lo que es parte de su cuerpo no lo ha soltado. */
@@ -75,8 +78,22 @@ const cuenta = (l: { nombre: string }[]): Map<string, number> => {
   return m;
 };
 const clave = (c: string) => normal(c).trim();
-/** Dos manos: el Bō y el par de Espadas Kunai (objetos.md). */
-const manosDe = (o: ArmaEnMano) => (o.cuerpo ? 0 : /^(chakura to: )?(bo|espadas kunai)$/.test(clave(o.nombre)) ? 2 : 1);
+/** Las manos que pide su tabla; lo que es de su cuerpo, ninguna, y las cadenas unidas a otra arma, tampoco. */
+const manosDe = (o: ArmaEnMano, con: ArmaEnMano[] = []) => (o.cuerpo || (esCadena(o.nombre) && con.some((x) => !esCadena(x.nombre))) ? 0 : (manosDeObjeto(o.nombre) ?? 1));
+/** Un par y sus espadas sueltas son las mismas armas: cada uso gasta una espada, o las dos. */
+function unidades(nombre: string): { clave: string; gasta: number; porPar: number } {
+  const par = parDe(nombre);
+  if (par && esCadena(nombre)) return { clave: clave(nombre), gasta: 1, porPar: 1 };
+  const espadas = piezasDe(par ?? nombre).filter((x) => !esCadena(x.nombre));
+  const porPar = espadas.length ? cuantasTrae(espadas[0]!.nombre) : 1;
+  return { clave: clave(par ?? nombre), gasta: par ? 1 : porPar, porPar };
+}
+/** Cuántos pares hacen falta para usar esas piezas a la vez: dos espadas y unas cadenas salen de uno. */
+export function paresQuePide(nombres: string[]): number {
+  const espadas = nombres.filter((x) => !esCadena(x)).reduce((n, x) => n + unidades(x).gasta, 0);
+  const porPar = Math.max(1, ...nombres.map((x) => unidades(x).porPar));
+  return Math.max(Math.ceil(espadas / porPar), nombres.filter(esCadena).length);
+}
 /** Las suyas: cada miembro de un grupo lleva las propias. */
 const veces = (p: Participante) => Math.max(1, p.miembros ?? 1);
 
@@ -99,21 +116,33 @@ export interface UsoEnTurno {
   lleva?: (nombre: string) => number;
 }
 
+const sinUnidas = (armas: ArmaEnMano[]) => armas.filter((o) => !esCadena(o.nombre) || armas.every((x) => esCadena(x.nombre)));
+const esUnica = (armas: ArmaEnMano[]): boolean => {
+  const varias = sinUnidas(armas).length > 1;
+  const f = toca(EMPUNADO, "Manejar armas", { momento: "Al lanzarla", entablado: false, hay: [varias ? "Con varias armas" : "Con una sola arma"] });
+  return !!f && conMatiz(f, "Única en el turno");
+};
 /** Por qué no puede usar esas armas ahora, o null. */
 export function motivoArmas(p: Participante, u: UsoEnTurno): string | null {
   const armas = u.objetos.filter((o) => o.categoria !== "herramientas");
   const ataca = u.tecnica === EMPUNADO || u.tecnica === TOMEI || u.tecnica === RYUHA;
   if (u.modo === "empuñada" && ataca) {
     const manos = 2 * veces(p) - brazosPerdidos(p);
-    const pide = armas.reduce((s, o) => s + manosDe(o), 0);
+    const pide = armas.reduce((s, o) => s + manosDe(o, armas), 0);
     if (u.tecnica !== TOMEI && pide > manos) return `${p.nombre} tiene ${manos} ${manos === 1 ? "mano libre" : "manos libres"} y empuñar eso pide ${pide} (${EMPUNADO}).`;
-    if (!u.reaccion)
+    if (!u.reaccion) {
+      // «Con varias armas · Única en el turno» (BUKI001R): o una acometida con varias, o un ataque con cada una.
+      if (u.tecnica === EMPUNADO && (p.empunado === "varias" || (p.empunado && esUnica(armas)))) return `${p.nombre} ya ha hecho un Ataque Empuñado este turno: con varias armas a la vez solo cabe uno, y entonces no hay más (${EMPUNADO}).`;
+      const pide = new Map<string, { n: number; tiene: number; nombre: string }>();
       for (const [nombre, n] of cuenta(armas)) {
         const o = armas.find((x) => x.nombre === nombre)!;
-        const tiene = o.creada ? n : u.lleva ? u.lleva(nombre) : Math.max(n, o.categoria === "arrojadizas" ? leQuedan(p, o) : veces(p));
-        const ya = p.armasUsadas?.[clave(nombre)] ?? 0;
-        if (ya + n > tiene) return `Cada arma ataca una sola vez por turno (${EMPUNADO}): ${p.nombre} ya ha atacado con ${tiene === 1 ? nombre : `sus ${tiene} de ${nombre}`}.`;
+        const de = unidades(nombre);
+        const tiene = (o.creada ? n : u.lleva ? u.lleva(nombre) : Math.max(n, o.categoria === "arrojadizas" ? leQuedan(p, o) : veces(p))) * de.porPar;
+        const ya = pide.get(de.clave);
+        pide.set(de.clave, { n: (ya?.n ?? 0) + n * de.gasta, tiene: Math.max(tiene, ya?.tiene ?? 0), nombre });
       }
+      for (const [k, { n, tiene, nombre }] of pide) if ((p.armasUsadas?.[k] ?? 0) + n > tiene) return `Cada arma ataca una sola vez por turno (${EMPUNADO}): ${p.nombre} ya ha atacado con ${tiene === 1 ? nombre : `sus ${tiene} de ${nombre}`}.`;
+    }
   }
   if (u.lleva || p.esPJ) return null;
   for (const [nombre, n] of cuenta(loQueGasta(u))) {
@@ -130,7 +159,11 @@ export function usarArmas(p: Participante, u: UsoEnTurno): void {
   const armas = u.objetos.filter((o) => o.categoria !== "herramientas");
   if (u.modo === "empuñada" && !u.reaccion && (u.tecnica === EMPUNADO || u.tecnica === TOMEI || u.tecnica === RYUHA)) {
     p.armasUsadas = { ...p.armasUsadas };
-    for (const [nombre, n] of cuenta(armas)) p.armasUsadas[clave(nombre)] = (p.armasUsadas[clave(nombre)] ?? 0) + n;
+    for (const [nombre, n] of cuenta(armas)) {
+      const de = unidades(nombre);
+      p.armasUsadas[de.clave] = (p.armasUsadas[de.clave] ?? 0) + n * de.gasta;
+    }
+    if (u.tecnica === EMPUNADO) p.empunado = esUnica(armas) ? "varias" : "una";
   }
   if (u.lleva || p.esPJ) return;
   const suyas = { ...p.municion };
@@ -142,6 +175,25 @@ export function usarArmas(p: Participante, u: UsoEnTurno): void {
   };
   for (const [nombre, n] of cuenta(loQueGasta(u))) sacar(u.objetos.find((x) => x.nombre === nombre)!, n);
   p.municion = suyas;
+}
+
+/** Se le rompen (Romper): hasta que acabe el combate, lo que diga de cada una ya no lo hace. */
+export function romper(p: Participante, rompe: readonly { nombre: string; que: string }[] | undefined): string | null {
+  if (!rompe?.length) return null;
+  p.rotas = [...(p.rotas ?? []), ...rompe.map((x) => ({ nombre: x.nombre, que: [x.que] }))];
+  return `${rompe.map((x) => (esArco(x.nombre) ? "El arco" : x.nombre)).join(" y ")} se rompe: no vuelve a servir en este combate.`;
+}
+/** Lo que tiene roto cada una de las que va a usar, por orden: antes, las enteras. `lleva`: cuántas tiene. */
+export function rotasAlUsar(p: Participante | null | undefined, nombres: string[], lleva: (nombre: string) => number = (x) => p?.municion?.[clave(x)]?.quedan ?? 1): (string[] | undefined)[] {
+  const van = new Map<string, number>();
+  return nombres.map((nombre) => {
+    const suyas = (p?.rotas ?? []).filter((x) => clave(x.nombre) === clave(nombre)).sort((a, b) => a.que.length - b.que.length || (a.que.includes("Todo") ? 1 : -1));
+    if (!suyas.length) return undefined;
+    const i = van.get(nombre) ?? 0;
+    van.set(nombre, i + 1);
+    const enteras = Math.max(0, (esArco(nombre) ? 1 : lleva(nombre)) - suyas.length);
+    return i < enteras ? undefined : suyas[Math.min(i - enteras, esArco(nombre) ? 0 : suyas.length - 1)]!.que;
+  });
 }
 
 /** Un NPC recupera un arma clavada o que vuelve por el hilo. */
@@ -160,44 +212,28 @@ export function recuperarMunicion(p: Participante, nombres: string[]): void {
 const suma = (l: number[]) => l.reduce((s, x) => s + x, 0);
 
 /**
- * Dos lanzamientos de armas que chocan: las del mismo Valor de Tamaño se desvían de una en una; a una
- * mayor solo la desvían varias más pequeñas que sumen más que ella. Devuelve las que siguen de cada lado.
+ * Dos lanzamientos de armas que chocan (tabla «Desviar un arma»): las del mismo Valor de Tamaño se desvían de una en
+ * una; entre distintas, cae la menor y la mayor sigue. A una mayor la desvían varias pequeñas solo si entre todas la
+ * superan (BUKI002R). Devuelve las que siguen de cada lado.
  */
 export function chocarEnElAire(unas: number[], otras: number[]): { a: number[]; b: number[] } {
-  let a = [...unas].sort((x, y) => y - x);
-  let b = [...otras].sort((x, y) => y - x);
-  // Iguales con iguales.
+  const a = [...unas].sort((x, y) => y - x);
+  const b = [...otras].sort((x, y) => y - x);
+  const quitar = (l: number[], x: number) => l.splice(l.indexOf(x), 1);
+  const cae = (de: "Usuario" | "Enemigos", hay: "Con el mismo Tamaño" | "Con más Tamaño") => tocan("Desviar un arma", "Desviar Arma arrojada", { momento: "En respuesta", entablado: false, hay: [hay] }).some((f) => f["¿A quién?"] === de);
   for (const x of [...a]) {
-    const i = b.indexOf(x);
-    if (i < 0) continue;
-    b.splice(i, 1);
-    a.splice(a.indexOf(x), 1);
+    if (!b.includes(x)) continue;
+    if (cae("Enemigos", "Con el mismo Tamaño")) quitar(b, x);
+    if (cae("Usuario", "Con el mismo Tamaño")) quitar(a, x);
   }
-  // Las mayores que quedan, contra las pequeñas del otro lado: las justas para superarlas.
-  const desviar = (grandes: number[], chicas: number[]): [number[], number[]] => {
-    const siguen: number[] = [];
-    let quedan = [...chicas];
-    for (const g of grandes) {
-      const menores = quedan.filter((x) => x < g).sort((x, y) => y - x);
-      const usa: number[] = [];
-      for (const m of menores) {
-        if (suma(usa) > g) break;
-        usa.push(m);
-      }
-      if (suma(usa) > g) for (const m of usa) quedan.splice(quedan.indexOf(m), 1);
-      else {
-        // No bastan: caen y la grande sigue.
-        siguen.push(g);
-        quedan = quedan.filter((x) => x >= g);
-      }
-    }
-    return [siguen, quedan];
-  };
-  const [as, bs] = desviar(a, b);
-  a = as;
-  b = bs;
-  // Y al revés: las mayores del otro lado contra las que quedan de este.
-  if (a.length && b.length) [b, a] = desviar(b, a);
+  while (a.length && b.length) {
+    const [mayor, menor] = a[0]! > b[0]! ? [a, b] : [b, a];
+    const grande = mayor[0]!;
+    const usadas: number[] = [];
+    for (const x of menor) if (suma(usadas) <= grande) usadas.push(x);
+    for (const x of usadas) quitar(menor, x);
+    if (suma(usadas) > grande || cae("Usuario", "Con más Tamaño")) quitar(mayor, grande);
+  }
   return { a, b };
 }
 
@@ -248,7 +284,7 @@ export function loQueSigue(t: TecnicaLanzada, siguen: number[]): TecnicaLanzada 
 /** Apunta el Ataque Arrojadizo, por si lo repite en su sombra. */
 export function apuntarLanzamiento(c: Combate, p: Participante, t: TecnicaLanzada, objetos: ObjetoEnUso[], coste: number): void {
   if (t.id !== ID_ATAQUE_ARROJADIZO || t.arma !== "arrojadiza") return;
-  p.haLanzado = { turno: c.turno, objetos: objetos.map((o) => o.nombre).sort(), peso: suma(objetos.filter((o) => o.categoria !== "herramientas").map((o) => (/flechas/i.test(o.uso ?? "") ? 1 : o.tamano))), coste, tecnica: structuredClone(t) };
+  p.haLanzado = { turno: c.turno, objetos: objetos.map((o) => o.nombre).sort(), peso: suma(objetos.filter((o) => o.categoria !== "herramientas").map((o) => tamanoDe(o, true))), coste, tecnica: structuredClone(t) };
 }
 
 /** Kage Shuriken en las ventanas del turno: cuánto peso admite y si lanza por Fuerza. */
@@ -296,7 +332,8 @@ export function segundoLanzamiento(c: Combate, p: Participante): { nivel: number
 
 /** Kōshoku No Sōjutsu: un arma grande lanzada que da lo deja clavado; se suelta con su Fuerza contra la de quien la lanzó. */
 export function clavarConArmaGrande(atq: Participante, obj: Participante, t: TecnicaLanzada, r: ResultadoAtaque): string | null {
-  if (!atq.especialidades?.includes(KOSHOKU) || t.arma !== "arrojadiza" || !t.tamanos?.includes(3) || r.receptor !== obj.nombre || r.daño <= 0) return null;
+  // «Rama»: solo con el Ataque Arrojadizo.
+  if (!atq.especialidades?.includes(KOSHOKU) || t.arma !== "arrojadiza" || !t.tamanos?.some((x) => x >= 3) || !toca("BUKI203P", "Inmovilización", { momento: "Al dar", entablado: false, golpe: { id: t.id } }) || r.receptor !== obj.nombre || r.daño <= 0) return null;
   const e = { nombre: "Inmovilización", valor: 0, nivel: null, turnos: null, origen: KOSHOKU, tecnica: t.nombre, lanzador: atq.nombre };
   aplicarEfecto(obj, e);
   return apresar(atq, obj, { ...t, id: KOSHOKU }, { ...r, efectos: [...r.efectos, e] });

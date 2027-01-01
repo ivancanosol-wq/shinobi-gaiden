@@ -292,6 +292,7 @@ async function cerrarYa(ctx: ContextoHerramientas, c: Combate): Promise<object> 
   const falta = faltaPorResolver(c, ctx.respuesta?.id);
   if (falta) throw new ErrorHerramienta(falta);
   const cierre = cerrarTurno(c, ctx.respuesta?.id);
+  await lasQueVuelven(ctx, c);
   if (ctx.respuesta) ctx.respuesta.cerrado = true;
   if (cierre.fin) {
     const { armas } = await acabarCombate(ctx, c);
@@ -328,6 +329,7 @@ export async function cerrarAlTerminar(ctx: ContextoHerramientas): Promise<strin
   const falta = faltaPorResolver(c, r.id);
   if (falta) return `${falta} Hazlo ahora con las herramientas y añade solo el resultado, sin repetir lo que ya has narrado.`;
   const cierre = cerrarTurno(c, r.id);
+  await lasQueVuelven(ctx, c);
   r.cerrado = true;
   salirDeConcentracion(c);
   if (cierre.fin) await acabarCombate(ctx, c);
@@ -364,17 +366,25 @@ function devolverArma(catalogo: Awaited<ReturnType<typeof catalogoTienda>>, comp
 
 /** Al ganar, el PJ recupera sus armas clavadas con lo que llevan atado (Ivan, 23-12-2026). Lo que no le cabe se queda. */
 async function recuperarArmas(ctx: ContextoHerramientas, c: Combate): Promise<string | null> {
-  const armas = armasAlGanar(c);
+  return devolver(ctx, armasAlGanar(c).map((k) => k.nombre));
+}
+/** El Boomerang que no ha dado a nadie ya está en su mano al cerrarse el turno. */
+async function lasQueVuelven(ctx: ContextoHerramientas, c: Combate): Promise<void> {
+  const suyas = c.vuelven ?? [];
+  delete c.vuelven;
+  await devolver(ctx, suyas);
+}
+async function devolver(ctx: ContextoHerramientas, armas: string[]): Promise<string | null> {
   if (!armas.length || !ctx.rutaDocs) return null;
   const catalogo = await catalogoDeUso(ctx.rutaDocs);
   let comprador = await compradorDe(ficha(ctx) as unknown as Parameters<typeof compradorDe>[0], ctx.rutaDocs);
   const [vuelven, noCaben]: [string[], string[]] = [[], []];
-  for (const k of armas) {
-    const mas = devolverArma(catalogo, comprador, k.nombre);
-    if (typeof mas === 'string') noCaben.push(k.nombre);
+  for (const nombre of armas) {
+    const mas = devolverArma(catalogo, comprador, nombre);
+    if (typeof mas === 'string') noCaben.push(nombre);
     else {
       comprador = mas;
-      vuelven.push(k.nombre);
+      vuelven.push(nombre);
     }
   }
   if (vuelven.length) await guardarInventario(ctx, ficha(ctx), comprador.inventario);

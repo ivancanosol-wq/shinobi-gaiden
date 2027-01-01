@@ -250,7 +250,8 @@ describe("Botiquín y analgésicos (objetos.md)", () => {
     expect(r).toMatchObject({ gastados: 1 });
     expect(s.acciones).toBe(3);
     expect(s.vida).toBe(500);
-    expect(s.efectos.find((e) => e.nombre === "Sangrado")).toMatchObject({ nivel: "medio" });
+    // Quita cualquier Sangrado, también el crítico («Quitar Sangrando» en su tabla; Ivan, 1-1-2027).
+    expect(s.efectos.find((e) => e.nombre === "Sangrado")).toBeUndefined();
     finDeTurno(c);
     expect(usarRemedio(c, s, s, "botiquin", "vida", 4)).toMatchObject({ gastados: 1 });
     expect(s.vida).toBeGreaterThan(500);

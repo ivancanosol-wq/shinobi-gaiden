@@ -60,7 +60,7 @@ describe("armas y herramientas en una ofensiva (Bukijutsu)", () => {
     expect(flechas.gasto).toEqual([{ nombre: "Arco y Flechas", cantidad: 2 }]);
     expect(flechas.efectos.filter((e) => e.tipo === "de Rango")).toHaveLength(1);
     expect(flechas.efectos.filter((e) => e.tipo === "de Lesión")).toHaveLength(2);
-    expect(usosDe(granada)).toEqual({ empunar: true, arrojar: true, taijutsu: false, enlace: true });
+    expect(usosDe(granada)).toMatchObject({ empunar: true, arrojar: true, taijutsu: false, canalizar: true });
     // Especialidades de Bukijutsu que cambian el límite.
     expect(f([kunai, kunai, kunai, kunai], "BUKI002R", ["BUKI201E"])).toMatchObject({ nivelExtra: 3 }); // pequeñas, la mitad
     expect(f([granada], "BUKI002R", ["BUKI203E"], { ...atr, FUE: 75 })).toMatchObject({ modo: "arrojadiza" });

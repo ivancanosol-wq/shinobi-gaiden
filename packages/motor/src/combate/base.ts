@@ -56,6 +56,8 @@ export interface ArmaClavada {
   suelto?: { x: number; y: number; z?: number };
   /** Kunai Granada que ya ha soltado las hojas. */
   sinHojas?: true;
+  /** Lo que se le ha roto (Romper): «Sangrado» o «Todo». */
+  rota?: string[];
   nombre: string;
   de: string;
   x: number;
@@ -162,7 +164,7 @@ export interface TecnicaLanzada {
   sinComparativa?: true;
   /** Ōgata No Kiryū: el jutsu va por el arma grande con la que golpea. */
   canalizada?: true;
-  /** Lo que suma a esa tirada (Tōmei Sōbi: armas x2). */
+  /** Lo que sus armas suman al Sigilo de este ataque (Tōmei Sōbi: armas x2; Boomerang, Senbon…). */
   sigiloDeMas?: number;
   /** Lo que la hace sigilosa: el motor tira el Sigilo al resolverla. */
   sigilosa?: string;
@@ -246,6 +248,8 @@ export interface TecnicaLanzada {
   clava?: boolean;
   /** Lleva un sello explosivo (arma convencional para Dankai-1: Ganbari). */
   explosivo?: boolean;
+  /** Lo que solo hace si nada lo para (Senbons Diminutas: «Al dar limpio»). */
+  limpio?: EfectoCalculado[];
   /** Abura Shotto (aceite.ts): daño de cada bola, que se pega y estalla con un Katon. */
   bolaInflamable?: number;
   /** Rasgo «Arrojadiza» de su ficha: lanza proyectiles físicos. Para las barreras contra armas es un arma arrojada, pero no cuenta como Bukijutsu. */
@@ -683,6 +687,8 @@ export interface Participante {
   saltoDeHielo?: true;
   /** Lo que ha atacado este turno con cada arma que empuña: cada una, una vez (armas-turno.ts). */
   armasUsadas?: Record<string, number>;
+  /** Si ya ha hecho un Ataque Empuñado este turno, y si fue con varias armas a la vez. */
+  empunado?: "una" | "varias";
   /** Un NPC: unidades que le quedan de lo que ha sacado y cuántos paquetes lleva de cada cosa (armas-turno.ts). */
   municion?: Record<string, { quedan: number; paquetes: number; puntos: number; categoria: string }>;
   /** Armas creadas que no se mantienen: hasta qué turno valen; null, todo el combate (armas-creadas.ts). */
@@ -693,6 +699,8 @@ export interface Participante {
   haLanzado?: LanzamientoPrevio;
   /** Armas con una herramienta ya atada, listas para lanzar: «Kunai con Hilo metálico» (herramientas.ts). */
   atadas?: string[];
+  /** Armas suyas rotas hasta que acabe el combate, una por unidad, y qué han perdido: «Todo», «Sangrado» (armas-turno.ts). */
+  rotas?: { nombre: string; que: string[] }[];
   /** Ha saltado una trampa suya: lo que lleva lo lanza sin gastar acción (trampas.ts). */
   trampaDisparada?: number;
   /** Kogeki Mushi: los insectos que siguen atacando cada turno, y a quién (insectos-trampa.ts). */
@@ -836,6 +844,8 @@ export interface Combate {
   trampas?: Trampa[];
   /** Armas arrojadas que no han dado a nadie, clavadas donde acabaron (trayectoria.ts; Ivan, 22-12-2026). */
   clavadas?: ArmaClavada[];
+  /** Las que han vuelto a la mano del PJ sin dar a nadie (Boomerang de Madera): el servidor las devuelve a su inventario. */
+  vuelven?: string[];
   /** Último número de arma clavada dado. */
   ultimaClavada?: number;
 }

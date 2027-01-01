@@ -130,6 +130,12 @@ import {
   puedeTaiso,
   unidadesLibres,
   accionesDeAtar,
+  manejaHasta,
+  parDe,
+  paresQuePide,
+  pesaAlManejar,
+  piezasDe,
+  tamanoDe,
   ALCANCE_RECOGER,
   distanciaEntre,
   esSello,
@@ -372,7 +378,7 @@ async function armasGrandes(inventarioFicha: unknown, rutaDocs: string): Promise
   const catalogo = await catalogoDeUso(rutaDocs);
   return [...new Set(inventario.empunadas.map((o) => o.nombre))].filter((n) => {
     const o = buscarArma(catalogo, n);
-    return !!o && o.tamano === 3 && usosDe(o).empunar;
+    return !!o && o.tamano === 3 && usosDe(o).canalizar;
   });
 }
 
@@ -631,7 +637,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       ...(base.proyectiles ? { proyectiles: base.proyectiles } : {}),
       ...(base.unidad ? { unidad: base.unidad } : {}),
       // Cada arma de más sube 1 el nivel del lanzamiento, y varias no llevan mejoras (BUKI002R).
-      ...(doc.id === ID_ATAQUE_ARROJADIZO ? { maximoArmas: con?.mejoras.length || con?.prestadas.length ? 1 : Math.max(1, Math.min(modificador(atr.DES), Math.min(tope, NIVEL_MAXIMO_JUTSU) + 1)) } : {}),
+      ...(doc.id === ID_ATAQUE_ARROJADIZO ? { maximoArmas: con?.mejoras.length || con?.prestadas.length ? 1 : Math.max(1, Math.min(Math.floor(manejaHasta(ID_ATAQUE_ARROJADIZO, atr, especialidades, 2).maximo / pesaAlManejar(ID_ATAQUE_ARROJADIZO, 1, especialidades)), Math.min(tope, NIVEL_MAXIMO_JUTSU) + 1)) } : {}),
       ...(doc.id === ID_ATAQUE_ARROJADIZO && yo && especialidades.includes(KAGE_SHURIKEN) ? { sombra: sombraDe(yo) } : {}),
       ...(herramientas ? { herramientas: true as const } : {}),
       ...(grandes.length && base.ofensiva && !herramientas && seCanaliza(t) ? { canaliza: grandes } : {}),
@@ -712,7 +718,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
   const comoArma = (nombre: string) => {
     const o = comoSeUsa(nombre);
     if (!o || o.categoria === 'herramientas') return {};
-    return { peso: /flechas/i.test(o.uso ?? '') ? 1 : o.tamano, ...(o.chakura || budoin ? { ventajas: ventajasDeArma(o) } : {}), ...(!o.chakura && budoin ? { soloEmpunada: true as const } : {}) };
+    return { peso: tamanoDe(o, true), ...(o.chakura || budoin ? { ventajas: ventajasDeArma(o) } : {}), ...(!o.chakura && budoin ? { soloEmpunada: true as const } : {}) };
   };
   if (yo) tecnicas.push(...deRemedios(c, yo, (n) => unidadesDe(inventario, n)));
   // Las que puede sacar ahora de sus técnicas (Ivan, 25-12-2026).

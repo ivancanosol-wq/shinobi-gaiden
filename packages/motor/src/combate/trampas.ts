@@ -35,12 +35,14 @@ import { tiradaSigilo } from "./comparativas.js";
 import { buscarParticipante, delBandoPJ } from "./preparar.js";
 import { ordenAlDeclarar } from "./segundos.js";
 import { asentar, encimaDe } from "./ruta.js";
-import { efectosDeSellos, esBombaDeHumo, esGranada, esSello, explotar, largoDelHilo, soltarHumo } from "./herramientas.js";
+import { efectosDeSellos, esBombaDeHumo, esGranada, esSello, explotar, largoDelHilo, sigiloDelHilo, soltarHumo } from "./herramientas.js";
 import { ALTURA_CUERPO, distanciaEntre, distanciaPlana, type Punto } from "./posiciones.js";
 import { formulaDe } from "./tecnicas.js";
 import { bajoTierra, enVuelo } from "./vuelo.js";
 import { encadenar } from "./cadena.js";
 import { contarPegados, motivoEnTrampa, saltanEnjambres } from "./kikaichu.js";
+import { accionesCon } from "../tablas/momento.js";
+import { corchete, cubreObjeto } from "../tablas/objetos.js";
 import { avisoDeTrampa, dispararConInsectos, radioQueVigilan, saltanInsectos, soloInsectos, type InsectosDeTrampa } from "./insectos-trampa.js";
 
 export type CargaTrampa = "kit" | "tetsubishi" | "tecnica" | "gatos";
@@ -78,15 +80,16 @@ export interface Trampa {
 
 export const ID_SENRYAKU = "BUKI302E";
 
+const lesionDeTetsubishi = (p: Participante) => formulaDe(p, corchete("Tetsubishi", "Lesión", []));
 const dentroDe = (t: Trampa, p: Punto) => distanciaEntre(t, p) <= t.radio;
 
 /** Sigilo de la trampa: el de su dueño, más [MINTx1] con el Kit de Trampas y otro [MINTx1] si salta con un Hilo metálico (objetos.md). La sombra del hilo no lo quita (Ivan, 22-12-2026). */
 export function sigiloDeTrampa(dueño: Participante, carga: CargaTrampa, conHilo = false): number {
-  return dueño.cuerpoActual.sigilo + formulaDe(dueño, "[MINTx1]") * ((carga === "kit" ? 1 : 0) + (conHilo ? 1 : 0));
+  return dueño.cuerpoActual.sigilo + (carga === "kit" ? formulaDe(dueño, corchete("Kit de Trampas", "de Sigilo", ["Ocultar"])) : 0) + (conHilo ? sigiloDelHilo(dueño) : 0);
 }
 
 /** Acciones que cuesta ponerla en combate: un turno completo, o 2 segundos con Senryaku No Ura. */
-export const accionesParaTrampa = (p: Participante) => ((p.especialidades ?? []).includes(ID_SENRYAKU) ? 2 : ACCIONES);
+export const accionesParaTrampa = (p: Participante) => (accionesCon(ID_SENRYAKU, "Colocar una trampa", p.especialidades) ?? ACCIONES);
 
 export function colocarTrampa(
   c: Combate,
@@ -107,12 +110,12 @@ export function colocarTrampa(
   if (!datos.preparada) {
     const cuesta = accionesParaTrampa(p);
     const quedan = accionesMaximas(p) - (p.acciones ?? 0);
-    if (quedan < cuesta) return { motivo: `Poner una trampa cuesta ${cuesta === ACCIONES ? `un turno completo (${ACCIONES} acciones)` : "2 acciones (Senryaku No Ura)"} y a ${p.nombre} le quedan ${quedan}.` };
+    if (quedan < cuesta) return { motivo: `Poner una trampa cuesta ${cuesta === ACCIONES ? `un turno completo (${ACCIONES} acciones)` : `${cuesta} acciones (Senryaku No Ura)`} y a ${p.nombre} le quedan ${quedan}.` };
     p.acciones = (p.acciones ?? 0) + cuesta;
   } else if (c.turno > 1 || c.participantes.some((x) => (x.acciones ?? 0) > 0)) {
     return { motivo: "Las trampas preparadas antes del combate se ponen al empezar, antes de que nadie actúe." };
   }
-  const radio = datos.radio ?? (datos.carga === "tetsubishi" ? Math.max(1, formulaDe(p, "[MDESx1]")) : 1);
+  const radio = datos.radio ?? (datos.carga === "tetsubishi" ? Math.max(1, formulaDe(p, `[${cubreObjeto("Tetsubishi")}]`)) : 1);
   const id = (c.trampas ?? []).reduce((m, t) => Math.max(m, t.id), 0) + 1;
   const trampa: Trampa = {
     id,
@@ -163,7 +166,7 @@ function saltar(c: Combate, t: Trampa, v: Participante, rng?: Aleatorio, alPisar
   if (t.carga === "tetsubishi") {
     if (!vista) {
       clavar(c, t, v);
-      partes.push(`Se le clava un Tetsubishi: ${formulaDe(dueño ?? v, "[MINTx1]")} de Lesión por turno hasta quitarlo (1 acción cada uno).`);
+      partes.push(`Se le clava un Tetsubishi: ${lesionDeTetsubishi(dueño ?? v)} de Lesión por turno hasta quitarlo (1 acción cada uno).`);
     }
   } else if (alPisar && vista) {
     // La ve antes de pisarla: no salta y queda a la vista (pisarTrampas lo para fuera).
@@ -258,7 +261,7 @@ export function cruzarHilos(c: Combate, v: Participante, ruta: Punto[], rng?: Al
 
 function clavar(c: Combate, t: Trampa, v: Participante): void {
   const dueño = buscarParticipante(c, t.dueño);
-  const valor = formulaDe(dueño ?? v, "[MINTx1]");
+  const valor = lesionDeTetsubishi(dueño ?? v);
   const previo = v.efectos.find((e) => e.nombre === "Tetsubishi");
   if (previo) previo.valor += valor;
   else v.efectos.push({ nombre: "Tetsubishi", valor, nivel: null, turnos: null, origen: "Tetsubishi", tecnica: t.nombre });
@@ -315,7 +318,7 @@ export function activarTrampa(c: Combate, dueño: string, id: number, victima: s
   if (!v?.pos) return { motivo: `«${victima}» no está en el escenario.` };
   // Un sello alcanza a quien esté en su explosión, no solo a quien pise la trampa.
   const explota = (t.lleva ?? "").split(/,| y | con /).some((x) => esSello(x.trim())) && t.carga === "kit";
-  const alcance = explota ? Math.max(t.radio, formulaDe(buscarParticipante(c, dueño)!, "[MCCKx1]")) : t.radio;
+  const alcance = explota ? Math.max(t.radio, formulaDe(buscarParticipante(c, dueño)!, `[${cubreObjeto("Sello explosivo")}]`)) : t.radio;
   if (distanciaEntre(t, v.pos) > alcance + (explota ? 0.05 : 0)) return { motivo: `${v.nombre} no está en la zona de ${t.nombre} (${alcance} m alrededor de (${t.x}, ${t.y})).` };
   return saltar(c, t, v, rng, false, respuesta);
 }
@@ -349,7 +352,7 @@ export function quitarTetsubishi(c: Combate, nombre: string, cuantos: number): {
   if (!e) return { motivo: `${p.nombre} no tiene Tetsubishi clavados.` };
   const t = (c.trampas ?? []).find((x) => x.carga === "tetsubishi" && x.nombre === e.tecnica);
   const dueño = t ? buscarParticipante(c, t.dueño) : undefined;
-  const cada = Math.max(1, dueño ? formulaDe(dueño, "[MINTx1]") : e.valor);
+  const cada = Math.max(1, dueño ? lesionDeTetsubishi(dueño) : e.valor);
   const clavados = Math.max(1, Math.round(e.valor / cada));
   const n = Math.min(Math.max(1, Math.floor(cuantos)), clavados, accionesMaximas(p) - (p.acciones ?? 0));
   if (n < 1) return { motivo: `${p.nombre} no tiene acciones este turno para quitárselos.` };

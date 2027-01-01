@@ -40,6 +40,10 @@ import {
   refuerzaCon,
   ID_CHOQUE,
   motivoDesarmado,
+  parDe,
+  paresQuePide,
+  romper,
+  rotasAlUsar,
   motivoArmas,
   motivoCantidadCreada,
   motivoEnjambres,
@@ -431,7 +435,7 @@ type LoAtado = Pick<TecnicaLanzada, 'explosion' | 'hilo' | 'humo' | 'sellos'>;
 const loAtado = (x: { explosion?: LoAtado['explosion']; hilo?: boolean; humo?: boolean; sellos?: number } | null): LoAtado => ({ ...(x?.explosion ? { explosion: x.explosion } : {}), ...(x?.hilo ? { hilo: true } : {}), ...(x?.humo ? { humo: true } : {}), ...(x?.sellos ? { sellos: x.sellos } : {}) });
 
 /** Lo que sabe el motor de las armas con las que va. */
-type DeArmas = Partial<Pick<TecnicaLanzada, 'armas' | 'armasDe' | 'alcanceArma' | 'tamanos' | 'dañoSello' | 'contraNinjutsu' | 'centroUsuario' | 'canalizada' | 'sigilosa' | 'sigiloDeMas'>>;
+type DeArmas = Partial<Pick<TecnicaLanzada, 'armas' | 'armasDe' | 'alcanceArma' | 'tamanos' | 'dañoSello' | 'contraNinjutsu' | 'centroUsuario' | 'canalizada' | 'sigilosa' | 'sigiloDeMas' | 'limpio'>>;
 
 export function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; mejoraDaño?: number; gordura?: number; gorduraLibre?: number; gorduraDeMas?: number; golpes?: number; enjambres?: number; unidades?: number; arma?: ModoArma; deArmas?: DeArmas; arrojadas?: string[]; clava?: boolean; explosivo?: boolean; forjadas?: number; proyectiles?: number; mejoras?: { nombre: string }[] } & LoAtado, atr?: Atr): TecnicaLanzada {
   const golpes = uso.golpes ?? golpesFijos(t.tecnica.id, t.variante);
@@ -715,7 +719,7 @@ async function armasDeUso(
   selloClavado = false,
   /** Quién las usa: sus armas creadas, su clan y la ventaja de su Chakura Tō (Ivan, 25-12-2026). */
   de: { nombre: string; p?: Participante | null; turno?: number; ventaja?: string; ryuha?: string; /** Ōgata No Kiryū. */ canalizable?: boolean; /** Mejoras de Uso De Herramientas. */ extra?: number },
-): Promise<LoAtado & { objetos: ArmaEnMano[]; deArmas: DeArmas; /** Lo que cuesta la ventaja de la Chakura Tō. */ chakra: number; creadas: ArmaCreada[]; lleva?: (nombre: string) => number; /** Cada arma con lo que lleva atado: atarlo cuesta acciones. */ conAtado: string[]; efectos: EfectoCalculado[]; modo?: ModoArma; clava?: boolean; explosivo?: boolean; forjadas?: number; /** Armas que arroja a la vez. */ lanzadas?: string[]; nivelExtra: number; notas: string[]; inventario: Inventario | null; gasto: string[] }> {
+): Promise<LoAtado & { /** Lo que se rompe al usarlo así (el arco con el que golpea). */ rompe?: { nombre: string; que: string }[]; objetos: ArmaEnMano[]; deArmas: DeArmas; /** Lo que cuesta la ventaja de la Chakura Tō. */ chakra: number; creadas: ArmaCreada[]; lleva?: (nombre: string) => number; /** Cada arma con lo que lleva atado: atarlo cuesta acciones. */ conAtado: string[]; efectos: EfectoCalculado[]; modo?: ModoArma; clava?: boolean; explosivo?: boolean; forjadas?: number; /** Armas que arroja a la vez. */ lanzadas?: string[]; nivelExtra: number; notas: string[]; inventario: Inventario | null; gasto: string[] }> {
   const catalogo = await catalogoDeUso(rutaDocs);
   const portador = { clan: clanDe(de.nombre), especialidades };
   const buscar = (n: string) => buscarArma(catalogo, n, portador);
@@ -736,7 +740,10 @@ async function armasDeUso(
   const demasiadas = motivoCantidadCreada(creadas) ?? (de.p ? motivoEnjambres(de.p, creadas.filter((x) => x.de === KIKAICHU).length) ?? moldear(de.p, creadas, true) : null);
   if (demasiadas) throw new ErrorHerramienta(demasiadas);
   const deInventario = (nombre: string) => { const o = objetos.find((x) => x.nombre === nombre); return o?.gasta ?? nombre; };
-  const uso = usoDeArmas(tecnica, objetos, atr, nivel, conMejoras, especialidades, selloClavado, { sarutobi: portador.clan === 'sarutobi', ...(de.canalizable ? { canalizable: true } : {}), ...(de.extra ? { extra: de.extra } : {}), ...(de.ryuha || de.ventaja ? { efecto: de.ryuha || de.ventaja } : {}) });
+  // Lo que se le haya roto en este combate (Kunai Granada, el arco): usa antes las enteras.
+  const rotas = rotasAlUsar(de.p, objetos.map((o) => o.nombre), inventario ? (n) => cuantasLleva(inventario, deInventario(n)) : undefined);
+  for (const [i, roto] of rotas.entries()) if (roto) objetos[i] = { ...objetos[i]!, roto };
+  const uso = usoDeArmas(tecnica, objetos, atr, nivel, conMejoras, especialidades, selloClavado, { sarutobi: portador.clan === 'sarutobi', ...(de.canalizable ? { canalizable: true } : {}), ...(de.extra ? { extra: de.extra } : {}), ...(de.ryuha || de.ventaja ? { efecto: de.ryuha || de.ventaja } : {}), ...(Object.keys(de.p?.ocultoDe ?? {}).length ? { oculto: true } : {}) });
   if ('motivo' in uso) throw new ErrorHerramienta(uso.motivo);
   const ventaja = de.ventaja ? ventajaDeChakuraTo(de.ventaja, objetos, uso.efectos, atr, uso.modo, !!de.p?.mantenidas.some((m) => m.id === 'SNJU001R')) : null;
   if (ventaja && 'motivo' in ventaja) throw new ErrorHerramienta(ventaja.motivo);
@@ -756,6 +763,8 @@ async function armasDeUso(
   if (inv) {
     const cuenta = new Map<string, number>();
     for (const o of propios) cuenta.set(deInventario(o.nombre), (cuenta.get(deInventario(o.nombre)) ?? 0) + 1);
+    // De un par salen dos espadas y unas cadenas.
+    for (const o of propios.filter((x) => parDe(x.nombre))) cuenta.set(deInventario(o.nombre), paresQuePide(propios.filter((x) => deInventario(x.nombre) === deInventario(o.nombre)).map((x) => x.nombre)));
     for (const [nombre, c] of cuenta) {
       const tiene = unidadesDe(inv, nombre);
       if (tiene < c) throw new ErrorHerramienta(tiene ? `Solo le ${tiene === 1 ? 'queda 1' : `quedan ${tiene}`} de ${nombre}.` : `El PJ no lleva ${nombre}.`);
@@ -779,14 +788,16 @@ async function armasDeUso(
     ...(armasDe.length ? { armasDe } : {}),
     ...(uso.alcance ? { alcanceArma: uso.alcance } : {}),
     ...(uso.canalizada ? { canalizada: true } : {}),
-    // Tōmei Sōbi: sus golpes van ocultos, y las armas x2 se suman a su Sigilo (Ivan, 25-12-2026).
-    ...(tecnica === TOMEI_SOBI ? { sigilosa: 'Tōmei Sōbi', sigiloDeMas: 2 * armas.length } : {}),
+    // Lo que dicen sus tablas: Tōmei Sōbi y las Senbons Diminutas van ocultas; el Boomerang y el Senbon suman Sigilo.
+    ...(uso.sigilosa ? { sigilosa: uso.sigilosa } : {}),
+    ...(uso.sigilo ? { sigiloDeMas: uso.sigilo } : {}),
+    ...(uso.limpio ? { limpio: uso.limpio } : {}),
     ...(uso.tamanos ? { tamanos: uso.tamanos } : {}),
     ...(uso.dañoSello ? { dañoSello: uso.dañoSello } : {}),
     ...(ventaja?.contraNinjutsu ? { contraNinjutsu: true } : {}),
     ...(tecnica === RYUHA_NO_CHUKEI && armas.length ? { centroUsuario: true } : {}),
   };
-  return { objetos, deArmas, creadas, chakra: ventaja ? COSTE_CHAKURA_TO : 0, ...(inventario ? { lleva: (n: string) => cuantasLleva(inventario, deInventario(n)) } : {}), efectos: uso.efectos, conAtado, ...loAtado(uso), ...(lanzadas.length ? { lanzadas } : {}), ...(uso.modo ? { modo: uso.modo } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...(deForja.length ? { forjadas: deForja.length } : {}), nivelExtra: uso.nivelExtra, notas: uso.notas, inventario: inv, gasto: uso.gasto.flatMap((g) => {
+  return { objetos, deArmas, creadas, ...(uso.rompe ? { rompe: uso.rompe } : {}), chakra: ventaja ? COSTE_CHAKURA_TO : 0, ...(inventario ? { lleva: (n: string) => cuantasLleva(inventario, deInventario(n)) } : {}), efectos: uso.efectos, conAtado, ...loAtado(uso), ...(lanzadas.length ? { lanzadas } : {}), ...(uso.modo ? { modo: uso.modo } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...(deForja.length ? { forjadas: deForja.length } : {}), nivelExtra: uso.nivelExtra, notas: uso.notas, inventario: inv, gasto: uso.gasto.flatMap((g) => {
     const n = g.cantidad - (libres.get(g.nombre) ?? 0);
     return n > 0 ? [`${n} ${g.nombre}`] : [];
   }) };
@@ -827,7 +838,8 @@ function usarLasArmas(c: Combate, p: Participante, gasta: Participante, tecnica:
   usarArmas(p, { tecnica, modo: a.modo, objetos: a.objetos, reaccion, ...(a.lleva ? { lleva: a.lleva } : {}) });
   if (p.ultima) apuntarLanzamiento(c, p, p.ultima, a.objetos, coste);
   if (segundo?.hacia && p.ultima) apuntar(p, p.ultima, segundo.hacia);
-  return vuelve ? [vuelve] : [];
+  const roto = romper(p, a.rompe);
+  return [vuelve, roto].flatMap((x) => x ?? []);
 }
 
 export async function guardarInventario(ctx: ContextoHerramientas, f: ReturnType<typeof ficha>, inv: Inventario): Promise<void> {

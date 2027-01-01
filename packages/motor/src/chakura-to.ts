@@ -31,6 +31,8 @@ export interface Portador {
 }
 export type ArmaDeUso = ObjetoCatalogo & {
   chakura?: true;
+  /** La usa a su manera, no como dice su tabla (armas.ts, usosDe). */
+  usoPropio?: true;
   /** Con qué nombre la gasta del inventario, si es otro. */
   gasta?: string;
 };
@@ -51,7 +53,7 @@ export function buscarArma(catalogo: readonly ObjetoCatalogo[], pedido: string, 
     ...o,
     nombre: esChakuraTo(o.nombre) ? o.nombre : `Chakura Tō: ${o.nombre}`,
     chakura: true,
-    ...(yuki ? { uso: "Empuñar y arrojar", gasta: o.nombre } : kodon ? { gasta: "Shuriken" } : suya ? { uso: "Empuñar, arrojar y Taijutsu", gasta: o.nombre } : {}),
+    ...(yuki ? { uso: "Empuñar y arrojar", usoPropio: true as const, gasta: o.nombre } : kodon ? { gasta: "Shuriken" } : suya ? { uso: "Empuñar, arrojar y Taijutsu", usoPropio: true as const, gasta: o.nombre } : {}),
   };
 }
 
