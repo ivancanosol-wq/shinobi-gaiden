@@ -1166,6 +1166,8 @@ Un efecto puede llevar uno o varios, unidos con «+». El número del efecto no 
 | Opcional | El jugador elige si lo usa |
 | Contra quien lo retiene | Solo le afecta a quien sostiene el jutsu que retiene al usuario (control físico, control mental o ilusión), no a otro que lo ataque |
 | A ciegas | El jugador elige en qué segundo lo usa, sin que la app le avise de si le llega algo. Si no llega nada, solo pierde el movimiento de ese segundo |
+| Baja 1 por turno | La X del estado que deja baja 1 al acabar cada turno, en vez de quedarse o subir. A 0, se va |
+| Misma estadística | La que se eligió en la otra fila |
 | Hasta [X] | Lo que sube no pasa de X: «Hasta nivel 5» |
 | Acumulable | Se suma a lo que ya haya de ese efecto |
 | A elegir | El jugador elige cuál de los que nombra |

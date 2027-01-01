@@ -25,8 +25,7 @@ A, AC = 'Arma, Ataque, Estado', 'Arma, Ataque, Corte, Estado'
 ACTIVA = 'En Activar un objeto'
 CON_SELLO = ' + Con un Sello explosivo unido'
 PROPUESTAS = [
- (5,'¿Con qué matiz?','Baja 1 por turno|Misma estadística'),
- (6,'¿Con qué matiz?','Por cada Tetsubishi encima'),(6,'¿Qué la hace saltar?','Pisarla')]
+ (6,'¿Con qué matiz?','Por cada Tetsubishi encima')]
 SECCION = [
 ('Arrojadizas', [
  o('Boomerang de Madera',A+', Sigilo',TIRO,R,'1','1','1',VUELVE,[sigilo('MDESx1'),les('MDESx1')]),
@@ -69,16 +68,16 @@ SECCION = [
   f('Encadenar Activar un objeto','Opcional + En Proyectil',cuando='Al dar'),
   f('−[CCKx0,75] de Vida',ACTIVA,'Ataque',E,cuando='Al dar'),
   f('Lesión [MCCKx1]',ACTIVA,'Ataque',E,'Lesionado','Lo dice el estado','Al dar'),
-  f('Encadenar Sello explosivo',ACTIVA,cuando='Al dar')],mas={'¿Desde dónde sale?':'Donde cae','¿Cuánto cubre?':'[MCCKx1]'}),
+  f('Encadenar Sello explosivo',ACTIVA,cuando='Al dar')],mas={'¿Desde dónde sale?':'Donde cae','¿Cuánto cubre?':'[MCCKx1]','¿Qué la hace saltar?':'Un enemigo a su alcance'}),
  o('Hilo metálico','Herramienta, Apoyo, Sigilo, Buff, Estado, Suelo','Técnica + Bukijutsu + Proyectil y Combinar objetos y Combinar sello e hilo y Tirar del hilo y Colocar una trampa y Agarre','Rango, Línea','1','10','1',GASTA,[
   f('+[1] de Nivel','Hasta nivel 5',AB,de='Arma arrojada'),
   f('Ocultar Hilo metálico',sirve='Apoyo, Sigilo, Buff'),
-  sigilo('MINTx1','En Ocultar')],mas={}),
+  sigilo('MINTx1','En Ocultar')],mas={'¿Qué la hace saltar?':'Cruzarlo'}),
  o('Bomba de humo','Herramienta, Terreno, Control, Debilitar, Sigilo, Buff, Estado','Lanzar una bomba de humo y Combinar objetos y Colocar una trampa','Rango, Área, Círculo','1','3','1',GASTA,[
   f('Humo o Niebla [10]',sirve='Terreno, Debilitar',quien=E,estado='Visión reducida',hasta='2 turnos',cuando='Al dar'),
   f('+[MINTx1] de Sigilo','En Sigilo',AB,UA,hasta='2 turnos',cuando='Mientras dure'),
   f('Comparativa [DESx1]',sirve='Ninguna',cuando='Al dar'),
-  f('Inmovilización','Ninguno','Control',E,'Inmovilizado','2 segundos','Al ganar')],mas={'¿Desde dónde sale?':'Donde cae','¿Cuánto cubre?':'[MDESx2]'}),
+  f('Inmovilización','Ninguno','Control',E,'Inmovilizado','2 segundos','Al ganar')],mas={'¿Desde dónde sale?':'Donde cae','¿Cuánto cubre?':'[MDESx2]','¿Qué la hace saltar?':'Pisarla'}),
  o('Botiquín','Herramienta, Apoyo, Curación, Buff','Usar el Botiquín',M,'2','5','1',GASTA,[
   f('Curación [MDESx2]','Solo una',sirve='Apoyo, Curación',quien=UA),
   f('Salud Curada [MDESx1]','Solo una',sirve='Apoyo, Curación',quien=UA),
@@ -90,7 +89,7 @@ SECCION = [
   f('Recuperar una estadística [1]','Misma estadística',quien=UA,hasta='Mientras dure Infectado',cuando='Al recibir Recuperar Chakra')]),
  o('Kit de Trampas','Herramienta, Apoyo, Sigilo, Buff','Colocar una trampa','Usuario','3','5','1',GASTA,[
   f('Permitir Bukijutsu','Salvo Especialidad'),
-  sigilo('MINTx1','En Ocultar')]),
+  sigilo('MINTx1','En Ocultar')],mas={'¿Qué la hace saltar?':'Pisarla'}),
  o('Tetsubishi','Herramienta, Trampa, Ataque, Terreno, Daño por Turno, Estado, Suelo, Corte','Colocar una trampa','Rango, Área, Círculo','1','3','1',GASTA,[
   f('Pegar Tetsubishi',sirve='Ataque',quien=E,cuando='Cada turno'),
   les('MINTx1','Por cada Tetsubishi encima','Cada turno')],mas={'¿Desde dónde sale?':'Donde cae','¿Cuánto cubre?':'[MDESx1]','¿Qué la hace saltar?':'Pisarla'}),

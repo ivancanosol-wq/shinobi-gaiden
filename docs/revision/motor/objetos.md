@@ -663,6 +663,7 @@
 | ¿Qué le pasa al usarlo? | Se gasta |
 | ¿Desde dónde sale? | Donde cae |
 | ¿Cuánto cubre? | [MCCKx1] |
+| ¿Qué la hace saltar? | Un enemigo a su alcance |
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -691,6 +692,7 @@
 | ¿Cuántas manos pide? | 1 |
 | ¿Cuántos metros suma? | 0 |
 | ¿Qué le pasa al usarlo? | Se gasta |
+| ¿Qué la hace saltar? | Cruzarlo |
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -720,6 +722,7 @@
 | ¿Qué le pasa al usarlo? | Se gasta |
 | ¿Desde dónde sale? | Donde cae |
 | ¿Cuánto cubre? | [MDESx2] |
+| ¿Qué la hace saltar? | Pisarla |
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -803,6 +806,7 @@
 | ¿Cuántas manos pide? | 1 |
 | ¿Cuántos metros suma? | 0 |
 | ¿Qué le pasa al usarlo? | Se gasta |
+| ¿Qué la hace saltar? | Pisarla |
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |

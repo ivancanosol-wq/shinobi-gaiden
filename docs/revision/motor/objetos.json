@@ -1262,7 +1262,8 @@
      "¿Cuántos metros suma?": "0",
      "¿Qué le pasa al usarlo?": "Se gasta",
      "¿Desde dónde sale?": "Donde cae",
-     "¿Cuánto cubre?": "[MCCKx1]"
+     "¿Cuánto cubre?": "[MCCKx1]",
+     "¿Qué la hace saltar?": "Un enemigo a su alcance"
     },
     "efectos": [
      {
@@ -1332,7 +1333,8 @@
      "¿Cuántos trae?": "10",
      "¿Cuántas manos pide?": "1",
      "¿Cuántos metros suma?": "0",
-     "¿Qué le pasa al usarlo?": "Se gasta"
+     "¿Qué le pasa al usarlo?": "Se gasta",
+     "¿Qué la hace saltar?": "Cruzarlo"
     },
     "efectos": [
      {
@@ -1394,7 +1396,8 @@
      "¿Cuántos metros suma?": "0",
      "¿Qué le pasa al usarlo?": "Se gasta",
      "¿Desde dónde sale?": "Donde cae",
-     "¿Cuánto cubre?": "[MDESx2]"
+     "¿Cuánto cubre?": "[MDESx2]",
+     "¿Qué la hace saltar?": "Pisarla"
     },
     "efectos": [
      {
@@ -1594,7 +1597,8 @@
      "¿Cuántos trae?": "5",
      "¿Cuántas manos pide?": "1",
      "¿Cuántos metros suma?": "0",
-     "¿Qué le pasa al usarlo?": "Se gasta"
+     "¿Qué le pasa al usarlo?": "Se gasta",
+     "¿Qué la hace saltar?": "Pisarla"
     },
     "efectos": [
      {

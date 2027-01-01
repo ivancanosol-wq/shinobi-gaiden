@@ -12,7 +12,7 @@ EFE = {base(f[0]): f for f in filas(sec('### 14.3 ', '### 14.4 ')) if len(f) == 
 EST = {base(f[0]) for f in filas(sec('### 14.4 ', '### 14.5 ')) if len(f) == 4}
 CUANDO = ['Siempre','Al empezar el combate','Al lanzarla','En respuesta','Al cruzarse','Al ganar','Al perder','Al dar','Al dar limpio','Al defenderse','Mientras dure','Cada turno','Al librarse el rival','Al acabar']
 HASTA = ['Al momento','Este turno','Final del turno siguiente','Siguiente comparativa','Mientras dure','Siempre','Lo dice el estado','El combate','La misión']
-MATIZ = ['Ninguno','Opcional','Acumulable','Solo mejoras','Mismo objetivo','Misma técnica','Sin comparativa','Sin reintento','A ciegas','Contra quien lo retiene','A elegir','Solo una','En el siguiente Ataque','En la siguiente acción',
+MATIZ = ['Ninguno','Opcional','Acumulable','Solo mejoras','Mismo objetivo','Misma técnica','Sin comparativa','Sin reintento','A ciegas','Contra quien lo retiene','A elegir','Solo una','Baja 1 por turno','Misma estadística','En el siguiente Ataque','En la siguiente acción',
  'Con manos libres','Única en el turno','Sin mejoras','Igual que el primero','En el segundo siguiente','En el mismo segundo','Solo de 1 acción']
 FUN = ['Ataque','Defensa','Movimiento','Control','Debilitar','Apoyo','Curación','Terreno','Sigilo','Visión','Creación','Buff']
 TEC = {t['nombre'] for _, ts, _ in S for t in ts} | {'Esquiva', 'Bloqueo'} | {f[0] for f in filas(sec('### 14.6 ', '### 14.7 ')) if len(f) == 6}
@@ -112,7 +112,7 @@ POR_CAT = {'Área': {'¿Desde dónde sale?': lambda x: x in ('Usuario', 'Objetiv
  'Proyectil': {'¿Cuántos se lanzan?': lambda x: num(x) or x == '1 por arma'}, # Objeto: armas y herramientas (Ivan, 01-01-2027)
  'Objeto': {'¿Qué Tamaño tiene?': lambda x: x in '0123', '¿Cuántos trae?': num, '¿Cuántas manos pide?': lambda x: x in '012', '¿Cuántos metros suma?': num,
   '¿Qué le pasa al usarlo?': lambda x: x in ('Nada', 'Se gasta', 'Si se arroja, se clava', 'Si se arroja, vuelve')},
- 'Trampa': {'¿Qué la hace saltar?': lambda x: x == 'Lo dice su objeto'},
+ 'Trampa': {'¿Qué la hace saltar?': lambda x: x in ('Lo dice su objeto', 'Un enemigo a su alcance', 'Cruzarlo', 'Pisarla')},
  'Bukijutsu': {'¿Con qué arma?': lambda x: x in ('Ninguna', 'Cualquiera', 'Shurikens o Fūma Shuriken') or re.fullmatch('(Una|Una o varias) (empuñada|arrojada)s?( pequeña| mediana| grande)?', x),
   '¿Cuánta munición gasta?': lambda x: x in ('0', '1', '1 por arma', '1 por objeto')}}
 P.update({q: f for d in POR_CAT.values() for q, f in d.items()})
@@ -167,6 +167,8 @@ for r, ts, ms in S:
             tot += 1
             if not P[q](v): falla(q, v, x['nombre'])
         lleva = set(', '.join([x['preguntas']['¿Qué es?'], x['preguntas']['¿Qué alcance tiene?']]).split(', '))
+        # Lo que va en una trampa dice cómo la hace saltar (Ivan, 31-12-2026)
+        if 'Objeto' in lleva and 'Colocar una trampa' in x['preguntas']['¿Con qué técnica va?']: lleva.add('Trampa')
         toca = {q for c in lleva for q in POR_CAT.get(c, {})}; tiene = {q for d in POR_CAT.values() for q in d} & set(x['preguntas'])
         if toca != tiene: mal.append((x['nombre'], 'preguntas de sus categorías', f'sobran {tiene - toca}, faltan {toca - tiene}'))
         if ('Requisito' in lleva) != (x['preguntas']['¿Qué pide?'] != 'Nada'): mal.append((x['nombre'], 'Requisito', x['preguntas']['¿Qué pide?']))
