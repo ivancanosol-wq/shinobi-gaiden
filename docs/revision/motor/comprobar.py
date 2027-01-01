@@ -87,7 +87,7 @@ def matiz(x):
     def uno(p):
         if p in MATIZ or re.fullmatch(r'\d+ vez por (turno|combate|misión)', p): return True
         m = re.fullmatch(r'\d+ vez por (.+)', p)
-        if m: return m[1] in TEC or m[1] in EST
+        if m: return m[1] in TEC or m[1] in EST or m[1] in COSAS
         if re.fullmatch('Por cada arma( de más| pequeña| mediana| grande)?', p): return True
         if re.fullmatch(r'Hasta (nivel )?\d+', p): return True
         m = re.fullmatch('Por cada (.+) encima', p)

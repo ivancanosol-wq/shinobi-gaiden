@@ -88,9 +88,12 @@ SECCION = [
  o('Píldora soldado','Herramienta, Apoyo, Curación','Tomar una píldora','Usuario','0','5','1',GASTA,[
   f('Recuperar Chakra [4 x Tenketsu]','Solo una'),
   f('Curación [1]','Solo una',sirve='Apoyo, Curación')],mas={'¿Cuántas acciones?':'1'}),
- o('Kit de Trampas','Herramienta, Apoyo, Sigilo, Buff','Colocar una trampa','Usuario','3','5','1',GASTA,[
+ o('Kit de Trampas','Herramienta, Apoyo, Sigilo, Buff, Ataque','Colocar una trampa y Ataque Arrojadizo','Usuario','3','5','1',GASTA,[
   f('Permitir Bukijutsu','Salvo Especialidad'),
-  sigilo('MINTx1','En Ocultar')],mas={'¿Qué la hace saltar?':'Pisarla'}),
+  sigilo('MINTx1','En Ocultar'),
+  f('Golpe sigiloso','Opcional + 1 vez por Kit de Trampas',sirve='Ataque',quien=E,de='Ataque Arrojadizo'),
+  sigilo('MINTx1','En Golpe sigiloso'),
+  f('Romper [Sigilo]','En Golpe sigiloso','Ninguna',U,'Roto','Siempre','Al acabar')],mas={'¿Qué la hace saltar?':'Pisarla'}),
  o('Tetsubishi','Herramienta, Trampa, Ataque, Terreno, Daño por Turno, Estado, Suelo, Corte','Colocar una trampa','Rango, Área, Círculo','1','3','1',GASTA,[
   f('Pegar Tetsubishi',sirve='Ataque',quien=E,cuando='Cada turno'),
   les('MINTx1','Por cada Tetsubishi encima','Cada turno')],mas={'¿Desde dónde sale?':'Donde cae','¿Cuánto cubre?':'[MDESx1]','¿Qué la hace saltar?':'Pisarla'}),

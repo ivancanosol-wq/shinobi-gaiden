@@ -1626,7 +1626,7 @@
     "id": "",
     "nombre": "Kit de Trampas",
     "preguntas": {
-     "¿Qué es?": "Objeto, Herramienta, Apoyo, Sigilo, Buff",
+     "¿Qué es?": "Objeto, Herramienta, Apoyo, Sigilo, Buff, Ataque",
      "¿Cómo afecta?": "Físico",
      "¿Cuánto dura?": "Instantáneo",
      "¿Qué alcance tiene?": "Usuario",
@@ -1638,7 +1638,7 @@
      "¿Cuánto tarda en prepararse?": "Nada",
      "¿Cuántas acciones?": "0",
      "¿Qué nivel?": "Ninguno",
-     "¿Con qué técnica va?": "Colocar una trampa",
+     "¿Con qué técnica va?": "Colocar una trampa y Ataque Arrojadizo",
      "¿Cómo va con ella?": "Además",
      "¿Qué pide?": "Nada",
      "¿Cooldown?": "Ninguno",
@@ -1670,6 +1670,36 @@
       "¿A quién?": "Usuario",
       "¿Qué estado da?": "Ninguno",
       "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Ataque Arrojadizo",
+      "¿Qué efecto?": "Golpe sigiloso",
+      "¿Con qué matiz?": "Opcional + 1 vez por Kit de Trampas",
+      "¿Para qué sirve?": "Ataque",
+      "¿A quién?": "Enemigos",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al lanzarla",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "+[MINTx1] de Sigilo",
+      "¿Con qué matiz?": "En Golpe sigiloso",
+      "¿Para qué sirve?": "Apoyo, Buff",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Ninguno",
+      "¿Hasta cuándo?": "Al momento"
+     },
+     {
+      "¿Cuándo?": "Al acabar",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Romper [Sigilo]",
+      "¿Con qué matiz?": "En Golpe sigiloso",
+      "¿Para qué sirve?": "Ninguna",
+      "¿A quién?": "Usuario",
+      "¿Qué estado da?": "Roto",
+      "¿Hasta cuándo?": "Siempre"
      }
     ]
    },

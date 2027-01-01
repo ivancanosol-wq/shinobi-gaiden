@@ -795,7 +795,7 @@
 
 | Pregunta | Respuesta |
 | --- | --- |
-| ¿Qué es? | Objeto, Herramienta, Apoyo, Sigilo, Buff |
+| ¿Qué es? | Objeto, Herramienta, Apoyo, Sigilo, Buff, Ataque |
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Usuario |
 | ¿Con qué se hace? | Brazos |
@@ -803,7 +803,7 @@
 | ¿Cuánto tarda en prepararse? | Nada |
 | ¿Cuántas acciones? | 0 |
 | ¿Qué nivel? | Ninguno |
-| ¿Con qué técnica va? | Colocar una trampa |
+| ¿Con qué técnica va? | Colocar una trampa y Ataque Arrojadizo |
 | ¿Cómo va con ella? | Además |
 | ¿Cooldown? | Ninguno |
 | ¿Qué Tamaño tiene? | 3 |
@@ -817,6 +817,9 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Al lanzarla | Esta | Permitir Bukijutsu | Salvo Especialidad | Apoyo | Usuario | Ninguno | Al momento |
 | Al lanzarla | Esta | +[MINTx1] de Sigilo | En Ocultar | Apoyo, Buff | Usuario | Ninguno | Al momento |
+| Al lanzarla | Ataque Arrojadizo | Golpe sigiloso | Opcional + 1 vez por Kit de Trampas | Ataque | Enemigos | Ninguno | Al momento |
+| Al lanzarla | Esta | +[MINTx1] de Sigilo | En Golpe sigiloso | Apoyo, Buff | Usuario | Ninguno | Al momento |
+| Al acabar | Esta | Romper [Sigilo] | En Golpe sigiloso | Ninguna | Usuario | Roto | Siempre |
 
 ### Tetsubishi · Acción
 
