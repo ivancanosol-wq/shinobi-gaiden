@@ -12,7 +12,7 @@ EFE = {base(f[0]): f for f in filas(sec('### 14.3 ', '### 14.4 ')) if len(f) == 
 EST = {base(f[0]) for f in filas(sec('### 14.4 ', '### 14.5 ')) if len(f) == 4}
 CUANDO = ['Siempre','Al empezar el combate','Al lanzarla','En respuesta','Al cruzarse','Al ganar','Al perder','Al dar','Al dar limpio','Al defenderse','Mientras dure','Cada turno','Al librarse el rival','Al acabar']
 HASTA = ['Al momento','Este turno','Final del turno siguiente','Siguiente comparativa','Mientras dure','Siempre','Lo dice el estado','El combate','La misión']
-MATIZ = ['Ninguno','Opcional','Acumulable','Solo mejoras','Mismo objetivo','Misma técnica','Sin comparativa','Sin reintento','A ciegas','Contra quien lo retiene','A elegir','En el siguiente Ataque','En la siguiente acción',
+MATIZ = ['Ninguno','Opcional','Acumulable','Solo mejoras','Mismo objetivo','Misma técnica','Sin comparativa','Sin reintento','A ciegas','Contra quien lo retiene','A elegir','Solo una','En el siguiente Ataque','En la siguiente acción',
  'Con manos libres','Única en el turno','Sin mejoras','Igual que el primero','En el segundo siguiente','En el mismo segundo','Solo de 1 acción']
 FUN = ['Ataque','Defensa','Movimiento','Control','Debilitar','Apoyo','Curación','Terreno','Sigilo','Visión','Creación','Buff']
 TEC = {t['nombre'] for _, ts, _ in S for t in ts} | {'Esquiva', 'Bloqueo'} | {f[0] for f in filas(sec('### 14.6 ', '### 14.7 ')) if len(f) == 6}
@@ -136,7 +136,7 @@ def falla(q, x, donde):
     else: mal.append((donde, q, x))
 COL = ['¿Cuándo?','¿De qué?','¿Qué efecto?','¿Con qué matiz?','¿Para qué sirve?','¿A quién?','¿Qué estado da?','¿Hasta cuándo?']
 C = [cuando, lambda x: x == 'Esta' or x in ARMAS or tec(x) or x in EST or lista(x), efecto, matiz, lambda x: x == 'Ninguna' or cats(x), cats,
-     lambda x: x == 'Ninguno' or all(e in EST for e in x.split(' o ')), lambda x: x in HASTA or (x.startswith('Mientras dure ') and x[13:].strip() in EST) or re.fullmatch(r'\d+ turnos?', x)]
+     lambda x: x == 'Ninguno' or all(e in EST for e in x.split(' o ')), lambda x: x in HASTA or (x.startswith('Mientras dure ') and x[13:].strip() in EST) or re.fullmatch(r'\d+ (turno|segundo)s?', x)]
 tot, mal = 0, []
 def fila(n, f):
     global tot

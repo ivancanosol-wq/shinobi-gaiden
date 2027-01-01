@@ -1168,6 +1168,7 @@ Un efecto puede llevar uno o varios, unidos con «+». El número del efecto no 
 | A ciegas | El jugador elige en qué segundo lo usa, sin que la app le avise de si le llega algo. Si no llega nada, solo pierde el movimiento de ese segundo |
 | Acumulable | Se suma a lo que ya haya de ese efecto |
 | A elegir | El jugador elige cuál de los que nombra |
+| Solo una | De todas las filas que lo llevan, el jugador elige una cada vez que la usa |
 | En lugar de [efecto] | Sustituye a ese efecto |
 | En Rango, En Área | En un Aumento de alcance: alarga solo la distancia, o agranda solo el área |
 | En [técnica o efecto] | Solo cuenta para lo que nombra |

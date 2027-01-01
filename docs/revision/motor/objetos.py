@@ -25,8 +25,6 @@ A, AC = 'Arma, Ataque, Estado', 'Arma, Ataque, Corte, Estado'
 ACTIVA = 'En Activar un objeto'
 CON_SELLO = ' + Con un Sello explosivo unido'
 PROPUESTAS = [
- (2,'¿Con qué matiz?','Solo una'),
- (3,'¿Hasta cuándo?',r'\d+ segundos'),
  (4,'¿Con qué matiz?',r'Hasta nivel \d'),
  (5,'¿Con qué matiz?','Baja 1 por turno|Misma estadística'),
  (6,'¿Con qué matiz?','Por cada Tetsubishi encima'),(6,'¿Qué la hace saltar?','Pisarla')]
@@ -37,8 +35,8 @@ SECCION = [
  o('Fūma Shuriken',AC,MANO+' y '+TIRO,MR,'2','1','1',CLAVA,[sang('MDES+MFUE'),les('MFUEx2')]),
  o('Kunai',AC,MANO+' y '+TIRO,MR,'1','3','1',CLAVA,[sang('MDESx2'),les('MFUEx1'),les('MFUEx1','En Melee + Acumulable')]),
  o('Kunai Granada',AC+', Activable',MANO3+' y '+TIRO+' y Activar un objeto',MR+', Área, Círculo','3','1','1',CLAVA,[
-  sang('MFUEx3','Opcional'),
-  les('MFUEx3','En lugar de Sangrado'),
+  sang('MFUEx3','Solo una'),
+  les('MFUEx3','Solo una'),
   sang('MFUEx3','Acumulable','Al dar'+CON_SELLO),
   f('Aumento de alcance [MFUEx1]','En Sello explosivo',AB,cuando='Al lanzarla'+CON_SELLO),
   f('Romper [Sangrado]',ACTIVA,'Ninguna',U,'Roto','El combate','Al acabar'),
