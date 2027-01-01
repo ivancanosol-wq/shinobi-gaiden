@@ -47,7 +47,8 @@ export function acompanantes(c: Combate, p: Participante, golpe: string): Acompa
       }
     if (tiene(ICHI_NI)) lista.push({ id: ICHI_NI, nombre: "Ichi-Ni", detalle: "Si este golpe da al entablar, detrás va un Golpe Fuerte sigiloso en la misma acción, con su Chakra" });
   }
-  if (golpe === GOLPE_FUERTE && tiene(ZUTSU)) lista.push({ id: ZUTSU, nombre: "Zutsū Uchi", detalle: "A la cabeza: si entra limpio, causa Mareo. Solo fuera del entablado", ...(p.entablado ? { motivo: "Solo fuera del entablado." } : {}) });
+  // Segundo a segundo, para entonces puede haber roto el entablado: se sabe al lanzarlo.
+  if (golpe === GOLPE_FUERTE && tiene(ZUTSU)) lista.push({ id: ZUTSU, nombre: "Zutsū Uchi", detalle: "A la cabeza: si entra limpio, causa Mareo. Solo fuera del entablado", ...(p.entablado && !c.iniciativas ? { motivo: "Solo fuera del entablado." } : {}) });
   if (golpe === AGARRE && tiene(SEKKO)) lista.push({ id: SEKKO, nombre: "Sekkō Inyō", detalle: "Si entabláis y lo agarras, cuenta como un sello de mano en vez de darte ventaja" });
   return lista;
 }

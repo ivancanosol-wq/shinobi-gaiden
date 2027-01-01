@@ -172,6 +172,44 @@ describe('Especialidades de Taijutsu en las ventanas', () => {
     expect(visto.join(' ')).toMatch(/agarras a Yami y ganas ventaja/);
   });
 
+  it('Zutsū Uchi declarada estando entablado: se mira en su segundo', async () => {
+    const s = await mesa([...Object.values(DE).flat()], { antes: false });
+    const agarre = (segundo: number) => ({ segundo, herramienta: 'tecnica_npc', entrada: { npc: 'Yami', id: 'TAIJ003R', mejoras: [] }, objetivo: 'Hinoka' });
+    await juega(s, [await lanza(s, 'TAIJ001R')], [], { acciones: [agarre(1)], defensas: [] });
+    expect(s.yo.entablado).toBe('Yami');
+    const fuerte = await lanza(s, 'TAIJ002R', { con: [{ id: 'TAIJ201E' }] });
+    s.turno();
+    delete s.c.enCurso;
+    // El Golpe Rápido con Ichi-Ni vence al Agarre y rompe el entablado: después, a la cabeza.
+    const fuera = await juega(s, [await lanza(s, 'TAIJ001R', { con: [{ id: 'TAIJ202E' }] }), fuerte], [], { acciones: [agarre(1)], defensas: [] });
+    expect(s.yo.entablado, fuera.join(' ')).toBeFalsy();
+    expect(fuera.join(' ')).toMatch(/Golpe Fuerte con Zutsū Uchi/);
+    const n = await mesa([...Object.values(DE).flat()], { antes: false });
+    await juega(n, [await lanza(n, 'TAIJ001R')], [], { acciones: [agarre(1)], defensas: [] });
+    n.turno();
+    delete n.c.enCurso;
+    const dentro = await juega(n, [await lanza(n, 'TAIJ002R', { con: [{ id: 'TAIJ201E' }] })], [], { acciones: [], defensas: [] });
+    expect(dentro.join(' ')).toMatch(/Zutsū Uchi no sale: seguís entablados/);
+    expect(n.yami.vida).toBeLessThan(5000 - 37);
+  });
+
+  it('un rival usa sus especialidades de Taijutsu: Ichi-Ni, Rensoku Dageki y Uke Nagashi', async () => {
+    const de = (id: string, con: string[]) => ({ acciones: [{ segundo: 1, herramienta: 'tecnica_npc', entrada: { npc: 'Yami', id, mejoras: [], con }, objetivo: 'Hinoka' }], defensas: [] });
+    const ichi = await mesa([], { antes: false, npc: ['TAIJ202E'] });
+    const visto = await juega(ichi, [await lanza(ichi, 'TAIJ003R')], [], de('TAIJ001R', ['TAIJ202E']));
+    expect(visto.join(' ')).toMatch(/Yami encadena un Golpe Fuerte \(Ichi-Ni\)/);
+    expect(ichi.yo.vida, ichi.c.enCurso!.hecho.join(' ')).toBe(5000 - 37 - 75);
+    expect(ichi.yo.entablado).toBeFalsy();
+    const ren = await mesa([], { antes: false, npc: ['TAIJ103E'] });
+    const golpes = await juega(ren, [], [], de('TAIJ001R', ['TAIJ103E']));
+    expect(golpes.filter((x) => /encadena otro Golpe Rápido/.test(x))).toHaveLength(4);
+    const uke = await mesa([], { antes: false, npc: ['TAIJ101E'] });
+    const para = await juega(uke, [await lanza(uke, 'TAIJ001R')], [], de('TAIJ001R', ['TAIJ101E']));
+    expect(para.join(' ')).toMatch(/Uke Nagashi para el golpe/);
+    expect(uke.yami.vida).toBe(5000);
+    expect(uke.yo.vida).toBe(5000 - 37);
+  });
+
   it('Uke Nagashi: activa la defensa elegida antes del golpe, y si pierde el intercambio, para', async () => {
     const s = await mesa();
     await s.el('TAIJ002R', { mejoras: [0, 3, 4, 5] });

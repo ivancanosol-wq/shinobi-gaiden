@@ -32,6 +32,7 @@ import {
   contraQuienes,
   esperarHasta,
   MANIOBRAS,
+  golpesDeCadena,
   OCULTARSE,
   interrumpe,
   loDelSegundo,
@@ -62,7 +63,7 @@ import {
 import { ErrorHerramienta, type Herramienta } from './claude.js';
 import { combateDe, guardarCombate } from './herramientas/combate.js';
 import { herramientasSesion, type ContextoHerramientas } from './herramientas/sesion.js';
-import { activarDefensa, conLaDefensa, defensaDeUke, entradaDe, golpeDeCadena, golpeDeIchiNi, golpesDeMas, resumen } from './turno-pj.js';
+import { activarDefensa, conLaDefensa, defensaDeUke, entradaDe, golpeDeCadena, golpeDeIchiNi, golpesDeMas, resumen, sinZutsuEntablado } from './turno-pj.js';
 import { problemaDeEntrada } from './validar-entrada.js';
 
 /** Quienes declaran después que el jugador: a ellos les toca ahora. */
@@ -104,6 +105,38 @@ const conSegundo = (a: AccionDeNpc): Record<string, unknown> =>
 const repiteGolpe = (plan: PlanDeNpc, a: AccionDeNpc): boolean =>
   MANIOBRAS.includes(String(a.entrada.id)) && plan.acciones.some((x) => x.segundo < a.segundo && x.entrada.id === a.entrada.id && autorDe(x) === autorDe(a));
 
+const RENSOKU = 'TAIJ103E';
+const ICHI_NI = 'TAIJ202E';
+const UKE_NAGASHI = 'TAIJ101E';
+const ZUTSU_UCHI = 'TAIJ201E';
+/** Lo que sigue a su Golpe Rápido en la misma acción (maniobras.ts): los golpes de Rensoku Dageki y el de Ichi-Ni. */
+interface Cadena {
+  quedan: number;
+  golpe: Record<string, unknown>;
+  fuerte: Record<string, unknown> | null;
+}
+/**
+ * El golpe de Taijutsu de un rival, con sus especialidades en «con», como las del jugador: Rensoku Dageki e Ichi-Ni van
+ * detrás, Uke Nagashi activa antes su Bloqueo o su Esquiva y Zutsū Uchi no va si siguen entablados.
+ */
+function golpeDeNpc(c: Combate, a: AccionDeNpc): { accion: AccionDeNpc; cadena?: Cadena; activa?: string[] } {
+  const con = Array.isArray(a.entrada.con) ? (a.entrada.con as unknown[]).map(String) : [];
+  const p = buscarParticipante(c, String(a.entrada.npc ?? ''));
+  if (a.herramienta !== 'tecnica_npc' || !p || !con.length || !MANIOBRAS.includes(String(a.entrada.id))) return { accion: a };
+  const falta = con.find((x) => [RENSOKU, ICHI_NI].includes(x) && !p.especialidades?.includes(x));
+  if (falta) throw new ErrorHerramienta(`${p.nombre} no tiene esa especialidad (${falta}).`);
+  const rapido = a.entrada.id === 'TAIJ001R';
+  const quedan = con.filter((x) => !(rapido && [RENSOKU, ICHI_NI].includes(x)) && !(x === ZUTSU_UCHI && p.entablado));
+  const base = { npc: p.nombre, mejoras: [] };
+  return {
+    accion: { ...a, entrada: { ...a.entrada, con: quedan } },
+    ...(rapido && con.some((x) => x === RENSOKU || x === ICHI_NI)
+      ? { cadena: { quedan: con.includes(RENSOKU) ? golpesDeCadena(p) : 0, golpe: { ...a.entrada, con: [RENSOKU] }, fuerte: con.includes(ICHI_NI) ? { ...base, id: 'TAIJ002R', con: [ICHI_NI] } : null } }
+      : {}),
+    ...(con.includes(UKE_NAGASHI) && !p.bloqueo && !p.esquiva ? { activa: [ID_BLOQUEO, ID_ESQUIVA].filter((id) => !p.cooldowns[id]) } : {}),
+  };
+}
+
 /** Juega en una copia lo que declaran, para que el motor diga ya lo que no puede ser. */
 async function probarPlanes(ctx: ContextoHerramientas, planes: PlanDeNpc[]): Promise<{ mal: string[]; buenas: Set<AccionDeNpc> }> {
   const copia = ensayo(ctx);
@@ -118,7 +151,9 @@ async function probarPlanes(ctx: ContextoHerramientas, planes: PlanDeNpc[]): Pro
           continue;
         }
         try {
-          await ejecutar(copia, a.herramienta, structuredClone(conSegundo(a)));
+          const g = golpeDeNpc(combateDe(copia)!, a);
+          if (g.activa?.[0]) await ejecutar(copia, 'tecnica_npc', { npc: a.entrada.npc, id: g.activa[0], mejoras: [], reaccion: true });
+          await ejecutar(copia, a.herramienta, structuredClone(conSegundo(g.accion)));
           buenas.add(a);
         } catch (e) {
           if (!(e instanceof ErrorHerramienta)) throw e;
@@ -172,7 +207,7 @@ export function herramientaDeclararRivales(ctx: ContextoHerramientas, toca: { de
     definicion: {
       name: 'declarar_rivales',
       description:
-        'Solo cuando te lo pida el contexto (<declarar>): los que declaran después que el jugador deciden de una vez sus tres segundos y el motor los juega uno a uno, sin volver a preguntarte. acciones: qué hace en cada segundo, con la misma herramienta y la misma entrada que usarías (tecnica_npc, mover, herramienta, regenerar_chakra, concentrarse, invocacion, senjutsu o tirada_sigilo), sin «segundo» ni «desde» dentro: el segundo va fuera. Una acción por segundo y, aparte, un movimiento por segundo (mover con segundos 1, una entrada para cada uno). objetivo: contra quién va, si es un golpe cuerpo a cuerpo. Si algo lo hace oculto (Hide, uno por turno), pon además tirada_sigilo en ese mismo segundo, justo detrás de la técnica o, con moverse true, antes de mover y gastando su acción: el motor tira y el jugador no lo ve si pasa inadvertido. Una técnica con la que se defiende va con reaccion true en su entrada y en el segundo del ataque. defensas: cómo se defiende en cada segundo, por orden de preferencia (esquiva, bloqueo, choque, reflejo, ninguna): el motor usa la primera que pueda, elige hacia dónde se aparta y activa solo la Esquiva o el Bloqueo; choque y reflejo piden su técnica en acciones. En el segundo en que bloquea no actúa, y en el que esquiva no anda.',
+        'Solo cuando te lo pida el contexto (<declarar>): los que declaran después que el jugador deciden de una vez sus tres segundos y el motor los juega uno a uno, sin volver a preguntarte. acciones: qué hace en cada segundo, con la misma herramienta y la misma entrada que usarías (tecnica_npc, mover, herramienta, regenerar_chakra, concentrarse, invocacion, senjutsu o tirada_sigilo), sin «segundo» ni «desde» dentro: el segundo va fuera. Una acción por segundo y, aparte, un movimiento por segundo (mover con segundos 1, una entrada para cada uno). objetivo: contra quién va, si es un golpe cuerpo a cuerpo. Si algo lo hace oculto (Hide, uno por turno), pon además tirada_sigilo en ese mismo segundo, justo detrás de la técnica o, con moverse true, antes de mover y gastando su acción: el motor tira y el jugador no lo ve si pasa inadvertido. Una técnica con la que se defiende va con reaccion true en su entrada y en el segundo del ataque. defensas: cómo se defiende en cada segundo, por orden de preferencia (esquiva, bloqueo, choque, reflejo, ninguna): el motor usa la primera que pueda, elige hacia dónde se aparta y activa solo la Esquiva o el Bloqueo; choque y reflejo piden su técnica en acciones. Las especialidades de Taijutsu van en «con» del golpe: con Golpe Rápido, Rensoku Dageki (TAIJ103E) e Ichi-Ni (TAIJ202E), y el motor lanza detrás los golpes que siguen; con Uke Nagashi (TAIJ101E) activa solo su defensa. En el segundo en que bloquea no actúa, y en el que esquiva no anda.',
       input_schema: {
         type: 'object',
         properties: {
@@ -379,9 +414,11 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
     c.participantes
       .filter((p) => !delBandoPJ(c, p) && !p.escapado && !estaInconsciente(p) && nombreALaVista(c, p) === nombre)
       .sort((a, b) => (desde.pos && a.pos && b.pos ? distanciaEntre(desde.pos, a.pos) - distanciaEntre(desde.pos, b.pos) : 0))[0];
-  /** El Golpe Rápido detrás del que van los de Rensoku Dageki o el de Ichi-Ni. */
-  let cadena: { t: LanzaPlan; quedan: number } | null = null;
-  const lanzarSuya = async (t: LanzaPlan, reaccion: boolean): Promise<boolean> => {
+  /** De quién es el Golpe Rápido detrás del que van los de Rensoku Dageki o el de Ichi-Ni. */
+  const cadenas = new Map<string, Cadena>();
+  const lanzarSuya = async (pedida: LanzaPlan, reaccion: boolean): Promise<boolean> => {
+    const t = pedida.clon ? pedida : sinZutsuEntablado(pedida, pj);
+    if (t !== pedida) sucesos.push('Zutsū Uchi no sale: seguís entablados. Va el Golpe Fuerte solo.');
     const refuerza = refuerzaCon(pj, t.id);
     const van = (t.con ?? []).filter((x) => !x.veces && x.id !== 'TAIJ202E').map((x) => x.nombre);
     const { nombre, entrada } = herramientaDe(t, pj.nombre, reaccion || refuerza);
@@ -418,7 +455,7 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
     }
     sucesos.push(t.id === OCULTARSE ? (salio.r.resultado === 'Detectada' ? 'Intentas moverte oculto, pero te ven.' : 'Te mueves oculto: no saben dónde estás.') : `${t.clon ? `${quien.nombre} usa` : 'Usas'} ${t.nombre}${van.length ? ` con ${van.join(' y ')}` : ''}.`);
     if (t.contra && c.ultimoAtaque !== antes) ultimoDe(quien.nombre)!.contra = deVista(t.contra, quien)?.nombre ?? t.contra;
-    if (!t.clon && (golpesDeMas(t) || golpeDeIchiNi(t))) cadena = { t, quedan: golpesDeMas(t) };
+    if (!t.clon && (golpesDeMas(t) || golpeDeIchiNi(t))) cadenas.set(pj.nombre, { quedan: golpesDeMas(t), golpe: golpeDeCadena(t), fuerte: golpeDeIchiNi(t) });
     // Una cura que no dice a quién es para él.
     if (!t.clon && pj.ultima?.id === t.id && tieneCuracion(pj.ultima.efectos)) await usar('aplicar_curacion', { usuario: pj.nombre, objetivo: pj.nombre }, `${pj.nombre} se cura`, true);
     if (t.sombra) e.sombra = { segundo: s + 1, lanza: t };
@@ -449,8 +486,11 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
     const antes = c.ultimoAtaque;
     const autor = buscarParticipante(c, String(autorDe(a) ?? npc)) ?? buscarParticipante(c, npc)!;
     if (estaInconsciente(autor) || autor.escapado) return;
-    const salio = await usar(a.herramienta, conSegundo(a), `${autor.nombre} (${a.herramienta}${typeof a.entrada.id === 'string' ? ` ${a.entrada.id}` : ''})`);
+    const g = golpeDeNpc(c, a);
+    for (const id of g.activa ?? []) if ((await usar('tecnica_npc', { npc: autor.nombre, id, mejoras: [], reaccion: true }, `${autor.nombre} activa ${id === ID_BLOQUEO ? 'el Bloqueo' : 'la Esquiva'} para Uke Nagashi`, true)).ok) break;
+    const salio = await usar(a.herramienta, conSegundo(g.accion), `${autor.nombre} (${a.herramienta}${typeof a.entrada.id === 'string' ? ` ${a.entrada.id}` : ''})`);
     if (!salio.ok) return;
+    if (g.cadena) cadenas.set(autor.nombre, g.cadena);
     if (a.objetivo && c.ultimoAtaque !== antes) ultimoDe(autor.nombre)!.contra = a.objetivo;
     const t = esReaccion(a) ? autor.reaccion : autor.ultima;
     if (a.herramienta === 'tecnica_npc' && t) lanzado.push({ autor, t });
@@ -506,8 +546,8 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
       // Un choque que sigue empujando se decide el turno que viene.
       if (x.forcejeo) salta.push(x);
       // Si han entablado, el que se resolvía puede ser el del rival.
-      if (cadena && x.atacante === pj.nombre && x.tecnica.id === 'TAIJ001R') await encadenar(contra);
-      else if (cadena && contra === pj.nombre && pj.entablado === x.atacante) await encadenar(x.atacante);
+      if (cadenas.has(x.atacante) && x.tecnica.id === 'TAIJ001R') await encadenar(x.atacante, contra);
+      if (cadenas.has(contra) && buscarParticipante(c, contra)?.entablado === x.atacante) await encadenar(contra, x.atacante);
       continue;
     }
     if (NO_LLEGA.test(hecho.motivo)) {
@@ -532,29 +572,29 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
   if (s < SEGUNDOS) for (const p of c.participantes) if (p.aturdido && !antesAturdido.has(p.nombre)) visto(p, p.esPJ ? 'Estás aturdido: no haces nada más este turno.' : `${p.nombre} está aturdido: no hace nada más este turno.`);
 
   /** Tras el Golpe Rápido, en la misma acción: Rensoku Dageki si no han entablado, Ichi-Ni si ha dado al entablar (maniobras.ts). */
-  async function encadenar(contra: string): Promise<void> {
-    const { t } = cadena!;
-    const fuerte = golpeDeIchiNi(t);
+  async function encadenar(quien: string, contra: string): Promise<void> {
+    const va = cadenas.get(quien)!;
+    const p = buscarParticipante(c!, quien);
+    const o = buscarParticipante(c!, contra);
     const suceso = async (entrada: Record<string, unknown>, nombre: string, que: string): Promise<boolean> => {
-      pj!.enElSegundo = s;
-      const r = await usar('usar_tecnica', entrada, `${pj!.nombre} encadena ${nombre} (${que})`);
-      delete pj!.enElSegundo;
-      if (r.ok) ultimoDe(pj!.nombre)!.contra = contra;
-      sucesos.push(r.ok ? `Encadenas ${nombre} (${que}).` : `${que} no sigue: ${textoALaVista(c!, r.motivo)}`);
+      p!.enElSegundo = s;
+      const r = await usar(p!.esPJ ? 'usar_tecnica' : 'tecnica_npc', entrada, `${quien} encadena ${nombre} (${que})`);
+      delete p!.enElSegundo;
+      if (r.ok) ultimoDe(quien)!.contra = contra;
+      if (p!.esPJ) sucesos.push(r.ok ? `Encadenas ${nombre} (${que}).` : `${que} no sigue: ${textoALaVista(c!, r.motivo)}`);
+      else if (r.ok) visto(p!, `${quien} encadena ${nombre} (${que}).`);
       return r.ok;
     };
-    const o = buscarParticipante(c!, contra);
-    if (!o || o.escapado || estaInconsciente(o) || estaInconsciente(pj!)) cadena = null;
-    else if (pj!.entablado) {
-      const falta = cadena!.quedan;
-      cadena = null;
-      if (fuerte && pj!.trasRapido) await suceso(fuerte, 'un Golpe Fuerte', 'Ichi-Ni');
-      else if (fuerte) sucesos.push('Ichi-Ni no sale: tu Golpe Rápido no ha dado al entablar.');
-      else if (falta) sucesos.push('Rensoku Dageki no sale: habéis entablado Taijutsu.');
-    } else if (cadena!.quedan > 0) {
-      cadena = { t, quedan: cadena!.quedan - 1 };
-      if (!(await suceso(golpeDeCadena(t), 'otro Golpe Rápido', 'Rensoku Dageki'))) cadena = null;
-    } else cadena = null;
+    if (!p || !o || o.escapado || estaInconsciente(o) || estaInconsciente(p)) cadenas.delete(quien);
+    else if (p.entablado) {
+      cadenas.delete(quien);
+      if (va.fuerte && p.trasRapido) await suceso(va.fuerte, 'un Golpe Fuerte', 'Ichi-Ni');
+      else if (va.fuerte && p.esPJ) sucesos.push('Ichi-Ni no sale: tu Golpe Rápido no ha dado al entablar.');
+      else if (va.quedan && p.esPJ) sucesos.push('Rensoku Dageki no sale: habéis entablado Taijutsu.');
+    } else if (va.quedan > 0) {
+      cadenas.set(quien, { ...va, quedan: va.quedan - 1 });
+      if (!(await suceso(va.golpe, 'otro Golpe Rápido', 'Rensoku Dageki'))) cadenas.delete(quien);
+    } else cadenas.delete(quien);
   }
 
   /** Un intercambio del entablado sin daño: qué ha pasado (combate/entablar.ts). */

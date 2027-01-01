@@ -209,7 +209,7 @@ const conSellos = (t: { id: string; naturaleza: string }) => !/^(TAIJ|BUKI|DEFE|
 /** Sellos que hay que reunir con Sekkō Inyō. */
 const sellosMinimos = (p: Participante) => Math.max(1, formula(p, condicionDeTabla(SEKKO, "Sellos")));
 /** Los golpes que puede encadenar con Rensoku Dageki. */
-const golpesDeCadena = (p: Participante) => Math.max(1, formula(p, formulaDeTabla(RENSOKU, "Encadenar Golpe Rápido")));
+export const golpesDeCadena = (p: Participante) => Math.max(1, formula(p, formulaDeTabla(RENSOKU, "Encadenar Golpe Rápido")));
 
 /** Sekkō Inyō: ya tiene hechos los sellos de ese jutsu. */
 export const sellosListos = (p: Participante, t: { id: string; naturaleza: string }): boolean =>
