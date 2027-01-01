@@ -59,7 +59,7 @@ export function ElegirTecnica({ clave, contra, quedan = 3, onElegir, onCancelar 
   const [busca, setBusca] = useState('');
   const lista = (opciones.data?.tecnicas ?? []).filter((t) => !(contra && t.id === ID_CHOQUE) && sinTildes(`${t.nombre} ${t.arbol}`).includes(sinTildes(busca.trim())));
   const conChoque = (t: TecnicaCombate) => !!contra && !!t.choca && !contra.conChoque && !contra.noChoca;
-  const detalle = (t: TecnicaCombate) => (SIN_CHAKRA.test(t.id) ? t.arbol : `${t.arbol} · ${t.chakra} de Chakra${t.gratis ? ' · sellos ya hechos, sin gastar acción' : ''}${conChoque(t) ? ' · antes, Choque: 2 acciones' : ''}`);
+  const detalle = (t: TecnicaCombate) => (SIN_CHAKRA.test(t.id) ? t.arbol : t.nota ? [t.chakra ? `${t.chakra} de Chakra` : null, t.nota].filter(Boolean).join(' · ') : `${t.arbol} · ${t.chakra} de Chakra${t.gratis ? ' · sellos ya hechos, sin gastar acción' : ''}${conChoque(t) ? ' · antes, Choque: 2 acciones' : ''}`);
   const motivo = (t: TecnicaCombate) => (contra && t.choca && contra.noChoca ? contra.noChoca : conChoque(t) && quedan < 2 ? 'Antes hay que lanzar Choque y solo te queda 1 acción.' : t.clones ? undefined : t.motivo);
   return (
     <>

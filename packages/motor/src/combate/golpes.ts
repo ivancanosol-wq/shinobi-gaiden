@@ -10,6 +10,7 @@
  * Decisiones de Claude: si el rival está lejos, el Golpe Rápido no hace nada; las
  * armas arrojadas no son un jutsu; atacar antes a otro pierde el sigilo del Golpe Fuerte.
  */
+import { buscarParticipante } from "./preparar.js";
 import { loNotaDentro } from "./explorador.js";
 import { sigiloAnte, visionAnte } from "./rastro.js";
 import { resolverUltima, type Defensa, type ResultadoAtaque } from "./ataque.js";
@@ -105,7 +106,8 @@ export function sigiloTrasGolpeFuerte(c: Combate, atq: Participante, obj: Partic
 
 /** Kage Shuriken: el segundo lanzamiento va oculto en la sombra del primero. */
 export function sigiloDeKageShuriken(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, defensa: Defensa): string | null {
-  if (t.id !== KAGE_SHURIKEN || defensa === "fuera_de_alcance" || obj.sorpresa?.de === atq.nombre || atq === obj) return null;
+  if (t.id !== KAGE_SHURIKEN || defensa === "fuera_de_alcance" || obj.sorpresa?.de === atq.nombre || atq === obj || t.vistaPor?.includes(obj.nombre)) return null;
+  t.vistaPor = [...(t.vistaPor ?? []), obj.nombre];
   return tirarSinVerse(c, atq, obj, "Oculto en la sombra del primer lanzamiento");
 }
 
@@ -126,6 +128,28 @@ export function sigiloDeKawamawari(c: Combate, atq: Participante, obj: Participa
   if (!x || !juntosCon(c, x).some((y) => y.atacante === obj.nombre && y.evadidoEnElSitio?.includes(atq.nombre))) return null;
   t.vistaPor = [...(t.vistaPor ?? []), obj.nombre];
   return tirarSinVerse(c, atq, obj, "Kawamawari");
+}
+
+/** La tirada de Sigilo de lo que va oculto sin un Hide, una vez por rival. */
+export const sigiloDelGolpe = (c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, defensa: Defensa): string | null =>
+  sigiloDeManiobra(c, atq, obj, t, defensa) ?? sigiloDeKawamawari(c, atq, obj, t, defensa) ?? sigiloTrasGolpeFuerte(c, atq, obj, defensa) ?? sigiloDeKageShuriken(c, atq, obj, t, defensa);
+
+/** La misma, antes de que el objetivo pague su defensa: si no lo ve venir, no la gasta. */
+export function sigiloSinHide(c: Combate, x: Pendiente, obj: Participante): string | null {
+  const atq = buscarParticipante(c, x.atacante);
+  if (!atq) return null;
+  const previa = atq.ultima;
+  atq.ultima = x.tecnica;
+  try {
+    return sigiloDelGolpe(c, atq, obj, x.tecnica, "ninguna");
+  } finally {
+    atq.ultima = previa;
+  }
+}
+
+/** Un Agarre, o cualquier control, también es «el siguiente ataque» tras un Golpe Fuerte: gasta su sigilo (Ivan, 1-1-2027). */
+export function gastarSigiloDelGolpeFuerte(atq: Participante, obj: Participante): void {
+  if (atq.trasGolpeFuerte?.contra === obj.nombre) delete atq.trasGolpeFuerte;
 }
 
 function tirarSinVerse(c: Combate, atq: Participante, obj: Participante, como: string, deMas = 0): string {

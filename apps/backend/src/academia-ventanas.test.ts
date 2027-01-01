@@ -228,6 +228,63 @@ describe('Especialidades de Taijutsu en las ventanas', () => {
     expect(antes - n.yo.chakra).toBe(35);
   });
 
+  it('Kōsoku Shime lesiona justo tras el Agarre, antes de que otro golpe del mismo segundo lo suelte (Ivan, 1-1-2027)', async () => {
+    const s = await mesa();
+    s.yami.atributos.FUE = 10;
+    await juega(s, [await lanza(s, 'TAIJ003R'), await lanza(s, 'TAIJ303E')]);
+    const hecho = s.c.enCurso!.hecho;
+    const de = (r: RegExp) => hecho.findIndex((x) => r.test(x));
+    expect(de(/TAIJ303E\) de Hinoka contra Yami/)).toBe(de(/Hinoka lanza Kōsoku Shime/) + 1);
+    expect(s.c.pendientes!.every((x) => x.tecnica.id !== 'TAIJ303E' || x.resueltoContra.length)).toBe(true);
+  });
+
+  it('un rival también puede poner Kōsoku Shime y Kansetsu Dageki detrás de su Agarre', async () => {
+    const s = await mesa(undefined, { npc: ['TAIJ302E', 'TAIJ303E'], antes: false });
+    s.yo.atributos.FUE = 10;
+    const de = (id: string, mas: object = {}) => ({ segundo: 1, herramienta: 'tecnica_npc', entrada: { npc: 'Yami', id, mejoras: [], ...mas }, objetivo: 'Hinoka' });
+    const visto = await juega(s, [], [], { acciones: [de('TAIJ003R'), de('TAIJ303E'), de('TAIJ302E', { variante: 'Brazo' })], defensas: [] });
+    expect(visto.join(' '), s.c.enCurso!.hecho.join('\n')).toMatch(/Kōsoku Shime de Yami: te causa Lesión|Kōsoku Shime de Yami: a Hinoka le causa Lesión/);
+    expect(s.yami.torsion).toBeTruthy();
+    expect(s.yami.acciones).toBe(1);
+    // Sin la especialidad, no.
+    const n = await mesa(undefined, { antes: false });
+    await expect(juega(n, [], [], { acciones: [de('TAIJ003R'), de('TAIJ303E')], defensas: [] })).rejects.toThrow(/no acepta/);
+  });
+
+  it('un rival no paga el Bloqueo ni la Esquiva si no le van a servir', async () => {
+    // No lo ve venir: Kensei No Mōi.
+    const s = await mesa(undefined, { antes: false });
+    s.yami.cuerpoActual.sigilo = 1;
+    const antes = s.yami.chakra;
+    await juega(s, [await lanza(s, 'TAIJ001R', { con: [{ id: 'TAIJ102E' }] }), await lanza(s, 'TAIJ002R')], [], { acciones: [], defensas: [{ segundo: 2, defensa: ['bloqueo', 'esquiva'] }] });
+    expect(s.yami.vida).toBeLessThan(5000);
+    expect([s.yami.chakra, s.yami.bloqueo ?? null, s.yami.esquiva ?? null], s.c.enCurso!.hecho.join('\n')).toEqual([antes, null, null]);
+    // Lo ve: lo paga y le sirve.
+    const b = await mesa(undefined, { antes: false });
+    await juega(b, [await lanza(b, 'TAIJ002R')], [], { acciones: [], defensas: [{ segundo: 1, defensa: ['bloqueo'] }] });
+    expect(b.yami.chakra).toBeLessThan(antes);
+    expect(b.yami.vida).toBe(5000);
+    // La Esquiva no llega al nivel de ese golpe: prueba con el Bloqueo sin pagarla.
+    const n = await mesa(undefined, { antes: false });
+    await juega(n, [await lanza(n, 'TAIJ002R', { mejoras: [3, 4] })], [], { acciones: [], defensas: [{ segundo: 1, defensa: ['esquiva', 'bloqueo'] }] });
+    expect(n.yami.esquiva ?? null).toBeNull();
+    expect(n.yami.bloqueo).toBeTruthy();
+  });
+
+  it('el Agarre es el siguiente ataque tras un Golpe Fuerte: gasta su sigilo', async () => {
+    const s = await mesa();
+    s.yami.atributos.FUE = 10;
+    await juega(s, [await lanza(s, 'TAIJ002R'), await lanza(s, 'TAIJ003R'), await lanza(s, 'TAIJ303E')]);
+    expect(s.yo.trasGolpeFuerte).toBeUndefined();
+    expect(s.c.enCurso!.hecho.join(' ')).toMatch(/su siguiente ataque contra Yami es sigiloso/);
+    expect(s.c.enCurso!.hecho.join(' ')).not.toMatch(/Tras el Golpe Fuerte, Hinoka ataca/);
+  });
+
+  it('Kansetsu Dageki dice en la ventana que es pasiva y solo cambia daño por Lesión', async () => {
+    const o = await opciones(await mesa());
+    expect(o.tecnicas.find((t) => t.id === 'TAIJ302E')!.nota).toMatch(/Pasiva.*lesione en vez de hacer daño/);
+  });
+
   it('la técnica en la que gasta su último Chakra sale y da, y después cae inconsciente (13.3)', async () => {
     const s = await mesa();
     s.yo.chakra = 3;

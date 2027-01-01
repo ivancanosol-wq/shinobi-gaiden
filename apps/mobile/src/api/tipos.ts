@@ -238,6 +238,8 @@ export interface TecnicaCombate extends FormaDeLanzar {
   contra?: string[];
   /** Ya lleva hechos los sellos: no gasta acción. */
   gratis?: true;
+  /** Va con otra cosa (Kansetsu Dageki, Kōsoku Shime): qué hace. */
+  nota?: string;
   /** Los clones tuyos que pueden lanzarla. */
   clones?: string[];
   /** Tus Ninken que ahora no pueden, y por qué. */

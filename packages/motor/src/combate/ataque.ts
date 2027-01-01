@@ -49,7 +49,7 @@ import { devolverGoma, esGoma, reflejoDeGoma } from "./goma.js";
 import { empujeHastaFuera, evadeComoGato, marcarConTenrou } from "./clanes-npc.js";
 import { avanzarConElRival, trasManiobra } from "./maniobras.js";
 import { alBloquear, alcanceDeEsquiva, desaparecer, esquivaLoOculto, menosEmpuje, potencialMaximo, quienLoProtege, reaccionarAlSigilo, suavizar, trasBloquear } from "./defensas.js";
-import { cancelarConGolpeRapido, sigiloDeKageShuriken, sigiloDeKawamawari, sigiloDeManiobra, sigiloTrasGolpeFuerte, trasGolpeFuerte } from "./golpes.js";
+import { cancelarConGolpeRapido, sigiloDelGolpe, trasGolpeFuerte } from "./golpes.js";
 import { APLASTADO, PARO, aguanteContra, VAN_SOLAS, atacarSapo, atacarSerpiente, caerSapo, compartirConYamata, conCabezas, efectosDeParo, enChoque, esEmbestida, objetivoSapo, objetivoSerpiente } from "./sapos-serpientes.js";
 import { desconcentrarAlGolpear } from "./concentrado.js";
 import { trasInterrumpir } from "./interrumpir.js";
@@ -1492,7 +1492,7 @@ function resolverElGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: str
   const t = atq?.ultima;
   if (defensa === "reflejo") return reflejar(c, atq, obj, t ?? undefined, dados);
   if (t && obj?.sorpresa?.de === nombreAtacante && noLoSorprende(obj, t)) delete obj.sorpresa;
-  const trasFuerte = t && atq && obj ? (sigiloDeManiobra(c, atq, obj, t, defensa) ?? sigiloDeKawamawari(c, atq, obj, t, defensa) ?? sigiloTrasGolpeFuerte(c, atq, obj, defensa) ?? sigiloDeKageShuriken(c, atq, obj, t, defensa)) : null;
+  const trasFuerte = t && atq && obj ? sigiloDelGolpe(c, atq, obj, t, defensa) : null;
   // Lo que va oculto sin un Hide (Kage Shuriken, tras un Golpe Fuerte…) tira su Sigilo aquí.
   const responde = !!obj && !!atq && (defensa === "bloqueo" || (defensa === "choque" && !obj.reaccion?.enMapa && !quienLoProtege(c, atq, obj)));
   if (trasFuerte && responde && t && obj.sorpresa?.de === atq.nombre) {

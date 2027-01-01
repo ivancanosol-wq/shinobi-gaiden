@@ -35,6 +35,7 @@ import {
   MANIOBRAS,
   motivoManiobra,
   golpesDeCadena,
+  sigiloSinHide,
   OCULTARSE,
   interrumpe,
   loDelSegundo,
@@ -109,6 +110,7 @@ const repiteGolpe = (plan: PlanDeNpc, a: AccionDeNpc): boolean =>
 
 const AGARRE = 'TAIJ003R';
 const RENSOKU = 'TAIJ103E';
+const KANSETSU = 'TAIJ302E';
 const ICHI_NI = 'TAIJ202E';
 const UKE_NAGASHI = 'TAIJ101E';
 const ZUTSU_UCHI = 'TAIJ201E';
@@ -140,6 +142,13 @@ function golpeDeNpc(c: Combate, a: AccionDeNpc): { accion: AccionDeNpc; cadena?:
   };
 }
 
+/** Kansetsu Dageki o Kōsoku Shime de un rival que aún no tiene a nadie agarrado, con su Agarre ya lanzado: van detrás de él. */
+const trasSuAgarre = (c: Combate, a: AccionDeNpc): boolean => {
+  const p = buscarParticipante(c, String(a.entrada.npc ?? ''));
+  return a.herramienta === 'tecnica_npc' && !!p && DEL_AGARRE.includes(String(a.entrada.id)) && !!p.especialidades?.includes(String(a.entrada.id)) && !!motivoManiobra(c, p, String(a.entrada.id), []);
+};
+const conAgarreAntes = (plan: PlanDeNpc, a: AccionDeNpc): boolean => plan.acciones.some((x, i) => x.entrada.id === AGARRE && autorDe(x) === autorDe(a) && (x.segundo < a.segundo || (x.segundo === a.segundo && i < plan.acciones.indexOf(a))));
+
 /** Juega en una copia lo que declaran, para que el motor diga ya lo que no puede ser. */
 async function probarPlanes(ctx: ContextoHerramientas, planes: PlanDeNpc[]): Promise<{ mal: string[]; buenas: Set<AccionDeNpc> }> {
   const copia = ensayo(ctx);
@@ -150,6 +159,11 @@ async function probarPlanes(ctx: ContextoHerramientas, planes: PlanDeNpc[]): Pro
       for (const a of plan.acciones.filter((x) => x.segundo === s)) {
         // Una reacción solo tiene sentido cuando llega el ataque: se comprueba entonces.
         if (esReaccion(a)) {
+          buenas.add(a);
+          continue;
+        }
+        // Si su Agarre coge a alguien o no, se sabe al resolverlo: se comprueba entonces.
+        if (conAgarreAntes(plan, a) && trasSuAgarre(combateDe(copia)!, a)) {
           buenas.add(a);
           continue;
         }
@@ -210,7 +224,7 @@ export function herramientaDeclararRivales(ctx: ContextoHerramientas, toca: { de
     definicion: {
       name: 'declarar_rivales',
       description:
-        'Solo cuando te lo pida el contexto (<declarar>): los que declaran después que el jugador deciden de una vez sus tres segundos y el motor los juega uno a uno, sin volver a preguntarte. acciones: qué hace en cada segundo, con la misma herramienta y la misma entrada que usarías (tecnica_npc, mover, herramienta, regenerar_chakra, concentrarse, invocacion, senjutsu o tirada_sigilo), sin «segundo» ni «desde» dentro: el segundo va fuera. Una acción por segundo y, aparte, un movimiento por segundo (mover con segundos 1, una entrada para cada uno). objetivo: contra quién va, si es un golpe cuerpo a cuerpo. Si algo lo hace oculto (Hide, uno por turno), pon además tirada_sigilo en ese mismo segundo, justo detrás de la técnica o, con moverse true, antes de mover y gastando su acción: el motor tira y el jugador no lo ve si pasa inadvertido. Una técnica con la que se defiende va con reaccion true en su entrada y en el segundo del ataque. defensas: cómo se defiende en cada segundo, por orden de preferencia (esquiva, bloqueo, choque, reflejo, ninguna): el motor usa la primera que pueda, elige hacia dónde se aparta y activa solo la Esquiva o el Bloqueo; choque y reflejo piden su técnica en acciones. Las especialidades de Taijutsu van en «con» del golpe: con Golpe Rápido, Rensoku Dageki (TAIJ103E) e Ichi-Ni (TAIJ202E), y el motor lanza detrás los golpes que siguen; con Uke Nagashi (TAIJ101E) activa solo su defensa. En el segundo en que bloquea no actúa, y en el que esquiva no anda.',
+        'Solo cuando te lo pida el contexto (<declarar>): los que declaran después que el jugador deciden de una vez sus tres segundos y el motor los juega uno a uno, sin volver a preguntarte. acciones: qué hace en cada segundo, con la misma herramienta y la misma entrada que usarías (tecnica_npc, mover, herramienta, regenerar_chakra, concentrarse, invocacion, senjutsu o tirada_sigilo), sin «segundo» ni «desde» dentro: el segundo va fuera. Una acción por segundo y, aparte, un movimiento por segundo (mover con segundos 1, una entrada para cada uno). objetivo: contra quién va, si es un golpe cuerpo a cuerpo. Si algo lo hace oculto (Hide, uno por turno), pon además tirada_sigilo en ese mismo segundo, justo detrás de la técnica o, con moverse true, antes de mover y gastando su acción: el motor tira y el jugador no lo ve si pasa inadvertido. Una técnica con la que se defiende va con reaccion true en su entrada y en el segundo del ataque. defensas: cómo se defiende en cada segundo, por orden de preferencia (esquiva, bloqueo, choque, reflejo, ninguna): el motor usa la primera que pueda, elige hacia dónde se aparta y activa solo la Esquiva o el Bloqueo; choque y reflejo piden su técnica en acciones. Las especialidades de Taijutsu van en «con» del golpe: con Golpe Rápido, Rensoku Dageki (TAIJ103E) e Ichi-Ni (TAIJ202E), y el motor lanza detrás los golpes que siguen; con Uke Nagashi (TAIJ101E) activa solo su defensa. Kansetsu Dageki (TAIJ302E) y Kōsoku Shime (TAIJ303E) son acciones aparte, en el mismo segundo que su Agarre y detrás de él: salen si lo agarra. En el segundo en que bloquea no actúa, y en el que esquiva no anda.',
       input_schema: {
         type: 'object',
         properties: {
@@ -456,7 +470,7 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
       sucesos.push(salio.r.gana === 'atacante' ? `Intentas liberarte de ${leerLiberarse(t.id)!.de}, pero no puedes.` : `Te liberas de ${leerLiberarse(t.id)!.de}.`);
       return true;
     }
-    sucesos.push(t.id === OCULTARSE ? (salio.r.resultado === 'Detectada' ? 'Intentas moverte oculto, pero te ven.' : 'Te mueves oculto: no saben dónde estás.') : `${t.clon ? `${quien.nombre} usa` : 'Usas'} ${t.nombre}${van.length ? ` con ${van.join(' y ')}` : ''}.`);
+    sucesos.push(t.id === KANSETSU && !pj.entablado ? `Kansetsu Dageki: tu Agarre le lesionará ${t.variante === 'Pierna' ? 'la pierna' : 'el brazo'} al acabar el turno siguiente, en vez de hacerle daño.` : t.id === OCULTARSE ? (salio.r.resultado === 'Detectada' ? 'Intentas moverte oculto, pero te ven.' : 'Te mueves oculto: no saben dónde estás.') : `${t.clon ? `${quien.nombre} usa` : 'Usas'} ${t.nombre}${van.length ? ` con ${van.join(' y ')}` : ''}.`);
     if (t.contra && c.ultimoAtaque !== antes) ultimoDe(quien.nombre)!.contra = deVista(t.contra, quien)?.nombre ?? t.contra;
     if (!t.clon && (golpesDeMas(t) || golpeDeIchiNi(t))) cadenas.set(pj.nombre, { quedan: golpesDeMas(t), golpe: golpeDeCadena(t), fuerte: golpeDeIchiNi(t) });
     // Una cura que no dice a quién es para él.
@@ -484,10 +498,10 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
     }
   }
   /** Kansetsu Dageki o Kōsoku Shime cuando aún no lo tiene agarrado: justo detrás del Agarre, del que forman parte. */
-  const trasAgarrar: LanzaPlan[] = [];
+  const trasAgarrar: { de: string; id: string; nombre: string; lanzar: () => Promise<boolean> }[] = [];
   for (const t of limpio.acciones ?? []) {
     if (chocaCon && t.id === ID_CHOQUE && !t.clon) continue;
-    if (!t.clon && DEL_AGARRE.includes(t.id) && motivoManiobra(c, pj, t.id, [])) trasAgarrar.push(t);
+    if (!t.clon && DEL_AGARRE.includes(t.id) && motivoManiobra(c, pj, t.id, [])) trasAgarrar.push({ de: pj.nombre, id: t.id, nombre: t.nombre, lanzar: () => lanzarSuya(t, false) });
     else await lanzarSuya(t, false);
   }
   const lanzado: { autor: Participante; t: NonNullable<Participante['ultima']> }[] = [];
@@ -495,6 +509,20 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
     const antes = c.ultimoAtaque;
     const autor = buscarParticipante(c, String(autorDe(a) ?? npc)) ?? buscarParticipante(c, npc)!;
     if (estaInconsciente(autor) || autor.escapado) return;
+    if (trasSuAgarre(c, a) && !trasAgarrar.some((x) => x.de === autor.nombre && x.id === a.entrada.id)) {
+      const nombre = String(a.entrada.id);
+      trasAgarrar.push({
+        de: autor.nombre,
+        id: nombre,
+        nombre,
+        lanzar: async () => {
+          const salio = await usar(a.herramienta, { ...a.entrada }, `${autor.nombre} (${a.herramienta} ${nombre})`);
+          if (salio.ok && autor.ultima?.id === nombre) visto(autor, `${autor.nombre} usa ${autor.ultima.nombre}.`);
+          return salio.ok;
+        },
+      });
+      return;
+    }
     const g = golpeDeNpc(c, a);
     for (const id of g.activa ?? []) if ((await usar('tecnica_npc', { npc: autor.nombre, id, mejoras: [], reaccion: true }, `${autor.nombre} activa ${id === ID_BLOQUEO ? 'el Bloqueo' : 'la Esquiva'} para Uke Nagashi`, true)).ok) break;
     const salio = await usar(a.herramienta, conSegundo(g.accion), `${autor.nombre} (${a.herramienta}${typeof a.entrada.id === 'string' ? ` ${a.entrada.id}` : ''})`);
@@ -555,7 +583,7 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
       // Un choque que sigue empujando se decide el turno que viene.
       if (x.forcejeo) salta.push(x);
       // Si han entablado, el que se resolvía puede ser el del rival.
-      if (x.atacante === pj.nombre && x.tecnica.id === AGARRE) await delAgarre(contra);
+      if (x.tecnica.id === AGARRE) await delAgarre(x.atacante, contra);
       if (cadenas.has(x.atacante) && x.tecnica.id === 'TAIJ001R') await encadenar(x.atacante, contra);
       if (cadenas.has(contra) && buscarParticipante(c, contra)?.entablado === x.atacante) await encadenar(contra, x.atacante);
       continue;
@@ -581,22 +609,33 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
   if (!plan.dejaDeGirar) for (const p of c.participantes) if (giraban.has(p.nombre) && !formaDeGiro(p)) visto(p, p.esPJ ? 'Te interrumpen el Tsūga: dejas de girar.' : `${p.nombre} deja de girar.`);
   if (s < SEGUNDOS) for (const p of c.participantes) if (p.aturdido && !antesAturdido.has(p.nombre)) visto(p, p.esPJ ? 'Estás aturdido: no haces nada más este turno.' : `${p.nombre} está aturdido: no hace nada más este turno.`);
 
-  /** Tras el Golpe Rápido, en la misma acción: Rensoku Dageki si no han entablado, Ichi-Ni si ha dado al entablar (maniobras.ts). */
-  /** Lanza lo que va con el Agarre, si ya lo tiene agarrado. */
-  async function delAgarre(contra: string): Promise<void> {
-    for (const t of trasAgarrar.splice(0)) {
+  /** Lo que va con el Agarre, si ya lo tiene agarrado: se resuelve en el acto, antes que cualquier otra cosa del segundo. */
+  async function delAgarre(quien: string, contra: string): Promise<void> {
+    const suyas = trasAgarrar.filter((t) => t.de === quien);
+    for (const t of suyas) {
+      trasAgarrar.splice(trasAgarrar.indexOf(t), 1);
+      const p = buscarParticipante(c!, quien)!;
       const antes = c!.ultimoAtaque;
-      const no = motivoManiobra(c!, pj!, t.id, []);
-      if (no) sucesos.push(`${t.nombre} no sale: ${textoALaVista(c!, no)}`);
-      if (no) continue;
-      pj!.enElSegundo = s;
-      const salio = await lanzarSuya(t, false);
-      delete pj!.enElSegundo;
+      const no = motivoManiobra(c!, p, t.id, []);
+      if (no) {
+        if (p.esPJ) sucesos.push(`${t.nombre} no sale: ${textoALaVista(c!, no)}`);
+        else e!.hecho.push(`Segundo ${s}. ${t.nombre} de ${quien} no sale: ${no}`);
+        continue;
+      }
+      p.enElSegundo = s;
+      const salio = await t.lanzar();
+      delete p.enElSegundo;
       if (!salio || c!.ultimoAtaque === antes) continue;
-      ultimoDe(pj!.nombre)!.contra = contra;
+      const x = ultimoDe(quien)!;
+      x.contra = contra;
+      // Delante de todo lo que quede por resolver: el motor va por orden.
+      c!.pendientes = [x, ...c!.pendientes!.filter((y) => y !== x)];
+      const hecho = await resolver(x, contra);
+      if (hecho.ok) visto(p, hecho.frase);
     }
   }
 
+  /** Tras el Golpe Rápido, en la misma acción: Rensoku Dageki si no han entablado, Ichi-Ni si ha dado al entablar (maniobras.ts). */
   async function encadenar(quien: string, contra: string): Promise<void> {
     const va = cadenas.get(quien)!;
     const p = buscarParticipante(c!, quien);
@@ -671,6 +710,15 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
       }
       const conTecnica = seCambia || (o?.esPJ ? conQue.get(x.id ?? -1)?.id === KAWARIMI : !!o?.kawarimi);
       if (o && activa && !conTecnica && !(defensa === 'esquiva' ? o.esquiva : o.bloqueo)) {
+        // Si no le va a servir, que no la pague (Ivan, 1-1-2027). Antes, el Sigilo de lo que va oculto sin un Hide.
+        const sigilo = sigiloSinHide(c!, x, o);
+        if (sigilo) e!.hecho.push(`Segundo ${s}. ${sigilo}`);
+        const inutil = await noLeSirve(x, o, defensa, suya);
+        if (inutil) {
+          if (o.esPJ && !NO_LLEGA.test(inutil)) sucesos.push(`No puedes ${defensa === 'esquiva' ? 'esquivarlo' : 'bloquearlo'}: ${textoALaVista(c!, inutil)}`);
+          motivo ||= inutil;
+          continue;
+        }
         const lista = o.esPJ
           ? await usar('usar_tecnica', activarDefensa(defensa as 'esquiva' | 'bloqueo', suya?.mejoras), `${contra} activa ${activa === ID_ESQUIVA ? 'la Esquiva' : 'el Bloqueo'}${suya?.mejoras?.length ? ` con ${suya.mejoras.map((m) => m.nombre).join(', ')}` : ''}`, true)
           : await usar('tecnica_npc', { id: activa, mejoras: [], reaccion: true, npc: contra }, `${contra} activa ${activa === ID_ESQUIVA ? 'la Esquiva' : 'el Bloqueo'}`, true);
@@ -697,6 +745,21 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
       if (o?.esPJ && activa && !NO_LLEGA.test(motivo)) sucesos.push(`No puedes ${defensa === 'esquiva' ? 'esquivarlo' : 'bloquearlo'}: ${textoALaVista(c!, motivo)}`);
     }
     return { ok: false, motivo };
+  }
+
+  /** Por qué esa defensa, que aún tendría que pagar, no le valdría contra ese ataque: se juega en una copia. */
+  async function noLeSirve(x: Pendiente, o: Participante, defensa: string, suya?: ReaccionPlan): Promise<string | null> {
+    const copia = ensayo(ctx);
+    const seVa = defensa === 'esquiva' && !o.esPJ ? dondeSeAparta(c!, o, x) : null;
+    try {
+      if (o.esPJ) await ejecutar(copia, 'usar_tecnica', activarDefensa(defensa as 'esquiva' | 'bloqueo', suya?.mejoras));
+      else await ejecutar(copia, 'tecnica_npc', { id: defensa === 'esquiva' ? ID_ESQUIVA : ID_BLOQUEO, mejoras: [], reaccion: true, npc: o.nombre });
+      await ejecutar(copia, 'resolver_ataque', { atacante: x.atacante, objetivo: o.nombre, defensa, tecnica: x.tecnica.id, ...(seVa ? { hacia: `${seVa.x}, ${seVa.y}` } : {}) });
+      return null;
+    } catch (error) {
+      if (!(error instanceof ErrorHerramienta)) throw error;
+      return error.message;
+    }
   }
 
   /** Lo que dijo el jugador contra ese ataque; si llega con otro, la defensa de aquel. */

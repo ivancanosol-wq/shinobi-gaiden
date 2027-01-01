@@ -75,6 +75,7 @@ import {
   motivoLiberarse,
   aguantarAgarre,
   dañoAlAgarrar,
+  gastarSigiloDelGolpeFuerte,
   motivoAguantado,
   reduccionDeteccion,
   motivoNoLoVe,
@@ -1002,6 +1003,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         throw new ErrorHerramienta(pend.motivo);
       }
       const { lanzada } = pend;
+      if (!liberandose) gastarSigiloDelGolpeFuerte(a, o);
       let r: typeof pend.r = pend.r;
       let ajeno: string | null = null;
       if (r.gana === 'atacante') {

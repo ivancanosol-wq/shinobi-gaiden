@@ -300,6 +300,8 @@ export interface TecnicaCombate extends FormaDeLanzar {
   contra?: string[];
   /** Ya lleva hechos los sellos (Sekkō Inyō): no gasta acción. */
   gratis?: true;
+  /** Va con otra cosa: lo que hace, en vez de lo que cuesta (Ivan, 1-1-2027). */
+  nota?: string;
   /** Por qué no puede ahora (cooldown). */
   motivo?: string;
 }
@@ -314,6 +316,11 @@ export interface OpcionesDeTurno {
 }
 export type FichaCombate = { nombre?: string; exp: number; atributos: unknown; datos: unknown };
 
+/** Kansetsu Dageki es pasiva: aquí solo se elige qué hace el Agarre. Kōsoku Shime va con él. */
+const NOTA_DEL_AGARRE: Record<string, string> = {
+  TAIJ302E: 'Pasiva: ya actúa sola. Elígela solo si quieres que tu Agarre lesione en vez de hacer daño. No gasta acción',
+  TAIJ303E: 'Va con tu Agarre, sin gastar acción',
+};
 const DE_DISTANCIA = /^de (rango|alcance)( maximo)?$/;
 const DE_RADIO = /^de radio( central| al impactar| de area|\/rango)?$/;
 /** Se eligen en las ventanas aparte. */
@@ -629,6 +636,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       ...(herramientas ? { herramientas: true as const } : {}),
       ...(grandes.length && base.ofensiva && !herramientas && seCanaliza(t) ? { canaliza: grandes } : {}),
       ...(variantes.length ? { variantes } : {}),
+      ...(NOTA_DEL_AGARRE[doc.id] ? { nota: NOTA_DEL_AGARRE[doc.id] } : {}),
       ...(mejoras.length && !esPildora(doc.id) && !sigueGirando(yo, doc.id) && !mismoNikudan(yo, doc.id, 'Nikudan Sensha') ? { mejoras } : {}),
       ...cooldown(doc.id, t.datos.naturaleza),
       ...(doc.id === KIKAICHU && enjambresListos(yo) === 0 ? { motivo: 'No te quedan enjambres.' } : {}),
