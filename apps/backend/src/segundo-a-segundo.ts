@@ -100,6 +100,10 @@ const esReaccion = (a: AccionDeNpc) => a.entrada.reaccion === true;
 const conSegundo = (a: AccionDeNpc): Record<string, unknown> =>
   a.herramienta === 'mover' ? { ...a.entrada, desde: a.segundo } : a.herramienta === 'tecnica_npc' || a.herramienta === 'herramienta' || a.herramienta === 'regenerar_chakra' ? { ...a.entrada, segundo: a.segundo } : a.entrada;
 
+/** El mismo golpe de Taijutsu (Golpe Rápido, Golpe Fuerte o Agarre) que ya ha declarado para un segundo anterior. */
+const repiteGolpe = (plan: PlanDeNpc, a: AccionDeNpc): boolean =>
+  MANIOBRAS.includes(String(a.entrada.id)) && plan.acciones.some((x) => x.segundo < a.segundo && x.entrada.id === a.entrada.id && autorDe(x) === autorDe(a));
+
 /** Juega en una copia lo que declaran, para que el motor diga ya lo que no puede ser. */
 async function probarPlanes(ctx: ContextoHerramientas, planes: PlanDeNpc[]): Promise<{ mal: string[]; buenas: Set<AccionDeNpc> }> {
   const copia = ensayo(ctx);
@@ -118,6 +122,11 @@ async function probarPlanes(ctx: ContextoHerramientas, planes: PlanDeNpc[]): Pro
           buenas.add(a);
         } catch (e) {
           if (!(e instanceof ErrorHerramienta)) throw e;
+          // Repetir un golpe de Taijutsu vale si para entonces han entablado, y eso se sabe en su segundo (13.5: ahí no gasta cooldown).
+          if (/en cooldown/.test(e.message) && repiteGolpe(plan, a)) {
+            buenas.add(a);
+            continue;
+          }
           mal.push(`${plan.npc}, segundo ${s}, ${a.herramienta}: ${e.message}`);
         }
       }

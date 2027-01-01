@@ -163,6 +163,14 @@ describe('Especialidades de Taijutsu en las ventanas', () => {
     expect(n.yami.vida).toBe(5000 - 37);
   });
 
+  it('un rival puede declarar dos veces el mismo golpe: entablados no gasta cooldown', async () => {
+    const s = await mesa([], { antes: false });
+    const de = (segundo: number) => ({ segundo, herramienta: 'tecnica_npc', entrada: { npc: 'Yami', id: 'TAIJ002R', mejoras: [] }, objetivo: 'Hinoka' });
+    await juega(s, [await lanza(s, 'TAIJ001R'), await lanza(s, 'TAIJ003R')], [], { acciones: [de(1), de(2)], defensas: [] });
+    expect(s.c.enCurso!.hecho.filter((x) => /entablan Taijutsu/.test(x))).toHaveLength(2);
+    expect(s.c.enCurso!.fallos).toEqual([]);
+  });
+
   it('Uke Nagashi: activa la defensa elegida antes del golpe, y si pierde el intercambio, para', async () => {
     const s = await mesa();
     await s.el('TAIJ002R', { mejoras: [0, 3, 4, 5] });
