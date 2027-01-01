@@ -304,7 +304,7 @@ export function prepararManiobra(c: Combate | undefined, p: Participante, t: Tec
 /** Después de cada golpe: suelta el Agarre y rompe el entablado. */
 export function trasManiobra(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, r: ResultadoAtaque): string | null {
   if (r.receptor !== obj.nombre || !r.daño) return null;
-  const rompe = t.ichiNi && atq.entablado === obj.nombre ? romperEntablado(c, atq.nombre) : null;
+  const rompe = t.ichiNi && atq.entablado === obj.nombre ? romperEntablado(c, atq.nombre, true) : null;
   return [soltarConGolpe(atq, obj, t), soltarseConGolpe(atq, obj, t), rompe && "resumen" in rompe ? rompe.resumen : null].filter(Boolean).join(" ") || null;
 }
 

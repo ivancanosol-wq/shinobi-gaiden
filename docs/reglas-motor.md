@@ -43,7 +43,7 @@ Golpe Rápido, Golpe Fuerte, Agarre, Esquiva, Bloqueo, Postura Defensiva, Choque
 - Funciona como piedra, papel o tijera: **Golpe Rápido** vence a **Agarre**, **Agarre** vence a **Golpe Fuerte** y **Golpe Fuerte** vence a **Golpe Rápido**.
 - Comparativas: Golpe Fuerte = MFUEx2; Golpe Rápido = MDESx2; Agarre = MFUE+MDES. Quien tiene ventaja suma [MFUEx1]. Quien gana aplica su Taijutsu. Los empates con ataques distintos se anulan.
 - Durante el entablado, Golpe Rápido, Golpe Fuerte y Agarre no gastan cooldown.
-- Si los participantes se alejan, el entablado se rompe y ambos tienen 1 turno de cooldown.
+- Si los participantes se alejan, el entablado se rompe y ambos tienen 1 turno de cooldown. Si lo rompe Ichi-Ni, ese turno ya no se entabla, pero en el siguiente sí.
 - **Distancia**: la mide el motor al resolver, después de la reacción del otro, que puede alejarse con el movimiento que le quede. Quien entabla llega hasta lo que avanza en un segundo (Velocidad/2, como poco 2 m); si está más lejos, falla. Si después uno se aleja más de lo que el otro avanza en un segundo, el motor rompe el entablado. Quien está agarrado no puede alejarse.
 - Las elecciones son secretas y se revelan al resolver; no gastan el Hide del turno.
 - **Segundo a segundo**: dos golpes (Golpe Rápido, Golpe Fuerte o Agarre) uno contra otro en el mismo segundo se entablan solos. Si el otro no lanza uno, es un ataque normal, con su esquiva o su bloqueo. Un rival puede declarar el mismo golpe en varios segundos: si para entonces no han entablado, no sale, por su cooldown.

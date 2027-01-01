@@ -835,7 +835,7 @@ Es una pelea cuerpo a cuerpo a piedra, papel o tijera. Es opcional y no se puede
 - **Con Uke Nagashi** primero paras su golpe, con tu Bloqueo si lo aguanta entero o con tu Esquiva, y después tu Golpe Rápido se compara contra él con +[MDESx1]. Si ganas, le das; si no, ya lo habías parado. Todo va en la misma acción.
 - **Si gana un Agarre,** tienes esa misma ventaja en el siguiente golpe y el rival no puede alejarse hasta que acabe el turno siguiente.
 - **Mientras dura,** esos tres golpes no tienen cooldown.
-- **Se rompe** si uno se aleja más de lo que el otro avanza en un segundo. Entonces ninguno de los dos puede entablar durante 1 turno.
+- **Se rompe** si uno se aleja más de lo que el otro avanza en un segundo. Entonces ninguno de los dos puede entablar durante 1 turno. Si lo rompe Ichi-Ni, podéis volver a entablar en el turno siguiente.
 
 ### 13.6 Sigilo y Hide
 

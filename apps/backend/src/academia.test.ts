@@ -155,6 +155,10 @@ describe('Taijutsu de academia', () => {
     expect(s.yo.entablado).toBeNull();
     // Sin ese Golpe Rápido, no.
     await expect(s.usa('TAIJ002R', { con: ['TAIJ202E'] })).rejects.toThrow(/entablado|Entablar/i);
+    // Este turno ya no entablan; el siguiente, sí (Ivan, 1-1-2027).
+    expect([s.yo, s.yami].map((p) => p.cooldowns.ENTABLAR)).toEqual([1, 1]);
+    cerrarTurno(s.c);
+    expect([s.yo, s.yami].map((p) => p.cooldowns.ENTABLAR ?? 0)).toEqual([0, 0]);
   });
 
   it('Ichi-Ni de un NPC: el jugador reacciona en su mensaje siguiente', async () => {

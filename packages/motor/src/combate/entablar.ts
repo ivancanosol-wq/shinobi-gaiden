@@ -161,8 +161,8 @@ export function entablarTaijutsu(
   return entran ? { ...res, resumen: `${res.resumen} ${entran}` } : res;
 }
 
-/** Normas 13.5: si se alejan, el entablado se rompe y los dos tienen 1 turno de cooldown. */
-export function romperEntablado(c: Combate, nombre: string): { resumen: string } | { motivo: string } {
+/** Normas 13.5: si se alejan, el entablado se rompe y los dos tienen 1 turno de cooldown. Con Ichi-Ni (`soloEsteTurno`; Ivan, 1-1-2027), al siguiente ya pueden. */
+export function romperEntablado(c: Combate, nombre: string, soloEsteTurno = false): { resumen: string } | { motivo: string } {
   const p = buscarParticipante(c, nombre);
   if (!p) return { motivo: `«${nombre}» no está en el combate.` };
   if (!p.entablado) return { motivo: `${p.nombre} no tiene entablado el Taijutsu.` };
@@ -173,7 +173,7 @@ export function romperEntablado(c: Combate, nombre: string): { resumen: string }
     x.entablado = null;
     x.ventajaEntablado = false;
     x.agarradoPor = null;
-    x.cooldowns[COOLDOWN_ENTABLAR] = ENTABLADO.cooldown + 1; // lo que queda de este turno y el siguiente
+    x.cooldowns[COOLDOWN_ENTABLAR] = 1 + (soloEsteTurno ? 0 : ENTABLADO.cooldown); // lo que queda de este turno y, al alejarse, el siguiente
   }
-  return { resumen: `Se rompe el entablado entre ${p.nombre}${otro ? ` y ${otro.nombre}` : ""}: 1 turno sin poder entablar.` };
+  return { resumen: `Se rompe el entablado entre ${p.nombre}${otro ? ` y ${otro.nombre}` : ""}: ${soloEsteTurno ? "no pueden volver a entablar este turno" : "1 turno sin poder entablar"}.` };
 }
