@@ -13,6 +13,7 @@ import { siguenALaReina } from "./reina.js";
 import type { Combate, Participante, Pendiente, TecnicaLanzada } from "./base.js";
 import { esIlusion } from "./ilusiones.js";
 import { delBandoPJ } from "./preparar.js";
+import { salirDeLaManta } from "./manta.js";
 
 export interface Oculto {
   /** El turno de su última tirada ganada: moverse en otro turno sin tirar lo delata. */
@@ -58,6 +59,7 @@ export const dondeLoCree = (a: Participante, o: Participante): Punto | undefined
 export function descubrir(o: Participante): boolean {
   const estaba = !!o.ocultoDe;
   if (o.enHumo) o.enHumo = true;
+  delete o.manta;
   delete o.ocultoDe;
   delete o.seRevela;
   if (estaba && o.inadvertido?.posicion) {
@@ -69,6 +71,8 @@ export function descubrir(o: Participante): boolean {
 
 /** Se ha movido: si no ha tirado Sigilo este turno, lo ven. */
 export function moverseOculto(c: Combate, p: Participante): string | null {
+  const manta = salirDeLaManta(c, p, "Movimiento");
+  if (manta) return manta;
   if (!p.ocultoDe || Object.values(p.ocultoDe).some((e) => e.turno === c.turno)) return null;
   if (p.enHumo) {
     // Dentro del humo tira otra vez, sin gastar nada (en-el-humo.ts).

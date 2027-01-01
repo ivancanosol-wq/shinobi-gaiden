@@ -16,11 +16,12 @@ import { APLASTADO, PARALIZADO, PARO } from "./sapos-serpientes.js";
 import { ENCERRADO } from "./suelos.js";
 import { CONGELADO, DORMIDO, ESPUMA, SILENCIO, SORDO, heladoUnosSegundos } from "./alterados.js";
 import { INFECCION_CONTROLADA } from "./remedios.js";
+import { DERRIBADO } from "../tablas/entablado.js";
 import { SUELO_HELADO } from "./yuki.js";
 
 /** Los que ya conocían las apps del 24-12-2026: a esas no les puede llegar otro. */
 export type EstadoVisible = "veneno" | "sangrado" | "lesion" | "quemadura" | "paralisis" | "inmovil" | "confusion" | "asfixia" | "cayendo";
-export type EstadoNuevo = "congelado" | "dormido" | "sordo" | "silencio" | "aturdido" | "concentrado" | "postura" | "piedra" | "paro" | "miedo" | "controlado" | "ilusion" | "infeccion" | "mareo" | "vision" | "restriccion" | "bloqueo" | "desarmado" | "aceite" | "girando" | "lento" | "debil" | "vulnerable";
+export type EstadoNuevo = "congelado" | "dormido" | "sordo" | "silencio" | "aturdido" | "concentrado" | "postura" | "piedra" | "paro" | "miedo" | "controlado" | "ilusion" | "infeccion" | "mareo" | "vision" | "restriccion" | "bloqueo" | "desarmado" | "aceite" | "girando" | "lento" | "debil" | "vulnerable" | "derribado";
 export type Estado = EstadoVisible | EstadoNuevo;
 
 type Prueba = (e: EfectoActivo) => boolean;
@@ -62,6 +63,7 @@ const estados = (): [Estado, Prueba][] => [
   ["bloqueo", llamado("Bloqueo")],
   ["desarmado", llamado("Desarmado")],
   ["aceite", llamado(ACEITE)],
+  ["derribado", llamado(DERRIBADO)],
   ["lento", llamado("Reducción de Velocidad", SUELO_HELADO)],
   ["debil", (e) => /^Reducción de (?!Visión$|Velocidad$)/.test(e.nombre)],
 ];

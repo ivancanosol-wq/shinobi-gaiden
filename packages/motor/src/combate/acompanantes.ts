@@ -13,6 +13,7 @@ import type { TipoResistencia } from "./comparativas.js";
 import { GOLPE_FUERTE, GOLPE_RAPIDO } from "./golpes.js";
 import { BAJO_CONTROL, CONTROL_FISICO, EN_ILUSION, motivoSinIlusion } from "./ilusiones.js";
 import { llevaEnjambresDe } from "./kikaichu.js";
+import { formulaDeTabla } from "../tablas/lector.js";
 import { AGARRE, ICHI_NI, KENSEI, RENSOKU, SEKKO, UKE, ZUTSU, motivoAguantado, motivoManiobra } from "./maniobras.js";
 import { atributosEnCombate, buscarParticipante, delBandoPJ, motivoInmovilizado } from "./preparar.js";
 
@@ -32,7 +33,7 @@ export function acompanantes(c: Combate, p: Participante, golpe: string): Acompa
   const tiene = (id: string) => !!p.especialidades?.includes(id);
   const lista: Acompanante[] = [];
   if (golpe === GOLPE_RAPIDO) {
-    if (tiene(RENSOKU)) lista.push({ id: RENSOKU, nombre: "Rensoku Dageki", detalle: "Encadena más golpes en la misma acción, si no entabláis. Cada uno paga su Chakra", maximo: Math.max(1, calcularFormula("MDESx1", atributosEnCombate(p)) ?? 0) });
+    if (tiene(RENSOKU)) lista.push({ id: RENSOKU, nombre: "Rensoku Dageki", detalle: "Encadena más golpes en la misma acción, si no entabláis. Cada uno paga su Chakra", maximo: Math.max(1, calcularFormula(formulaDeTabla(RENSOKU, "Encadenar Golpe Rápido"), atributosEnCombate(p)) ?? 0) });
     if (tiene(KENSEI)) {
       const no = c.enCurso || !c.iniciativas ? motivoManiobra(c, p, GOLPE_RAPIDO, [KENSEI]) : null;
       lista.push({ id: KENSEI, nombre: "Kensei No Mōi", detalle: "Es una finta: no hace daño, y tu siguiente acción de este turno es sigilosa", ...(no ? { motivo: no } : {}) });
@@ -42,11 +43,12 @@ export function acompanantes(c: Combate, p: Participante, golpe: string): Acompa
         const id = defensa === "bloqueo" ? ID_BLOQUEO : ID_ESQUIVA;
         const activa = defensa === "bloqueo" ? p.bloqueo : p.esquiva;
         const no = motivoInmovilizado(p) ?? (!activa && p.cooldowns[id] ? `${defensa === "bloqueo" ? "El Bloqueo" : "La Esquiva"} está en cooldown.` : null);
-        lista.push({ id: UKE, nombre: `Uke Nagashi con ${defensa === "bloqueo" ? "Bloqueo" : "Esquiva"}`, detalle: `Si entabláis, ${defensa === "bloqueo" ? "bloqueas" : "esquivas"} su golpe y contraatacas con este`, defensa, ...(no ? { motivo: no } : {}) });
+        lista.push({ id: UKE, nombre: `Uke Nagashi con ${defensa === "bloqueo" ? "Bloqueo" : "Esquiva"}`, detalle: `Si entabláis, ${defensa === "bloqueo" ? "bloqueas" : "esquivas"} su golpe y después contraatacas con este, con ventaja`, defensa, ...(no ? { motivo: no } : {}) });
       }
     if (tiene(ICHI_NI)) lista.push({ id: ICHI_NI, nombre: "Ichi-Ni", detalle: "Si este golpe da al entablar, detrás va un Golpe Fuerte sigiloso en la misma acción, con su Chakra" });
   }
-  if (golpe === GOLPE_FUERTE && tiene(ZUTSU)) lista.push({ id: ZUTSU, nombre: "Zutsū Uchi", detalle: "A la cabeza: si entra limpio, causa Mareo. Solo fuera del entablado", ...(p.entablado ? { motivo: "Solo fuera del entablado." } : {}) });
+  // Segundo a segundo, para entonces puede haber roto el entablado: se sabe al lanzarlo.
+  if (golpe === GOLPE_FUERTE && tiene(ZUTSU)) lista.push({ id: ZUTSU, nombre: "Zutsū Uchi", detalle: "A la cabeza: si entra limpio, causa Mareo. Solo fuera del entablado", ...(p.entablado && !c.iniciativas ? { motivo: "Solo fuera del entablado." } : {}) });
   if (golpe === AGARRE && tiene(SEKKO)) lista.push({ id: SEKKO, nombre: "Sekkō Inyō", detalle: "Si entabláis y lo agarras, cuenta como un sello de mano en vez de darte ventaja" });
   return lista;
 }

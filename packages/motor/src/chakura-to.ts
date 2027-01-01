@@ -31,6 +31,8 @@ export interface Portador {
 }
 export type ArmaDeUso = ObjetoCatalogo & {
   chakura?: true;
+  /** La usa a su manera, no como dice su tabla (armas.ts, usosDe). */
+  usoPropio?: true;
   /** Con qué nombre la gasta del inventario, si es otro. */
   gasta?: string;
 };
@@ -51,7 +53,7 @@ export function buscarArma(catalogo: readonly ObjetoCatalogo[], pedido: string, 
     ...o,
     nombre: esChakuraTo(o.nombre) ? o.nombre : `Chakura Tō: ${o.nombre}`,
     chakura: true,
-    ...(yuki ? { uso: "Empuñar y arrojar", gasta: o.nombre } : kodon ? { gasta: "Shuriken" } : suya ? { uso: "Empuñar, arrojar y Taijutsu", gasta: o.nombre } : {}),
+    ...(yuki ? { uso: "Empuñar y arrojar", usoPropio: true as const, gasta: o.nombre } : kodon ? { gasta: "Shuriken" } : suya ? { uso: "Empuñar, arrojar y Taijutsu", usoPropio: true as const, gasta: o.nombre } : {}),
   };
 }
 
@@ -68,11 +70,12 @@ export function cuantasLleva(inv: Inventario, nombre: string): number {
 }
 
 /** Saca de «con» la ventaja que pide: «Chakura Tō:Sangrado», «Chakura Tō:anular», «Chakura Tō:ninjutsu»; y el efecto de Ryūha, «Ryūha:Lesión». */
-export function separarVentajas(con: string[]): { con: string[]; ventaja?: string; ryuha?: string } {
-  const r: { con: string[]; ventaja?: string; ryuha?: string } = { con: [] };
+export function separarVentajas(con: string[]): { con: string[]; ventaja?: string; ryuha?: string; mecanismo?: true } {
+  const r: { con: string[]; ventaja?: string; ryuha?: string; /** Sale del Kit de Trampas que lleva en el cuerpo (manta.ts). */ mecanismo?: true } = { con: [] };
   for (const x of con) {
     if (/^\s*chakura/i.test(x)) r.ventaja = formaDeChakuraTo(x) || "efecto";
     else if (/^\s*ry[uū]ha/i.test(x.normalize("NFC"))) r.ryuha = x.split(":")[1]?.trim() ?? "";
+    else if (/^\s*kit de trampas/i.test(x)) r.mecanismo = true;
     else r.con.push(x);
   }
   return r;

@@ -12,7 +12,7 @@
  *   dueño la detona con 1 acción desde el turno siguiente. La explosión alcanza a todos los que
  *   estén en su Radio, sean del bando que sean, y también a quien la provoca.
  * - Kunai Granada: con hilo o sello, clavada, se detona. Sin sello suelta las hojas en su Radio y se
- *   queda ahí, ya sin hojas; con sello suma sus efectos y su Radio a la explosión y se destruye.
+ *   queda ahí, ya sin hojas; con sello suma sus efectos y su Radio a la explosión y se rompe del todo hasta que acabe el combate.
  * - Un sello explosivo solo se lanza unido a un arma. Suelto se coloca (Uso De Herramientas, 1 acción) a
  *   2 m o menos, y desde ahí es como un arma clavada con sello: se detona o se recoge (Ivan, 25-12-2026).
  *   También se le pega a una persona y va con ella; al detonar uno estallan los que tenga al alcance (cadena.ts; Ivan, 26-12-2026).
@@ -41,6 +41,10 @@ import { SEGUNDOS, ordenar, porSegundos, segundoDe } from "./segundos.js";
 import { cubre } from "./trayectoria.js";
 import type { EfectoCalculado } from "../pasivas.js";
 import { encadenar } from "./cadena.js";
+import { dañoPorTamano, efectosDeGranada, efectosDeUnSello, rompeLaGranada } from "../armas.js";
+import { accionesCon, hastaElTurno } from "../tablas/momento.js";
+import { esCadena, corchete, cubreObjeto, filasDeObjeto, tamanoDeObjeto } from "../tablas/objetos.js";
+import { efectosDe } from "../pasivas.js";
 
 export const ID_KOGU = "BUKI303E";
 /** Shunkan Riyō: en 1 segundo, lo que pide un turno completo, gastando dos cargas. */
@@ -48,17 +52,20 @@ export const ID_SHUNKAN = "BUKI301E";
 const ID_HERRAMIENTAS = "BUKI003R";
 /** Metros para recoger un arma a mano. */
 export const ALCANCE_RECOGER = 2;
-/** Turnos que dura el humo de la bomba (objetos.md: dos rondas). */
-export const TURNOS_HUMO = 2;
 const SELLO = "Sello explosivo";
+const GRANADA = "Kunai Granada";
+const HILO = "Hilo metálico";
+const HUMO = "Bomba de humo";
+/** El hilo se oculta con más Sigilo que quien lo lleva (objetos.md). */
+export const sigiloDelHilo = (p: Participante): number => formulaDe(p, corchete(HILO, "de Sigilo", ["Ocultar"]));
 const BOMBA_DE_HUMO = "OBJETO:bomba-de-humo";
 
 export const esHilo = (n: string) => /^hilo metalico$/.test(normal(n).trim());
 export const esSello = (n: string) => /^sellos? explosivos?$/.test(normal(n).trim());
 export const esBombaDeHumo = (n: string) => /^bombas? de humo$/.test(normal(n).trim());
 export const esGranada = (n: string) => /^(kunai granada|granada kunai)$/.test(normal(n).trim());
-/** Se atan a un arma. */
-export const seAta = (n: string) => esHilo(n) || esSello(n) || esBombaDeHumo(n);
+/** Se atan a un arma. Las cadenas de unas espadas, también («Combinar objetos»). */
+export const seAta = (n: string) => esHilo(n) || esSello(n) || esBombaDeHumo(n) || esCadena(n);
 
 /** «Kunai con Hilo metálico» → el arma y lo que lleva atado. */
 export function partesDeArma(nombre: string): { arma: string; lleva: string[] } {
@@ -80,7 +87,7 @@ export function sinHilo(nombre: string): string {
 export function descubrirHilo(c: Combate | undefined, p: Participante, t: TecnicaLanzada, rng?: Aleatorio): string[] {
   const pj = c?.participantes.find((x) => x.esPJ);
   if (!c || !pj || delBandoPJ(c, p) || !t.arrojadas?.some((n) => partesDeArma(n).lleva.some(esHilo))) return [];
-  const r = tiradaSigilo(p.cuerpoActual.sigilo + formulaDe(p, "[MINTx1]"), 0, rng, Math.max(0, pj.cuerpoActual.sigilo - reduccionVision(pj)));
+  const r = tiradaSigilo(p.cuerpoActual.sigilo + sigiloDelHilo(p), 0, rng, Math.max(0, pj.cuerpoActual.sigilo - reduccionVision(pj)));
   t.hiloVisto = r.detectada && !estaInconsciente(pj);
   return [`${pj.nombre} ${t.hiloVisto ? "ve" : "no ve"} el hilo atado (Sigilo ${r.busca} contra ${r.oculto})${t.hiloVisto ? "" : ": no lo cuentes"}.`];
 }
@@ -107,12 +114,14 @@ export type CuantasLleva = (nombre: string) => number;
  */
 function accionesDeUnir(p: QuienAta, tiene: string[], nuevas: string[], sobran: CuantasLleva = () => Infinity): { acciones: number; dobles: string[] } {
   const kogu = !!p.especialidades?.includes(ID_KOGU);
+  const una = accionesCon(ID_KOGU, "Combinar objetos", p.especialidades, { golpe: { id: "Ataque" }, hay: ["Con una mano libre"] }) ?? 1;
   if (!nuevas.length || (kogu && p.esPJ === false)) return { acciones: 0, dobles: [] };
   const compleja = esCompleja([...tiene, ...nuevas]) && !esCompleja(tiene);
   const suyas = nuevas.filter((h) => esSello(h) || esHilo(h));
   const rapida = compleja && !!p.especialidades?.includes(ID_SHUNKAN) && suyas.every((h) => sobran(h) >= 1);
   const sueltas = compleja ? nuevas.length - suyas.length : nuevas.length;
-  return { acciones: (rapida ? 1 : compleja ? ACCIONES_COMPLEJA : 0) + (kogu ? 0 : sueltas), dobles: rapida ? suyas : [] };
+  const conShunkan = accionesCon(ID_SHUNKAN, "Herramienta", p.especialidades) ?? ACCIONES_COMPLEJA;
+  return { acciones: (rapida ? conShunkan : compleja ? ACCIONES_COMPLEJA : 0) + sueltas * una, dobles: rapida ? suyas : [] };
 }
 
 /** Cuántas de esa herramienta hay en unas armas ya preparadas. */
@@ -120,7 +129,10 @@ const enArmas = (armas: string[], h: string) => armas.flatMap((a) => partesDeArm
 
 /** Una herramienta por arma, por turnos, en el orden en que se dicen. */
 export function repartirAtado(armas: string[], herramientas: string[]): string[] {
-  return armas.map((a, i) => conLoAtado(a === "Arco y Flechas" ? "Flecha" : a, herramientas.filter((_, j) => j % armas.length === i)));
+  // Las cadenas van unidas a la primera espada, salvo si solo lleva eso.
+  const cadenas = armas.every(esCadena) ? [] : armas.filter(esCadena);
+  const suyas = armas.filter((a) => !cadenas.includes(a));
+  return suyas.map((a, i) => conLoAtado(a === "Arco y Flechas" ? "Flecha" : a, [...(i ? [] : cadenas), ...herramientas.filter((_, j) => j % suyas.length === i)]));
 }
 
 /** Acciones que cuesta atar lo que llevan esas armas, lo que quedaría preparado después y lo que gasta de más Shunkan Riyō. `lleva`: lo que tiene encima antes de lanzarlas. */
@@ -170,6 +182,8 @@ export function motivoAtar(p: Participante, armas: string[], lleva?: CuantasLlev
 export function pagarAtado(p: Participante, armas: string[], lleva?: CuantasLleva): string | null {
   const { acciones, quedan, dobles } = costeDeAtar(p, armas, lleva);
   p.acciones = (p.acciones ?? 0) + acciones;
+  // Las cadenas no se sueltan al golpear: siguen unidas para el ataque siguiente.
+  quedan.push(...armas.flatMap((x) => { const { arma, lleva: l } = partesDeArma(x); return l.some(esCadena) ? [conLoAtado(arma, l.filter(esCadena))] : []; }));
   if (quedan.length) p.atadas = quedan;
   else delete p.atadas;
   return acciones ? `Atar ${acciones > 1 ? "las herramientas" : "la herramienta"} le cuesta ${acciones} ${acciones > 1 ? "acciones" : "acción"} más.${fraseDobles(dobles)}` : null;
@@ -284,14 +298,14 @@ export function estallar(c: Combate, dueño: Participante, punto: Punto, t: Pick
 
 /** Lo que hacen `sellos` sellos de esa persona al estallar juntos, con la Kunai Granada si la llevan. */
 export function efectosDeSellos(p: Participante, sellos = 1, granada = false): EfectoCalculado[] {
-  const f = (x: string) => formulaDe(p, x);
-  return [
-    // El 75 % desde el 26-12-2026 (Ivan): lo mismo que dice objetos.md.
-    { valor: f("[CCKx0,75]") * sellos, tipo: "de Daño" },
-    { valor: f("[MCCKx1]") * sellos + (granada ? f("[MFUEx3]") : 0), tipo: "de Lesión" },
-    ...(granada ? [{ valor: f("[MFUEx3]"), tipo: "de Sangrado" }] : []),
-    { valor: f("[MCCKx1]") + (granada ? f("[MFUEx1]") : 0), tipo: "de Radio" },
-  ];
+  const atr = atributosEnCombate(p);
+  const suma = efectosDeUnSello(atr).map((e) => ({ ...e, valor: e.tipo === "de Radio" ? e.valor : (e.valor ?? 0) * sellos }));
+  for (const e of granada ? efectosDeGranada(atr, 0, true) : []) {
+    const ya = suma.find((y) => y.tipo === e.tipo);
+    if (ya) ya.valor = (ya.valor ?? 0) + (e.valor ?? 0);
+    else suma.push({ ...e });
+  }
+  return suma;
 }
 
 /** Estallan `sellos` sellos en un punto, con la Kunai Granada si la llevan. */
@@ -320,11 +334,7 @@ const soltarHojas = (c: Combate, dueño: Participante, punto: Punto, respuesta?:
     {
       nombre: "Hojas de la Kunai Granada",
       nivel: 0,
-      efectos: [
-        { valor: formulaDe(dueño, "[MDESx3]"), tipo: "de Daño" },
-        { valor: formulaDe(dueño, "[MFUEx3]"), tipo: "de Sangrado" },
-        { valor: formulaDe(dueño, "[MFUEx1]"), tipo: "de Radio" },
-      ],
+      efectos: [...efectosDe(dañoPorTamano(tamanoDeObjeto(GRANADA)!), atributosEnCombate(dueño), 0), ...efectosDeGranada(atributosEnCombate(dueño))],
     },
     respuesta,
   );
@@ -338,7 +348,7 @@ const quitarClavada = (c: Combate, k: ArmaClavada) => {
   c.clavadas = (c.clavadas ?? []).filter((x) => x !== k);
 };
 
-export const largoDelHilo = (p: Participante) => formulaDe(p, "[MDESx5]");
+export const largoDelHilo = (p: Participante) => formulaDe(p, corchete(HILO, "Aumento de alcance", ["Agarre"]));
 
 /** Qué puede hacer ese participante ahora con un arma clavada. */
 export function usosDeClavada(c: Combate, p: Participante, k: ArmaClavada): ("detonar" | "tirar_hilo" | "recoger")[] {
@@ -362,6 +372,18 @@ function enSuAccion(c: Combate, p: Participante, x: Pendiente): void {
   ordenar(c);
 }
 
+/** La granada que estalla con un sello se queda ahí, rota hasta que acabe el combate (Romper [Todo]). */
+function dejarRota(k: ArmaClavada, arma: string): void {
+  k.nombre = arma;
+  k.sinHojas = true;
+  k.rota = rompeLaGranada(true);
+}
+/** La misma, si ha estallado al llegar. */
+export function granadaRotaEn(c: Combate, dueño: Participante, punto: Punto): void {
+  c.ultimaClavada = (c.ultimaClavada ?? 0) + 1;
+  c.clavadas = [...(c.clavadas ?? []), { id: c.ultimaClavada, desde: c.turno + 1, nombre: GRANADA, de: dueño.nombre, x: redondeo(punto.x), y: redondeo(punto.y), sinHojas: true, rota: rompeLaGranada(true) }];
+}
+
 /** Detona un arma clavada con sello, o suelta las hojas de una Kunai Granada con hilo: 1 acción. */
 export function detonarClavada(c: Combate, p: Participante, numero: number, respuesta?: string): { motivo: string } | { resumen: string } {
   llevarPegados(c);
@@ -369,6 +391,8 @@ export function detonarClavada(c: Combate, p: Participante, numero: number, resp
   if (!k || k.de !== p.nombre) return { motivo: `${p.nombre} no tiene clavada el arma n.º ${numero}.` };
   const { arma, lleva } = partesDeArma(k.nombre);
   const sellos = [arma, ...lleva].filter(esSello).length;
+  const conHojas = esGranada(arma) && !k.sinHojas;
+  const llevaba = k.nombre;
   if (!sellos && !esGranada(arma)) return { motivo: `${k.nombre} no lleva sello explosivo.` };
   if (c.turno < k.desde) return { motivo: `${k.nombre} se acaba de ${k.colocado ? "colocar" : "clavar"}: se detona desde el turno siguiente.` };
   if (!usosDeClavada(c, p, k).includes("detonar")) return { motivo: k.sinHojas ? `${arma} ya ha soltado las hojas.` : `Para soltar las hojas de ${arma} hace falta un hilo atado, en la mano y que llegue (${largoDelHilo(p)} m).` };
@@ -378,8 +402,9 @@ export function detonarClavada(c: Combate, p: Participante, numero: number, resp
   /** Estalla en el segundo de esa acción. */
   const suya = () => (c.ultimoAtaque === antes ? undefined : c.pendientes?.find((x) => x.id === c.ultimoAtaque && x.alcanza));
   if (sellos) {
-    quitarClavada(c, k);
-    const estalla = explotar(c, p, k, sellos, esGranada(arma) && !k.sinHojas, respuesta, k.pegado);
+    if (esGranada(arma)) dejarRota(k, arma);
+    else quitarClavada(c, k);
+    const estalla = explotar(c, p, k, sellos, conHojas, respuesta, k.pegado);
     const x = suya();
     if (x) {
       x.detona = k;
@@ -389,11 +414,12 @@ export function detonarClavada(c: Combate, p: Participante, numero: number, resp
     const sitio = x?.tecnica.centro ?? { x: k.x, y: k.y };
     const espera = !!x && porSegundos(c) && (x.segundo ?? 1) > (c.segundo ?? 0);
     const previos = c.pendientes ?? [];
-    const cadena = espera ? "" : encadenar(c, p, { sitio, radio: radioDeSellos(p, esGranada(arma) && !k.sinHojas), ...(k.pegado ? { pegado: k.pegado } : {}) }, x, respuesta);
+    const cadena = espera ? "" : encadenar(c, p, { sitio, radio: radioDeSellos(p, conHojas), ...(k.pegado ? { pegado: k.pegado } : {}) }, x, respuesta);
     if (cadena) for (const y of (c.pendientes ?? []).filter((z) => !previos.includes(z))) enSuAccion(c, p, y);
-    return { resumen: `${p.nombre} detona ${k.nombre}${k.pegado ? `, pegado a ${k.pegado}` : ""}. ${estalla}${cadena && ` ${cadena}`}` };
+    return { resumen: `${p.nombre} detona ${llevaba}${k.pegado ? `, pegado a ${k.pegado}` : ""}. ${estalla}${cadena && ` ${cadena}`}` };
   }
   k.sinHojas = true;
+  k.rota = rompeLaGranada(false);
   return { resumen: `${p.nombre} tira del hilo y ${arma} suelta las hojas. ${soltarHojas(c, p, k, respuesta)}` };
 }
 
@@ -481,6 +507,7 @@ function enLaMano(c: Combate, p: Participante, k: ArmaClavada): string[] {
   const { arma, lleva } = partesDeArma(k.nombre);
   const atado = lleva.filter(seAta).map((h) => conLoAtado(arma, [h]));
   if (atado.length) p.atadas = [...(p.atadas ?? []), ...atado];
+  if (k.rota) p.rotas = [...(p.rotas ?? []), { nombre: arma, que: k.rota }];
   recuperarMunicion(p, [arma, ...lleva]);
   return [arma, ...lleva];
 }
@@ -565,16 +592,21 @@ export function recogerClavada(c: Combate, p: Participante, numero: number): { m
 
 /** Estalla una bomba de humo en ese punto: una nube de humo con sitio (tecnicas.ts, ponerNube). */
 export function soltarHumo(c: Combate, p: Participante, punto: Punto): string {
-  const radio = formulaDe(p, "[MDESx2]");
-  const avisos = ponerNube(c, p, { tipo: "humo", tecnica: "Bomba de humo", origen: BOMBA_DE_HUMO, turnos: TURNOS_HUMO, centro: { x: punto.x, y: punto.y, ...(punto.z ? { z: punto.z } : {}) }, radio });
+  const radio = formulaDe(p, `[${cubreObjeto(HUMO)}]`);
+  const humo = filasDeObjeto(HUMO, [], { momento: "Al dar" }, { que: "Humo o Niebla" })[0]!;
+  const turnos = (hastaElTurno(humo, c.turno) ?? c.turno) - c.turno + 1;
+  const avisos = ponerNube(c, p, { tipo: "humo", tecnica: "Bomba de humo", origen: BOMBA_DE_HUMO, turnos, centro: { x: punto.x, y: punto.y, ...(punto.z ? { z: punto.z } : {}) }, radio });
   const dentro = c.participantes.filter((q) => q.pos && !q.escapado && distanciaEntre(q.pos, punto) <= radio + 0.05);
-  const lentos = dentro.filter((q) => q !== p && atributosEnCombate(q).DES < atributosEnCombate(p).DES);
-  for (const q of lentos) aplicarEfecto(q, { nombre: UNOS_SEGUNDOS, valor: 2, nivel: null, turnos: null, origen: "Bomba de humo" });
+  const contra = corchete(HUMO, "Comparativa", []);
+  const lentos = dentro.filter((q) => q !== p && formulaDe(q, contra) < formulaDe(p, contra));
+  const quietos = Number(/^(\d+) segundos$/.exec(filasDeObjeto(HUMO, [], { momento: "Al ganar" }, { que: "Inmovilización" })[0]?.["¿Hasta cuándo?"] ?? "")?.[1]);
+  if (!quietos) throw new Error("La tabla de la Bomba de humo no dice cuántos segundos inmoviliza.");
+  for (const q of lentos) aplicarEfecto(q, { nombre: UNOS_SEGUNDOS, valor: quietos, nivel: null, turnos: null, origen: "Bomba de humo" });
   const nombres = (l: Participante[]) => l.map((q) => q.nombre).join(" y ");
   return [
     ...avisos,
-    ...(dentro.length ? [`Dentro: ${nombres(dentro)}; al ocultarse suman su [MINTx1] al Sigilo.`] : []),
-    ...(lentos.length ? [`${nombres(lentos)}, con menos Destreza que ${p.nombre}, no ${lentos.length > 1 ? "pueden" : "puede"} moverse durante 2 segundos.`] : []),
+    ...(dentro.length ? [`Dentro: ${nombres(dentro)}; al ocultarse suman su ${corchete(HUMO, "de Sigilo", ["Sigilo"])} al Sigilo.`] : []),
+    ...(lentos.length ? [`${nombres(lentos)}, con menos Destreza que ${p.nombre}, no ${lentos.length > 1 ? "pueden" : "puede"} moverse durante ${quietos} segundos.`] : []),
   ].join(" ");
 }
 
@@ -588,4 +620,4 @@ export function humoAlLanzar(c: Combate, p: Participante): string | null {
 }
 
 /** Lo que el humo de una bomba suma al Sigilo de quien se oculta dentro. */
-export const sigiloDelHumo = (c: Combate, p: Participante): number => ((c.nubes ?? []).some((n) => n.origen === BOMBA_DE_HUMO && enNube(n, p)) ? formulaDe(p, "[MINTx1]") : 0);
+export const sigiloDelHumo = (c: Combate, p: Participante): number => ((c.nubes ?? []).some((n) => n.origen === BOMBA_DE_HUMO && enNube(n, p)) ? formulaDe(p, corchete(HUMO, "de Sigilo", ["Sigilo"])) : 0);

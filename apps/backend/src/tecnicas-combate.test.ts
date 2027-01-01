@@ -84,7 +84,7 @@ describe('técnicas de las ventanas del turno (Ivan, 22-12-2026)', () => {
   });
   it('Kage Shuriken y la ventaja de la Chakura Tō se eligen en las ventanas (Ivan, 25-12-2026)', async () => {
     const c = combate();
-    c.participantes[0]!.atributos.DES = 25;
+    Object.assign(c.participantes[0]!.atributos, { DES: 25, FUE: 50 });
     const suya = (inventario: unknown[], especialidades: string[] = []) => ({ ...ficha, datos: { ...ficha.datos, inventario, arboles: ficha.datos.arboles.map((a) => (a.arbol === 'Bukijutsu' ? { ...a, ramas: [{ rama: 2, nivel: 2, mejoras: [] }], especialidades } : a)) } });
     const o = await opcionesDeTurno(suya(['Kunai', { nombre: 'Chakura Tō: Katana', categoria: 'empunadas', tamano: 2, municion: 1 }, 'Sello explosivo'], ['Kage Shuriken No Jutsu']), c, rutaDocs);
     const kunai = { id: 'BUKI002R', objetos: ['Kunai'], hacia: { x: 0, y: 5 } };

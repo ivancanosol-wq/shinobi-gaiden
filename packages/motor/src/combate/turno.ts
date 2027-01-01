@@ -171,6 +171,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     }
     p.hides = 0;
     delete p.armasUsadas;
+    delete p.empunado;
     delete p.haLanzado;
     ocultoAlFinal(c, p);
     p.segundosMovidos = 0;

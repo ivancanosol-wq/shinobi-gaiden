@@ -1001,7 +1001,9 @@ function leerDeclarado(cuerpo: unknown, o: OpcionesDeTurno): { reacciones: PlanP
       ...(objetos.length ? { objetos } : {}),
       ...(typeof x.sello === 'string' ? { sello: x.sello } : {}),
       ...(x.sombra === true ? { sombra: true as const } : {}),
+      ...(x.mecanismo === true ? { mecanismo: true as const } : {}),
       ...(typeof x.ventaja === 'string' && x.ventaja ? { ventaja: x.ventaja } : {}),
+      ...(typeof x.efecto === 'string' && x.efecto ? { efecto: x.efecto } : {}),
       ...(typeof x.cantidad === 'number' ? { cantidad: x.cantidad } : {}),
       ...(clon ? { clon } : {}),
       ...leerCon(x),
@@ -1033,14 +1035,16 @@ function leerCon(v: Record<string, unknown>): { con?: ConPedido[]; contra?: stri
   return { ...(con.length ? { con } : {}), ...(typeof v.contra === 'string' && v.contra ? { contra: v.contra } : {}) };
 }
 /** Las mejoras y la especialidad de la Esquiva o el Bloqueo. */
-function leerDefensa(o: OpcionesDeTurno | null, defensa: 'esquiva' | 'bloqueo', v: unknown): ReturnType<typeof defensaDelPlan> {
-  const r = (v ?? {}) as { mejoras?: unknown; especialidad?: unknown };
+function leerDefensa(o: OpcionesDeTurno | null, defensa: 'esquiva' | 'bloqueo', v: unknown): ReturnType<typeof defensaDelPlan> & { bandana?: true } {
+  const r = (v ?? {}) as { mejoras?: unknown; especialidad?: unknown; bandana?: unknown };
+  // Si aún le queda, lo comprueba el motor.
+  const placa = defensa === 'bloqueo' && r.bandana === true ? { bandana: true as const } : {};
   const mejoras = deLista(r.mejoras);
   const especialidad = typeof r.especialidad === 'string' && r.especialidad ? r.especialidad : undefined;
-  if (!o || (!mejoras.length && !especialidad)) return {};
+  if (!o || (!mejoras.length && !especialidad)) return placa;
   const d = defensaDelPlan(o, defensa, mejoras, especialidad);
   if ('motivo' in d) throw new ErrorConMotivo(400, d.motivo);
-  return d;
+  return { ...d, ...placa };
 }
 /** Los sellos de Sekkō Inyō solo le ahorran la acción a la primera. */
 const soloUnaGratis = (acciones: LanzaPlan[]): LanzaPlan[] => {
@@ -1058,7 +1062,7 @@ async function leerPlan(cuerpo: unknown, opciones: OpcionesDeTurno | null, conMe
     return { x, y, ...(typeof z === 'number' && Number.isFinite(z) && z > 0 ? { z } : {}) };
   };
   const lanza = async (v: unknown) => {
-    const t = (v ?? {}) as { id?: unknown; variante?: unknown; hacia?: unknown; objetos?: unknown; cantidad?: unknown; sello?: unknown; clon?: unknown; sombra?: unknown; ventaja?: unknown; segundo?: unknown };
+    const t = (v ?? {}) as { id?: unknown; variante?: unknown; hacia?: unknown; objetos?: unknown; cantidad?: unknown; sello?: unknown; clon?: unknown; sombra?: unknown; mecanismo?: unknown; ventaja?: unknown; efecto?: unknown; segundo?: unknown };
     if (typeof t.id !== 'string' || !opciones) throw new ErrorConMotivo(400, 'Esa técnica no vale.');
     const hacia = punto(t.hacia);
     const deEllos = (t as { haciaNinken?: unknown }).haciaNinken;
@@ -1077,7 +1081,9 @@ async function leerPlan(cuerpo: unknown, opciones: OpcionesDeTurno | null, conMe
       ...(haciaNinken.length ? { haciaNinken } : {}),
       ...(typeof t.sello === 'string' ? { sello: t.sello } : {}),
       ...(t.sombra === true ? { sombra: true as const } : {}),
+      ...(t.mecanismo === true ? { mecanismo: true as const } : {}),
       ...(typeof t.ventaja === 'string' && t.ventaja ? { ventaja: t.ventaja } : {}),
+      ...(typeof t.efecto === 'string' && t.efecto ? { efecto: t.efecto } : {}),
       ...(typeof t.cantidad === 'number' ? { cantidad: t.cantidad } : {}),
       ...(typeof t.clon === 'string' && t.clon ? { clon: t.clon } : {}),
       ...(typeof t.segundo === 'number' ? { segundo: t.segundo } : {}),

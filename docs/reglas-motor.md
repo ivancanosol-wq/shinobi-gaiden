@@ -20,7 +20,7 @@ Es parte de las normas: lo que dice aquí vale igual que lo que dicen ellas, y e
 
 - El usuario decide con qué mejoras lo lanza: a más mejoras, más nivel y más chakra. **Máximo 5.** Sin nivel mínimo.
 - El nivel y el coste los calcula el motor con `usar_tecnica` y `tecnica_npc`.
-- **Sin Chakra suficiente**: la técnica se lanza igual, el Chakra queda a 0 y el personaje cae inconsciente (13.2).
+- **Sin Chakra suficiente**: la técnica se lanza igual, el Chakra queda a 0 y el personaje cae inconsciente (13.2). Esa técnica llega a su objetivo; lo que tuviera para los segundos siguientes, no.
 
 ### 13.4 Técnicas básicas (Academia)
 
@@ -30,25 +30,26 @@ Golpe Rápido, Golpe Fuerte, Agarre, Esquiva, Bloqueo, Postura Defensiva, Choque
 - **El Bloqueo** activo no recupera su Resistencia aunque se vuelva a pagar: solo al salir del cooldown.
 - **Postura Defensiva:**
   - **Activarla** gasta **1 acción** y reinicia el cooldown de Esquiva, Bloqueo y Choque (el de Choque, no el del ninjutsu con el que se chocó). Se paga el Chakra de la Esquiva y del Bloqueo al activarse, y no se activan si dejarían sin Chakra.
-  - **Protege desde el segundo 1 y solo el turno en que se activa**, sin coste por turno. Contra cada ataque usa sola la **Esquiva básica**, de nivel 1 y sin mejoras; si no le queda potencial o no puede esquivarlo, activa el **Bloqueo**. No gasta acciones ni movimiento, así que quien declara el primero también se defiende.
+  - **Protege desde el segundo en que se activa hasta el final de ese turno**, sin coste por turno. Sale en el orden en que se declara: para cubrir el turno entero, va la primera. Contra cada ataque usa sola la **Esquiva básica**, de nivel 1 y sin mejoras; si no le queda potencial o no puede esquivarlo, activa el **Bloqueo**. No gasta acciones ni movimiento, así que quien declara el primero también se defiende.
   - Inmovilizado no defiende, y los genjutsus se resisten como siempre.
   - Ese turno valen también su reducción de Sigilo y el Kawarimi. La Esquiva no la necesita.
   - Activa, la Postura es un estado con su icono en el mapa, que no sale si el rival la activó sin que el PJ lo viera.
 - **Golpe Rápido**: puede cancelar un jutsu a distancia de un rival pegado (13.7).
-- **Golpe Fuerte**: si da sin que lo paren, el siguiente ataque contra ese rival es sigiloso, sin Hide: el motor tira el Sigilo solo. Se pierde si antes se ataca a otro o si acaba el turno siguiente.
+- **Golpe Fuerte**: si da sin que lo paren, el siguiente ataque contra ese rival es sigiloso, sin Hide: el motor tira el Sigilo solo. Se pierde si antes se ataca a otro o si acaba el turno siguiente. Un Agarre también es ese siguiente ataque y lo gasta.
 
 ### 13.5 Entablar Taijutsu
 
 - Es una mecánica opcional cuerpo a cuerpo. No se puede esquivar ni bloquear, salvo con Uke Nagashi (TAIJ101E).
 - Funciona como piedra, papel o tijera: **Golpe Rápido** vence a **Agarre**, **Agarre** vence a **Golpe Fuerte** y **Golpe Fuerte** vence a **Golpe Rápido**.
-- Comparativas: Golpe Fuerte = MFUEx2; Golpe Rápido = MDESx2; Agarre = MFUE+MDES. Quien tiene ventaja suma [MFUEx1]. Quien gana aplica su Taijutsu. Los empates con ataques distintos se anulan.
+- Comparativas: Golpe Fuerte = MFUEx2; Golpe Rápido = MDESx2; Agarre = MFUE+MDES. Quien tiene ventaja suma [MFUEx1]. Quien gana aplica su Taijutsu. En empate se anulan los dos, con golpes distintos o con el mismo.
 - Durante el entablado, Golpe Rápido, Golpe Fuerte y Agarre no gastan cooldown.
-- Si los participantes se alejan, el entablado se rompe y ambos tienen 1 turno de cooldown.
+- Si los participantes se alejan, el entablado se rompe y ambos tienen 1 turno de cooldown. Si lo rompe Ichi-Ni, ese turno ya no se entabla, pero en el siguiente sí.
 - **Distancia**: la mide el motor al resolver, después de la reacción del otro, que puede alejarse con el movimiento que le quede. Quien entabla llega hasta lo que avanza en un segundo (Velocidad/2, como poco 2 m); si está más lejos, falla. Si después uno se aleja más de lo que el otro avanza en un segundo, el motor rompe el entablado. Quien está agarrado no puede alejarse.
 - Las elecciones son secretas y se revelan al resolver; no gastan el Hide del turno.
-- **Segundo a segundo**: dos golpes (Golpe Rápido, Golpe Fuerte o Agarre) uno contra otro en el mismo segundo se entablan solos. Si el otro no lanza uno, es un ataque normal, con su esquiva o su bloqueo.
-- **Especialidades que van con el golpe**: se declaran con él y no gastan otra acción. Rensoku Dageki sigue si no han entablado; Ichi-Ni sale si el Golpe Rápido da en el entablado; se pueden declarar las dos. Kensei No Mōi renuncia al golpe y no se junta con otra. Uke Nagashi solo actúa si entablan, con el Bloqueo o con la Esquiva. Zutsū Uchi no marea si el golpe acaba en entablado.
+- **Segundo a segundo**: dos golpes (Golpe Rápido, Golpe Fuerte o Agarre) uno contra otro en el mismo segundo se entablan solos. Si el otro no lanza uno, es un ataque normal, con su esquiva o su bloqueo. Un rival puede declarar el mismo golpe en varios segundos: si para entonces no han entablado, no sale, por su cooldown.
+- **Especialidades que van con el golpe**: se declaran con él y no gastan otra acción. Rensoku Dageki sigue si no han entablado y el Golpe Rápido da (esquivado o parado del todo, no); Ichi-Ni sale si el Golpe Rápido da en el entablado; se pueden declarar las dos. Kensei No Mōi renuncia al golpe y no se junta con otra. Uke Nagashi solo actúa si entablan: primero para el golpe del rival con el Bloqueo, si lo aguanta entero, o con la Esquiva, y después su Golpe Rápido se compara contra ese golpe con +[MDESx1]. Si gana, da; si no, el golpe del rival ya está parado. Si no puede pararlo, se compara como siempre, sin esa ventaja. El Golpe Rápido y la defensa van en la misma acción: bloquear así solo gasta, además, 1 de movimiento. Zutsū Uchi no marea si el golpe acaba en entablado. Se puede declarar estando entablado, para después de soltarse: se mira en su segundo y, si siguen entablados, va el Golpe Fuerte solo, sin pagarla. Un rival las pone en `con` de su golpe y el motor encadena los suyos igual.
 - Lo resuelve el motor con `entablar_taijutsu`: cada uno lanza antes su maniobra con `usar_tecnica` o `tecnica_npc` (la del NPC, sin saber la del PJ). Con la misma maniobra, Golpe Rápido y Golpe Fuerte comparan el daño, y el Agarre, la Fuerza; las mejoras de comparativa no cuentan. Si gana un Agarre, el que gana tiene ventaja en la siguiente maniobra y el rival no puede romper el entablado hasta el final del turno siguiente.
+- **Agarre, fuera del entablado**: quien se mueve se lleva al agarrado, sin gastar más. Un Golpe Fuerte de quien sujeta lo suelta y lo deja Derribado (levantarse gasta 1 de movimiento en el turno siguiente); si es el agarrado quien acierta un Golpe Fuerte a quien lo sujeta, se suelta. Kōsoku Shime no gasta acción y se paga una vez por turno. Kōsoku Shime y Kansetsu Dageki se pueden declarar en el mismo turno que el Agarre: salen justo detrás de él, antes que cualquier otro golpe de ese segundo, y, si no agarra, ni salen ni se pagan. Un rival puede hacer lo mismo. Kansetsu Dageki es pasiva: solo se declara para que el Agarre lesione en vez de hacer daño. Con Kansetsu Dageki, pasar de 35 de Lesión inutiliza la extremidad solo si la fuerza fuera del entablado. Con los dos brazos inútiles no se puede usar el Agarre. Mientras lo sujeta, el Golpe Rápido y Kōsoku Shime de quien agarra solo van contra el agarrado.
 
 ### 13.6 Sigilo y Hide
 

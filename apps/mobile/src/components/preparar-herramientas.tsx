@@ -1,4 +1,4 @@
-import { partesDeArma, seAta } from '@shinobi/motor';
+import { parDe, partesDeArma, seAta } from '@shinobi/motor';
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
@@ -36,7 +36,7 @@ export function PrepararHerramientas({ clave, eligiendo, onElegir, children }: {
 
   const objetos = opciones.data?.herramientas ?? [];
   const quedan = (n: string) => (objetos.find((o) => o.nombre === n)?.cantidad ?? 0) - lista.filter((x) => x.arma === n || x.lleva.includes(n)).length;
-  const armas = objetos.filter((o) => o.arma);
+  const armas = objetos.filter((o) => o.arma && !parDe(o.nombre));
   const herramientas = objetos.filter((o) => !o.arma && seAta(o.nombre));
   if (!armas.length || !herramientas.length) return children;
 

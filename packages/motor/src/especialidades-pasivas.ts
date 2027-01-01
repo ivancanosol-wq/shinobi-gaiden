@@ -1,3 +1,5 @@
+import { pasivasDeTabla } from './tablas/lector.js';
+
 /**
  * Especialidades que funcionan como pasivas (petición del usuario, 13-12-2026:
  * «mira qué técnicas actuarían como pasivas para añadirlas a la ficha»).
@@ -10,7 +12,7 @@
  */
 export const ESPECIALIDADES_PASIVAS: ReadonlySet<string> = new Set([
   // Academia
-  'TAIJ203E', 'TAIJ302E', 'DEFE102E', 'DEFE103E', 'DEFE201E', 'DEFE203E', 'DEFE301E', 'DEFE302E', 'DEFE303E',
+  ...pasivasDeTabla(), 'DEFE102E', 'DEFE103E', 'DEFE201E', 'DEFE203E', 'DEFE301E', 'DEFE302E', 'DEFE303E',
   'BUKI103E', 'BUKI203E', 'BUKI301E', 'BUKI302E', 'BUKI303E', 'RESI303E',
   // Elementos
   'FUUT101E', 'FUUT103E', 'FUUT203E', 'FUUT301E', 'KATO202E', 'KATO302E', 'KATO303E',

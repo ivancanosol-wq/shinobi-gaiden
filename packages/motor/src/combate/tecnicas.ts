@@ -57,7 +57,9 @@ import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
 import { tirarDado, type Aleatorio } from "../dados.js";
 import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../pasivas.js";
-import { AGARRE, DAGEKI, prepararManiobra } from "./maniobras.js";
+import { AGARRE, prepararManiobra } from "./maniobras.js";
+import { esperaDeTabla, sinEsperaDeTabla } from "../tablas/lector.js";
+import { duraDeTabla, toca } from "../tablas/momento.js";
 import { DOMINIO, MIMESIS, NAIZAI, amputar, gastarFuentes, lanzarPorLaBoca, motivoBoca, motivoFuentes, yaPorLaBoca } from "./manos.js";
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
@@ -327,7 +329,7 @@ export function registrarTecnica(
   const deja = opciones.combate && motivoGirando(p, t.id) && puedeDejarDeGirar(opciones.combate, p) && desactivarMantenida(p, TSUGA);
   const giro = retomarTsuga(p, t);
   // La postura de Kirisaku se mantiene sin pagar.
-  const mantiene = !!opciones.porTurno || esPosturaAnimal(t.id, t.variante);
+  const mantiene = (duraDeTabla(t.id) ? duraDeTabla(t.id) === "Mantenido" : !!opciones.porTurno) || esPosturaAnimal(t.id, t.variante);
   const aliados = aliadosDeTecnica(opciones.combate, p, t, opciones.aliados);
   if (t.id === CENIZA && t.variante === HONO) {
     const da = prestarCeniza(opciones.combate, p, t, opciones.aliados);
@@ -516,6 +518,8 @@ export function registrarTecnica(
         ...(Object.keys(aumento).length ? { aumento } : {}),
         // Desde qué turno está activa.
         ...(opciones.combate ? { desde: (t.id === ID_POSTURA ? undefined : p.mantenidas.find((m) => m.id === t.id)?.desde) ?? opciones.combate.turno } : {}),
+        // Jugando segundo a segundo se activa ya en el suyo (parada.ts).
+        ...(t.id === ID_POSTURA && opciones.combate?.iniciativas && (!opciones.combate.enCurso || opciones.combate.enCurso.acabado || opciones.combate.enCurso.segundo >= 3) ? { segundo: segundoDe(opciones.combate, p) } : {}),
       });
     if (t.id === YOROI) cuidarYoroi(opciones.combate, p, opciones.porTurno ?? 0);
   } else if (
@@ -524,14 +528,15 @@ export function registrarTecnica(
     !esOrdenDelTerreno(t) &&
     !seRepara(t.id) &&
     !declaradaIgnoraCooldown(p, t.id, con) &&
-    !t.finta &&
-    t.id !== DAGEKI &&
+    !(t.finta && (p.entablado || toca("TAIJ102E", "Quitar cooldown de Golpe Rápido", { momento: "Al lanzarla", entablado: false }))) &&
+    !sinEsperaDeTabla(t.id) &&
     // BUKI101B: «como el Bukijutsu usa armas con munición, no tiene cooldown entre turnos».
     normal(t.naturaleza).trim() !== "bukijutsu" &&
     // Kōri Shunpō: «no tiene cooldown y puede repetirse cuantas veces haga falta».
     t.id !== SHUNPO
   ) {
-    p.cooldowns[t.id] = 2; // este turno y el siguiente (baja a 1 al terminar este)
+    // Este turno y el siguiente (baja a 1 al terminar este); «1 vez por turno» en su tabla (Kōsoku Shime), solo este.
+    p.cooldowns[t.id] = esperaDeTabla(t.id) === "este turno" ? 1 : 2;
   }
   if (t.id === ID_ESQUIVA) {
     // DEFE001R: nivel 1 de base, +1 por cada mejora «+1 Nivel» aplicada.

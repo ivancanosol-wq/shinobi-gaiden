@@ -1402,6 +1402,8 @@ export function dibujoDeEstado(estado: EstadoVisible): { d: string; linea?: bool
       return { d: 'M14.8 5.2L9 7.4L12.6 11zM10.4 9.6L6 14M3.8 5L15 16.2', linea: true };
     case 'aceite': // una gota con brillo
       return { d: gota(10, 10, 6.4), dentro: { d: punto(8.4, 12.2, 1.5), color: '#5A4310' } };
+    case 'derribado': // una figura tumbada en el suelo
+      return { d: 'M3.6 14.6H16.4M8.4 11.2H15.8M5.6 9.4A1.5 1.5 0 1 0 5.61 9.4', linea: true };
     case 'lento': // dos flechas hacia atrás
       return { d: 'M9.4 5L4.6 10L9.4 15M15.6 5L10.8 10L15.6 15', linea: true };
     case 'girando': // una espiral

@@ -56,6 +56,8 @@ export interface ArmaClavada {
   suelto?: { x: number; y: number; z?: number };
   /** Kunai Granada que ya ha soltado las hojas. */
   sinHojas?: true;
+  /** Lo que se le ha roto (Romper): «Sangrado» o «Todo». */
+  rota?: string[];
   nombre: string;
   de: string;
   x: number;
@@ -158,9 +160,11 @@ export interface TecnicaLanzada {
   cabeza?: true;
   sello?: true;
   ichiNi?: true;
+  /** «Sin comparativa»: dentro del entablado se defiende, no se compara. */
+  sinComparativa?: true;
   /** Ōgata No Kiryū: el jutsu va por el arma grande con la que golpea. */
   canalizada?: true;
-  /** Lo que suma a esa tirada (Tōmei Sōbi: armas x2). */
+  /** Lo que sus armas suman al Sigilo de este ataque (Tōmei Sōbi: armas x2; Boomerang, Senbon…). */
   sigiloDeMas?: number;
   /** Lo que la hace sigilosa: el motor tira el Sigilo al resolverla. */
   sigilosa?: string;
@@ -244,6 +248,8 @@ export interface TecnicaLanzada {
   clava?: boolean;
   /** Lleva un sello explosivo (arma convencional para Dankai-1: Ganbari). */
   explosivo?: boolean;
+  /** Lo que solo hace si nada lo para (Senbons Diminutas: «Al dar limpio»). */
+  limpio?: EfectoCalculado[];
   /** Abura Shotto (aceite.ts): daño de cada bola, que se pega y estalla con un Katon. */
   bolaInflamable?: number;
   /** Rasgo «Arrojadiza» de su ficha: lanza proyectiles físicos. Para las barreras contra armas es un arma arrojada, pero no cuenta como Bukijutsu. */
@@ -423,7 +429,7 @@ export interface Participante {
   /** ID de técnica → turnos de cooldown que quedan (normas 13.1: 1 turno). */
   cooldowns: Record<string, number>;
   /** Técnicas mantenidas: se pagan al final de cada turno. */
-  mantenidas: { id: string; nombre: string; porTurno: number; /** Gordura Akimichi apartada en ella (gordura.ts). */ gordura?: number; /** La que le presta el Chō Mōdo, sin gastarla. */ gorduraLibre?: number; /** Turnos que lleva el Chō Mōdo. */ turnosChoModo?: number; /** De esa, la del Chō Bubun Baika: no se pierde si lo superan. */ gorduraDeMas?: number; /** Chakra pagado al lanzarla y al cambiarla de forma (Bubun Sōsa). */ pagado?: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number; nivel?: number; /** Variante con la que la mantiene (materiales.ts). */ forma?: string; /** Nikudan Sensha: la Resistencia que le queda para cuando vuelva al Baika (nikudan.ts). */ resistencia?: number; /** Tsūga y Nikudan Sensha: cómo se lanzó, para las embestidas de los turnos siguientes (tsuga.ts). */ lanzada?: Pick<TecnicaLanzada, "efectos" | "nivel" | "mejoraDaño">; /** Gatsūga: los Ninken que pagan su parte de cada turno (ninken.ts). */ medias?: string[]; /** Es un genjutsu (Sousai No Ne lo anula). */ genjutsu?: true; /** Lanzada como ilusión (ilusiones.ts). */ como?: string; /** Turnos que aún no paga (Yūdokuna Tatchi, «Duradero»). */ gratis?: number; /** Sabaku No Yoroi: lo que cuesta cada forma (satetsu.ts). */ porForma?: number; /** Kagemane: ya ha atrapado a alguien, y el turno en que se soltó el último con Kageshibari (sombras.ts). */ atrapo?: true; suelta?: number; /** Suiki Sōsei: las armas que ya ha moldeado (armas-creadas.ts). */ moldeadas?: { nombre: string; tamano: number }[] }[];
+  mantenidas: { id: string; nombre: string; porTurno: number; /** Gordura Akimichi apartada en ella (gordura.ts). */ gordura?: number; /** La que le presta el Chō Mōdo, sin gastarla. */ gorduraLibre?: number; /** Turnos que lleva el Chō Mōdo. */ turnosChoModo?: number; /** De esa, la del Chō Bubun Baika: no se pierde si lo superan. */ gorduraDeMas?: number; /** Chakra pagado al lanzarla y al cambiarla de forma (Bubun Sōsa). */ pagado?: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number; /** Postura Defensiva: el segundo en que se activó; antes no protege (Ivan, 1-1-2027). */ segundo?: number; nivel?: number; /** Variante con la que la mantiene (materiales.ts). */ forma?: string; /** Nikudan Sensha: la Resistencia que le queda para cuando vuelva al Baika (nikudan.ts). */ resistencia?: number; /** Tsūga y Nikudan Sensha: cómo se lanzó, para las embestidas de los turnos siguientes (tsuga.ts). */ lanzada?: Pick<TecnicaLanzada, "efectos" | "nivel" | "mejoraDaño">; /** Gatsūga: los Ninken que pagan su parte de cada turno (ninken.ts). */ medias?: string[]; /** Es un genjutsu (Sousai No Ne lo anula). */ genjutsu?: true; /** Lanzada como ilusión (ilusiones.ts). */ como?: string; /** Turnos que aún no paga (Yūdokuna Tatchi, «Duradero»). */ gratis?: number; /** Sabaku No Yoroi: lo que cuesta cada forma (satetsu.ts). */ porForma?: number; /** Kagemane: ya ha atrapado a alguien, y el turno en que se soltó el último con Kageshibari (sombras.ts). */ atrapo?: true; suelta?: number; /** Suiki Sōsei: las armas que ya ha moldeado (armas-creadas.ts). */ moldeadas?: { nombre: string; tamano: number }[] }[];
   /** Técnica que lo deja quieto lo que queda de turno (posiciones.ts, `QUIETO_AL_USARLA`); se borra al cerrar el turno. */
   quieto?: string;
   /** Mordeduras de murciélagos con el virus estimulado (virus.ts). */
@@ -494,7 +500,7 @@ export interface Participante {
   cadena?: number;
   trasRapido?: string;
   sellos?: number;
-  sellosCaducan?: true;
+  sellosHasta?: number;
   torsion?: string;
   /** Su acción siguiente es sigilosa (Kensei No Mōi, Kawarimi), hasta ese turno. */
   siguienteSigilosa?: { como: string; hasta: number; /** Solo un Taijutsu contra este (Kōgeki No Kōtai). */ contra?: string };
@@ -571,7 +577,7 @@ export interface Participante {
   /** Un golpe sigiloso que no ha visto venir: no puede defenderse de él (Ivan, 25-12-2026). `valor`: la diferencia de las tiradas. */
   sorpresa?: { de: string; valor: number; /** Cuál de sus ataques es (Pendiente.id); sin él, el siguiente. */ ataque?: number };
   /** Dio un Golpe Fuerte: su siguiente ataque contra ese rival es sigiloso (golpes.ts). */
-  trasGolpeFuerte?: { contra: string; hasta: number };
+  trasGolpeFuerte?: { /** Sin él, contra cualquiera. */ contra?: string; hasta: number };
   /** Concentrado (concentrado.ts): segundos por cobrar; `espera`: el PJ, hasta recibir los ataques del turno siguiente. */
   concentrado?: { segundos: number; espera?: true };
   /** De quién se ha ocultado y dónde lo vio cada uno por última vez (oculto.ts). */
@@ -681,6 +687,8 @@ export interface Participante {
   saltoDeHielo?: true;
   /** Lo que ha atacado este turno con cada arma que empuña: cada una, una vez (armas-turno.ts). */
   armasUsadas?: Record<string, number>;
+  /** Si ya ha hecho un Ataque Empuñado este turno, y si fue con varias armas a la vez. */
+  empunado?: "una" | "varias";
   /** Un NPC: unidades que le quedan de lo que ha sacado y cuántos paquetes lleva de cada cosa (armas-turno.ts). */
   municion?: Record<string, { quedan: number; paquetes: number; puntos: number; categoria: string }>;
   /** Armas creadas que no se mantienen: hasta qué turno valen; null, todo el combate (armas-creadas.ts). */
@@ -691,6 +699,17 @@ export interface Participante {
   haLanzado?: LanzamientoPrevio;
   /** Armas con una herramienta ya atada, listas para lanzar: «Kunai con Hilo metálico» (herramientas.ts). */
   atadas?: string[];
+  /** Armas suyas rotas hasta que acabe el combate, una por unidad, y qué han perdido: «Todo», «Sangrado» (armas-turno.ts). */
+  rotas?: { nombre: string; que: string[] }[];
+  /** Lo que lleva y le ayuda al bloquear: el Kareriroru Tate y la Bandana Ninja (escudos.ts). */
+  protege?: string[];
+  bandanaUsada?: true;
+  /** Está quieto bajo la Manta de Camuflaje (manta.ts). */
+  manta?: true;
+  /** Ya ha gastado el golpe de su Kit de Trampas: el kit no le suma Sigilo (manta.ts). */
+  kitSinSigilo?: true;
+  /** El jugador ha elegido gastar la bandana en el golpe que se resuelve ahora. */
+  conBandana?: true;
   /** Ha saltado una trampa suya: lo que lleva lo lanza sin gastar acción (trampas.ts). */
   trampaDisparada?: number;
   /** Kogeki Mushi: los insectos que siguen atacando cada turno, y a quién (insectos-trampa.ts). */
@@ -834,6 +853,8 @@ export interface Combate {
   trampas?: Trampa[];
   /** Armas arrojadas que no han dado a nadie, clavadas donde acabaron (trayectoria.ts; Ivan, 22-12-2026). */
   clavadas?: ArmaClavada[];
+  /** Las que han vuelto a la mano del PJ sin dar a nadie (Boomerang de Madera): el servidor las devuelve a su inventario. */
+  vuelven?: string[];
   /** Último número de arma clavada dado. */
   ultimaClavada?: number;
 }

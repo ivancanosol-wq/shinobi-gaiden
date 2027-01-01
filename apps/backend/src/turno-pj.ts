@@ -4,7 +4,7 @@
  * las ventanas y resuelve los ataques contra el PJ con la defensa que puso. Usa las mismas herramientas
  * que el narrador, así que el motor lo comprueba igual; lo que no sale queda dicho para el narrador.
  */
-import { CONCENTRARSE, OCULTARSE, ID_BLOQUEO, ID_CHOQUE, ID_ESQUIVA, ID_KAWARIMI, UCHI_MAWASHI, buscarParticipante, declaraDespues, delBandoPJ, estaInconsciente, type Combate, type LanzaPlan, type Participante } from '@shinobi/motor';
+import { KIT_DE_TRAMPAS, CONCENTRARSE, OCULTARSE, ID_BLOQUEO, ID_CHOQUE, ID_ESQUIVA, ID_KAWARIMI, UCHI_MAWASHI, buscarParticipante, declaraDespues, delBandoPJ, estaInconsciente, type Combate, type LanzaPlan, type Participante } from '@shinobi/motor';
 import { ErrorHerramienta, type LlamadaHerramienta } from './claude.js';
 import { combateDe, guardarCombate } from './herramientas/combate.js';
 import { herramientasSesion, type ContextoHerramientas } from './herramientas/sesion.js';
@@ -23,11 +23,14 @@ const esTecnica = (t: LanzaPlan): boolean => !t.id.includes(':') && t.id !== CON
 
 const RENSOKU = 'TAIJ103E';
 const ICHI_NI = 'TAIJ202E';
+const ZUTSU = 'TAIJ201E';
 /** Las especialidades que se declaran en el mismo golpe; Rensoku Dageki e Ichi-Ni van en los de después. */
-const conElGolpe = (t: LanzaPlan): string[] => (t.con ?? []).map((x) => x.id).filter((id) => id !== RENSOKU && id !== ICHI_NI);
+const conElGolpe = (t: LanzaPlan): string[] => (t.con ?? []).map((x) => x.id).filter((id) => id !== RENSOKU && id !== ICHI_NI).concat(t.ventaja ? `Chakura Tō:${t.ventaja}` : [], t.efecto ? `Ryūha:${t.efecto}` : [], t.mecanismo ? KIT_DE_TRAMPAS : []);
 
 /** Un golpe más de la cadena, con las mismas mejoras y en la misma acción. */
 export const golpeDeCadena = (t: LanzaPlan): Record<string, unknown> => ({ ...entradaDe({ ...t, con: undefined }, false), con: [RENSOKU] });
+/** Zutsū Uchi solo vale fuera del entablado: si siguen en él, va el Golpe Fuerte sin ella y sin pagarla. */
+export const sinZutsuEntablado = (t: LanzaPlan, p: Participante): LanzaPlan => (p.entablado && t.con?.some((x) => x.id === ZUTSU) ? { ...t, con: t.con.filter((x) => x.id !== ZUTSU) } : t);
 /** Los golpes de más que ha pedido. */
 export const golpesDeMas = (t: LanzaPlan): number => t.con?.find((x) => x.id === RENSOKU)?.veces ?? 0;
 /** El Golpe Fuerte de Ichi-Ni, si lo ha pedido. */
@@ -111,9 +114,11 @@ export async function jugarTurnoDelPJ(ctx: ContextoHerramientas): Promise<TurnoD
   if (choque) await lanzar(choque, true);
   for (const t of conTecnica) await lanzar(t, true);
   // 2. Lo que lanza, en el orden en que lo eligió; con Kage Shuriken, otra vez en su sombra.
-  for (const t of acciones) {
-    if (t === choque) continue;
-    const uke = defensaDeUke(t, combateDe(ctx)!.participantes.find((p) => p.esPJ)!);
+  for (const pedida of acciones) {
+    if (pedida === choque) continue;
+    const suyo = combateDe(ctx)!.participantes.find((p) => p.esPJ)!;
+    const t = sinZutsuEntablado(pedida, suyo);
+    const uke = defensaDeUke(t, suyo);
     if (uke) await usar('usar_tecnica', uke.entrada, `${pj.nombre} activa ${uke.que} para Uke Nagashi`);
     const salio = await lanzar(t, false);
     if (salio && t.sombra) await usar('usar_tecnica', { ...entradaDe({ ...t, id: 'BUKI202E', variante: undefined, mejoras: [] }, false) }, `${pj.nombre} lo repite en su sombra (Kage Shuriken)`);
@@ -158,7 +163,7 @@ async function defenderse(
     if (defensa === 'bloqueo' && !yo.bloqueo && !(await usar('usar_tecnica', activarDefensa('bloqueo', igual.mejoras), `${nombrePJ} activa el Bloqueo`))) return;
     // Si no le sale, bloquea igual.
     if (igual.especialidad === UCHI_MAWASHI && !yo.desvia) await usar('usar_tecnica', conLaDefensa(UCHI_MAWASHI), `${nombrePJ} usa Uchi Mawashi`);
-    const ok = await usar('resolver_ataque', { atacante: x.atacante, objetivo: nombrePJ, defensa, tecnica: x.tecnica.id }, `${que}, ${defensa === 'ninguna' ? 'sin defenderse' : defensa}`, true);
+    const ok = await usar('resolver_ataque', { atacante: x.atacante, objetivo: nombrePJ, defensa: defensa === 'bloqueo' && r.bandana ? 'bloqueo_bandana' : defensa, tecnica: x.tecnica.id }, `${que}, ${defensa === 'ninguna' ? 'sin defenderse' : defensa}`, true);
     if (!ok) return;
   }
 }

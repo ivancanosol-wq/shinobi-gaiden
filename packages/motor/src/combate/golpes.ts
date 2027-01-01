@@ -10,12 +10,15 @@
  * Decisiones de Claude: si el rival está lejos, el Golpe Rápido no hace nada; las
  * armas arrojadas no son un jutsu; atacar antes a otro pierde el sigilo del Golpe Fuerte.
  */
+import { buscarParticipante } from "./preparar.js";
 import { loNotaDentro } from "./explorador.js";
 import { sigiloAnte, visionAnte } from "./rastro.js";
 import { resolverUltima, type Defensa, type ResultadoAtaque } from "./ataque.js";
 import { juntosCon } from "./segundos.js";
+import { darSigilo } from "./maniobras.js";
 import { esOfensiva } from "../turnos.js";
 import { ventajaAlDescubrir } from "./aturdido.js";
+import { aQuien, toca, valeContraCategorias } from "../tablas/momento.js";
 import { conPendiente, type Combate, type Participante, type Pendiente, type TecnicaLanzada } from "./base.js";
 import { motivoNoLoVe } from "./clima.js";
 import { busquedaExtra, marcarSorpresa, tiradaSigilo } from "./comparativas.js";
@@ -44,7 +47,9 @@ function seCancela(c: Combate, a: Participante, t: TecnicaLanzada): boolean {
  */
 function corta(c: Combate, a: Participante, t: TecnicaLanzada, suya: TecnicaLanzada): "siempre" | "si lo desconcentra" | null {
   if (suya.choque && chocaComoNinjutsu(suya)) return null;
-  if ((suya.id === GOLPE_RAPIDO || interrumpe(suya)) && seCancela(c, a, t)) return "siempre";
+  const fila = suya.id !== GOLPE_RAPIDO ? null : toca("Cortar un jutsu", "Interrumpir", { momento: ["En respuesta", "Al dar"], entablado: false, golpe: { id: suya.id } });
+  const golpe = !!fila && valeContraCategorias(fila, [/genjutsu/i.test(t.naturaleza) ? "Genjutsu" : /taijutsu|bukijutsu/i.test(t.naturaleza) ? "Taijutsu" : "Ninjutsu", esCuerpoACuerpo(t) ? "Melee" : "Rango"]);
+  if ((golpe || interrumpe(suya)) && seCancela(c, a, t)) return "siempre";
   // El Tsūga o el Nikudan Sensha, aunque ya girara de antes (Ivan, 29-12-2026).
   if (interrumpe(suya) && t.taladro) return "siempre";
   return sePrepara(t) && (interrumpe(suya) || (dañoDe(suya) > 0 && !chocaComoNinjutsu(suya))) ? "si lo desconcentra" : null;
@@ -88,8 +93,10 @@ export function cancelarConGolpeRapido(
 
 /** Un Golpe Fuerte que ha dado sin que lo paren. */
 export function trasGolpeFuerte(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, defensa: Defensa, perdida: number): string | null {
-  if (t.id !== GOLPE_FUERTE || atq.entablado || defensa !== "ninguna" || perdida <= 0 || atq === obj) return null;
-  atq.trasGolpeFuerte = { contra: obj.nombre, hasta: c.turno + 1 };
+  if (t.id !== GOLPE_FUERTE || atq === obj) return null;
+  const f = toca(GOLPE_FUERTE, "Sumar efectos de Golpe sigiloso", { momento: defensa === "ninguna" && perdida > 0 ? ["Al dar", "Al dar limpio"] : "Al dar", entablado: !!atq.entablado, golpe: { id: t.id } });
+  if (!f) return null;
+  darSigilo(aQuien(f, atq, obj), obj, f, "Golpe Fuerte", c.turno);
   return `${obj.nombre} pierde de vista a ${atq.nombre} un instante: su siguiente ataque contra ${obj.nombre} es sigiloso (el motor tira el Sigilo solo).`;
 }
 
@@ -99,13 +106,14 @@ export function sigiloTrasGolpeFuerte(c: Combate, atq: Participante, obj: Partic
   if (!g || defensa === "fuera_de_alcance") return null;
   delete atq.trasGolpeFuerte;
   // Si ya se había ocultado con un Hide, vale esa tirada.
-  if (g.contra !== obj.nombre || c.turno > g.hasta || obj.sorpresa?.de === atq.nombre) return null;
+  if ((g.contra && g.contra !== obj.nombre) || c.turno > g.hasta || obj.sorpresa?.de === atq.nombre) return null;
   return tirarSinVerse(c, atq, obj, "Tras el Golpe Fuerte");
 }
 
 /** Kage Shuriken: el segundo lanzamiento va oculto en la sombra del primero. */
 export function sigiloDeKageShuriken(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, defensa: Defensa): string | null {
-  if (t.id !== KAGE_SHURIKEN || defensa === "fuera_de_alcance" || obj.sorpresa?.de === atq.nombre || atq === obj) return null;
+  if (t.id !== KAGE_SHURIKEN || defensa === "fuera_de_alcance" || obj.sorpresa?.de === atq.nombre || atq === obj || t.vistaPor?.includes(obj.nombre)) return null;
+  t.vistaPor = [...(t.vistaPor ?? []), obj.nombre];
   return tirarSinVerse(c, atq, obj, "Oculto en la sombra del primer lanzamiento");
 }
 
@@ -113,7 +121,7 @@ export function sigiloDeKageShuriken(c: Combate, atq: Participante, obj: Partici
 export function sigiloDeManiobra(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, defensa: Defensa): string | null {
   if (!t.sigilosa || defensa === "fuera_de_alcance" || obj.sorpresa?.de === atq.nombre || atq === obj || t.vistaPor?.includes(obj.nombre) || (t.soloContra && t.soloContra !== obj.nombre)) return null;
   t.vistaPor = [...(t.vistaPor ?? []), obj.nombre];
-  return tirarSinVerse(c, atq, obj, t.sigilosa, t.sigiloDeMas);
+  return tirarSinVerse(c, atq, obj, t.sigilosa);
 }
 
 /**
@@ -128,9 +136,32 @@ export function sigiloDeKawamawari(c: Combate, atq: Participante, obj: Participa
   return tirarSinVerse(c, atq, obj, "Kawamawari");
 }
 
-function tirarSinVerse(c: Combate, atq: Participante, obj: Participante, como: string, deMas = 0): string {
+/** La tirada de Sigilo de lo que va oculto sin un Hide, una vez por rival. */
+export const sigiloDelGolpe = (c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, defensa: Defensa): string | null =>
+  sigiloDeManiobra(c, atq, obj, t, defensa) ?? sigiloDeKawamawari(c, atq, obj, t, defensa) ?? sigiloTrasGolpeFuerte(c, atq, obj, defensa) ?? sigiloDeKageShuriken(c, atq, obj, t, defensa);
+
+/** La misma, antes de que el objetivo pague su defensa: si no lo ve venir, no la gasta. */
+export function sigiloSinHide(c: Combate, x: Pendiente, obj: Participante): string | null {
+  const atq = buscarParticipante(c, x.atacante);
+  if (!atq) return null;
+  const previa = atq.ultima;
+  atq.ultima = x.tecnica;
+  try {
+    return sigiloDelGolpe(c, atq, obj, x.tecnica, "ninguna");
+  } finally {
+    atq.ultima = previa;
+  }
+}
+
+/** Un Agarre, o cualquier control, también es «el siguiente ataque» tras un Golpe Fuerte: gasta su sigilo (Ivan, 1-1-2027). */
+export function gastarSigiloDelGolpeFuerte(atq: Participante, obj: Participante): void {
+  const g = atq.trasGolpeFuerte;
+  if (g && (!g.contra || g.contra === obj.nombre)) delete atq.trasGolpeFuerte;
+}
+
+function tirarSinVerse(c: Combate, atq: Participante, obj: Participante, como: string): string {
   const r = tiradaSigilo(
-    sigiloAnte(c, obj, atq, deMas + sigiloPorPosicion(c, atq, obj).valor + sigiloDelHumo(c, atq)),
+    sigiloAnte(c, obj, atq, sigiloPorPosicion(c, atq, obj).valor + sigiloDelHumo(c, atq)),
     reduccionDeteccion(obj, c.turno, atq) + loNotaDentro(obj),
     undefined,
     Math.max(0, obj.cuerpoActual.sigilo - visionAnte(c, obj, atq)) + ventajaAlDescubrir(obj, true, { c, o: atq }).valor,

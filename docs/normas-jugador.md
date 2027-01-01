@@ -787,7 +787,7 @@ Las conocen todos los ninjas.
 |---|---|---|
 | Golpe Rápido | 5 | [FUE/2] de daño. Puede cancelar un jutsu a distancia (13.7). |
 | Golpe Fuerte | 15 | [FUEx1] de daño. Si da, tu siguiente ataque es sigiloso. |
-| Agarre | 35, y 25 por turno | Control físico con [FUEx1] de comparativa (13.8). |
+| Agarre | 35, y 25 por turno | Control físico con [FUEx1] de comparativa (13.8). Al moverte te llevas al agarrado; si le das con un Golpe Fuerte, lo tiras al suelo (Derribado) y lo sueltas. Si es él quien te da uno, se suelta. |
 | Ataque Arrojadizo | Nada | [FUE/2] de daño, a [MFUEx10] metros. |
 
 - **Golpe Fuerte:** si da sin que lo paren, tu siguiente ataque contra ese rival es sigiloso, sin gastar un Hide. La app tira el Sigilo sola (13.6). Lo pierdes si antes atacas a otro o si pasa el turno siguiente.
@@ -808,7 +808,7 @@ Las conocen todos los ninjas.
 
 - **Bloqueo:** te ocupa la acción y el movimiento del segundo en que lo usas (13.1). El daño que paras va gastando su aguante, y lo que sobra te llega. El aguante solo vuelve cuando el Bloqueo sale del cooldown: pagarlo otra vez no lo rellena. Los efectos, como un veneno o una parálisis, se aplican si el ataque toca tu cuerpo.
 - <!-- estado: postura --> **Postura Defensiva:** es un estado, y su icono sale junto a tu ficha mientras está activa.
-  - **Protege desde el segundo 1 y solo el turno en que la activas,** salvo en el segundo en que regeneras Chakra. Contra cada ataque usa la Esquiva básica, de nivel 1 y sin mejoras. Si no te queda potencial o el ataque es de más nivel, usa el Bloqueo. No gasta más acciones ni movimiento, pero la Esquiva y el Bloqueo que active cuestan su Chakra. Si te dejarían sin Chakra, no los activa.
+  - **Protege desde el segundo en que la activas hasta el final de ese turno,** salvo en el segundo en que regeneras Chakra. Sale en el orden en que la escribes: si quieres cubrir todo el turno, ponla la primera. Contra cada ataque usa la Esquiva básica, de nivel 1 y sin mejoras. Si no te queda potencial o el ataque es de más nivel, usa el Bloqueo. No gasta más acciones ni movimiento, pero la Esquiva y el Bloqueo que active cuestan su Chakra. Si te dejarían sin Chakra, no los activa.
   - **No sirve** si estás inmovilizado, ni contra los genjutsus, que se resisten como siempre.
   - **Al activarla** gastas 1 acción, y la Esquiva, el Bloqueo y Choque salen del cooldown: puedes volver a usarlos ya. El ninjutsu con el que chocaste sigue en el suyo.
   - **Ese turno,** quien te ataca a escondidas tiene [MDESx1] menos de Sigilo y tú puedes usar el **Kawarimi**, que la necesita.
@@ -831,10 +831,11 @@ Es una pelea cuerpo a cuerpo a piedra, papel o tijera. Es opcional y no se puede
 | Golpe Fuerte | Golpe Rápido | [MFUEx2] |
 
 - **La ventaja no gana sola:** a quien vence en el piedra, papel o tijera se le suma [MFUEx1] a su comparativa, y gana el número más alto. Si empatan, los dos golpes se anulan.
-- **El mismo golpe:** con dos Golpes Rápidos o dos Golpes Fuertes gana el que más daño hace. Con dos Agarres, quien tenga más Fuerza. Las mejoras de comparativa no cuentan.
+- **El mismo golpe:** con dos Golpes Rápidos o dos Golpes Fuertes gana el que más daño hace. Con dos Agarres, quien tenga más Fuerza. Si empatan, también se anulan. Las mejoras de comparativa no cuentan.
+- **Con Uke Nagashi** primero paras su golpe, con tu Bloqueo si lo aguanta entero o con tu Esquiva, y después tu Golpe Rápido se compara contra él con +[MDESx1]. Si ganas, le das; si no, ya lo habías parado. Todo va en la misma acción.
 - **Si gana un Agarre,** tienes esa misma ventaja en el siguiente golpe y el rival no puede alejarse hasta que acabe el turno siguiente.
 - **Mientras dura,** esos tres golpes no tienen cooldown.
-- **Se rompe** si uno se aleja más de lo que el otro avanza en un segundo. Entonces ninguno de los dos puede entablar durante 1 turno.
+- **Se rompe** si uno se aleja más de lo que el otro avanza en un segundo. Entonces ninguno de los dos puede entablar durante 1 turno. Si lo rompe Ichi-Ni, podéis volver a entablar en el turno siguiente.
 
 ### 13.6 Sigilo y Hide
 
@@ -1159,6 +1160,7 @@ Si un estado ya dice lo mismo que otro, solo sale el que manda. Los que llevan i
 - <!-- estado: bloqueo --> **Tenketsu bloqueados:** pierdes Tenketsu, así que regeneras menos Chakra.
 - <!-- estado: restriccion --> **Restricción:** limita el nivel de los jutsus que puedes usar. Si te pasas, se te bloquea 1 Tenketsu por cada nivel de más.
 - <!-- estado: vision --> **Visión reducida:** te cuesta más descubrir a quien se oculta (sección 14.8). Quedarte ciego es tener 10.
+- <!-- estado: derribado --> **Derribado:** te han tirado al suelo. Levantarte te gasta 1 de movimiento en el turno siguiente.
 - <!-- estado: lento --> **Velocidad reducida:** pierdes ese número de Velocidad mientras dure la técnica o, si es instantánea, hasta el final del turno siguiente.
 - <!-- estado: vulnerable --> **Daño aumentado:** cada golpe que te llega te quita ese tanto por ciento de más. Si te lo ponen dos veces, se suma: un 12 % y un 20 % son un 32 %. El Daño por Turno no sube. La marca de Ryōshi No Rakuin cuenta para todas las técnicas menos la que la deja.
 - <!-- estado: debil --> **Atributos reducidos:** lo mismo con cualquier otro atributo o estadística. También es el icono de la Reducción de Daño: cada golpe que das hace ese número menos. Si una técnica dice «Fuerza o Destreza», quien la usa elige una, y sus mejoras van a esa misma.

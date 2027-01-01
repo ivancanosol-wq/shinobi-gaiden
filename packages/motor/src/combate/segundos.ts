@@ -96,7 +96,7 @@ export function ponerEnSuSegundo(c: Combate, segundo: number): void {
 /** Kawamawari: en ese segundo puede esquivar sin moverse algo de un rival. */
 function contraataca(c: Combate, x: Pendiente): boolean {
   const p = buscarParticipante(c, x.atacante);
-  if (!p?.especialidades?.includes(ID_KAWAMAWARI) || x.sola || !(p.esquiva || enGuardia(c, p))) return false;
+  if (!p?.especialidades?.includes(ID_KAWAMAWARI) || x.sola || !(p.esquiva || enGuardia(c, p, x))) return false;
   return juntosCon(c, x).some((y) => {
     const a = buscarParticipante(c, y.atacante);
     return !!a && delBandoPJ(c, a) !== delBandoPJ(c, p) && esquivaEnElSitio(p, y.tecnica);

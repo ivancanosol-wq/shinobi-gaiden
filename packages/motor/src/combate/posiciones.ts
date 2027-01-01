@@ -47,6 +47,7 @@ import { dondeLoCree, moverseOculto } from "./oculto.js";
 import { imitarPasos } from "./imitar.js";
 import { EN_ILUSION, clavado, motivoClavado, motivoNoSaleDeLaNiebla } from "./ilusiones.js";
 import { RYUHA_NO_CHUKEI } from "../armas.js";
+import { llevarAgarrados } from "./maniobras.js";
 import { colocarNinken, llevarUnidos, motivoUnido } from "./ninken.js";
 import { motivoConcentrado } from "./concentrado.js";
 import { noLoSorprende } from "./aturdido.js";
@@ -93,6 +94,8 @@ import { caerAlHueco, empezarACaer, fraseHueco, librarseDeLaCaida, recolocarse, 
 import type { Aleatorio } from "../dados.js";
 import { alturaDe, bordeEntre, enCupula, apoyoDe, asentar, desnivel, encimaDe, finalDeRuta, huecoEn, recortarRuta, rutaEntre, type Punto, type Ruta, paredCercana } from "./ruta.js";
 import { llevarPegados } from "./herramientas.js";
+import { soloAlAgarrado } from "./maniobras.js";
+import { metrosDeTabla } from "../tablas/momento.js";
 
 export type { Punto } from "./ruta.js";
 /** «suelo»: lo que un jutsu deja en el suelo (terreno.ts); ni tapa ni frena. «cupula»: cierra por todos lados a quien está dentro. */
@@ -652,6 +655,7 @@ export function mover(
   const desde = p.pos;
   p.pos = queda;
   llevarUnidos(c, p);
+  const lleva = llevarAgarrados(c, p, desde);
   p.segundosMovidos = (p.segundosMovidos ?? 0) + seg;
   p.metrosMovidos = redondo((p.metrosMovidos ?? 0) + metros);
   if (ref?.pos && datos.hacia) mirarA(p, ref.pos);
@@ -694,7 +698,7 @@ export function mover(
   // Entre el humo o tras un obstáculo, los clones delatados vuelven a engañar (despiste.ts).
   const pierden = perderDeVista(c);
   return {
-    resumen: `${p.nombre} se mueve hasta (${llega.x}, ${llega.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s${comoVa(ruta)}.${fraseApoyo(c, llega) ? ` Queda ${fraseApoyo(c, llega)}.` : ""} Le quedan ${movimientosLibres(p)} s de movimiento este turno.${pierde.length ? ` Al moverse deshace ${pierde.map((m) => m.nombre).join(", ")} (solo vale quieto).` : ""}${derriba ? ` ${derriba}` : ""}${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}${cruza.length ? ` ${cruza.join(" ")}` : ""}${quema ? ` ${quema}` : ""}${seHunde ? ` ${seHunde}` : ""}${porHielo ? ` ${porHielo}` : ""}${rompe}${seLeVe ? ` ${seLeVe}` : ""}${pierden.length ? ` ${pierden.join(" ")}` : ""}${imitan.length ? ` ${imitan.join(" ")}` : ""}`,
+    resumen: `${p.nombre} se mueve hasta (${llega.x}, ${llega.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s${comoVa(ruta)}.${fraseApoyo(c, llega) ? ` Queda ${fraseApoyo(c, llega)}.` : ""} Le quedan ${movimientosLibres(p)} s de movimiento este turno.${lleva}${pierde.length ? ` Al moverse deshace ${pierde.map((m) => m.nombre).join(", ")} (solo vale quieto).` : ""}${derriba ? ` ${derriba}` : ""}${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}${cruza.length ? ` ${cruza.join(" ")}` : ""}${quema ? ` ${quema}` : ""}${seHunde ? ` ${seHunde}` : ""}${porHielo ? ` ${porHielo}` : ""}${rompe}${seLeVe ? ` ${seLeVe}` : ""}${pierden.length ? ` ${pierden.join(" ")}` : ""}${imitan.length ? ` ${imitan.join(" ")}` : ""}`,
   };
 }
 
@@ -997,7 +1001,7 @@ function fueraDelSuelo(atq: Participante, obj: Participante, t: TecnicaLanzada):
 /** Si no llega: la frase de por qué (más lejos que su Rango o su alcance, o un obstáculo en medio). */
 export function noLlega(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, pos: Posicion): string | null {
   if (obj.invocacion?.ninken?.fundido) return `${obj.nombre} está fundido con ${obj.invocador}: el objetivo es ${obj.invocador}.`;
-  const deCamino = fueraDelSuelo(atq, obj, t);
+  const deCamino = soloAlAgarrado(c, atq, obj, t) ?? fueraDelSuelo(atq, obj, t);
   if (deCamino) return deCamino;
   if (pos.distancia === undefined || !atq.pos || !obj.pos || t.suelta) return null;
   // Ha cruzado su línea o su zona: le llega, esté donde esté ahora.
@@ -1020,9 +1024,9 @@ export function noLlega(c: Combate, atq: Participante, obj: Participante, t: Tec
   // Raitoningu Sutorēto: con el Raiton Chakura Mōdo se desplaza desde 5 metros.
   const max = t.id === "YOTS201E" && atq.mantenidas.some((m) => m.id === "YOTS101B") ? 5 : DISTANCIA_MAXIMA[t.id];
   if (max !== undefined) return distancia > max ? `${t.nombre} solo llega a ${max} metros y ${obj.nombre} está a ${distancia}.` : tapa(cupula);
-  if (esCuerpoACuerpo(t) && !t.taladro && !(t.id === RYUHA_NO_CHUKEI && t.centroUsuario)) {
+  if (esCuerpoACuerpo(t) && !t.taladro && !(t.id === RYUHA_NO_CHUKEI && (t.centroUsuario || t.centro))) {
     // Dōka, Gomu: sus golpes se estiran 5 o 10 m (materiales.ts).
-    if (distancia > alcanceDeZanzo(atq) + Math.max(ALCANCE_CUERPO, alcanceDeGoma(atq), alcanceDeBubun(atq, t)) + (t.alcanceArma ?? 0)) return `${t.nombre} es cuerpo a cuerpo y ${obj.nombre} está a ${distancia} m: primero hay que acercarse (mover).`;
+    if (distancia > alcanceDeZanzo(atq) + Math.max(metrosDeTabla(t.id) ?? ALCANCE_CUERPO, alcanceDeGoma(atq), alcanceDeBubun(atq, t)) + (t.alcanceArma ?? 0)) return `${t.nombre} es cuerpo a cuerpo y ${obj.nombre} está a ${distancia} m: primero hay que acercarse (mover).`;
     // Los muros de jutsu también paran los golpes (terreno.ts).
     const muro = enVuelo(atq) ? null : obstaculoEntre(c, atq.pos, obj.pos, (e) => !rompible(e) || pasa(e));
     return tapa(muro ?? cupula);
@@ -1077,11 +1081,13 @@ export function efectosPorPosicion(t: TecnicaLanzada, pos: Posicion, daño: numb
  */
 export function sigiloPorPosicion(c: Combate, oculto: Participante, busca: Participante): { valor: number; notas: string[] } {
   const t = oculto.ultima;
-  if (!t || !c.mapa || !oculto.pos || !busca.pos) return { valor: 0, notas: [] };
+  const armas = t?.sigiloDeMas ?? 0;
+  const deArmas = armas ? [`lo que suman sus armas: +${armas}`] : [];
+  if (!t || !c.mapa || !oculto.pos || !busca.pos) return { valor: armas, notas: deArmas };
   const pos = posicionEntre(c, oculto, busca);
   const espalda = !!pos.espalda;
-  const notas: string[] = [];
-  let valor = 0;
+  const notas: string[] = deArmas;
+  let valor = armas;
   const sumar = (v: number, nota: string) => {
     if (!v) return;
     valor += v;

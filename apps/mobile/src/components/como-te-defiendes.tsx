@@ -8,7 +8,7 @@ import { Opcion } from '@/components/opcion';
 import { useTema } from '@/components/tema';
 
 type Reaccion = PlanTurno['reacciones'][number];
-type Elegido = { mejoras: NonNullable<Reaccion['mejoras']>; especialidad?: Reaccion['especialidad'] };
+type Elegido = { mejoras: NonNullable<Reaccion['mejoras']>; especialidad?: Reaccion['especialidad']; bandana?: true };
 
 /** Kawarimi No Jutsu: se hace en vez de activar la Esquiva. */
 export const KAWARIMI = 'DEFE101E';
@@ -36,6 +36,7 @@ export function ComoTeDefiendes({ defensa, con, nivel, motivoEspecialidad, elegi
   const { texto } = useTema();
   const [mejoras, setMejoras] = useState(elegido.mejoras);
   const [especialidad, setEspecialidad] = useState(motivoEspecialidad ? undefined : elegido.especialidad);
+  const [bandana, setBandana] = useState(!!con.bandana && !!elegido.bandana);
   const esp = con.especialidad;
   const kawarimi = especialidad === KAWARIMI;
   const suyas = kawarimi ? [] : mejoras;
@@ -45,7 +46,7 @@ export function ComoTeDefiendes({ defensa, con, nivel, motivoEspecialidad, elegi
   return (
     <>
       <Text style={[texto.cuerpo, { fontWeight: '700' }]}>
-        {defensa === 'esquiva' ? `Esquivas hasta el nivel ${valor}${nivel === undefined ? '' : ` (el ataque es de nivel ${nivel})`}` : `${valor} de Resistencia`} · {chakra} de Chakra
+        {defensa === 'esquiva' ? `Esquivas hasta el nivel ${valor}${nivel === undefined ? '' : ` (el ataque es de nivel ${nivel})`}` : `${valor + (bandana ? con.bandana! : 0)} de Resistencia`} · {chakra} de Chakra
       </Text>
       {con.activa ? <Text style={texto.suave}>{defensa === 'esquiva' ? 'Tu Esquiva ya está activa' : 'Tu Bloqueo ya está activo'}: no se paga otra vez ni admite más mejoras.</Text> : null}
       {esp ? (
@@ -59,13 +60,18 @@ export function ComoTeDefiendes({ defensa, con, nivel, motivoEspecialidad, elegi
           />
         </View>
       ) : null}
+      {con.bandana ? (
+        <View style={{ flexDirection: 'row' }}>
+          <Opcion titulo="Cubrirte con la bandana" detalle={`Aguantas ${con.bandana} más en este golpe. Una vez por combate.`} elegida={bandana} onPress={() => setBandana(!bandana)} />
+        </View>
+      ) : null}
       {con.mejoras.length ? (
         <>
           <Text style={texto.cuerpo}>¿Con qué mejoras? (ninguna, una o varias)</Text>
           <Mejoras lista={con.mejoras} puestas={suyas} motivo={kawarimi ? 'El Kawarimi no lleva mejoras.' : null} onCambio={setMejoras} />
         </>
       ) : null}
-      <Boton titulo="Seguir" bloqueado={!!falta} motivoBloqueo={falta ?? undefined} onPress={() => onListo({ mejoras: suyas, ...(especialidad ? { especialidad } : {}) })} />
+      <Boton titulo="Seguir" bloqueado={!!falta} motivoBloqueo={falta ?? undefined} onPress={() => onListo({ mejoras: suyas, ...(especialidad ? { especialidad } : {}), ...(bandana ? { bandana } : {}) })} />
     </>
   );
 }

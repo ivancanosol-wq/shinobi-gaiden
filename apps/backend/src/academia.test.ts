@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { cerrarTurno, motivoDeclaradas, type Combate, type Participante } from '@shinobi/motor';
+import { cerrarTurno, estadosDelMapa, motivoDeclaradas, movimientosMaximos, type Combate, type Participante } from '@shinobi/motor';
 
 import type { PartidaCargada } from './datos.js';
 import type { ContextoSesion, DatosSesion } from './datos-sesion.js';
@@ -155,6 +155,10 @@ describe('Taijutsu de academia', () => {
     expect(s.yo.entablado).toBeNull();
     // Sin ese Golpe Rápido, no.
     await expect(s.usa('TAIJ002R', { con: ['TAIJ202E'] })).rejects.toThrow(/entablado|Entablar/i);
+    // Este turno ya no entablan; el siguiente, sí (Ivan, 1-1-2027).
+    expect([s.yo, s.yami].map((p) => p.cooldowns.ENTABLAR)).toEqual([1, 1]);
+    cerrarTurno(s.c);
+    expect([s.yo, s.yami].map((p) => p.cooldowns.ENTABLAR ?? 0)).toEqual([0, 0]);
   });
 
   it('Ichi-Ni de un NPC: el jugador reacciona en su mensaje siguiente', async () => {
@@ -172,7 +176,7 @@ describe('Taijutsu de academia', () => {
     expect(await s.ataca('ninguna', s.yami, s.yo)).toMatchObject({ daño: 75 });
   });
 
-  it('Uke Nagashi: gana ventaja también contra otro Golpe Rápido y, si pierde, bloquea o esquiva', async () => {
+  it('Uke Nagashi: primero para el golpe y después se compara su Golpe Rápido con ventaja', async () => {
     const entablados = async () => {
       const s = await sala(['Uke Nagashi']);
       await s.usa('TAIJ001R');
@@ -185,20 +189,29 @@ describe('Taijutsu de academia', () => {
     await s.usa('DEFE002R');
     await s.usa('TAIJ001R', { con: ['TAIJ101E'] });
     await s.el('TAIJ001R');
-    expect(await s.entabla()).toMatchObject({ receptor: 'Yami', daño: 37, comparativas: { Hinoka: 41, Yami: 37 } });
-    // Contra un Golpe Fuerte con mejoras pierde: el Bloqueo (150) para los 75 + 4, con su acción y su movimiento.
+    expect(await s.entabla()).toMatchObject({ receptor: 'Yami', daño: 37, comparativas: { Hinoka: 41, Yami: 37 }, resumen: expect.stringMatching(/bloquea con Uke Nagashi.*Contraataque/s) });
+    expect(s.yo.bloqueo!.resistencia).toBe(150 - 37);
+    expect(s.yo.vida).toBe(s.yo.vidaMax);
+    // Contra un Golpe Fuerte con mejoras el contraataque no entra, pero lo ha parado: 75 + 4 menos, en la misma acción del golpe.
     s.turno();
     const acciones = s.yo.acciones!;
     await s.usa('TAIJ001R', { con: ['TAIJ101E'] });
     await s.el('TAIJ002R', { mejoras: [0, 3, 4, 5] });
     expect(await s.entabla()).toMatchObject({ receptor: null, daño: 0, resumen: expect.stringMatching(/bloquea con Uke Nagashi/) });
-    expect(s.yo.bloqueo!.resistencia).toBe(150 - 79);
-    expect(s.yo.acciones).toBe(acciones + 2);
+    expect(s.yo.bloqueo!.resistencia).toBe(150 - 37 - 79);
+    expect(s.yo.acciones).toBe(acciones + 1);
     const e = await entablados();
     await e.usa('DEFE001R');
     await e.usa('TAIJ001R', { con: ['TAIJ101E'] });
     await e.el('TAIJ002R', { mejoras: [3, 4] });
     expect(await e.entabla()).toMatchObject({ receptor: 'Hinoka' }); // de nivel 3, y su Esquiva es de nivel 1
+    // Un Bloqueo que no lo aguanta entero no lo para: ni contraataque ni ventaja, solo quita lo que puede.
+    const f = await entablados();
+    await f.usa('DEFE002R');
+    f.yo.bloqueo!.resistencia = 20;
+    await f.usa('TAIJ001R', { con: ['TAIJ101E'] });
+    await f.el('TAIJ002R');
+    expect(await f.entabla()).toMatchObject({ receptor: 'Hinoka', daño: 55, resumen: expect.not.stringMatching(/Contraataque/) });
   });
 
   it('Agarre: sus mejoras de Fuerza suman, y contra otro Agarre gana quien tenga más Fuerza', async () => {
@@ -282,6 +295,55 @@ describe('Taijutsu de academia', () => {
     await expect(s.agarra(s.yo, s.yami, true)).rejects.toThrow(/turno siguiente/);
     s.turno();
     expect(await s.agarra(s.yo, s.yami, true)).toMatchObject({ gana: 'defensor' });
+  });
+
+  it('Kōsoku Shime no gasta acción y se puede pagar cada turno, una vez (su tabla; Ivan, 31-12-2026)', async () => {
+    const s = await sala(['Kōsoku Shime']);
+    s.yami.atributos.FUE = 10;
+    await s.usa('TAIJ003R');
+    await s.agarra();
+    for (let i = 0; i < 2; i++) {
+      s.turno();
+      const antes = s.yo.chakra;
+      await s.usa('TAIJ303E');
+      expect([s.yo.acciones ?? 0, antes - s.yo.chakra]).toEqual([0, 15]);
+      await s.ataca();
+      expect(de(s.yami, 'Lesión')).toHaveLength(i + 1);
+      await expect(s.usa('TAIJ303E')).rejects.toThrow(/cooldown/);
+    }
+  });
+
+  it('Llevar y tirar al agarrado: se mueven juntos, y el Golpe Fuerte lo deja Derribado un turno (normas 14.4 y 14.6)', async () => {
+    const s = await sala();
+    s.yami.atributos.FUE = 10;
+    await s.usa('TAIJ003R');
+    await s.agarra();
+    expect((await s.h('mover', { personaje: 'Hinoka', x: 5, y: 0, segundos: 1 })).resumen).toMatch(/Se lleva consigo a Yami/);
+    expect([s.yo.pos, s.yami.pos]).toMatchObject([{ x: 5, y: 0 }, { x: 5, y: 1 }]);
+    await s.usa('TAIJ002R');
+    await s.ataca();
+    expect([de(s.yami, 'Control físico'), s.yo.mantenidas, de(s.yami, 'Derribado')]).toMatchObject([[], [], [{ origen: 'TAIJ002R' }]]);
+    // Este turno no le cuesta nada; el siguiente, 1; después, ya está en pie.
+    expect(movimientosMaximos(s.yami)).toBe(3);
+    s.turno();
+    expect([movimientosMaximos(s.yami), estadosDelMapa(s.yami)]).toEqual([2, expect.arrayContaining(['derribado'])]);
+    s.turno();
+    expect([movimientosMaximos(s.yami), de(s.yami, 'Derribado')]).toEqual([3, []]);
+  });
+
+  it('el agarrado se suelta si acierta un Golpe Fuerte a quien lo sujeta, y no con un Golpe Rápido (normas 14.4)', async () => {
+    const s = await sala();
+    s.yami.atributos.FUE = 10;
+    await s.usa('TAIJ003R');
+    await s.agarra();
+    await s.el('TAIJ001R');
+    await s.ataca('ninguna', s.yami, s.yo);
+    expect(de(s.yami, 'Control físico')).toHaveLength(1);
+    s.turno();
+    await s.el('TAIJ002R');
+    await s.ataca('ninguna', s.yami, s.yo);
+    expect([de(s.yami, 'Control físico'), s.yo.mantenidas]).toEqual([[], []]);
+    expect(movimientosMaximos(s.yami)).toBe(3);
   });
 
   it('Sekkō Inyō: el Agarre da un sello en vez de la ventaja, y el jutsu de después no gasta acción', async () => {

@@ -11,7 +11,7 @@ import { BAJO_CONTROL, CONTROL_FISICO, avisarInstinto, motivoContraQuienControla
 import { desestabilizar } from "./ninken.js";
 import { llevaPuesta, pararConArmadura } from "./armaduras.js";
 import { motivoBlanco } from "./despiste.js";
-import type { ModoArma } from "../armas.js";
+import { RYUHA_NO_CHUKEI, type ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
 import { esCritico, tirarDado, type Aleatorio } from "../dados.js";
@@ -47,9 +47,11 @@ import { atacarMuro, chocarConMuros, marcarTerreno, moverTerreno, objetivoMuro, 
 import { contraArmas, dañoSegunMaterial } from "./materiales.js";
 import { devolverGoma, esGoma, reflejoDeGoma } from "./goma.js";
 import { empujeHastaFuera, evadeComoGato, marcarConTenrou } from "./clanes-npc.js";
+import { toca } from "../tablas/momento.js";
 import { avanzarConElRival, trasManiobra } from "./maniobras.js";
 import { alBloquear, alcanceDeEsquiva, desaparecer, esquivaLoOculto, menosEmpuje, potencialMaximo, quienLoProtege, reaccionarAlSigilo, suavizar, trasBloquear } from "./defensas.js";
-import { cancelarConGolpeRapido, sigiloDeKageShuriken, sigiloDeKawamawari, sigiloDeManiobra, sigiloTrasGolpeFuerte, trasGolpeFuerte } from "./golpes.js";
+import { cubrirse, motivoBandana } from "./escudos.js";
+import { cancelarConGolpeRapido, sigiloDelGolpe, trasGolpeFuerte } from "./golpes.js";
 import { APLASTADO, PARO, aguanteContra, VAN_SOLAS, atacarSapo, atacarSerpiente, caerSapo, compartirConYamata, conCabezas, efectosDeParo, enChoque, esEmbestida, objetivoSapo, objetivoSerpiente } from "./sapos-serpientes.js";
 import { desconcentrarAlGolpear } from "./concentrado.js";
 import { trasInterrumpir } from "./interrumpir.js";
@@ -91,7 +93,7 @@ import { esOla, moverOla, resolverOla } from "./ola.js";
 import { salirDelAgua, soltarCarceles } from "./agua.js";
 import { descargaDe, describirAgua, electrifica, porElAgua } from "./electricidad.js";
 import { quienGasta, reservaPropia } from "./invocaciones.js";
-import { alcanzaAlDueño, alcanzarAlResto, llevarPegados, pegarSellos } from "./herramientas.js";
+import { alcanzaAlDueño, alcanzarAlResto, esGranada, granadaRotaEn, llevarPegados, partesDeArma, pegarSellos } from "./herramientas.js";
 import { apuntar, describirTrayectoria, enCono, enSuCamino, finDeTiro, cuantosProyectiles, dejarCaer, dondeSeCruzan, lineasQueLlegan, MARGEN_PROYECTIL, motivoTrayectoria, parteDelCono, puntoDeExplosion, variosProyectiles } from "./trayectoria.js";
 import { avanzar, cortarFila, dondeLoEspera, fotoDeFila, loHecho, ponerDondeLePilla, yaDefendido, yaHabiaDeclarado } from "./segundos.js";
 import { defenderEnPostura, enGuardia } from "./postura.js";
@@ -862,7 +864,7 @@ function resolverSinCortar(
   nombreObjetivo: string,
   defensa: Defensa,
   /** forma: cuántas serpientes (Hachi Hebi) o con qué ataque (Yamata). */
-  opciones: { tecnica?: string; respuesta?: string; forma?: string; hacia?: Punto; /** Quienes no tienen mejoras con las que reforzar un choque. */ sinRefuerzo?: string[] } = {},
+  opciones: { tecnica?: string; respuesta?: string; forma?: string; hacia?: Punto; /** Bloquea con la placa de la bandana (escudos.ts). */ bandana?: boolean; /** Quienes no tienen mejoras con las que reforzar un choque. */ sinRefuerzo?: string[] } = {},
 ): ResultadoAtaque | { motivo: string } {
   nombreObjetivo = conClonSolido(c, nombreObjetivo);
   const a = buscarParticipante(c, nombreAtacante);
@@ -888,7 +890,7 @@ function resolverSinCortar(
   if (nada) return { motivo: nada };
   // Declaró antes que el ataque: solo tiene la Postura Defensiva (segundos.ts y postura.ts).
   const tarde = !!p && yaHabiaDeclarado(c, p, protege ?? o) && !(defensa === "choque" && (o.choque || armaAvisada(c, p, o)));
-  const guardia = !!p && enGuardia(c, o) && !esIlusion(p.tecnica) && (defensa === "ninguna" || (esDefensaActiva(defensa) && (tarde || (!o.kawarimi && !(defensa === "esquiva" ? o.esquiva : o.bloqueo)))));
+  const guardia = !!p && enGuardia(c, o, p) && !esIlusion(p.tecnica) && (defensa === "ninguna" || (esDefensaActiva(defensa) && (tarde || (!o.kawarimi && !(defensa === "esquiva" ? o.esquiva : o.bloqueo)))));
   if (tarde && !guardia && defensa !== "ninguna" && defensa !== "fuera_de_alcance") {
     return { motivo: `${(protege ?? o).nombre} declaró antes que ${a.nombre}: no puede reaccionar a ${p!.tecnica.nombre} (normas 13.1). Solo se defiende si está en Postura Defensiva, y entonces lo hace sola; resuélvelo con «ninguna».` };
   }
@@ -918,7 +920,13 @@ function resolverSinCortar(
   const sola = guardia ? defenderEnPostura(c, o, p!, (d) => resolverConReaccion(c, nombreAtacante, nombreObjetivo, d, opciones)) : null;
   if (sola && !sola.falla) defensa = p!.defensas![o.nombre]!;
   const sinVerlo = guardia && !sola && noLoVeVenir(o, p!) ? motivoNoLoVeVenir(o, p!) : "";
+  if (opciones.bandana && defensa === "bloqueo" && o.esPJ) {
+    const sinPlaca = motivoBandana(o);
+    if (sinPlaca) return { motivo: sinPlaca };
+    o.conBandana = true;
+  }
   const r = sola ?? resolverConReaccion(c, nombreAtacante, nombreObjetivo, defensa, opciones);
+  delete o.conBandana;
   if ("motivo" in r) return r;
   if (sinVerlo) r.resumen = `${sinVerlo} ${r.resumen}`;
   if (r.receptor === o.nombre) avisarInstinto(o, a.nombre, t);
@@ -1104,6 +1112,7 @@ function resolverConReaccion(
       entera.centro = punto;
       delete entera.vuelo;
       // Si la paran por el camino, no llega a estallar contra nadie más.
+      if (estalla && !["choque", "reflejo"].includes(defensa) && entera.arrojadas?.some((n) => esGranada(partesDeArma(n).arma))) granadaRotaEn(c, a, punto);
       if (estalla && !["choque", "reflejo"].includes(defensa)) return { ...r, resumen: [r.resumen + alcanzarAlResto(c, a, p, explosion), encadenar(c, a, { sitio: punto, radio: entera.explosion!.find((e) => e.tipo === "de Radio")?.valor ?? 0 }, p, opciones.respuesta)].filter(Boolean).join(" ") };
     }
     return r;
@@ -1367,6 +1376,19 @@ function fijarUno(c: Combate, p: Participante, centro: string): { resumen: strin
   const puertas = t.id === PUERTAS;
   const terreno = ponTerreno(c, p, t);
   if (radio <= 0 && !t.forma && !recta && !puertas && !terreno && !t.ola && !esChoetsu(t) && !metrosDeSalto(t) && !esDePolvo(t) && !esReina(t) && !t.enjambres) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
+  // «Usuario o delante» (BUKI102E): si apunta a un lado, el círculo se abre ante él, hasta donde llega.
+  if (t.id === RYUHA_NO_CHUKEI && p.pos) {
+    const { punto: pide, persona } = puntoPedido(c, centro);
+    const a = persona ? dondeLoCree(p, persona) : pide;
+    const d = a ? distanciaEntre(p.pos, a) : 0;
+    if (a && d >= 0.5) {
+      const aDecimas = (x: number) => Math.round(x * 10) / 10 + 0;
+      const k = Math.min(1, radio / d);
+      t.centroUsuario = false;
+      t.centro = { x: aDecimas(p.pos.x + (a.x - p.pos.x) * k), y: aDecimas(p.pos.y + (a.y - p.pos.y) * k) };
+      return { resumen: `${t.nombre} va delante de ${p.nombre}: ${radio} m alrededor de (${t.centro.x}, ${t.centro.y}).` };
+    }
+  }
   if (t.centroUsuario && !t.salvoCono && !t.ola) return { resumen: `${t.nombre} sale de ${p.nombre}: su área (${radio} m) va a su alrededor.` };
   const pedido = puntoPedido(c, centro);
   const q = pedido.persona;
@@ -1492,7 +1514,7 @@ function resolverElGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: str
   const t = atq?.ultima;
   if (defensa === "reflejo") return reflejar(c, atq, obj, t ?? undefined, dados);
   if (t && obj?.sorpresa?.de === nombreAtacante && noLoSorprende(obj, t)) delete obj.sorpresa;
-  const trasFuerte = t && atq && obj ? (sigiloDeManiobra(c, atq, obj, t, defensa) ?? sigiloDeKawamawari(c, atq, obj, t, defensa) ?? sigiloTrasGolpeFuerte(c, atq, obj, defensa) ?? sigiloDeKageShuriken(c, atq, obj, t, defensa)) : null;
+  const trasFuerte = t && atq && obj ? sigiloDelGolpe(c, atq, obj, t, defensa) : null;
   // Lo que va oculto sin un Hide (Kage Shuriken, tras un Golpe Fuerte…) tira su Sigilo aquí.
   const responde = !!obj && !!atq && (defensa === "bloqueo" || (defensa === "choque" && !obj.reaccion?.enMapa && !quienLoProtege(c, atq, obj)));
   if (trasFuerte && responde && t && obj.sorpresa?.de === atq.nombre) {
@@ -1730,8 +1752,8 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
   // Normas 14: el daño de un Diminuto se calcula al 50 %.
   const daño = atq.tamano === "diminuto" ? Math.floor(bruto / 2) : bruto;
   // Zutsū Uchi: con cualquier defensa por medio, el golpe no llega limpio a la cabeza.
-  const suyosT = t.cabeza && defensa !== "ninguna" ? t.efectos.filter((e) => !/mareo/i.test(e.tipo)) : t.efectos;
-  const efectos = conKugiri(atq, obj, t, efectosAlCuerpo([...suyosT, ...efectosPorPosicion(t, pos, daño)], t.id, atq.mantenidas.some((m) => m.id === t.id) ? atq.nombre : undefined));
+  const suyosT = t.cabeza && !toca("TAIJ201E", "Mareo", { momento: defensa === "ninguna" ? ["Al dar", "Al dar limpio"] : "Al dar", entablado: false, golpe: { id: t.id } }) ? t.efectos.filter((e) => !/mareo/i.test(e.tipo)) : t.efectos;
+  const efectos = conKugiri(atq, obj, t, efectosAlCuerpo([...suyosT, ...(defensa === "ninguna" ? (t.limpio ?? []) : []), ...efectosPorPosicion(t, pos, daño)], t.id, atq.mantenidas.some((m) => m.id === t.id) ? atq.nombre : undefined));
   efectos.push(...efectosDeParo(t, sangra(obj)));
   if (atq.marca) {
     // La marca va con esta técnica: solo queda si llega al cuerpo, y se gasta igual si falla.
@@ -1783,21 +1805,24 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     if (!obj.bloqueo) return { motivo: `${obj.nombre} no tiene el Bloqueo activo: primero tiene que usarlo (DEFE002R).` };
     if (obj.tamano === "diminuto" && atq.tamano !== "diminuto") return { motivo: `${obj.nombre} es Diminuto: no puede bloquear el daño de quien no lo es (normas 14).` };
     // La embestida de Sanhebi: una defensa física le aguanta la mitad.
-    const aguanta = aguanteContra(t, null, obj.bloqueo.resistencia);
+    const suyo = aguanteContra(t, null, obj.bloqueo.resistencia);
     // Patrón 9: el daño «a escudos / a defensas / contra barreras» cuenta contra el Bloqueo.
     const { desviado, directo } = alBloquear(obj, t, daño);
     const contraDefensa = daño - desviado - directo + dañoSi(t, "defensa");
-    obj.bloqueo.resistencia = Math.max(0, aguanta - contraDefensa) * (esEmbestida(t) ? 2 : 1);
+    // El Kareriroru Tate y la bandana paran antes que el Bloqueo (escudos.ts).
+    const cubre = cubrirse(obj, t, contraDefensa - suyo);
+    const aguanta = suyo + cubre.resistencia;
+    obj.bloqueo.resistencia = Math.min(suyo, Math.max(0, aguanta - contraDefensa)) * (esEmbestida(t) ? 2 : 1);
     const roto = Math.max(0, contraDefensa - aguanta);
     const excedente = roto + directo;
     frenar(t, aguanta, `el Bloqueo de ${obj.nombre}`, anteEl(t, obj), contraDefensa);
     // DEFE002R: el excedente pasa al usuario; los efectos, si el ataque toca su cuerpo.
-    const alCuerpo = roto > 0 ? suavizar(obj, efectos) : [];
+    const alCuerpo = roto > 0 && !cubre.sinEfectos ? suavizar(obj, efectos) : [];
     const golpe = {
       resumen:
         roto > 0
-          ? `${obj.nombre} bloquea ${t.nombre}, pero el Bloqueo se rompe y le llegan ${excedente} de daño.`
-          : `${obj.nombre} bloquea ${t.nombre} entero (al Bloqueo le quedan ${obj.bloqueo.resistencia} de resistencia)${directo ? `; ${directo} de daño le llegan directos, sin gastarlo (Kōgeki No Kōtai)` : ""}.`,
+          ? `${obj.nombre} bloquea ${t.nombre}, pero el Bloqueo se rompe y le llegan ${excedente} de daño.${cubre.nota}`
+          : `${obj.nombre} bloquea ${t.nombre} entero (al Bloqueo le quedan ${obj.bloqueo.resistencia} de resistencia)${directo ? `; ${directo} de daño le llegan directos, sin gastarlo (Kōgeki No Kōtai)` : ""}.${cubre.nota}`,
       daño: excedente,
       receptor: obj.nombre,
       ...recibir(obj, excedente, alCuerpo, t, espalda, true, true),

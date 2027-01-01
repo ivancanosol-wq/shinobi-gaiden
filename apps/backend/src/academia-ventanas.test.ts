@@ -19,7 +19,7 @@ async function mesa(esp: string[] = Object.values(DE).flat(), mas: Parameters<ty
   return s;
 }
 const opciones = (s: Sala): Promise<OpcionesDeTurno> => opcionesDeTurno(s.ficha as never, s.c, rutaDocs);
-async function lanza(s: Sala, id: string, mas: { con?: ConPedido[]; contra?: string; mejoras?: number[] } = {}): Promise<LanzaPlan> {
+async function lanza(s: Sala, id: string, mas: { con?: ConPedido[]; contra?: string; mejoras?: number[]; variante?: string } = {}): Promise<LanzaPlan> {
   const t = lanzarDelPlan(await opciones(s), { id, ...mas });
   if ('motivo' in t) throw new Error(t.motivo);
   return t;
@@ -95,6 +95,23 @@ describe('Defensas en las ventanas', () => {
     expect(s.c.enCurso!.hecho.join(' ')).toMatch(/Kawarimi/);
   });
 
+  it('la Postura sale en el orden escrito y protege desde su segundo (Ivan, 1-1-2027)', async () => {
+    const golpe = (segundo: number) => ({ acciones: [{ segundo, herramienta: 'tecnica_npc', entrada: { npc: 'Yami', id: 'TAIJ001R', mejoras: [] }, objetivo: 'Hinoka' }], defensas: [] });
+    const turno = async (ids: string[], segundo: number) => {
+      const s = await mesa([], { antes: false });
+      await juega(s, await Promise.all(ids.map((id) => lanza(s, id))), [], golpe(segundo));
+      return s.yo.vida < 5000;
+    };
+    expect(await turno(['DEFE003R', 'DEFE101B'], 1)).toBe(true); // aún no está activa
+    expect(await turno(['DEFE003R', 'DEFE101B'], 2)).toBe(false);
+    expect(await turno(['DEFE003R', 'DEFE101B'], 3)).toBe(false);
+    expect(await turno(['DEFE101B', 'DEFE003R'], 1)).toBe(false);
+    // El Kawarimi no puede ir antes que su Postura.
+    const k = await mesa();
+    await k.el('TAIJ002R');
+    await expect(juega(k, [await lanza(k, 'DEFE003R'), await lanza(k, 'DEFE101B')], [{ ataque: ataque(k), defensa: 'esquiva', hacia: { x: -4, y: 0 }, especialidad: 'DEFE101E' }])).rejects.toThrow(/segundo 2: ponla antes/);
+  });
+
   it('lo mismo cuando el turno se juega entero de una vez', async () => {
     const s = await mesa();
     await s.el('TAIJ002R', { mejoras: [3, 4] });
@@ -163,12 +180,159 @@ describe('Especialidades de Taijutsu en las ventanas', () => {
     expect(n.yami.vida).toBe(5000 - 37);
   });
 
+  it('un rival puede declarar dos veces el mismo golpe: entablados no gasta cooldown', async () => {
+    const s = await mesa([], { antes: false });
+    const de = (segundo: number) => ({ segundo, herramienta: 'tecnica_npc', entrada: { npc: 'Yami', id: 'TAIJ002R', mejoras: [] }, objetivo: 'Hinoka' });
+    const visto = await juega(s, [await lanza(s, 'TAIJ001R'), await lanza(s, 'TAIJ003R')], [], { acciones: [de(1), de(2)], defensas: [] });
+    expect(s.c.enCurso!.hecho.filter((x) => /entablan Taijutsu/.test(x))).toHaveLength(2);
+    expect(s.c.enCurso!.fallos).toEqual([]);
+    expect(visto.join(' ')).toMatch(/agarras a Yami y ganas ventaja/);
+  });
+
+  it('Zutsū Uchi declarada estando entablado: se mira en su segundo', async () => {
+    const s = await mesa([...Object.values(DE).flat()], { antes: false });
+    const agarre = (segundo: number) => ({ segundo, herramienta: 'tecnica_npc', entrada: { npc: 'Yami', id: 'TAIJ003R', mejoras: [] }, objetivo: 'Hinoka' });
+    await juega(s, [await lanza(s, 'TAIJ001R')], [], { acciones: [agarre(1)], defensas: [] });
+    expect(s.yo.entablado).toBe('Yami');
+    const fuerte = await lanza(s, 'TAIJ002R', { con: [{ id: 'TAIJ201E' }] });
+    s.turno();
+    delete s.c.enCurso;
+    // El Golpe Rápido con Ichi-Ni vence al Agarre y rompe el entablado: después, a la cabeza.
+    const fuera = await juega(s, [await lanza(s, 'TAIJ001R', { con: [{ id: 'TAIJ202E' }] }), fuerte], [], { acciones: [agarre(1)], defensas: [] });
+    expect(s.yo.entablado, fuera.join(' ')).toBeFalsy();
+    expect(fuera.join(' ')).toMatch(/Golpe Fuerte con Zutsū Uchi/);
+    const n = await mesa([...Object.values(DE).flat()], { antes: false });
+    await juega(n, [await lanza(n, 'TAIJ001R')], [], { acciones: [agarre(1)], defensas: [] });
+    n.turno();
+    delete n.c.enCurso;
+    const dentro = await juega(n, [await lanza(n, 'TAIJ002R', { con: [{ id: 'TAIJ201E' }] })], [], { acciones: [], defensas: [] });
+    expect(dentro.join(' ')).toMatch(/Zutsū Uchi no sale: seguís entablados/);
+    expect(n.yami.vida).toBeLessThan(5000 - 37);
+  });
+
+  it('Agarre, Kōsoku Shime y Kansetsu Dageki en el mismo turno: van detrás del Agarre, sin gastar acción', async () => {
+    const s = await mesa();
+    s.yami.atributos.FUE = 10;
+    const van = [await lanza(s, 'TAIJ003R'), await lanza(s, 'TAIJ303E'), await lanza(s, 'TAIJ302E', { variante: 'Brazo' })];
+    const visto = await juega(s, van);
+    expect(visto.join(' ')).toMatch(/Tu Kōsoku Shime: a Yami le causa Lesión/);
+    expect(s.yo.acciones).toBe(1);
+    expect(s.yo.torsion).toBeTruthy();
+    expect(s.yami.vida).toBe(5000 - 37);
+    // Si se resiste, no salen ni se pagan.
+    const n = await mesa();
+    n.yami.atributos.FUE = 200;
+    const antes = n.yo.chakra;
+    const no = await juega(n, [await lanza(n, 'TAIJ003R'), await lanza(n, 'TAIJ303E')]);
+    expect(no.join(' ')).toMatch(/Kōsoku Shime no sale/);
+    expect(antes - n.yo.chakra).toBe(35);
+  });
+
+  it('Kōsoku Shime lesiona justo tras el Agarre, antes de que otro golpe del mismo segundo lo suelte (Ivan, 1-1-2027)', async () => {
+    const s = await mesa();
+    s.yami.atributos.FUE = 10;
+    await juega(s, [await lanza(s, 'TAIJ003R'), await lanza(s, 'TAIJ303E')]);
+    const hecho = s.c.enCurso!.hecho;
+    const de = (r: RegExp) => hecho.findIndex((x) => r.test(x));
+    expect(de(/TAIJ303E\) de Hinoka contra Yami/)).toBe(de(/Hinoka lanza Kōsoku Shime/) + 1);
+    expect(s.c.pendientes!.every((x) => x.tecnica.id !== 'TAIJ303E' || x.resueltoContra.length)).toBe(true);
+  });
+
+  it('un rival también puede poner Kōsoku Shime y Kansetsu Dageki detrás de su Agarre', async () => {
+    const s = await mesa(undefined, { npc: ['TAIJ302E', 'TAIJ303E'], antes: false });
+    s.yo.atributos.FUE = 10;
+    const de = (id: string, mas: object = {}) => ({ segundo: 1, herramienta: 'tecnica_npc', entrada: { npc: 'Yami', id, mejoras: [], ...mas }, objetivo: 'Hinoka' });
+    const visto = await juega(s, [], [], { acciones: [de('TAIJ003R'), de('TAIJ303E'), de('TAIJ302E', { variante: 'Brazo' })], defensas: [] });
+    expect(visto.join(' '), s.c.enCurso!.hecho.join('\n')).toMatch(/Kōsoku Shime de Yami: te causa Lesión|Kōsoku Shime de Yami: a Hinoka le causa Lesión/);
+    expect(s.yami.torsion).toBeTruthy();
+    expect(s.yami.acciones).toBe(1);
+    // Sin la especialidad, no.
+    const n = await mesa(undefined, { antes: false });
+    await expect(juega(n, [], [], { acciones: [de('TAIJ003R'), de('TAIJ303E')], defensas: [] })).rejects.toThrow(/no acepta/);
+  });
+
+  it('un rival no paga el Bloqueo ni la Esquiva si no le van a servir', async () => {
+    // No lo ve venir: Kensei No Mōi.
+    const s = await mesa(undefined, { antes: false });
+    s.yami.cuerpoActual.sigilo = 1;
+    const antes = s.yami.chakra;
+    await juega(s, [await lanza(s, 'TAIJ001R', { con: [{ id: 'TAIJ102E' }] }), await lanza(s, 'TAIJ002R')], [], { acciones: [], defensas: [{ segundo: 2, defensa: ['bloqueo', 'esquiva'] }] });
+    expect(s.yami.vida).toBeLessThan(5000);
+    expect([s.yami.chakra, s.yami.bloqueo ?? null, s.yami.esquiva ?? null], s.c.enCurso!.hecho.join('\n')).toEqual([antes, null, null]);
+    // Lo ve: lo paga y le sirve.
+    const b = await mesa(undefined, { antes: false });
+    await juega(b, [await lanza(b, 'TAIJ002R')], [], { acciones: [], defensas: [{ segundo: 1, defensa: ['bloqueo'] }] });
+    expect(b.yami.chakra).toBeLessThan(antes);
+    expect(b.yami.vida).toBe(5000);
+    // La Esquiva no llega al nivel de ese golpe: prueba con el Bloqueo sin pagarla.
+    const n = await mesa(undefined, { antes: false });
+    await juega(n, [await lanza(n, 'TAIJ002R', { mejoras: [3, 4] })], [], { acciones: [], defensas: [{ segundo: 1, defensa: ['esquiva', 'bloqueo'] }] });
+    expect(n.yami.esquiva ?? null).toBeNull();
+    expect(n.yami.bloqueo).toBeTruthy();
+  });
+
+  it('el Agarre es el siguiente ataque tras un Golpe Fuerte: gasta su sigilo', async () => {
+    const s = await mesa();
+    s.yami.atributos.FUE = 10;
+    await juega(s, [await lanza(s, 'TAIJ002R'), await lanza(s, 'TAIJ003R'), await lanza(s, 'TAIJ303E')]);
+    expect(s.yo.trasGolpeFuerte).toBeUndefined();
+    expect(s.c.enCurso!.hecho.join(' ')).toMatch(/su siguiente ataque contra Yami es sigiloso/);
+    expect(s.c.enCurso!.hecho.join(' ')).not.toMatch(/Tras el Golpe Fuerte, Hinoka ataca/);
+  });
+
+  it('Kansetsu Dageki dice en la ventana que es pasiva y solo cambia daño por Lesión', async () => {
+    const o = await opciones(await mesa());
+    expect(o.tecnicas.find((t) => t.id === 'TAIJ302E')!.nota).toMatch(/Pasiva.*lesione en vez de hacer daño/);
+  });
+
+  it('la técnica en la que gasta su último Chakra sale y da, y después cae inconsciente (13.3)', async () => {
+    const s = await mesa();
+    s.yo.chakra = 3;
+    const visto = await juega(s, [await lanza(s, 'TAIJ001R'), await lanza(s, 'TAIJ002R')]);
+    expect(visto.join(' ')).toMatch(/Tu Golpe Rápido: le da a Yami/);
+    expect(visto.join(' ')).not.toMatch(/Golpe Fuerte/);
+    expect(s.yami.vida).toBeLessThan(5000);
+    expect(s.yo.chakra).toBe(0);
+    expect(s.c.enCurso?.acabado).toMatch(/inconsciente/);
+  });
+
+  it('un rival usa sus especialidades de Taijutsu: Ichi-Ni, Rensoku Dageki y Uke Nagashi', async () => {
+    const de = (id: string, con: string[]) => ({ acciones: [{ segundo: 1, herramienta: 'tecnica_npc', entrada: { npc: 'Yami', id, mejoras: [], con }, objetivo: 'Hinoka' }], defensas: [] });
+    const ichi = await mesa([], { antes: false, npc: ['TAIJ202E'] });
+    const visto = await juega(ichi, [await lanza(ichi, 'TAIJ003R')], [], de('TAIJ001R', ['TAIJ202E']));
+    expect(visto.join(' ')).toMatch(/Yami encadena un Golpe Fuerte \(Ichi-Ni\)/);
+    expect(ichi.yo.vida, ichi.c.enCurso!.hecho.join(' ')).toBe(5000 - 37 - 75);
+    expect(ichi.yo.entablado).toBeFalsy();
+    const ren = await mesa([], { antes: false, npc: ['TAIJ103E'] });
+    const golpes = await juega(ren, [], [], de('TAIJ001R', ['TAIJ103E']));
+    expect(golpes.filter((x) => /encadena otro Golpe Rápido/.test(x))).toHaveLength(4);
+    const uke = await mesa([], { antes: false, npc: ['TAIJ101E'] });
+    const para = await juega(uke, [await lanza(uke, 'TAIJ001R')], [], de('TAIJ001R', ['TAIJ101E']));
+    expect(para.join(' ')).toMatch(/Uke Nagashi para el golpe/);
+    expect(uke.yami.vida).toBe(5000);
+    expect(uke.yo.vida).toBe(5000 - 37);
+  });
+
   it('Uke Nagashi: activa la defensa elegida antes del golpe, y si pierde el intercambio, para', async () => {
     const s = await mesa();
     await s.el('TAIJ002R', { mejoras: [0, 3, 4, 5] });
     const visto = await juega(s, [await lanza(s, 'TAIJ001R', { con: [{ id: 'TAIJ101E', defensa: 'bloqueo', mejoras: [2] }] })]);
     expect(s.yo.vida, visto.join(' ')).toBe(5000);
     expect(s.c.enCurso!.hecho.join(' ')).toMatch(/bloquea con Uke Nagashi/);
+    expect(visto.join(' ')).toMatch(/Uke Nagashi para el golpe/);
+    expect(s.yo.acciones).toBe(1); // el golpe y la defensa, en la misma acción
+  });
+
+  it('mismo golpe y empate: se anulan los dos (Ivan, 1-1-2027)', async () => {
+    const s = await mesa([], { antes: false });
+    s.yami.atributos = { ...s.yo.atributos };
+    for (const id of ['TAIJ001R', 'TAIJ002R', 'TAIJ003R']) {
+      delete s.c.enCurso;
+      s.yo.acciones = s.yami.acciones = 0;
+      const visto = await juega(s, [await lanza(s, id)], [], { acciones: [{ segundo: 1, herramienta: 'tecnica_npc', entrada: { npc: 'Yami', id, mejoras: [] }, objetivo: 'Hinoka' }], defensas: [] });
+      expect(visto.join(' '), id).toMatch(/empatáis y se anulan/);
+    }
+    expect([s.yo.vida, s.yami.vida, s.yo.agarradoPor ?? null, s.yami.agarradoPor ?? null]).toEqual([5000, 5000, null, null]);
   });
 
   it('lo mismo cuando el turno se juega entero de una vez: el narrador puede seguir con Ichi-Ni', async () => {

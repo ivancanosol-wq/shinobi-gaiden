@@ -70,7 +70,7 @@ export type AspectoMapa =
 export type EstadoVisible =
   | 'veneno' | 'sangrado' | 'lesion' | 'quemadura' | 'paralisis' | 'inmovil' | 'confusion' | 'asfixia' | 'cayendo'
   | 'congelado' | 'dormido' | 'sordo' | 'silencio' | 'aturdido' | 'concentrado' | 'postura'
-  | 'piedra' | 'paro' | 'miedo' | 'controlado' | 'ilusion' | 'infeccion' | 'mareo' | 'vision' | 'restriccion' | 'bloqueo' | 'desarmado' | 'aceite' | 'lento' | 'debil' | 'girando' | 'vulnerable';
+  | 'piedra' | 'paro' | 'miedo' | 'controlado' | 'ilusion' | 'infeccion' | 'mareo' | 'vision' | 'restriccion' | 'bloqueo' | 'desarmado' | 'aceite' | 'lento' | 'debil' | 'girando' | 'vulnerable' | 'derribado';
 export interface MapaPanel {
   /** suelo: lo que deja un jutsu en el suelo; aspecto: de qué está hecho (lo pinta mapa-skin.ts); resistencia: si se puede romper. */
   elementos: { nombre: string; tipo: 'obstaculo' | 'cupula' | 'agua' | 'sombra' | 'cueva' | 'suelo' | 'arena' | 'lava' | 'hielo'; /** Suelo de hielo de una parte del agua. */ contorno?: { x: number; y: number }[]; x: number; y: number; radio?: number; ancho?: number; largo?: number; altura?: number; /** Agujeros, grietas y cráteres: metros de profundidad, y el líquido que hay en el fondo. */ hondo?: number; lleno?: 'agua' | 'lava' | 'aceite'; aspecto?: AspectoMapa; resistencia?: number; rival?: boolean; /** Lo que el agua ha apagado de unas llamas. */ huecos?: { x: number; y: number; radio?: number; ancho?: number; largo?: number; puntos?: { x: number; y: number }[] }[]; /** Una cúpula tuya: entras y sales. */ tuya?: true }[];
@@ -127,10 +127,14 @@ export interface LanzaPlan {
   atar?: number;
   /** Lo repites en su sombra (Kage Shuriken): 1 acción más y otra vez su Chakra y sus armas. */
   sombra?: true;
+  /** Sale de tu Kit de Trampas, sin que se vea venir. */
+  mecanismo?: true;
   /** Con tu Hide: al lanzarla se tira Sigilo. */
   oculta?: true;
   /** La ventaja de tu Chakura Tō, por 20 de Chakra: el efecto que sube o «ninjutsu». */
   ventaja?: string;
+  /** Donde solo cabe uno (Ryūha No Chūkei, Kunai Granada): «Sangrado» o «Lesión». */
+  efecto?: string;
   /** Espera a ese segundo del turno: las acciones que deja pasar se pierden. */
   segundo?: number;
   /** El clon tuyo que la lanza, con su acción. */
@@ -217,18 +221,28 @@ export interface DefensaCombate {
   mejoras: (MejoraCombate & { sube: number })[];
   /** Kawarimi No Jutsu o Uchi Mawashi. `valor`: el nivel al que llega o el daño que desvía. */
   especialidad?: { id: 'DEFE101E' | 'DEFE202E'; nombre: string; detalle: string; chakra: number; valor: number; motivo?: string };
+  /** La placa de la bandana: lo que suma a un Bloqueo, una vez por combate. */
+  bandana?: number;
 }
 export interface TecnicaCombate extends FormaDeLanzar {
   id: string;
   nombre: string;
   arbol: string;
   herramientas?: true;
+  /** Las armas que valen con ella; sin esto, cualquiera. */
+  valen?: string[];
+  /** Cuánto Tamaño manejas con ella: con una sola arma y con varias a la vez. */
+  maneja?: { una: number; varias: number; pequena?: number };
+  /** Un golpe de Taijutsu: con qué puedes darlo, si quieres. */
+  golpeaCon?: string[];
   /** Ōgata No Kiryū: armas grandes por las que puedes canalizarla, si quieres. */
   canaliza?: string[];
   /** Cuántas armas puedes arrojar a la vez. */
   maximoArmas?: number;
   /** Tienes Kage Shuriken: cuánto peso admite. */
   sombra?: { maximo: number; porFuerza?: true };
+  /** Puede salir de tu Kit de Trampas: una vez por kit. */
+  mecanismo?: true;
   variantes?: (FormaDeLanzar & { nombre: string })[];
   /** Las que tienes compradas para ella y las que te presta una especialidad. */
   mejoras?: MejoraCombate[];
@@ -238,6 +252,8 @@ export interface TecnicaCombate extends FormaDeLanzar {
   contra?: string[];
   /** Ya lleva hechos los sellos: no gasta acción. */
   gratis?: true;
+  /** Va con otra cosa (Kansetsu Dageki, Kōsoku Shime): qué hace. */
+  nota?: string;
   /** Los clones tuyos que pueden lanzarla. */
   clones?: string[];
   /** Tus Ninken que ahora no pueden, y por qué. */
@@ -256,7 +272,7 @@ export interface OpcionesDeTurno {
 
 /** Lo que el jugador elige en las ventanas del turno (motor combate/plan.ts; Ivan, 22-12-2026). */
 export interface PlanTurno {
-  reacciones: { ataque: number; defensa: 'esquiva' | 'bloqueo' | 'tecnica' | 'ninguna'; hacia?: { x: number; y: number; z?: number }; lanza?: LanzaPlan; /** Con las que activas la Esquiva o el Bloqueo. */ mejoras?: { indice: number; nombre: string }[]; /** Kawarimi No Jutsu o Uchi Mawashi. */ especialidad?: 'DEFE101E' | 'DEFE202E' }[];
+  reacciones: { ataque: number; defensa: 'esquiva' | 'bloqueo' | 'tecnica' | 'ninguna'; hacia?: { x: number; y: number; z?: number }; lanza?: LanzaPlan; /** Con las que activas la Esquiva o el Bloqueo. */ mejoras?: { indice: number; nombre: string }[]; /** Kawarimi No Jutsu o Uchi Mawashi. */ especialidad?: 'DEFE101E' | 'DEFE202E'; /** Con la placa de la bandana, una vez por combate. */ bandana?: true }[];
   /** Lo que lanzas este turno, en orden. */
   acciones?: LanzaPlan[];
   mover?: { x: number; y: number; z?: number };

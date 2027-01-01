@@ -1,4 +1,4 @@
-import { ALCANCE_RECOGER, ID_CHOQUE, ID_USO_HERRAMIENTAS, MARGEN_PROYECTIL, accionDeEmpunar, accionesDeAtar, encimaDe, enLinea, esSello, extraDe, lineasDeCono, motivoCosas, motivoJuntas, motivoSinArma, motivoSombra, obstaculoEntre, partesDeArma, porElArma, seCopia, soloColoca, ventajasCon, COSTE_CHAKURA_TO, type Combate } from '@shinobi/motor';
+import { ALCANCE_RECOGER, ID_CHOQUE, ID_USO_HERRAMIENTAS, MARGEN_PROYECTIL, accionDeEmpunar, accionesDeAtar, encimaDe, enLinea, esSello, efectosAElegir, extraDe, lineasDeCono, motivoCosas, motivoManejar, motivoJuntas, motivoSinArma, motivoSombra, obstaculoEntre, partesDeArma, porElArma, seCopia, soloColoca, ventajasCon, COSTE_CHAKURA_TO, type Combate } from '@shinobi/motor';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -59,7 +59,7 @@ export function ElegirTecnica({ clave, contra, quedan = 3, onElegir, onCancelar 
   const [busca, setBusca] = useState('');
   const lista = (opciones.data?.tecnicas ?? []).filter((t) => !(contra && t.id === ID_CHOQUE) && sinTildes(`${t.nombre} ${t.arbol}`).includes(sinTildes(busca.trim())));
   const conChoque = (t: TecnicaCombate) => !!contra && !!t.choca && !contra.conChoque && !contra.noChoca;
-  const detalle = (t: TecnicaCombate) => (SIN_CHAKRA.test(t.id) ? t.arbol : `${t.arbol} · ${t.chakra} de Chakra${t.gratis ? ' · sellos ya hechos, sin gastar acción' : ''}${conChoque(t) ? ' · antes, Choque: 2 acciones' : ''}`);
+  const detalle = (t: TecnicaCombate) => (SIN_CHAKRA.test(t.id) ? t.arbol : t.nota ? [t.chakra ? `${t.chakra} de Chakra` : null, t.nota].filter(Boolean).join(' · ') : `${t.arbol} · ${t.chakra} de Chakra${t.gratis ? ' · sellos ya hechos, sin gastar acción' : ''}${conChoque(t) ? ' · antes, Choque: 2 acciones' : ''}`);
   const motivo = (t: TecnicaCombate) => (contra && t.choca && contra.noChoca ? contra.noChoca : conChoque(t) && quedan < 2 ? 'Antes hay que lanzar Choque y solo te queda 1 acción.' : t.clones ? undefined : t.motivo);
   return (
     <>
@@ -87,7 +87,7 @@ export function ElegirTecnica({ clave, contra, quedan = 3, onElegir, onCancelar 
 const soloClones = (t: TecnicaCombate) => !!t.motivo || /^(TOQUE:CLON$|OLFATEAR:)/.test(t.id);
 
 /** Si hay algo que decidir de cómo se usa: variante, mejoras, con qué o cuántas. */
-export const seAjusta = (t: TecnicaCombate | undefined) => !!t && !!(t.variantes || t.mejoras || t.herramientas || t.canaliza || t.clones || t.con || t.contra || (t.unidad?.maximo ?? 1) > 1);
+export const seAjusta = (t: TecnicaCombate | undefined) => !!t && !!(t.variantes || t.mejoras || t.herramientas || t.canaliza || t.golpeaCon || t.clones || t.con || t.contra || (t.unidad?.maximo ?? 1) > 1);
 
 /** Cómo usa una técnica ya declarada: su variante, sus mejoras, con qué y cuántas manda. */
 export function AjustarTecnica({ clave, base, lanza, segundo = 1, libres, onListo }: { clave: string; base: TecnicaCombate; lanza: LanzaPlan; /** En cuál sale. */ segundo?: number; /** Acciones que le quedan para esta técnica, con la suya. */ libres: number; onListo: (t: LanzaPlan) => void }) {
@@ -99,15 +99,19 @@ export function AjustarTecnica({ clave, base, lanza, segundo = 1, libres, onList
   const [clon, setClon] = useState<string | undefined>(lanza.clon ?? (soloClones(base) ? base.clones?.[0] : undefined));
   const [sello, setSello] = useState<NonNullable<LanzaPlan['sello']>>(lanza.sello ?? 'al_llegar');
   const [repite, setRepite] = useState(!!lanza.sombra);
+  const [delKit, setDelKit] = useState(!!lanza.mecanismo);
   const [pideVentaja, setVentaja] = useState<string | undefined>(lanza.ventaja);
+  const [pideEfecto, setEfecto] = useState<string | undefined>(lanza.efecto);
   /** Las especialidades de Taijutsu que van con el golpe, y a quién va (Ivan, 29-12-2026). Son suyas: su clon no las usa. */
   const [suyas, setCon] = useState<ConPlan[]>(lanza.con ?? []);
   const [contra, setContra] = useState<string | undefined>(lanza.contra);
   const con = clon ? [] : suyas;
   const { ata, tecnica = base, forma = base, herramientas, arrojadas, error, calculando } = useForma(clave, { id: base.id, variante: variante ?? undefined, mejoras, cantidad: cuantasPide, objetos, clon });
+  const mecanismo = delKit && !!tecnica.mecanismo && !clon;
   /** Las que manda: algunas técnicas tienen un mínimo (Sen'Eijashu, 3). */
   const manda = Math.max(Math.min(cuantasPide, forma.unidad?.maximo ?? 1), forma.unidad?.minimo ?? 1);
 
+  const vale = (n: string) => (tecnica.valen ? tecnica.valen.includes(n) : seCopia(tecnica.id, n));
   const esArma = (n: string) => !!herramientas.find((h) => h.nombre === n)?.arma;
   const armas = objetos.filter(esArma);
   /** Acciones de más por atar el hilo, el sello o la bomba de humo (el motor lo vuelve a contar). */
@@ -125,13 +129,19 @@ export function AjustarTecnica({ clave, base, lanza, segundo = 1, libres, onList
   /** Uso De Herramientas: una cada vez, y una más por cada mejora (Ivan, 25-12-2026). */
   const pedidos = objetos.map((nombre) => ({ nombre, arma: esArma(nombre) }));
   const cosas = (tecnica.herramientas ? motivoSinArma(tecnica.id, pedidos) : null) ?? (tecnica.id === ID_USO_HERRAMIENTAS ? motivoCosas(pedidos, extraDe(mejoras)) : null);
+  /** Lo que vale con ella y cuánto maneja (Ivan, 1-1-2027: «¿Con qué técnica va?» de cada arma). */
+  const pesan = tecnica.herramientas ? motivoManejar(tecnica, objetos, herramientas) : null;
   const conSello = !!forma.recta && objetos.some(esSello) && armas.some((n) => herramientas.find((h) => h.nombre === n)?.arroja);
+
+  /** Ryūha y la Kunai Granada hacen uno solo de sus efectos: cuál. */
+  const efectos = tecnica.herramientas ? efectosAElegir(tecnica.id, objetos, ata?.especialidades ?? [], conSello && sello === 'al_llegar') : [];
+  const efecto = pideEfecto && efectos.includes(pideEfecto) ? pideEfecto : undefined;
 
   /** Las que ya llevas atadas: de un toque, el arma y lo suyo. */
   const preparadas = contarPreparadas(ata?.atadas ?? []).flatMap(({ nombre, cuantas: hay }) => {
     const { arma, lleva } = partesDeArma(nombre);
     const suyos = [arma === 'Flecha' ? 'Arco y Flechas' : arma, ...lleva];
-    if (!seCopia(tecnica.id, suyos[0]!) || !suyos.every((n) => herramientas.some((h) => h.nombre === n))) return [];
+    if (!vale(suyos[0]!) || !suyos.every((n) => herramientas.some((h) => h.nombre === n))) return [];
     return [{ nombre, hay, suyos, elegida: suyos.length === objetos.length && suyos.every((n) => objetos.includes(n)) }];
   });
 
@@ -148,6 +158,10 @@ export function AjustarTecnica({ clave, base, lanza, segundo = 1, libres, onList
         ? 'Elige con qué.'
         : cosas
           ? cosas
+          : pesan
+          ? pesan
+          : efectos.length && !efecto
+          ? 'Elige qué efecto hace.'
         : tecnica.maximoArmas && arrojadas > tecnica.maximoArmas
           ? mejoras.length
             ? 'Con mejoras solo puedes arrojar un arma.'
@@ -252,7 +266,7 @@ export function AjustarTecnica({ clave, base, lanza, segundo = 1, libres, onList
             ) : null}
             <Text style={texto.cuerpo}>¿Con qué?</Text>
             <View style={styles.fila}>
-              {herramientas.filter((o) => !o.arma || seCopia(tecnica.id, o.nombre)).map((o) => (
+              {herramientas.filter((o) => !o.arma || vale(o.nombre)).map((o) => (
                 <Opcion key={o.nombre} titulo={o.nombre} detalle={o.cantidad > 1 ? `Llevas ${o.cantidad}` : undefined} elegida={cuantas(o.nombre) > 0} onPress={() => ponCuantas(o.nombre, cuantas(o.nombre) ? 0 : 1)} />
               ))}
             </View>
@@ -265,6 +279,27 @@ export function AjustarTecnica({ clave, base, lanza, segundo = 1, libres, onList
         ) : (
           <Text style={texto.suave}>No llevas armas ni herramientas.</Text>
         )
+      ) : null}
+      {tecnica.golpeaCon && !clon ? (
+        <>
+          <Text style={texto.cuerpo}>¿Golpeas con algo?</Text>
+          <View style={styles.fila}>
+            <Opcion titulo="Sin nada" elegida={!objetos.length} onPress={() => setObjetos([])} />
+            {tecnica.golpeaCon.map((n) => (
+              <Opcion key={n} titulo={n} detalle={esArma(n) ? 'Suma lo que hace el arma' : 'Agarras desde más lejos'} elegida={objetos.includes(n)} onPress={() => setObjetos([n])} />
+            ))}
+          </View>
+        </>
+      ) : null}
+      {efectos.length ? (
+        <>
+          <Text style={texto.cuerpo}>¿Qué efecto hace el arma? Solo uno.</Text>
+          <View style={styles.fila}>
+            {efectos.map((x) => (
+              <Opcion key={x} titulo={x} elegida={efecto === x} onPress={() => setEfecto(x)} />
+            ))}
+          </View>
+        </>
       ) : null}
       {tecnica.canaliza ? (
         <>
@@ -285,6 +320,15 @@ export function AjustarTecnica({ clave, base, lanza, segundo = 1, libres, onList
           <View style={styles.fila}>
             <Opcion titulo="Al llegar" detalle="En el primero que encuentre o en el punto al que va" elegida={sello === 'al_llegar'} onPress={() => setSello('al_llegar')} />
             <Opcion titulo="Queda clavado" detalle="Lo detonas otro turno, con 1 acción" elegida={sello === 'clavado'} onPress={() => setSello('clavado')} />
+          </View>
+        </>
+      ) : null}
+      {tecnica.mecanismo && !clon ? (
+        <>
+          <Text style={texto.cuerpo}>¿Desde tu Kit de Trampas?</Text>
+          <View style={styles.fila}>
+            <Opcion titulo="Con la mano" elegida={!mecanismo} onPress={() => setDelKit(false)} />
+            <Opcion titulo="Oculto en el cuerpo" detalle="Si ganas el Sigilo, no lo ven venir. Una vez por kit: después ese kit ya no da Sigilo" elegida={mecanismo} onPress={() => setDelKit(true)} />
           </View>
         </>
       ) : null}
@@ -336,12 +380,14 @@ export function AjustarTecnica({ clave, base, lanza, segundo = 1, libres, onList
             ...(forma.expande ? { expande: true as const } : {}),
             ...(variante ? { variante } : {}),
             ...(mejoras.length ? { mejoras } : {}),
-            ...(objetos.length ? { objetos } : {}),
+            ...(objetos.length && !(clon && tecnica.golpeaCon) ? { objetos } : {}),
             ...(atar ? { atar } : {}),
             ...(conSello ? { sello } : {}),
             ...(sombra ? { sombra: true as const } : {}),
+            ...(mecanismo ? { mecanismo: true as const } : {}),
             ...(lanza.oculta ? { oculta: true as const } : {}),
             ...(ventaja ? { ventaja } : {}),
+            ...(efecto ? { efecto } : {}),
             ...(clon ? { clon } : {}),
             ...(con.length ? { con } : {}),
             ...(contra && base.contra ? { contra } : {}),

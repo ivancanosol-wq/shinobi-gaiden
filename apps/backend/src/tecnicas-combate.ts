@@ -111,6 +111,7 @@ import {
   SE_LANZAN_GRATIS,
   motivoKawarimi,
   motivoManiobra,
+  DEL_AGARRE,
   vaConOtra,
   conChoBubun,
   costeRedistribuido,
@@ -129,6 +130,22 @@ import {
   puedeTaiso,
   unidadesLibres,
   accionesDeAtar,
+  manejaHasta,
+  manejaConTecnica,
+  motivoManejar,
+  golpeaConBrazos,
+  efectosAElegir,
+  cuantasTrae,
+  usoDeArmas,
+  esHilo,
+  AGARRE,
+  RYUHA_NO_CHUKEI,
+  SHURIKEN_KAGE_BUNSHIN,
+  type ManejaPlan,
+  parDe,
+  pesaAlManejar,
+  piezasDe,
+  tamanoDe,
   ALCANCE_RECOGER,
   distanciaEntre,
   esSello,
@@ -172,6 +189,12 @@ import {
   idDeLiberarse,
   motivoJuntas,
   motivoUchi,
+  motivoBandana,
+  BAJO_LA_MANTA,
+  KIT_DE_TRAMPAS,
+  MANTA,
+  resistenciaDeBandana,
+  loQueProtege,
   nombreALaVista,
   retenidoPor,
   sellosListos,
@@ -272,6 +295,8 @@ export interface DefensaCombate {
   mejoras: (MejoraCombate & { sube: number })[];
   /** Kawarimi No Jutsu o Uchi Mawashi, si la tiene. `valor`: el nivel al que llega o el daño que desvía. */
   especialidad?: { id: 'DEFE101E' | 'DEFE202E'; nombre: string; detalle: string; chakra: number; valor: number; motivo?: string };
+  /** La Bandana Ninja: lo que suma a un Bloqueo, una vez por combate. */
+  bandana?: number;
 }
 export interface TecnicaCombate extends FormaDeLanzar {
   id: string;
@@ -279,12 +304,20 @@ export interface TecnicaCombate extends FormaDeLanzar {
   arbol: string;
   /** Usa armas o herramientas (Bukijutsu): se eligen cuáles. */
   herramientas?: true;
+  /** Las armas que valen con ella («¿Con qué técnica va?» de cada una); sin esto, cualquiera. */
+  valen?: string[];
+  /** Cuánto Tamaño maneja con ella. */
+  maneja?: ManejaPlan;
+  /** Un golpe de Taijutsu: las armas de Taijutsu con las que puede darlo, y el hilo en el Agarre, si quiere. */
+  golpeaCon?: string[];
   /** Ōgata No Kiryū: armas grandes por las que puede canalizarla, si quiere (Ivan, 25-12-2026). */
   canaliza?: string[];
   /** Cuántas armas puede arrojar a la vez, si son pequeñas. */
   maximoArmas?: number;
   /** Puede repetirlo en su sombra: tiene Kage Shuriken (Ivan, 25-12-2026). */
   sombra?: Sombra;
+  /** Puede salir de su Kit de Trampas, sin que se vea venir: una vez por kit. */
+  mecanismo?: true;
   /** Si tiene variantes, la forma de cada una. */
   variantes?: (FormaDeLanzar & { nombre: string })[];
   /** Las que puede ponerle: las compradas de su rama y las que le presta una especialidad. */
@@ -299,6 +332,8 @@ export interface TecnicaCombate extends FormaDeLanzar {
   contra?: string[];
   /** Ya lleva hechos los sellos (Sekkō Inyō): no gasta acción. */
   gratis?: true;
+  /** Va con otra cosa: lo que hace, en vez de lo que cuesta (Ivan, 1-1-2027). */
+  nota?: string;
   /** Por qué no puede ahora (cooldown). */
   motivo?: string;
 }
@@ -313,6 +348,11 @@ export interface OpcionesDeTurno {
 }
 export type FichaCombate = { nombre?: string; exp: number; atributos: unknown; datos: unknown };
 
+/** Kansetsu Dageki es pasiva: aquí solo se elige qué hace el Agarre. Kōsoku Shime va con él. */
+const NOTA_DEL_AGARRE: Record<string, string> = {
+  TAIJ302E: 'Pasiva: ya actúa sola. Elígela solo si quieres que tu Agarre lesione en vez de hacer daño. No gasta acción',
+  TAIJ303E: 'Va con tu Agarre, sin gastar acción',
+};
 const DE_DISTANCIA = /^de (rango|alcance)( maximo)?$/;
 const DE_RADIO = /^de radio( central| al impactar| de area|\/rango)?$/;
 /** Se eligen en las ventanas aparte. */
@@ -364,7 +404,7 @@ async function armasGrandes(inventarioFicha: unknown, rutaDocs: string): Promise
   const catalogo = await catalogoDeUso(rutaDocs);
   return [...new Set(inventario.empunadas.map((o) => o.nombre))].filter((n) => {
     const o = buscarArma(catalogo, n);
-    return !!o && o.tamano === 3 && usosDe(o).empunar;
+    return !!o && o.tamano === 3 && usosDe(o).canalizar;
   });
 }
 
@@ -399,7 +439,8 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     const cargando = yo ? motivoCargando(yo, id, naturaleza) : null;
     if (cargando) return { motivo: cargando };
     const maniobra = yo ? (motivoManiobra(c, yo, id, []) ?? (torpe(yo) ? motivoNoActua(yo, naturaleza) : null)) : null;
-    if (maniobra) return { motivo: maniobra };
+    // Kansetsu Dageki y Kōsoku Shime, segundo a segundo: puede haberlo agarrado para entonces, y se mira en su segundo.
+    if (maniobra && !(c.iniciativas && DEL_AGARRE.includes(id) && !(yo && torpe(yo)))) return { motivo: maniobra };
     const aparte = yo ? (motivoTsuga(c, yo, id) ?? motivoCuatroPatas(yo, id) ?? motivoSellos(yo, { id, naturaleza }, [], c.turno) ?? motivoSanpo(c, yo, id)) : null;
     if (aparte) return { motivo: aparte };
     const m = yo && !(id === 'JIKI302E' && puedeTaiso(c, yo)) ? motivoCooldown(yo, id, c) : null;
@@ -450,7 +491,8 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     const nivel = numeroDeNivel(t.datos.nivel);
     const mejoras = [...mejorasCompradas(f.datos, t).map((m) => paraElegir(m, atr, nivel)), ...prestables.map((m) => paraElegir(m, atr, nivel, donante!.tecnica.nombre))];
     let motivo = '';
-    const herramientas = /bukijutsu/i.test(t.datos.naturaleza);
+    // Ryūha No Chūkei y Shuriken Kage Bunshin no dicen «Bukijutsu» en su texto, pero van con armas.
+    const herramientas = /bukijutsu/i.test(t.datos.naturaleza) || !!manejaConTecnica(t.tecnica.id, atr, especialidades);
     const forma = (x: TecnicaParaUso): FormaDeLanzar | null => {
       const suyas = mejorasPedidas(x, con?.mejoras ?? []);
       const uso = 'motivo' in suyas ? suyas : usoDeTecnica(x, [...suyas, ...(prestadas as MejoraTecnica[])], 'activar', atr, enFicha.arboles, 0, tope);
@@ -622,11 +664,12 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       ...(base.proyectiles ? { proyectiles: base.proyectiles } : {}),
       ...(base.unidad ? { unidad: base.unidad } : {}),
       // Cada arma de más sube 1 el nivel del lanzamiento, y varias no llevan mejoras (BUKI002R).
-      ...(doc.id === ID_ATAQUE_ARROJADIZO ? { maximoArmas: con?.mejoras.length || con?.prestadas.length ? 1 : Math.max(1, Math.min(modificador(atr.DES), Math.min(tope, NIVEL_MAXIMO_JUTSU) + 1)) } : {}),
+      ...(doc.id === ID_ATAQUE_ARROJADIZO ? { maximoArmas: con?.mejoras.length || con?.prestadas.length ? 1 : Math.max(1, Math.min(Math.floor(manejaHasta(ID_ATAQUE_ARROJADIZO, atr, especialidades, 2).maximo / pesaAlManejar(ID_ATAQUE_ARROJADIZO, 1, especialidades)), Math.min(tope, NIVEL_MAXIMO_JUTSU) + 1)) } : {}),
       ...(doc.id === ID_ATAQUE_ARROJADIZO && yo && especialidades.includes(KAGE_SHURIKEN) ? { sombra: sombraDe(yo) } : {}),
       ...(herramientas ? { herramientas: true as const } : {}),
       ...(grandes.length && base.ofensiva && !herramientas && seCanaliza(t) ? { canaliza: grandes } : {}),
       ...(variantes.length ? { variantes } : {}),
+      ...(NOTA_DEL_AGARRE[doc.id] ? { nota: NOTA_DEL_AGARRE[doc.id] } : {}),
       ...(mejoras.length && !esPildora(doc.id) && !sigueGirando(yo, doc.id) && !mismoNikudan(yo, doc.id, 'Nikudan Sensha') ? { mejoras } : {}),
       ...cooldown(doc.id, t.datos.naturaleza),
       ...(doc.id === KIKAICHU && enjambresListos(yo) === 0 ? { motivo: 'No te quedan enjambres.' } : {}),
@@ -634,7 +677,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       ...(motivoDeForma ? { motivo: motivoDeForma } : {}),
     });
   }
-  const ata = { atadas: yo?.atadas ?? [], especialidades: especialidades.filter((x) => x === ID_KOGU || x === ID_SHUNKAN || x === TOMEI_SOBI), ...(yo?.efectos.some((e) => e.nombre === DESARMADO) ? { desarmado: true as const } : {}) };
+  const ata = { atadas: yo?.atadas ?? [], especialidades: especialidades.filter((x) => x === ID_KOGU || x === ID_SHUNKAN || x === TOMEI_SOBI || x === RYUHA_NO_CHUKEI), ...(yo?.efectos.some((e) => e.nombre === DESARMADO) ? { desarmado: true as const } : {}) };
   if (con) return { tecnicas, herramientas: [], ata };
   // Técnicas de aldea y generales (normas 10.2 y 10.3), al nivel que tiene.
   for (const t of (await tecnicasSueltas(rutaDocs)).values()) {
@@ -691,7 +734,14 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       tecnicas.push({ id: OCULTARSE, nombre: 'Moverte oculto (Hide)', arbol: 'Sigilo', chakra: 0, apunta: false, ...(no ? { motivo: no } : {}) });
     }
   }
-  const { inventario } = await inventarioDe(datos.inventario, rutaDocs);
+  const ocultarse = tecnicas.find((t) => t.id === OCULTARSE);
+  const { inventario, equipo } = await inventarioDe(datos.inventario, rutaDocs);
+  const forma = { chakra: 0, apunta: false };
+  if (ocultarse && unidadesDe(inventario, MANTA)) Object.assign(ocultarse, { nombre: 'Ocultarte (Hide)', variantes: [{ ...forma, nombre: 'Moverte oculto' }, { ...forma, nombre: BAJO_LA_MANTA }] });
+  // El golpe desde el Kit de Trampas que lleva en el cuerpo, una vez por kit.
+  const arrojadizo = tecnicas.find((t) => t.id === ID_ATAQUE_ARROJADIZO);
+  if (yo && arrojadizo && unidadesDe(inventario, KIT_DE_TRAMPAS) && !yo.kitSinSigilo) arrojadizo.mecanismo = true;
+  if (yo) yo.protege = loQueProtege([...equipo, ...Object.values(inventario).flat().map((o) => o.nombre)]);
   const lleva = Object.entries(inventario).flatMap(([categoria, l]) => l.map((o) => ({ nombre: o.nombre, categoria }))).filter((o) => o.nombre !== VASIJA);
   const catalogo = await catalogoDeUso(rutaDocs);
   const quien = { clan: clanDe(f.nombre ?? yo?.nombre ?? ''), especialidades };
@@ -702,15 +752,35 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
   const comoArma = (nombre: string) => {
     const o = comoSeUsa(nombre);
     if (!o || o.categoria === 'herramientas') return {};
-    return { peso: /flechas/i.test(o.uso ?? '') ? 1 : o.tamano, ...(o.chakura || budoin ? { ventajas: ventajasDeArma(o) } : {}), ...(!o.chakura && budoin ? { soloEmpunada: true as const } : {}) };
+    return { peso: tamanoDe(o, true), ...(o.chakura || budoin ? { ventajas: ventajasDeArma(o) } : {}), ...(!o.chakura && budoin ? { soloEmpunada: true as const } : {}) };
   };
   if (yo) tecnicas.push(...deRemedios(c, yo, (n) => unidadesDe(inventario, n)));
   // Las que puede sacar ahora de sus técnicas (Ivan, 25-12-2026).
   const armas = (l: { nombre: string; categoria: string; tamano: number }[]) => l.filter((o) => o.categoria !== 'herramientas');
   const creadas = yo ? armasCreadasAhora(yo, c.turno, armas(lleva.flatMap((o) => comoSeUsa(o.nombre) ?? [])), armas(catalogo)) : [];
+  // Las piezas sueltas de un par (Espadas Kunai, Ōishi no ha; Ivan, 1-1-2027): salen de los que lleva.
+  for (const par of new Set(lleva.map((o) => o.nombre))) lleva.push(...piezasDe(par).map((x) => ({ nombre: x.nombre, categoria: 'empunadas' })));
+  const herramientas: OpcionesDeTurno['herramientas'] = [...creadas.map((o) => ({ arroja: false, ...o, arma: true as const })), ...[...new Map(lleva.map((o) => [o.nombre, o])).values()].map((o) => ({ nombre: o.nombre, cantidad: Math.max(1, unidadesDe(inventario, comoSeUsa(o.nombre)?.gasta ?? o.nombre)) * (parDe(o.nombre) ? cuantasTrae(o.nombre) : 1), arroja: o.categoria !== 'herramientas' && !!comoSeUsa(o.nombre) && seArroja(comoSeUsa(o.nombre)!, quien.clan === 'sarutobi'), ...(o.categoria === 'herramientas' ? {} : { arma: true as const, ...comoArma(o.nombre) }) }))];
+  // Qué armas valen con cada una, probándolas de una en una con el motor; si pesa de más, lo dice motivoManejar.
+  const SOBRADO = { FUE: 200, DES: 200, CCK: 200, INT: 200 };
+  const suArma = (nombre: string) => (creadas.some((x) => x.nombre === nombre) ? null : comoSeUsa(nombre));
+  for (const t of tecnicas) {
+    const maneja = t.herramientas ? manejaConTecnica(t.id, atr, especialidades) : null;
+    if (maneja) {
+      t.maneja = maneja;
+      const arroja = [ID_ATAQUE_ARROJADIZO, SHURIKEN_KAGE_BUNSHIN].includes(t.id);
+      t.valen = herramientas.filter((h) => h.arma).flatMap((h) => {
+        const o = suArma(h.nombre);
+        return (o ? !('motivo' in usoDeArmas(t.id, [o], SOBRADO, 0, false, especialidades, false, { sarutobi: quien.clan === 'sarutobi' })) : !arroja || h.arroja) ? [h.nombre] : [];
+      });
+    } else if (golpeaConBrazos(t.id) || t.id === AGARRE) {
+      const suyas = herramientas.flatMap((h) => ((h.arma ? golpeaConBrazos(t.id) && suArma(h.nombre) && usosDe(suArma(h.nombre)!).taijutsu : t.id === AGARRE && esHilo(h.nombre)) ? [h.nombre] : []));
+      if (suyas.length) t.golpeaCon = suyas;
+    }
+  }
   return {
     tecnicas,
-    herramientas: [...creadas.map((o) => ({ arroja: false, ...o, arma: true as const })), ...[...new Map(lleva.map((o) => [o.nombre, o])).values()].map((o) => ({ nombre: o.nombre, cantidad: Math.max(1, unidadesDe(inventario, comoSeUsa(o.nombre)?.gasta ?? o.nombre)), arroja: o.categoria !== 'herramientas' && !!comoSeUsa(o.nombre) && seArroja(comoSeUsa(o.nombre)!, quien.clan === 'sarutobi'), ...(o.categoria === 'herramientas' ? {} : { arma: true as const, ...comoArma(o.nombre) }) }))],
+    herramientas,
     ata,
     ...(yo ? { defensas: await comoSeDefiende(yo, c, suya) } : {}),
   };
@@ -738,6 +808,7 @@ async function comoSeDefiende(
   };
   const esquiva = await de(ID_ESQUIVA, yo.esquiva?.nivel, () => 1, /^\+?(\d+) de nivel/i, { id: ID_KAWARIMI, detalle: 'Te cambias por un objeto: no pagas la Esquiva ni gasta acción, y si dejan de verte tu siguiente acción es sigilosa. Pide la Postura Defensiva este turno', motivo: motivoKawarimi(yo, c.turno) });
   const bloqueo = await de(ID_BLOQUEO, yo.bloqueo?.resistencia, (e) => e.find((x) => /resistencia/i.test(x.tipo))?.valor ?? 0, /^\+?(\d+) de resistencia/i, { id: UCHI_MAWASHI, detalle: 'Contra un ataque físico directo, desvía el daño que venga de sus mejoras y, cuerpo a cuerpo, se lo devuelve', motivo: motivoUchi({ ...yo, bloqueo: yo.bloqueo ?? { resistencia: 1 } } as typeof yo, UCHI_MAWASHI) });
+  if (bloqueo && !motivoBandana(yo)) bloqueo.bandana = resistenciaDeBandana(yo);
   return { ...(esquiva ? { esquiva } : {}), ...(bloqueo ? { bloqueo } : {}) };
 }
 
@@ -787,17 +858,17 @@ function deConcentrarse(c: Combate, yo: Combate['participantes'][number]): Tecni
   ];
 }
 
-const PARA = { vida: 'recuperar Vida', salud: 'recuperar Salud', velocidad: 'recuperar Velocidad', sangrado: 'parar el Sangrado', tenketsu: 'recuperar Tenketsu', sigilo: 'recuperar Sigilo' } as Record<string, string>;
+const PARA = { chakra: 'recuperar Chakra', vida: 'recuperar Vida', salud: 'recuperar Salud', velocidad: 'recuperar Velocidad', sangrado: 'parar el Sangrado', tenketsu: 'recuperar Tenketsu', sigilo: 'recuperar Sigilo' } as Record<string, string>;
 /** Curarse con el Botiquín o los analgésicos: solo lo que le serviría ahora (Ivan, 25-12-2026). */
 function deRemedios(c: Combate, yo: Combate['participantes'][number], lleva: (nombre: string) => number): TecnicaCombate[] {
-  return (['botiquin', 'analgesico'] as const).flatMap((r) => {
+  return (['botiquin', 'analgesico', 'pildora'] as const).flatMap((r) => {
     const usos = lleva(objetoDeRemedio(r));
     if (!usos) return [];
-    const { acciones } = costeDeRemedio(yo, usos);
+    const { acciones } = costeDeRemedio(yo, usos, r);
     return USOS_DE_REMEDIO[r].flatMap((para) => {
       if (motivoSinEfecto(yo, r, para)) return [];
       const no = motivoRemedio(c, yo, yo, r, para, usos);
-      return { id: idDeRemedio(r, para, acciones), nombre: `${r === 'botiquin' ? 'Botiquín' : 'Analgésicos'}: ${PARA[para]} (${acciones} ${acciones === 1 ? 'acción' : 'acciones'})`, arbol: 'Botiquín y analgésicos', chakra: 0, apunta: false, ...(no ? { motivo: no } : {}) };
+      return { id: idDeRemedio(r, para, acciones), nombre: `${{ botiquin: 'Botiquín', analgesico: 'Analgésicos', pildora: 'Píldora soldado' }[r]}: ${PARA[para]} (${acciones} ${acciones === 1 ? 'acción' : 'acciones'})`, arbol: 'Botiquín y analgésicos', chakra: 0, apunta: false, ...(no ? { motivo: no } : {}) };
     });
   });
 }
@@ -851,11 +922,17 @@ export function loQueAta(o: OpcionesDeTurno, t: TecnicaCombate, objetos: string[
 }
 
 /** Kage Shuriken y la ventaja de la Chakura Tō, solo si puede; lo demás se deja fuera (al leer el mensaje) o se rechaza (`motivoDeMas`). */
-export function loDeMas(o: OpcionesDeTurno, t: TecnicaCombate, objetos: string[], v: { sombra?: boolean; ventaja?: string }): Pick<LanzaPlan, 'sombra' | 'ventaja'> {
+export function loDeMas(o: OpcionesDeTurno, t: TecnicaCombate, objetos: string[], v: { sombra?: boolean; ventaja?: string; mecanismo?: boolean }): Pick<LanzaPlan, 'sombra' | 'ventaja' | 'mecanismo'> {
   const ventaja = v.ventaja ? ventajasCon(t.id, objetos, o.herramientas).find((x) => normalizar(x) === normalizar(v.ventaja!)) : undefined;
-  return { ...(v.sombra && t.sombra && !motivoSombra(t.sombra, objetos, o.herramientas) ? { sombra: true as const } : {}), ...(ventaja ? { ventaja } : {}) };
+  return { ...(v.sombra && t.sombra && !motivoSombra(t.sombra, objetos, o.herramientas) ? { sombra: true as const } : {}), ...(ventaja ? { ventaja } : {}), ...(v.mecanismo && t.mecanismo ? { mecanismo: true as const } : {}) };
 }
-function motivoDeMas(o: OpcionesDeTurno, t: TecnicaCombate, objetos: string[], v: { sombra?: boolean; ventaja?: string; clon?: string }): string | null {
+/** El efecto que elige donde solo cabe uno; sin decirlo, el motor pone el mayor. */
+export function elEfecto(o: OpcionesDeTurno, t: Pick<TecnicaCombate, 'id' | 'recta'>, objetos: string[], v: { efecto?: string; sello?: string }): Pick<LanzaPlan, 'efecto'> {
+  const e = v.efecto ? efectosAElegir(t.id, objetos, o.ata.especialidades, objetos.some(esSello) && v.sello !== 'clavado').find((x) => normalizar(x) === normalizar(v.efecto!)) : undefined;
+  return e ? { efecto: e } : {};
+}
+function motivoDeMas(o: OpcionesDeTurno, t: TecnicaCombate, objetos: string[], v: { sombra?: boolean; ventaja?: string; mecanismo?: boolean; clon?: string }): string | null {
+  if (v.mecanismo && (!t.mecanismo || v.clon)) return 'No te queda ningún Kit de Trampas con el que lanzarlo desde el cuerpo.';
   if (v.sombra && !t.sombra) return 'No tienes Kage Shuriken para esa técnica.';
   if (v.sombra && v.clon) return 'Tu clon solo tiene una acción: no le da para repetirlo.';
   const no = v.sombra ? motivoSombra(t.sombra!, objetos, o.herramientas) : null;
@@ -867,7 +944,7 @@ function motivoDeMas(o: OpcionesDeTurno, t: TecnicaCombate, objetos: string[], v
 export const cantidadPara = (unidad: { minimo?: number } | undefined, n: number | undefined): { cantidad?: number } => (unidad && n && (n > 1 || unidad.minimo === 0) ? { cantidad: n } : {});
 
 /** Lo que pide la app, comprobado con lo que tiene el PJ; el alcance y el nombre los pone el servidor. */
-export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: string; hacia?: LanzaPlan['hacia']; haciaNinken?: LanzaPlan['haciaNinken']; objetos?: string[]; cantidad?: number; mejoras?: number[]; prestadas?: number[]; sello?: string; clon?: string; sombra?: boolean; ventaja?: string; segundo?: number; con?: ConPedido[]; contra?: string }): LanzaPlan | { motivo: string } {
+export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: string; hacia?: LanzaPlan['hacia']; haciaNinken?: LanzaPlan['haciaNinken']; objetos?: string[]; cantidad?: number; mejoras?: number[]; prestadas?: number[]; sello?: string; clon?: string; sombra?: boolean; mecanismo?: boolean; ventaja?: string; efecto?: string; segundo?: number; con?: ConPedido[]; contra?: string }): LanzaPlan | { motivo: string } {
   const t = o.tecnicas.find((x) => x.id === v.id);
   if (!t) return { motivo: 'No tienes esa técnica.' };
   // Lo que a él no le deja (un cooldown), a su clon sí.
@@ -902,6 +979,13 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
     ...(v.prestadas ?? []).map((i) => t.mejoras?.find((m) => m.indice === i && m.de)),
   ];
   if (elegidas.some((m) => !m)) return { motivo: `No tienes esa mejora para ${t.nombre}.` };
+  if (t.golpeaCon || !(t.herramientas || canal)) {
+    const ajena = (v.objetos ?? []).find((n) => !t.golpeaCon?.includes(n));
+    if (ajena && !canal) return { motivo: `${ajena} no vale para ${t.nombre}.` };
+    if (t.golpeaCon && armasPedidas.length > 1) return { motivo: `${t.nombre} va con una sola arma.` };
+  }
+  const mucho = t.herramientas ? motivoManejar(t, v.objetos ?? [], o.herramientas) : null;
+  if (mucho) return { motivo: mucho };
   const deMas = motivoDeMas(o, t, v.objetos ?? [], v);
   if (deMas) return { motivo: deMas };
   if (v.con?.length && v.clon) return { motivo: 'Tus especialidades de Taijutsu van con tus golpes, no con los de otro.' };
@@ -932,6 +1016,7 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
     ...(f.apunta && v.hacia ? { hacia: v.hacia } : {}),
     ...(f.ninkens && v.hacia && v.haciaNinken ? { haciaNinken: v.haciaNinken } : {}),
     ...cantidadPara(f.unidad, v.cantidad),
-    ...((t.herramientas || canal) && v.objetos?.length ? { objetos: v.objetos, ...loQueAta(o, t, v.objetos, v.sello), ...loDeMas(o, t, v.objetos, v) } : {}),
+    ...((t.herramientas || canal) && v.objetos?.length ? { objetos: v.objetos, ...loQueAta(o, t, v.objetos, v.sello), ...loDeMas(o, t, v.objetos, v), ...elEfecto(o, t, v.objetos, v) } : {}),
+    ...(t.golpeaCon && v.objetos?.length ? { objetos: v.objetos } : {}),
   };
 }
