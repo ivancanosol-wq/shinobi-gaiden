@@ -36,7 +36,7 @@ nombra = lambda c: c in CATS or c in ARMAS
 OBJETOS = {'Arma', 'Herramienta', 'Trampa', 'Sello explosivo', 'Hilo metálico', 'Tetsubishi'}
 def cond(p):
     # Lo que tiene cerca, encima, unido o puesto (Ivan, 31-12-2026)
-    if p == 'Con una técnica en marcha' or re.fullmatch(r'Con (una pared|agua|un arma) a \d+ metros', p): return True
+    if p in ('Con una técnica en marcha', 'Sin un Ataque en camino') or re.fullmatch(r'Con (una pared|agua|un arma) a \d+ metros', p): return True
     m = re.fullmatch(r'Con un (.+) (?:encima|unido|colocado|clavada)(?: a \d+ metros| en un turno anterior)?', p)
     if m and all(o in OBJETOS or o in CATS for o in m[1].split(' o ')): return True
     m = re.fullmatch(r'(Con|Sin) (?:un rival )?(.+?)( en un turno anterior)?', p)

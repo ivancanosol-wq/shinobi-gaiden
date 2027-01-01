@@ -1161,6 +1161,7 @@ El cuándo sale siempre de esta tabla, y las filas de una técnica van en este o
 | Al acabar | Cuando termina la técnica o el estado que nombra |
 
 - Se le suma con «+» lo que haga falta: Con [estado], Sin [estado], Con ventaja, Con un rival a X metros, Sin un rival a X metros (ninguno a esa distancia o menos), Dentro del Umbral (le ganan por X o menos), Con [X] [acumulados], Con una sola arma, Con varias armas, Con un arma pequeña, mediana o grande, Con el mismo Tamaño o Con más Tamaño que el arma del rival, Con una mano libre, Requisito [X] de [atributo], de noche… Tienen que cumplirse todas.
+- **Sin un Ataque en camino:** ningún rival tiene declarado contra él un Ataque que aún no se ha resuelto.
 - **Requisito [X] de [atributo]:** hay que tener X o más de ese atributo, o de su modificador si lo dice. El motor lo mira antes de lanzar y, si no llegas, no te deja usarla. Si vale para toda la técnica, va en «Qué pide»; si es solo para una parte, en el «Cuándo» de esa fila.
 - **Afinidad elemental:** los elementos de la afinidad de su clan que ya ha aprendido (sección 12). Si su clan tiene afinidad con Katon y aprende Katon, lo tiene con afinidad; si no lo aprende, o su clan pone «Ninguno», no. Con el mismo elemento: su jutsu y el del rival son del mismo.
 - **Técnica vencida:** el jutsu que pierde un Choque.
@@ -2074,6 +2075,8 @@ Decisión del 31 de diciembre (herramientas a escondidas, de Ivan): usar una her
 Decisión del 31 de diciembre (brazos y piernas, de Ivan): categorías Brazos y Piernas, con las que se hace un golpe. Con un solo Brazo inútil se golpea con el sano; con los dos, no se usan técnicas de Brazos. Con las piernas, igual.
 
 Decisión del 31 de diciembre (arma empuñada, de Ivan): cada arma está Empuñada o Desarmada, siempre en uno de los dos, como Volando y En el suelo; la cambian empuñar, guardar, lanzar y que te desarmen. Empuñarla es gratis, salvo si te la quitaron. Las técnicas dicen «Arma empuñada» o «Arma arrojada», y en el sitio de una técnica se puede nombrar también una categoría. De Claude: guardar es gratis; el estado Desarmado pasa a llamarse Desarmada, porque lo lleva el arma.
+
+Decisión del 1 de enero de 2027 (armas y herramientas, de Ivan): categoría Objeto con sus cinco preguntas; efecto Romper y estado Roto; matices Solo una, Hasta X, Baja 1 por turno, Misma estadística y Por cada objeto encima; condición «Sin un Ataque en camino». El Efecto Diminuto es un Golpe sigiloso, con su tirada. El Boomerang vuelve si no da a nadie, y puede dar a la vuelta. Las dos Espadas Kunai (y las dos de Ōishi no ha) suman sus efectos dos veces. El Botiquín quita cualquier Sangrado. Con un hilo, el Agarre llega [MDESx5] metros más. El sello explosivo no lleva mecha. La píldora soldado gasta 1 acción y da [4 x Tenketsu] de Chakra o una Curación básica. El Kit de Trampas puesto en el cuerpo da un Ataque Arrojadizo por sorpresa, una vez. Cambiar un arma de dirección con el hilo ya lo cubre su +1 de nivel.
 
 Decisión del 31 de diciembre (acciones y trampas, de Ivan): las acciones van con las técnicas y llevan la categoría Acción en vez de Técnica. Las trampas saltan solas, sin gastar acción: las de sello, con un enemigo a su alcance; las de hilo, al cruzarlo. Desaparece la acción Activar una trampa. El Agarre no cambia si es por la espalda: quien está agarrado puede actuar igual.
 

@@ -714,7 +714,7 @@
 
 | Pregunta | Respuesta |
 | --- | --- |
-| ¿Qué es? | Objeto, Herramienta, Apoyo, Curación, Buff |
+| ¿Qué es? | Objeto, Herramienta, Apoyo, Curación, Buff, Requisito |
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Con qué se hace? | Brazos |
@@ -724,6 +724,7 @@
 | ¿Qué nivel? | Ninguno |
 | ¿Con qué técnica va? | Usar el Botiquín |
 | ¿Cómo va con ella? | Además |
+| ¿Qué pide? | Sin Entablado + Sin un Ataque en camino |
 | ¿Cooldown? | Ninguno |
 | ¿Qué Tamaño tiene? | 2 |
 | ¿Cuántos trae? | 5 |
@@ -742,7 +743,7 @@
 
 | Pregunta | Respuesta |
 | --- | --- |
-| ¿Qué es? | Objeto, Herramienta, Apoyo, Buff, Estado |
+| ¿Qué es? | Objeto, Herramienta, Apoyo, Buff, Estado, Requisito |
 | ¿Cuánto dura? | Instantáneo |
 | ¿Qué alcance tiene? | Melee, Objetivo único |
 | ¿Con qué se hace? | Brazos |
@@ -752,6 +753,7 @@
 | ¿Qué nivel? | Ninguno |
 | ¿Con qué técnica va? | Usar analgésicos |
 | ¿Cómo va con ella? | Además |
+| ¿Qué pide? | Sin Entablado + Sin un Ataque en camino |
 | ¿Cooldown? | Ninguno |
 | ¿Qué Tamaño tiene? | 1 |
 | ¿Cuántos trae? | 5 |

@@ -80,11 +80,11 @@ SECCION = [
   f('Curación [MDESx2]','Solo una',sirve='Apoyo, Curación',quien=UA),
   f('Salud Curada [MDESx1]','Solo una',sirve='Apoyo, Curación',quien=UA),
   f('Recuperar Velocidad [MDESx1]','Solo una',quien=UA),
-  f('Quitar Sangrando','Solo una',quien=UA)]),
+  f('Quitar Sangrando','Solo una',quien=UA)],pide='Sin Entablado + Sin un Ataque en camino'),
  o('Kit de Analgésicos','Herramienta, Apoyo, Buff, Estado','Usar analgésicos',M,'1','5','1',GASTA,[
   f('Recuperar una estadística [MINTx1]','A elegir',quien=UA),
   f('Infección [MINTx1]','Baja 1 por turno','Ninguna',UA,'Infectado','Lo dice el estado'),
-  f('Recuperar una estadística [1]','Misma estadística',quien=UA,hasta='Mientras dure Infectado',cuando='Al recibir Recuperar Chakra')]),
+  f('Recuperar una estadística [1]','Misma estadística',quien=UA,hasta='Mientras dure Infectado',cuando='Al recibir Recuperar Chakra')],pide='Sin Entablado + Sin un Ataque en camino'),
  o('Píldora soldado','Herramienta, Apoyo, Curación','Tomar una píldora','Usuario','0','5','1',GASTA,[
   f('Recuperar Chakra [4 x Tenketsu]','Solo una'),
   f('Curación [1]','Solo una',sirve='Apoyo, Curación')],mas={'¿Cuántas acciones?':'1'}),
