@@ -1185,6 +1185,7 @@ Un efecto puede llevar uno o varios, unidos con «+». El número del efecto no 
 | Solo mejoras | Solo cuentan las mejoras, no el Daño base |
 | Igual que el primero | Repite armas, nivel y mejoras |
 | Por cada arma | Una vez por cada arma que use. También: de más, pequeña, mediana o grande |
+| Por cada [objeto] encima | Una vez por cada uno que lleve pegado o clavado: «Por cada Tetsubishi encima» |
 | Con manos libres | Solo entran las armas que quepan en sus manos |
 | Única en el turno | Si la usa así, no repite esa técnica en el turno |
 | Solo de 1 acción | Vale si la acción gasta 1 |

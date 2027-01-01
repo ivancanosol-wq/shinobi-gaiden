@@ -1,6 +1,5 @@
 # Armas y herramientas para el motor (objetos.md y normas 15.1). Misma forma que taijutsu.py. Categoría Objeto y sus 5 preguntas aprobadas por Ivan (01-01-2027).
 # Ninken, Marioneta Budō y Vasija Aburame van con su clan; Bolsa Ninja y Porta Kunais solo traen otros objetos.
-# Lo no aprobado, en PROPUESTAS: se le pregunta a Ivan de una en una.
 from taijutsu import t as _t
 E, U, N, AB, X = 'Enemigos', 'Usuario', 'Ninguno', 'Apoyo, Buff', 'Esta'
 UA = 'Usuario, Aliados'  # Lo de Área les llega a todos los de dentro: lo dice la categoría
@@ -24,8 +23,6 @@ def sigilo(n, m='Ninguno', c='Al lanzarla'): return f(f'+[{n}] de Sigilo', m, AB
 A, AC = 'Arma, Ataque, Estado', 'Arma, Ataque, Corte, Estado'
 ACTIVA = 'En Activar un objeto'
 CON_SELLO = ' + Con un Sello explosivo unido'
-PROPUESTAS = [
- (6,'¿Con qué matiz?','Por cada Tetsubishi encima')]
 SECCION = [
 ('Arrojadizas', [
  o('Boomerang de Madera',A+', Sigilo',TIRO,R,'1','1','1',VUELVE,[sigilo('MDESx1'),les('MDESx1')]),
