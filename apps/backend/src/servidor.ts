@@ -1002,6 +1002,7 @@ function leerDeclarado(cuerpo: unknown, o: OpcionesDeTurno): { reacciones: PlanP
       ...(typeof x.sello === 'string' ? { sello: x.sello } : {}),
       ...(x.sombra === true ? { sombra: true as const } : {}),
       ...(typeof x.ventaja === 'string' && x.ventaja ? { ventaja: x.ventaja } : {}),
+      ...(typeof x.efecto === 'string' && x.efecto ? { efecto: x.efecto } : {}),
       ...(typeof x.cantidad === 'number' ? { cantidad: x.cantidad } : {}),
       ...(clon ? { clon } : {}),
       ...leerCon(x),
@@ -1058,7 +1059,7 @@ async function leerPlan(cuerpo: unknown, opciones: OpcionesDeTurno | null, conMe
     return { x, y, ...(typeof z === 'number' && Number.isFinite(z) && z > 0 ? { z } : {}) };
   };
   const lanza = async (v: unknown) => {
-    const t = (v ?? {}) as { id?: unknown; variante?: unknown; hacia?: unknown; objetos?: unknown; cantidad?: unknown; sello?: unknown; clon?: unknown; sombra?: unknown; ventaja?: unknown; segundo?: unknown };
+    const t = (v ?? {}) as { id?: unknown; variante?: unknown; hacia?: unknown; objetos?: unknown; cantidad?: unknown; sello?: unknown; clon?: unknown; sombra?: unknown; ventaja?: unknown; efecto?: unknown; segundo?: unknown };
     if (typeof t.id !== 'string' || !opciones) throw new ErrorConMotivo(400, 'Esa técnica no vale.');
     const hacia = punto(t.hacia);
     const deEllos = (t as { haciaNinken?: unknown }).haciaNinken;
@@ -1078,6 +1079,7 @@ async function leerPlan(cuerpo: unknown, opciones: OpcionesDeTurno | null, conMe
       ...(typeof t.sello === 'string' ? { sello: t.sello } : {}),
       ...(t.sombra === true ? { sombra: true as const } : {}),
       ...(typeof t.ventaja === 'string' && t.ventaja ? { ventaja: t.ventaja } : {}),
+      ...(typeof t.efecto === 'string' && t.efecto ? { efecto: t.efecto } : {}),
       ...(typeof t.cantidad === 'number' ? { cantidad: t.cantidad } : {}),
       ...(typeof t.clon === 'string' && t.clon ? { clon: t.clon } : {}),
       ...(typeof t.segundo === 'number' ? { segundo: t.segundo } : {}),

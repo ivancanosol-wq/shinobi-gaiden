@@ -135,6 +135,7 @@ function lineaTecnica(t: TecnicaCombate): string {
     (t.unidad ?? t.variantes?.[0]?.unidad)?.nombre === 'puntos de Gordura' ? 'cantidad: puntos de Gordura que invierte, 0 si no lo dice' : null,
     t.con?.length ? `con: ${t.con.map((a) => `${codigoCon(a)} ${a.nombre}${a.maximo ? ` (n: golpes de más, de 1 a ${a.maximo})` : ''}`).join(' / ')}` : null,
     t.herramientas ? 'usa armas o herramientas' : null,
+    t.golpeaCon?.length ? `puede golpear con: ${t.golpeaCon.join(' / ')}` : null,
     t.canaliza?.length ? `puede ir por su arma: ${t.canaliza.join(' / ')}` : null,
   ].filter(Boolean);
   return `${t.id} · ${t.nombre} (${t.arbol})${detalles.length ? ` · ${detalles.join(' · ')}` : ''}`;
@@ -186,7 +187,7 @@ export function rellenarFormulario(leido: TurnoLeido, o: OpcionesDeTurno, panel:
     const canal = canalDe(t, v.objetos.flatMap((x) => o.herramientas.find((y) => normalizar(y.nombre) === normalizar(x.nombre))?.nombre ?? []));
     const f = canal ? porElArma(variante ?? t) : (variante ?? t);
     const mejoras = (t.mejoras ?? []).filter((m) => v.mejoras.includes(codigoMejora(m)));
-    const objetos = t.herramientas ? objetosDe(v, t, o, mejoras.length > 0) : canal ? [canal] : [];
+    const objetos = t.herramientas ? objetosDe(v, t, o, mejoras.length > 0) : canal ? [canal] : t.golpeaCon ? objetosDe({ ...v, objetos: v.objetos.filter((x) => t.golpeaCon!.some((y) => normalizar(y) === normalizar(x.nombre))).slice(0, 1) }, t, o, false) : [];
     const cantidad = f.unidad ? Math.max(v.cantidad ? (f.unidad.minimo ?? 0) : 0, Math.min(v.cantidad, f.unidad.maximo)) : 0;
     // Un rival y sus clones se llaman igual mientras no los distinga: que lo toque en el mapa.
     const seLlaman = f.apunta ? (panel.mapa?.posiciones ?? []).filter((q) => !q.fuera && q.bando !== 'pj' && normalizar(q.nombre) === normalizar(v.hacia)) : [];
@@ -203,7 +204,7 @@ export function rellenarFormulario(leido: TurnoLeido, o: OpcionesDeTurno, panel:
       ...(t.gratis && !clon ? { gratis: true as const } : {}),
       ...(variante ? { variante: variante.nombre } : {}),
       ...(mejoras.length ? { mejoras: mejoras.map((m) => ({ indice: m.indice, nombre: m.nombre, ...(m.de ? { de: m.de } : {}) })) } : {}),
-      ...(objetos.length ? { objetos, ...loQueAta(o, t, objetos, v.sello), ...loDeMas(o, t, objetos, { ...v, sombra: v.sombra && !clon }) } : {}),
+      ...(objetos.length && t.golpeaCon ? { objetos } : objetos.length ? { objetos, ...loQueAta(o, t, objetos, v.sello), ...loDeMas(o, t, objetos, { ...v, sombra: v.sombra && !clon }) } : {}),
       ...cantidadPara(f.unidad, cantidad),
       ...(clon ? { clon } : {}),
       ...(v.oculta && t.id !== OCULTARSE ? { oculta: true as const } : {}),
@@ -263,7 +264,7 @@ function objetosDe(v: TecnicaLeida, t: TecnicaCombate, o: OpcionesDeTurno, conMe
   let arrojables = conMejoras ? 1 : (t.maximoArmas ?? 1);
   return v.objetos.flatMap((x) => {
     const h = o.herramientas.find((y) => normalizar(y.nombre) === normalizar(x.nombre));
-    if (!h || (h.arma && !seCopia(t.id, h.nombre))) return [];
+    if (!h || (h.arma && (t.valen ? !t.valen.includes(h.nombre) : !seCopia(t.id, h.nombre)) && !t.golpeaCon)) return [];
     if (!t.maximoArmas || !h.arroja) return [h.nombre];
     const n = Math.max(0, Math.min(Math.max(1, x.cuantos), h.cantidad, arrojables));
     arrojables -= n;

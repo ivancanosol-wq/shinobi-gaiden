@@ -25,7 +25,7 @@ const RENSOKU = 'TAIJ103E';
 const ICHI_NI = 'TAIJ202E';
 const ZUTSU = 'TAIJ201E';
 /** Las especialidades que se declaran en el mismo golpe; Rensoku Dageki e Ichi-Ni van en los de después. */
-const conElGolpe = (t: LanzaPlan): string[] => (t.con ?? []).map((x) => x.id).filter((id) => id !== RENSOKU && id !== ICHI_NI);
+const conElGolpe = (t: LanzaPlan): string[] => (t.con ?? []).map((x) => x.id).filter((id) => id !== RENSOKU && id !== ICHI_NI).concat(t.ventaja ? `Chakura Tō:${t.ventaja}` : [], t.efecto ? `Ryūha:${t.efecto}` : []);
 
 /** Un golpe más de la cadena, con las mismas mejoras y en la misma acción. */
 export const golpeDeCadena = (t: LanzaPlan): Record<string, unknown> => ({ ...entradaDe({ ...t, con: undefined }, false), con: [RENSOKU] });

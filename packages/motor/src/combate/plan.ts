@@ -140,6 +140,8 @@ export interface LanzaPlan {
   expande?: true;
   /** Ventaja de su Chakura Tō, por 20 de Chakra: el efecto que sube o «ninjutsu» (normas 15.4). */
   ventaja?: string;
+  /** Donde hay que elegir uno (Ryūha No Chūkei, Kunai Granada): «Sangrado» o «Lesión». */
+  efecto?: string;
   /** Espera a ese segundo del turno: las acciones que deja pasar se pierden (segundos.ts; Ivan, 25-12-2026). */
   segundo?: number;
   /** El clon suyo que la lanza, con su propia acción (clones.ts). */
@@ -620,7 +622,7 @@ const como = (t: LanzaPlan) => {
   return uso ? `${t.nombre} (herramienta: ${uso}, numero ${numero})` : comoLanza(t);
 };
 const comoLanza = (t: LanzaPlan) =>
-  `${t.nombre} (${t.id}${t.variante ? `, ${t.variante}` : ""})${t.clon ? ` con ${t.clon} (tecnica_npc, npc «${t.clon}»)` : ""}${conMejoras(t)}${t.cantidad ? `, cantidad ${t.cantidad}` : ""}${t.objetos?.length ? ` con ${contar(t.objetos)}` : ""}${t.sello ? (t.sello === "clavado" ? ", sello clavado (no estalla al llegar)" : ", sello al_llegar") : ""}${t.ventaja ? `, con «Chakura Tō:${t.ventaja}»` : ""}${t.hacia ? ` hacia ${punto(t.hacia)}` : ""}${t.hacia && t.haciaNinken ? ` y sus Ninken, cada uno por su lado, hacia ${t.haciaNinken.map(punto).join(" y ")} (centro «${[t.hacia, ...t.haciaNinken].map((q) => `${q.x}, ${q.y}`).join("; ")}»)` : ""}${t.sombra ? ", y justo después lo repite en su sombra (usar_tecnica BUKI202E, con los mismos «objetos»)" : ""}${t.con?.length ? `, con ${t.con.map((x) => `${x.nombre} (${x.id}${x.veces ? `, ${x.veces} golpes de más` : ""})`).join(" y ")}` : ""}${t.oculta ? ", con su Hide: tira su Sigilo (tirada_sigilo) al lanzarla" : ""}`;
+  `${t.nombre} (${t.id}${t.variante ? `, ${t.variante}` : ""})${t.clon ? ` con ${t.clon} (tecnica_npc, npc «${t.clon}»)` : ""}${conMejoras(t)}${t.cantidad ? `, cantidad ${t.cantidad}` : ""}${t.objetos?.length ? ` con ${contar(t.objetos)}` : ""}${t.sello ? (t.sello === "clavado" ? ", sello clavado (no estalla al llegar)" : ", sello al_llegar") : ""}${t.ventaja ? `, con «Chakura Tō:${t.ventaja}»` : ""}${t.efecto ? `, con «Ryūha:${t.efecto}»` : ""}${t.hacia ? ` hacia ${punto(t.hacia)}` : ""}${t.hacia && t.haciaNinken ? ` y sus Ninken, cada uno por su lado, hacia ${t.haciaNinken.map(punto).join(" y ")} (centro «${[t.hacia, ...t.haciaNinken].map((q) => `${q.x}, ${q.y}`).join("; ")}»)` : ""}${t.sombra ? ", y justo después lo repite en su sombra (usar_tecnica BUKI202E, con los mismos «objetos»)" : ""}${t.con?.length ? `, con ${t.con.map((x) => `${x.nombre} (${x.id}${x.veces ? `, ${x.veces} golpes de más` : ""})`).join(" y ")}` : ""}${t.oculta ? ", con su Hide: tira su Sigilo (tirada_sigilo) al lanzarla" : ""}`;
 
 /** A qué punto apuntó en las ventanas esa técnica (y la da por lanzada), o null. */
 export function puntoDelPlan(c: Combate, id: string, clon?: string): string | null {

@@ -21,7 +21,7 @@ export * from "./elementos.js";
 export * from "./aprendizaje.js";
 export * from "./sueltas.js";
 export * from "./tablas/lector.js";
-export { bloqueaObjeto, esArco, esCadena, parDe, piezasDe, tamanoDeObjeto } from "./tablas/objetos.js";
+export { bloqueaObjeto, cuantasTrae, esArco, esCadena, parDe, piezasDe, tamanoDeObjeto } from "./tablas/objetos.js";
 export type * from "./tablas/tipos.js";
 export * from "./calendario";
 export * from "./resumen-pasivas.js";

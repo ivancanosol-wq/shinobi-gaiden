@@ -13,7 +13,8 @@ import { modificador } from "./atributos.js";
 import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "./pasivas.js";
 import { comoEfecto, formulaDeTabla, leerEfecto, tecnicaDeTabla } from "./tablas/lector.js";
 import { conMatiz, toca, tocan, type Condicion, type Situacion } from "./tablas/momento.js";
-import { cubreObjeto, esArco as esArcoDeTabla, esCadena, esUnaDe, filasDeObjeto, metrosDeObjeto, objetoDeTabla, seClavaAlArrojar, tamanoDeObjeto, usosDeObjeto, type UsoDeObjeto } from "./tablas/objetos.js";
+import { paresQuePide } from "./combate/armas-turno.js";
+import { cubreObjeto, esArco as esArcoDeTabla, esCadena, esUnaDe, filasDeObjeto, metrosDeObjeto, objetoDeTabla, parDe, piezasDe, seClavaAlArrojar, tamanoDeObjeto, usosDeObjeto, type UsoDeObjeto } from "./tablas/objetos.js";
 import type { FilaTabla } from "./tablas/tipos.js";
 import type { ObjetoCatalogo } from "./tienda.js";
 import { esBombaDeHumo, esGranada, esHilo, esSello } from "./combate/herramientas.js";
@@ -63,7 +64,7 @@ export const tamanoDe = (o: Pick<ObjetoEnUso, "nombre" | "tamano">, arrojando = 
 /** Especialidades de Bukijutsu que cambian cuánto puede empuñar o arrojar. */
 export const TOMEI_SOBI = "BUKI101E";
 export const RYUHA_NO_CHUKEI = "BUKI102E";
-const SHURIKEN_KAGE_BUNSHIN = "BUKI201E";
+export const SHURIKEN_KAGE_BUNSHIN = "BUKI201E";
 /** Shuriken Kage Bunshin solo copia shurikens (Ivan, 22-12-2026); el Fūma Shuriken también lo es. */
 export const seCopia = (tecnica: string, arma: string): boolean => tecnica !== SHURIKEN_KAGE_BUNSHIN || /shurikens?\b/i.test(arma);
 export const KAGE_SHURIKEN = "BUKI202E";
@@ -250,6 +251,62 @@ function efectosDelObjeto(o: ObjetoEnUso, v: ComoVa, atr: Atr, nivel: number, no
     res.push(...efectosDe(e, atr, nivel));
   }
   return res;
+}
+
+// ---- Las ventanas del turno ----
+
+/** Cuánto Tamaño maneja con esa técnica: con una sola arma y con varias a la vez (0: no vale con varias). */
+export interface ManejaPlan { una: number; varias: number; /** Lo que pesa cada pequeña, si no es 1 (Shuriken Kage Bunshin). */ pequena?: number }
+/** Lo que maneja con ella; null si esa técnica no pone límite a las armas. */
+export function manejaConTecnica(tecnica: string, atr: Atr, especialidades: readonly string[]): ManejaPlan | null {
+  if (!EMPUNAN.includes(tecnica) && !ARROJAN.includes(tecnica)) return null;
+  const pequena = pesaAlManejar(tecnica, 1, especialidades);
+  return {
+    una: manejaHasta(tecnica, atr, especialidades, 1).maximo,
+    varias: tecnicaDeTabla(tecnica)?.preguntas["¿Con qué arma?"] === "Una empuñada" ? 0 : manejaHasta(tecnica, atr, especialidades, 2).maximo,
+    ...(pequena === 1 ? {} : { pequena }),
+  };
+}
+/** Un golpe de Taijutsu con los brazos, de los que tienen tabla: admite las armas de Taijutsu (Bō, Chakram, Nudillera Kunai). */
+export function golpeaConBrazos(tecnica: string): boolean {
+  const t = tecnicaDeTabla(tecnica);
+  const p = t?.preguntas;
+  return !!t && /\bTaijutsu\b/.test(p!["¿Qué es?"]!) && /Brazos/.test(p!["¿Con qué se hace?"] ?? "") && p!["¿Cuánto dura?"] !== "Pasiva" && t.efectos.some((f) => f["¿De qué?"] === "Esta" && /\bAtaque\b/.test(f["¿Para qué sirve?"]));
+}
+/** Un arma de las que lleva, en las ventanas. */
+interface ArmaQueLleva { nombre: string; cantidad: number; arma?: true }
+const deElla = (nombre: string, lleva: readonly ArmaQueLleva[]) => lleva.find((x) => x.nombre === nombre);
+/** Por qué no puede usar esas armas juntas con esa técnica, o null. */
+export function motivoManejar(t: { id: string; nombre: string; valen?: string[]; maneja?: ManejaPlan }, objetos: readonly string[], lleva: readonly ArmaQueLleva[]): string | null {
+  const armas = objetos.filter((x) => deElla(x, lleva)?.arma);
+  const no = t.valen && armas.find((x) => !t.valen!.includes(x));
+  if (no) return `${no} no vale para ${t.nombre}.`;
+  for (const par of new Set(armas.flatMap((x) => parDe(x) ?? (piezasDe(x).length ? x : [])))) {
+    const tiene = deElla(par, lleva)?.cantidad ?? 0;
+    if (paresQuePide(armas.filter((x) => x === par || parDe(x) === par)) > tiene) return `Esas piezas salen de ${par} y solo llevas ${tiene === 1 ? "un par" : `${tiene} pares`}.`;
+  }
+  if (!t.maneja || !armas.length) return null;
+  const cadenas = armas.some((x) => !esCadena(x)) ? armas.filter(esCadena) : armas.slice(1).filter(esCadena);
+  const propias = armas.slice();
+  for (const x of cadenas) propias.splice(propias.indexOf(x), 1);
+  const maximo = propias.length > 1 ? t.maneja.varias : t.maneja.una;
+  if (!maximo) return `${t.nombre} va con una sola arma.`;
+  const pesa = propias.reduce((s, x) => {
+    const suyo = tamanoDeObjeto(x, ARROJAN.includes(t.id)) ?? 1;
+    return s + (suyo === 1 ? (t.maneja!.pequena ?? 1) : suyo);
+  }, 0);
+  return pesa > maximo ? `Esas armas suman ${pesa} de Tamaño y con ${t.nombre} manejas ${maximo}${propias.length > 1 ? " a la vez" : ""}.` : null;
+}
+/** Los efectos entre los que hay que elegir con esas armas: Ryūha No Chūkei (uno solo del arma) y la Kunai Granada («Solo una»). */
+export function efectosAElegir(tecnica: string, objetos: readonly string[], especialidades: readonly string[], estalla = false): string[] {
+  const armas = objetos.filter((x) => objetoDeTabla(x) && usosDeObjeto(x) && !esSello(x) && !esHilo(x) && !esBombaDeHumo(x) && !esCadena(x));
+  const arroja = ARROJAN.includes(tecnica);
+  const granada = !(estalla && arroja) && armas.some(esGranada);
+  const deRyuha = armas.length === 1 && (tecnica === RYUHA_NO_CHUKEI || (especialidades.includes(RYUHA_NO_CHUKEI) && tecnica === ID_ATAQUE_EMPUNADO && tamanoDeObjeto(armas[0]!) === 2));
+  if (!granada && !deRyuha) return [];
+  const suyas = filasDeObjeto(granada ? armas.find(esGranada)! : armas[0]!, [arroja ? "Proyectil" : "Melee"], { momento: "Al dar" }).filter((f) => f["¿A quién?"] === "Enemigos");
+  const tipos = [...new Set(suyas.map((f) => leerEfecto(f["¿Qué efecto?"]).que).map((q) => (q === "de Vida" ? "Daño" : q)))];
+  return tipos.length > 1 ? tipos : [];
 }
 
 /** En las ventanas del turno: cómo queda un jutsu si va por el arma grande (Ōgata No Kiryū): un golpe, sin apuntar ni chocar. */

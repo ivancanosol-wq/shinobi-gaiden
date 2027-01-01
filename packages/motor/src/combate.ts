@@ -38,7 +38,7 @@ export { ID_CHOQUE, chocaComoNinjutsu, describirForcejeo, necesitaChoque, motivo
 export { estadoCombate, finDeTurno } from "./combate/turno.js";
 export { MANIOBRAS, entablarTaijutsu, romperEntablado } from "./combate/entablar.js";
 export { gastarSigiloDelGolpeFuerte, sigiloSinHide } from "./combate/golpes.js";
-export { DEL_AGARRE, aguantarAgarre, dañoAlAgarrar, golpesDeCadena, motivoAguantado, motivoManiobra, sellosListos, sigueEnLoSuyo, sinAccion, soltarVacio, vaConOtra } from "./combate/maniobras.js";
+export { AGARRE, DEL_AGARRE, aguantarAgarre, dañoAlAgarrar, golpesDeCadena, motivoAguantado, motivoManiobra, sellosListos, sigueEnLoSuyo, sinAccion, soltarVacio, vaConOtra } from "./combate/maniobras.js";
 export { CURA_TRATAMIENTO, aplicarCuracion, aplicarHeridasNPC, aplicarSecuelas, cambiarRecursos, curacionDe, curarSecuelas, heridasDeRivales, nocheParaNPC, quienAplica, secuelasDelCombate, textoSecuelas, tieneCuracion, tratarSecuelas } from "./combate/despues.js";
 export type { Curacion, HeridasNPC, Secuelas, Tratamiento } from "./combate/despues.js";
 export { MAX_CHAKRA_NATURAL, accionSenjutsu, chakraDisponible, maxNatural, pagarChakra, textoSenjutsu } from "./combate/senjutsu.js";

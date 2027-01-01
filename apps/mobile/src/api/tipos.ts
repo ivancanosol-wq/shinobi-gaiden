@@ -131,6 +131,8 @@ export interface LanzaPlan {
   oculta?: true;
   /** La ventaja de tu Chakura Tō, por 20 de Chakra: el efecto que sube o «ninjutsu». */
   ventaja?: string;
+  /** Donde solo cabe uno (Ryūha No Chūkei, Kunai Granada): «Sangrado» o «Lesión». */
+  efecto?: string;
   /** Espera a ese segundo del turno: las acciones que deja pasar se pierden. */
   segundo?: number;
   /** El clon tuyo que la lanza, con su acción. */
@@ -223,6 +225,12 @@ export interface TecnicaCombate extends FormaDeLanzar {
   nombre: string;
   arbol: string;
   herramientas?: true;
+  /** Las armas que valen con ella; sin esto, cualquiera. */
+  valen?: string[];
+  /** Cuánto Tamaño manejas con ella: con una sola arma y con varias a la vez. */
+  maneja?: { una: number; varias: number; pequena?: number };
+  /** Un golpe de Taijutsu: con qué puedes darlo, si quieres. */
+  golpeaCon?: string[];
   /** Ōgata No Kiryū: armas grandes por las que puedes canalizarla, si quieres. */
   canaliza?: string[];
   /** Cuántas armas puedes arrojar a la vez. */
