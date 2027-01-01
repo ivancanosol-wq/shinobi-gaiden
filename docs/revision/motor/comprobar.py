@@ -92,7 +92,7 @@ def matiz(x):
         if re.fullmatch(r'Hasta (nivel )?\d+', p): return True
         m = re.fullmatch('Por cada (.+) encima', p)
         if m: return m[1] in OBJETOS | COSAS
-        if p.startswith('Salvo '): return p[6:] in CATS or p[6:] in EFE
+        if p.startswith('Salvo '): return p[6:] in CATS or p[6:] in EFE or p[6:] in TEC
         if p.startswith('En lugar de '): return p[12:] in EFE
         return p.startswith('En ') and (tec(p[3:]) or p[3:] in EFE or p[3:] in CATS | COSAS)
     x = re.sub(r' \+ Contra quien lo retiene$', '', x)

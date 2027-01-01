@@ -251,7 +251,7 @@
       "¿Cuándo?": "Al dar",
       "¿De qué?": "Esta",
       "¿Qué efecto?": "Sangrado [MFUEx3]",
-      "¿Con qué matiz?": "Solo una",
+      "¿Con qué matiz?": "Solo una + Salvo Activar un objeto",
       "¿Para qué sirve?": "Ataque",
       "¿A quién?": "Enemigos",
       "¿Qué estado da?": "Sangrando",
@@ -261,20 +261,30 @@
       "¿Cuándo?": "Al dar",
       "¿De qué?": "Esta",
       "¿Qué efecto?": "Lesión [MFUEx3]",
-      "¿Con qué matiz?": "Solo una",
+      "¿Con qué matiz?": "Solo una + Salvo Activar un objeto",
       "¿Para qué sirve?": "Ataque",
       "¿A quién?": "Enemigos",
       "¿Qué estado da?": "Lesionado",
       "¿Hasta cuándo?": "Lo dice el estado"
      },
      {
-      "¿Cuándo?": "Al dar + Con un Sello explosivo unido",
+      "¿Cuándo?": "Al dar",
       "¿De qué?": "Esta",
       "¿Qué efecto?": "Sangrado [MFUEx3]",
-      "¿Con qué matiz?": "Acumulable",
+      "¿Con qué matiz?": "En Activar un objeto",
       "¿Para qué sirve?": "Ataque",
       "¿A quién?": "Enemigos",
       "¿Qué estado da?": "Sangrando",
+      "¿Hasta cuándo?": "Lo dice el estado"
+     },
+     {
+      "¿Cuándo?": "Al dar + Con un Sello explosivo unido",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Lesión [MFUEx3]",
+      "¿Con qué matiz?": "En Activar un objeto",
+      "¿Para qué sirve?": "Ataque",
+      "¿A quién?": "Enemigos",
+      "¿Qué estado da?": "Lesionado",
       "¿Hasta cuándo?": "Lo dice el estado"
      },
      {
@@ -1146,66 +1156,6 @@
       "¿A quién?": "Usuario",
       "¿Qué estado da?": "Ninguno",
       "¿Hasta cuándo?": "Al momento"
-     }
-    ]
-   },
-   {
-    "id": "",
-    "nombre": "Chakura Tō - Kōketsu",
-    "preguntas": {
-     "¿Qué es?": "Objeto, Arma, Ataque, Corte, Estado, Daño por Turno",
-     "¿Cómo afecta?": "Físico",
-     "¿Cuánto dura?": "Instantáneo",
-     "¿Qué alcance tiene?": "Melee, Objetivo único",
-     "¿Cuántos metros?": "Ninguno",
-     "¿Con qué se hace?": "Brazos",
-     "¿Dónde da?": "Donde sea",
-     "¿Cuánto Chakra?": "0",
-     "¿Cuánto Chakra por turno?": "0",
-     "¿Cuánto tarda en prepararse?": "Nada",
-     "¿Cuántas acciones?": "0",
-     "¿Qué nivel?": "Ninguno",
-     "¿Con qué técnica va?": "Técnica + Bukijutsu + Melee y Técnica + Taijutsu + Ataque + Brazos",
-     "¿Cómo va con ella?": "Además",
-     "¿Qué pide?": "Nada",
-     "¿Cooldown?": "Ninguno",
-     "¿Cuántas veces?": "Sin tope",
-     "¿Qué Tamaño tiene?": "2",
-     "¿Cuántos trae?": "1",
-     "¿Cuántas manos pide?": "0",
-     "¿Cuántos metros suma?": "0",
-     "¿Qué le pasa al usarlo?": "Nada"
-    },
-    "efectos": [
-     {
-      "¿Cuándo?": "Al dar",
-      "¿De qué?": "Esta",
-      "¿Qué efecto?": "Sangrado [MDESx2]",
-      "¿Con qué matiz?": "Ninguno",
-      "¿Para qué sirve?": "Ataque",
-      "¿A quién?": "Enemigos",
-      "¿Qué estado da?": "Sangrando",
-      "¿Hasta cuándo?": "Lo dice el estado"
-     },
-     {
-      "¿Cuándo?": "Cada turno",
-      "¿De qué?": "Esta",
-      "¿Qué efecto?": "Infección [Salud que quita su Sangrado]",
-      "¿Con qué matiz?": "Ninguno",
-      "¿Para qué sirve?": "Ataque",
-      "¿A quién?": "Enemigos",
-      "¿Qué estado da?": "Infectado",
-      "¿Hasta cuándo?": "Lo dice el estado"
-     },
-     {
-      "¿Cuándo?": "Siempre",
-      "¿De qué?": "Esta",
-      "¿Qué efecto?": "Permitir Sellos",
-      "¿Con qué matiz?": "Ninguno",
-      "¿Para qué sirve?": "Apoyo",
-      "¿A quién?": "Usuario",
-      "¿Qué estado da?": "Ninguno",
-      "¿Hasta cuándo?": "Siempre"
      }
     ]
    },

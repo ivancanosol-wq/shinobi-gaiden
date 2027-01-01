@@ -135,9 +135,10 @@
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Al dar | Esta | Sangrado [MFUEx3] | Solo una | Ataque | Enemigos | Sangrando | Lo dice el estado |
-| Al dar | Esta | Lesión [MFUEx3] | Solo una | Ataque | Enemigos | Lesionado | Lo dice el estado |
-| Al dar + Con un Sello explosivo unido | Esta | Sangrado [MFUEx3] | Acumulable | Ataque | Enemigos | Sangrando | Lo dice el estado |
+| Al dar | Esta | Sangrado [MFUEx3] | Solo una + Salvo Activar un objeto | Ataque | Enemigos | Sangrando | Lo dice el estado |
+| Al dar | Esta | Lesión [MFUEx3] | Solo una + Salvo Activar un objeto | Ataque | Enemigos | Lesionado | Lo dice el estado |
+| Al dar | Esta | Sangrado [MFUEx3] | En Activar un objeto | Ataque | Enemigos | Sangrando | Lo dice el estado |
+| Al dar + Con un Sello explosivo unido | Esta | Lesión [MFUEx3] | En Activar un objeto | Ataque | Enemigos | Lesionado | Lo dice el estado |
 | Al lanzarla + Con un Sello explosivo unido | Esta | Aumento de alcance [MFUEx1] | En Sello explosivo | Apoyo, Buff | Usuario | Ninguno | Al momento |
 | Al acabar | Esta | Romper [Sangrado] | En Activar un objeto | Ninguna | Usuario | Roto | El combate |
 | Al acabar + Con un Sello explosivo unido | Esta | Romper [Todo] | En Activar un objeto | Ninguna | Usuario | Roto | El combate |
@@ -588,33 +589,6 @@
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Al lanzarla | Esta | Unir Arma | Ninguno | Apoyo | Usuario | Ninguno | Al momento |
-
-### Chakura Tō - Kōketsu · Acción
-
-| Pregunta | Respuesta |
-| --- | --- |
-| ¿Qué es? | Objeto, Arma, Ataque, Corte, Estado, Daño por Turno |
-| ¿Cuánto dura? | Instantáneo |
-| ¿Qué alcance tiene? | Melee, Objetivo único |
-| ¿Con qué se hace? | Brazos |
-| ¿Cuánto Chakra? | 0 |
-| ¿Cuánto tarda en prepararse? | Nada |
-| ¿Cuántas acciones? | 0 |
-| ¿Qué nivel? | Ninguno |
-| ¿Con qué técnica va? | Técnica + Bukijutsu + Melee y Técnica + Taijutsu + Ataque + Brazos |
-| ¿Cómo va con ella? | Además |
-| ¿Cooldown? | Ninguno |
-| ¿Qué Tamaño tiene? | 2 |
-| ¿Cuántos trae? | 1 |
-| ¿Cuántas manos pide? | 0 |
-| ¿Cuántos metros suma? | 0 |
-| ¿Qué le pasa al usarlo? | Nada |
-
-| ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Al dar | Esta | Sangrado [MDESx2] | Ninguno | Ataque | Enemigos | Sangrando | Lo dice el estado |
-| Cada turno | Esta | Infección [Salud que quita su Sangrado] | Ninguno | Ataque | Enemigos | Infectado | Lo dice el estado |
-| Siempre | Esta | Permitir Sellos | Ninguno | Apoyo | Usuario | Ninguno | Siempre |
 
 ### Kareriroru Tate · Acción
 

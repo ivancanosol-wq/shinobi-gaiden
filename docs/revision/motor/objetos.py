@@ -1,5 +1,5 @@
 # Armas y herramientas para el motor (objetos.md y normas 15.1). Misma forma que taijutsu.py. Categoría Objeto y sus 5 preguntas aprobadas por Ivan (01-01-2027).
-# Ninken, Marioneta Budō y Vasija Aburame van con su clan; Bolsa Ninja y Porta Kunais solo traen otros objetos.
+# Ninken, Marioneta Budō, Vasija Aburame y Kōketsu van con su clan; Bolsa Ninja y Porta Kunais solo traen otros objetos.
 from taijutsu import t as _t
 E, U, N, AB, X = 'Enemigos', 'Usuario', 'Ninguno', 'Apoyo, Buff', 'Esta'
 UA = 'Usuario, Aliados'  # Lo de Área les llega a todos los de dentro: lo dice la categoría
@@ -30,9 +30,10 @@ SECCION = [
  o('Fūma Shuriken',AC,MANO+' y '+TIRO,MR,'2','1','1',CLAVA,[sang('MDES+MFUE'),les('MFUEx2')]),
  o('Kunai',AC,MANO+' y '+TIRO,MR,'1','3','1',CLAVA,[sang('MDESx2'),les('MFUEx1'),les('MFUEx1','En Melee + Acumulable')]),
  o('Kunai Granada',AC+', Activable',MANO3+' y '+TIRO+' y Activar un objeto',MR+', Área, Círculo','3','1','1',CLAVA,[
-  sang('MFUEx3','Solo una'),
-  les('MFUEx3','Solo una'),
-  sang('MFUEx3','Acumulable','Al dar'+CON_SELLO),
+  sang('MFUEx3','Solo una + Salvo Activar un objeto'),
+  les('MFUEx3','Solo una + Salvo Activar un objeto'),
+  sang('MFUEx3',ACTIVA),
+  les('MFUEx3',ACTIVA,'Al dar'+CON_SELLO),
   f('Aumento de alcance [MFUEx1]','En Sello explosivo',AB,cuando='Al lanzarla'+CON_SELLO),
   f('Romper [Sangrado]',ACTIVA,'Ninguna',U,'Roto','El combate','Al acabar'),
   f('Romper [Todo]',ACTIVA,'Ninguna',U,'Roto','El combate','Al acabar'+CON_SELLO)],
@@ -55,7 +56,6 @@ SECCION = [
  o('Ōishi no ha: una espada',AC,MANO,M,'2','2','1',NADA,[sang('MDESx3'),les('MFUEx2')]),
  o('Ōishi no ha',AC,MANO3,M,'3','1','2',NADA,[sang('MDESx3'),sang('MDESx3','Acumulable'),les('MFUEx2'),les('MFUEx2','Acumulable')]),
  o('Cadenas de Ōishi no ha','Arma',MANO+' y Combinar objetos',M,'1','1','1',NADA,[f('Unir Arma')],suma='[MDESx2]'),
- o('Chakura Tō - Kōketsu',AC+', Daño por Turno',MANO+' y '+PUNO,M,'2','1','0',NADA,[sang('MDESx2'),f('Infección [Salud que quita su Sangrado]','Ninguno','Ataque',E,'Infectado','Lo dice el estado','Cada turno'),f('Permitir Sellos',cuando='Siempre',hasta='Siempre')]),
  o('Kareriroru Tate','Arma, Defensa',MANO+' y Bloqueo',M,'1','1','0',NADA,[
   f('Resistencia [MFUEx1]','En Bloqueo + Acumulable','Defensa',U,cuando='Al defenderse'),
   f('Inmunidad a Arma','Salvo Área','Defensa, Buff',U,'Inmune',cuando='Al defenderse'),
