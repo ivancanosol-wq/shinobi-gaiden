@@ -89,6 +89,7 @@ def matiz(x):
         m = re.fullmatch(r'\d+ vez por (.+)', p)
         if m: return m[1] in TEC or m[1] in EST
         if re.fullmatch('Por cada arma( de más| pequeña| mediana| grande)?', p): return True
+        if re.fullmatch(r'Hasta (nivel )?\d+', p): return True
         if p.startswith('Salvo '): return p[6:] in CATS or p[6:] in EFE
         if p.startswith('En lugar de '): return p[12:] in EFE
         return p.startswith('En ') and (tec(p[3:]) or p[3:] in EFE or p[3:] in CATS | COSAS)
@@ -151,7 +152,7 @@ def fila(n, f):
         pide = {c.strip() for c in EFE[e if e in EFE else base(e)][1].split('.')[0].split(',')} & set(FUN)
         pone = set(f[4].split(', ')) - {'Ninguna'}
         # Lo malo que cae sobre el propio usuario no pone categoría (normas 14.3)
-        propio = 'Estado' in EFE[e][1] and pide <= {'Debilitar', 'Ataque'} and f[5] == 'Usuario'
+        propio = 'Estado' in EFE[e][1] and pide <= {'Debilitar', 'Ataque'} and set(f[5].split(', ')) <= {'Usuario', 'Aliados'}
         if propio: pide = set()
         if pide != pone: mal.append((n, 'para qué sirve no cuadra', f'{f[2]}: {f[4]}, y la tabla dice {sorted(pide)}'))
         quien = {q for q in ('Usuario', 'Aliados', 'Enemigos') if q in EFE[e][1]}  # Comparativa no dice a quién

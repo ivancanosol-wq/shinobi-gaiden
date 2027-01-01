@@ -25,7 +25,6 @@ A, AC = 'Arma, Ataque, Estado', 'Arma, Ataque, Corte, Estado'
 ACTIVA = 'En Activar un objeto'
 CON_SELLO = ' + Con un Sello explosivo unido'
 PROPUESTAS = [
- (4,'¿Con qué matiz?',r'Hasta nivel \d'),
  (5,'¿Con qué matiz?','Baja 1 por turno|Misma estadística'),
  (6,'¿Con qué matiz?','Por cada Tetsubishi encima'),(6,'¿Qué la hace saltar?','Pisarla')]
 SECCION = [
