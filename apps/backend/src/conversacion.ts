@@ -246,13 +246,16 @@ export async function peticionConversacion(ctx: {
     `<escena>\n${c.escena}\n</escena>`,
     `<sentido>\n${c.sentido}\n</sentido>`,
     `<objetivo>\n${c.objetivo}\n</objetivo>`,
-    `Réplica ${c.replicas + 1} de ${MAX_REPLICAS} como mucho: si se acerca el tope, encamina la charla a su final.`,
   ].join('\n\n');
+  // El contador va detrás del último mensaje, no en el sistema: si cambiara el sistema en cada
+  // réplica, la caché no serviría y se escribiría entera cada vez (medido en la partida del 27-12-2026).
+  const contador = `Réplica ${c.replicas + 1} de ${MAX_REPLICAS} como mucho: si se acerca el tope, encamina la charla a su final.`;
   // La conversación empieza en la apertura del narrador.
   const desde = new Date(c.inicio).getTime();
   const charla = ctx.previos.filter((m) => new Date(m.creadoEn).getTime() >= desde);
   return {
     sistema: [{ type: 'text', text: sistema }],
+    contexto: contador,
     mensajes: ctx.historial(charla, ctx.contenido) as Anthropic.Beta.BetaMessageParam[],
     modelo: MODELO_CONVERSACION,
     esfuerzo: 'low',

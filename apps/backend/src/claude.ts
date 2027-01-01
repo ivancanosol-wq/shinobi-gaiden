@@ -185,7 +185,8 @@ export function crearNarrador(cliente = new Anthropic()): Narrador {
         if (!texto && !esConversacion) throw new ErrorNarrador(502, 'Claude ha devuelto una respuesta vacía.');
         // La caché que usará el turno siguiente acaba en el mensaje del jugador:
         // es la que se mantiene viva (sin el contexto, que habrá cambiado).
-        const mantenerCache = contexto
+        // La de una conversación no se mantiene: se sigue vigilando la del narrador.
+        const mantenerCache = contexto && !esConversacion
           ? () => mantener(cliente, modelo, sistema, conCacheAlFinal(mensajes), iniciales)
           : undefined;
         return { texto, uso, llamadas, modelo, ...(mantenerCache ? { mantenerCache } : {}) };
