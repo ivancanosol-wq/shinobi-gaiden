@@ -1039,17 +1039,17 @@ describe('historialParaClaude', () => {
 describe('ventanaDeHistorial', () => {
   const lista = (n: number) => Array.from({ length: n }, (_, i) => i);
 
-  it('recorta por bloques de 10 y deja entre 15 y 24 mensajes', () => {
+  it('recorta por bloques de 24 y deja entre 15 y 38 mensajes', () => {
     expect(ventanaDeHistorial(lista(10))).toEqual(lista(10));
-    expect(ventanaDeHistorial(lista(24))).toEqual(lista(24));
-    expect(ventanaDeHistorial(lista(25))[0]).toBe(10);
-    expect(ventanaDeHistorial(lista(25))).toHaveLength(15);
-    expect(ventanaDeHistorial(lista(34))[0]).toBe(10);
-    expect(ventanaDeHistorial(lista(35))[0]).toBe(20);
+    expect(ventanaDeHistorial(lista(38))).toEqual(lista(38));
+    expect(ventanaDeHistorial(lista(39))[0]).toBe(24);
+    expect(ventanaDeHistorial(lista(39))).toHaveLength(15);
+    expect(ventanaDeHistorial(lista(62))[0]).toBe(24);
+    expect(ventanaDeHistorial(lista(63))[0]).toBe(48);
   });
 
   it('el principio no cambia de un turno al siguiente dentro del mismo bloque', () => {
-    const primeros = [25, 26, 27, 28, 29, 30, 31, 32, 33, 34].map((n) => ventanaDeHistorial(lista(n))[0]);
+    const primeros = Array.from({ length: 24 }, (_, i) => ventanaDeHistorial(lista(39 + i))[0]);
     expect(new Set(primeros).size).toBe(1);
   });
 });
