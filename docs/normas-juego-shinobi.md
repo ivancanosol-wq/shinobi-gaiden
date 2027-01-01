@@ -1102,7 +1102,7 @@ Son las de las categorías, y se contestan con categorías. Todas contestan a to
 
 | Pregunta | Categorías con las que se contesta |
 |---|---|
-| Qué es | Técnica, Arma, Herramienta, Trampa, Acción |
+| Qué es | Técnica, Acción, Objeto, Arma, Herramienta, Trampa |
 | Arte | Ninjutsu, Taijutsu, Genjutsu, Bukijutsu, Dōjutsu, Senjutsu, Senpō, Invocación |
 | Puesto en su árbol | Base, Rama, Especialidad |
 | Si pide algo | Requisito |
@@ -1125,6 +1125,18 @@ En «Con qué se hace», «Brazos y Piernas» quiere decir que basta con una: el
 Lo que no es una categoría son sus datos: con qué técnica va, qué pide, nivel, Chakra, acciones, movimiento, cooldown, cuántas veces se usa, si tiene tope, y, si lleva Rango, sus metros. El movimiento que gasta solo se escribe si no es 0; «1 por segundo» es 1 en cada segundo en que la usa. Cómo se responde y qué la corta no se escribe: sale de la norma de sus categorías.
 
 Cada efecto contesta además cuándo, qué hace, a quién (Usuario, Aliados o Enemigos) y cuánto dura. Si pasa y termina, «Al momento»; si deja un estado que hay que curar, «Hasta que se cure».
+
+#### Las preguntas de los objetos
+
+Solo las contestan las armas y las herramientas, las que llevan Objeto.
+
+| Pregunta | Respuestas |
+|---|---|
+| ¿Qué Tamaño tiene? | 1 pequeño, 2 mediano, 3 grande. 0 si no ocupa |
+| ¿Cuántos trae? | Los que da cada compra |
+| ¿Cuántas manos pide? | 0, 1 o 2 |
+| ¿Cuántos metros suma? | Los que añade al alcance de la técnica con que se usa |
+| ¿Qué le pasa al usarlo? | Nada: sigue contigo. Se gasta: 1 menos. Si se arroja, se clava: cae donde acaba su línea y se puede recoger. Si no da a nadie, vuelve: regresa a la mano en línea recta y puede dar a quien esté en medio; si da o lo bloquean, cae ahí |
 
 #### Cuándo se aplica cada efecto
 
@@ -1149,6 +1161,7 @@ El cuándo sale siempre de esta tabla, y las filas de una técnica van en este o
 | Al acabar | Cuando termina la técnica o el estado que nombra |
 
 - Se le suma con «+» lo que haga falta: Con [estado], Sin [estado], Con ventaja, Con un rival a X metros, Sin un rival a X metros (ninguno a esa distancia o menos), Dentro del Umbral (le ganan por X o menos), Con [X] [acumulados], Con una sola arma, Con varias armas, Con un arma pequeña, mediana o grande, Con el mismo Tamaño o Con más Tamaño que el arma del rival, Con una mano libre, Requisito [X] de [atributo], de noche… Tienen que cumplirse todas.
+- **Sin un Ataque en camino:** ningún rival tiene declarado contra él un Ataque que aún no se ha resuelto.
 - **Requisito [X] de [atributo]:** hay que tener X o más de ese atributo, o de su modificador si lo dice. El motor lo mira antes de lanzar y, si no llegas, no te deja usarla. Si vale para toda la técnica, va en «Qué pide»; si es solo para una parte, en el «Cuándo» de esa fila.
 - **Afinidad elemental:** los elementos de la afinidad de su clan que ya ha aprendido (sección 12). Si su clan tiene afinidad con Katon y aprende Katon, lo tiene con afinidad; si no lo aprende, o su clan pone «Ninguno», no. Con el mismo elemento: su jutsu y el del rival son del mismo.
 - **Técnica vencida:** el jutsu que pierde un Choque.
@@ -1166,8 +1179,12 @@ Un efecto puede llevar uno o varios, unidos con «+». El número del efecto no 
 | Opcional | El jugador elige si lo usa |
 | Contra quien lo retiene | Solo le afecta a quien sostiene el jutsu que retiene al usuario (control físico, control mental o ilusión), no a otro que lo ataque |
 | A ciegas | El jugador elige en qué segundo lo usa, sin que la app le avise de si le llega algo. Si no llega nada, solo pierde el movimiento de ese segundo |
+| Baja 1 por turno | La X del estado que deja baja 1 al acabar cada turno, en vez de quedarse o subir. A 0, se va |
+| Misma estadística | La que se eligió en la otra fila |
+| Hasta [X] | Lo que sube no pasa de X: «Hasta nivel 5» |
 | Acumulable | Se suma a lo que ya haya de ese efecto |
 | A elegir | El jugador elige cuál de los que nombra |
+| Solo una | De todas las filas que lo llevan, el jugador elige una cada vez que la usa |
 | En lugar de [efecto] | Sustituye a ese efecto |
 | En Rango, En Área | En un Aumento de alcance: alarga solo la distancia, o agranda solo el área |
 | En [técnica o efecto] | Solo cuenta para lo que nombra |
@@ -1181,6 +1198,7 @@ Un efecto puede llevar uno o varios, unidos con «+». El número del efecto no 
 | Solo mejoras | Solo cuentan las mejoras, no el Daño base |
 | Igual que el primero | Repite armas, nivel y mejoras |
 | Por cada arma | Una vez por cada arma que use. También: de más, pequeña, mediana o grande |
+| Por cada [objeto] encima | Una vez por cada uno que lleve pegado o clavado: «Por cada Tetsubishi encima» |
 | Con manos libres | Solo entran las armas que quepan en sus manos |
 | Única en el turno | Si la usa así, no repite esa técnica en el turno |
 | Solo de 1 acción | Vale si la acción gasta 1 |
@@ -1292,10 +1310,11 @@ Cada técnica lleva todas las que cumpla.
 | Senjutsu | Usa la energía natural | Entran las que reúnen o usan chakra natural. Solo las usa quien tiene un pacto |
 | Senpō | Técnica del modo Sennin | Solo se usa con un estado Sennin |
 | Invocación | Trae a un animal de un pacto | Entran todas las técnicas que invocan. Da el estado Invocado o Jefe invocado al animal |
-| Técnica | Jutsu, golpe o especialidad | Entra todo lo que no es una Acción |
+| Técnica | Jutsu, golpe o especialidad | Entra todo lo que no es una Acción ni un Objeto |
 | Arma | Un objeto que se empuña o se arroja, o una técnica que crea armas | Entran todas las que se empuñan o se lanzan. Una Acción no la lleva |
 | Activable | Objeto que, una vez puesto, su dueño activa cuando quiere | Se activa con la Acción Activar un objeto |
-| Acción | Se hace en combate sin ser una técnica | Entra todo lo que no es una Técnica |
+| Objeto | Se lleva encima o en la mano | Entra todo lo que no es una Técnica ni una Acción. Ocupa el inventario según su Tamaño |
+| Acción | Se hace en combate sin ser una técnica | Entra todo lo que no es una Técnica ni un Objeto |
 | Todo | La llevan todas |   |
 
 ### 14.3 Efectos
@@ -1331,7 +1350,7 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Golpe sigiloso | Ataque, Enemigos | Si gana la tirada de Sigilo, contra este golpe el objetivo no usa: Defensa ni Choque. Con «mismo objetivo», solo vale contra el rival al que dio el golpe anterior |  |  |  |
 | Entablar | Taijutsu, Físico, Estado, Usuario, Enemigos | Se enzarza cuerpo a cuerpo con el objetivo y comparan sus golpes (13.5) | Entablado, los dos |  |  |
 | Ventaja de Velocidad o Destreza | Ataque, Enemigos | Gana el empate en quién llega antes, y esquivarlo gasta 1 más de Esquiva |  |  |  |
-| Pegar [qué] | Ataque, Físico, Enemigos | Le pone encima lo que nombra, sin Daño. Bloquearlo no lo evita |  |  |  |
+| Pegar [qué] | Ataque, Físico, Enemigos | Le pone encima lo que nombra, sin Daño. Bloquearlo no lo evita. Cuando actúa, quien lo lleva no puede esquivarlo, pero sí bloquearlo |  |  |  |
 
 #### Debilitar
 
@@ -1426,6 +1445,7 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Acumular [X] de [qué] | Apoyo, Usuario | Guarda X puntos de lo que nombra, para otra fila de la técnica |  |  |  |
 | Gastar [X] de [qué] | Ninguna: es el precio de la técnica | Quita X puntos de los que guardó Acumular, o de los que nombra. Si no le quedan bastantes, no puede usarla |  |  |  |
 | Renunciar a [categoría] | Ninguna: es el precio de la técnica | El usuario no usa lo que lleve esa categoría, durante el tiempo que diga la técnica |  |  |  |
+| Romper [qué] | Ninguna: es el precio de la técnica o del arma | El arma que usa deja de hacer lo que nombra: un efecto, o Todo | Roto [qué] |  |  |
 | Permitir [qué] | Apoyo, Usuario | Usa lo que nombra aunque su estado no le deje |  |  |  |
 | Quitar cooldown [de qué] | Apoyo, Usuario | Lo que nombra se puede volver a usar ya |  |  |  |
 | Manejar armas [X] | Bukijutsu | Usa a la vez las armas cuyos Tamaños sumen X como mucho: 1 la pequeña, 2 la mediana y 3 la grande |  |  |  |
@@ -1576,6 +1596,7 @@ Las especialidades dicen ellas mismas si piden estar Entablado y qué hacen ento
 | Bajo tierra | Te alcanzan también el Raiden No Jutsu, un Terreno: hueco y quien también esté Bajo tierra | No le afecta: Todo, salvo Tierra | Salir, o el fin de la técnica |
 | Empuñada | La lleva un arma: la tienes en la mano. Es la que cuenta cuando una técnica dice «Arma empuñada», y ocupa tu mano, o las dos si las pide |  | Guardarla, arrojarla o que te desarmen |
 | Desarmada | La lleva un arma: la llevas encima, pero no en la mano | No usa: Bukijutsu + Melee con esa arma | Empuñarla. Si te la quitó un Desarme, cuesta 1 acción |
+| Roto [qué] | Lo lleva un arma: no causa el efecto que nombra, y lo demás sigue igual. Roto [Todo]: no hace nada | Con Roto [Todo], no usa: Todo con esa arma | Acabar el combate |
 
 #### Te ayudan
 
@@ -1795,7 +1816,7 @@ El motor lleva la cuenta, también la de los NPC de clan, y la enseña en `estad
 - **Kage Shuriken y Kōshoku No Sōjutsu:** el segundo lanzamiento repite el primero (mismas armas, nivel, coste, efectos y dirección), gasta otra vez la munición y 1 acción, y el motor tira su Sigilo solo. El jugador lo elige en las ventanas del turno, con el Ataque Arrojadizo (sin nada atado al arma), y también la ventaja de su Chakura Tō (15.4): el plan lo dice y Claude lo lanza justo después con `usar_tecnica` BUKI202E. Un arma grande lanzada con Kōshoku que da deja clavado al objetivo: se suelta con `resistir_control`, Fuerza contra Fuerza.
 - **Armas creadas por técnicas** (Ivan, 25-12-2026; `armas-creadas.ts`): mientras la técnica siga activa, su arma se usa con el Ataque Empuñado como la que diga su texto, sin llevarla en el inventario ni gastar otra acción en sacarla. En `objetos`, el nombre de la técnica y el del arma: «Suiki Sōsei: Katana» (Hōzuki), «Tsubaki No Mai: …» (Kaguya, todo el combate), «Kiri Buki: Arma de niebla» (Heizu; su Bloqueo recubre además las armas de verdad, en el primer ataque con armas de cada turno), «Akehabai: Katana» (Chinoike, dos), «Yochu No Jutsu: Katana» (Kamizuru, dos), «Kerumi Nakami: Katana» (Iburi, dos), «Tamashī No Kyōmei: Guadaña espectral» (Tatsumaki), «Tenrou Kaken: Katana», «Enbubuki: Arma de agua» (con el Suiton que la forma), «Henka Busōshiki: …» y «Gourosoku: …» (cualquiera del catálogo) y «Henge: Kongōnyoi: Bō». Las que son parte del cuerpo no se pierden con un Desarme. Kinzoku Raijutsu No Gokui pasa los efectos del Inazuma Te al arma de metal que se empuña.
 - **Parar con armas** (Ivan, 25-12-2026): un sello explosivo no para nada: solo no puede chocar y, atado a un arma, su daño no cuenta al chocar. Un arma creada por una técnica solo para ninjutsus de su tipo o de aquel al que gana (12), y cuenta como bloquear: se resuelve con «choque», aguanta el daño del golpe, no devuelve nada al rival y gasta 1 de movimiento además de la acción. Suiton: Suiki Sōsei y Enbubuki. Katon: Tenrou Kaken. Fuuton: Tamashī No Kyōmei. Yang: Tsubaki No Mai, Kiri Buki, Henka Busōshiki y Kongōnyoi. Las demás no tienen tipo y no paran ninguno.
-- **Botiquín y Kit de Analgésicos** (herramienta `herramienta`, «botiquin» y «analgesico»): piden el turno entero, 3 acciones (1 con Shunkan Riyō y dos usos), en uno mismo o en alguien a 2 metros, sin estar entablado ni con un ataque encima. El Botiquín da una cosa: Vida ([MDESx2] de Curación), Salud o Velocidad ([MDESx1]), o parar el Sangrado (el crítico se queda en 1 de Salud por turno). Los analgésicos devuelven [MINTx1] de una estadística de cuerpo a cambio de los mismos puntos de Infección controlada, que resta Vida al final de cada turno y baja 1; mientras dura, cada segundo que se recupera Chakra devuelve 1 punto más.
+- **Botiquín y Kit de Analgésicos** (herramienta `herramienta`, «botiquin» y «analgesico»): piden el turno entero, 3 acciones (1 con Shunkan Riyō y dos usos), en uno mismo o en alguien a 2 metros, sin estar entablado ni con un ataque encima. El Botiquín da una cosa: Vida ([MDESx2] de Curación), Salud o Velocidad ([MDESx1]), o quitar el Sangrado, sea del nivel que sea (Ivan, 1-1-2027). Los analgésicos devuelven [MINTx1] de una estadística de cuerpo a cambio de los mismos puntos de Infección controlada, que resta Vida al final de cada turno y baja 1; mientras dura, cada segundo que se recupera Chakra devuelve 1 punto más.
 - La capacidad, los tamaños y Bien Organizado los aplica el motor (`packages/motor/src/ryos.ts` y `tienda.ts`; tabla en `normas-jugador.md`, 15.1). El inventario está en la ficha del PJ. La mejora de Bukijutsu «Herramienta o arma extra» da 1 herramienta o arma más **en ese uso**, no espacio de inventario (decisión de Ivan, 12-12-2026).
 
 ### 15.2 Equipamiento militar (gratis por rango, se reclama una sola vez)
@@ -2054,6 +2075,8 @@ Decisión del 31 de diciembre (herramientas a escondidas, de Ivan): usar una her
 Decisión del 31 de diciembre (brazos y piernas, de Ivan): categorías Brazos y Piernas, con las que se hace un golpe. Con un solo Brazo inútil se golpea con el sano; con los dos, no se usan técnicas de Brazos. Con las piernas, igual.
 
 Decisión del 31 de diciembre (arma empuñada, de Ivan): cada arma está Empuñada o Desarmada, siempre en uno de los dos, como Volando y En el suelo; la cambian empuñar, guardar, lanzar y que te desarmen. Empuñarla es gratis, salvo si te la quitaron. Las técnicas dicen «Arma empuñada» o «Arma arrojada», y en el sitio de una técnica se puede nombrar también una categoría. De Claude: guardar es gratis; el estado Desarmado pasa a llamarse Desarmada, porque lo lleva el arma.
+
+Decisión del 1 de enero de 2027 (armas y herramientas, de Ivan): categoría Objeto con sus cinco preguntas; efecto Romper y estado Roto; matices Solo una, Hasta X, Baja 1 por turno, Misma estadística y Por cada objeto encima; condición «Sin un Ataque en camino». El Efecto Diminuto es un Golpe sigiloso, con su tirada. El Boomerang vuelve si no da a nadie, y puede dar a la vuelta. Las dos Espadas Kunai (y las dos de Ōishi no ha) suman sus efectos dos veces. El Botiquín quita cualquier Sangrado. Con un hilo, el Agarre llega [MDESx5] metros más. El sello explosivo no lleva mecha. La píldora soldado gasta 1 acción y da [4 x Tenketsu] de Chakra o una Curación básica. El Kit de Trampas puesto en el cuerpo da un Ataque Arrojadizo por sorpresa, una vez. Cambiar un arma de dirección con el hilo ya lo cubre su +1 de nivel. Quien lleva algo pegado no puede esquivarlo cuando actúa, pero sí bloquearlo (14.3, Pegar).
 
 Decisión del 31 de diciembre (acciones y trampas, de Ivan): las acciones van con las técnicas y llevan la categoría Acción en vez de Técnica. Las trampas saltan solas, sin gastar acción: las de sello, con un enemigo a su alcance; las de hilo, al cruzarlo. Desaparece la acción Activar una trampa. El Agarre no cambia si es por la espalda: quien está agarrado puede actuar igual.
 

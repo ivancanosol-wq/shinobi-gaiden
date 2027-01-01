@@ -12,13 +12,18 @@ EFE = {base(f[0]): f for f in filas(sec('### 14.3 ', '### 14.4 ')) if len(f) == 
 EST = {base(f[0]) for f in filas(sec('### 14.4 ', '### 14.5 ')) if len(f) == 4}
 CUANDO = ['Siempre','Al empezar el combate','Al lanzarla','En respuesta','Al cruzarse','Al ganar','Al perder','Al dar','Al dar limpio','Al defenderse','Mientras dure','Cada turno','Al librarse el rival','Al acabar']
 HASTA = ['Al momento','Este turno','Final del turno siguiente','Siguiente comparativa','Mientras dure','Siempre','Lo dice el estado','El combate','La misión']
-MATIZ = ['Ninguno','Opcional','Acumulable','Solo mejoras','Mismo objetivo','Misma técnica','Sin comparativa','Sin reintento','A ciegas','Contra quien lo retiene','A elegir','En el siguiente Ataque','En la siguiente acción',
+MATIZ = ['Ninguno','Opcional','Acumulable','Solo mejoras','Mismo objetivo','Misma técnica','Sin comparativa','Sin reintento','A ciegas','Contra quien lo retiene','A elegir','Solo una','Baja 1 por turno','Misma estadística','En el siguiente Ataque','En la siguiente acción',
  'Con manos libres','Única en el turno','Sin mejoras','Igual que el primero','En el segundo siguiente','En el mismo segundo','Solo de 1 acción']
 FUN = ['Ataque','Defensa','Movimiento','Control','Debilitar','Apoyo','Curación','Terreno','Sigilo','Visión','Creación','Buff']
 TEC = {t['nombre'] for _, ts, _ in S for t in ts} | {'Esquiva', 'Bloqueo'} | {f[0] for f in filas(sec('### 14.6 ', '### 14.7 ')) if len(f) == 6}
+# y las de las secciones ya hechas
+for j in ('taijutsu', 'bukijutsu', 'defensivo', 'resistencia', 'acciones'):
+    if os.path.exists(f'{D}/{j}.json'): TEC |= {t['nombre'] for r in json.load(open(f'{D}/{j}.json')) for t in r['tecnicas']}
 # Cualquier técnica de los documentos vale en «Tener X»
 import glob
 TEC |= {m for d in glob.glob(D + '/../../clan-*.md') + [D + '/../../tecnicas-academia.md'] for m in re.findall(r'^- \*\*(.+?)\*\* \(', open(d).read(), re.M)}
+# y el nombre de cualquier objeto
+COSAS = {m.strip() for m in re.findall(r'^### (.+)$', open(D + '/../../objetos.md').read(), re.M)}
 CUERPO = {'Vida','Chakra','Fuerza','Destreza','Inteligencia','Control de Chakra','Velocidad','Salud','Sigilo'}
 fm = r'\[[^\[\]]+\]'
 num = lambda x: re.fullmatch(r'\d+', x) or re.fullmatch(fm, x)
@@ -31,7 +36,7 @@ nombra = lambda c: c in CATS or c in ARMAS
 OBJETOS = {'Arma', 'Herramienta', 'Trampa', 'Sello explosivo', 'Hilo metálico', 'Tetsubishi'}
 def cond(p):
     # Lo que tiene cerca, encima, unido o puesto (Ivan, 31-12-2026)
-    if p == 'Con una técnica en marcha' or re.fullmatch(r'Con (una pared|agua|un arma) a \d+ metros', p): return True
+    if p in ('Con una técnica en marcha', 'Sin un Ataque en camino') or re.fullmatch(r'Con (una pared|agua|un arma) a \d+ metros', p): return True
     m = re.fullmatch(r'Con un (.+) (?:encima|unido|colocado|clavada)(?: a \d+ metros| en un turno anterior)?', p)
     if m and all(o in OBJETOS or o in CATS for o in m[1].split(' o ')): return True
     m = re.fullmatch(r'(Con|Sin) (?:un rival )?(.+?)( en un turno anterior)?', p)
@@ -47,7 +52,7 @@ def cond(p):
     if m: return m[1] in CATS or m[1] in EFE or m[1] in CUERPO
     # Afinidad elemental: los elementos de la afinidad de su clan que ya ha aprendido (Ivan, 31-12-2026)
     if p == 'Con el mismo elemento': return True
-    return p.startswith('Tener ') and (p[6:] in TEC or p[6:] == 'Afinidad elemental')
+    return p.startswith('Tener ') and (p[6:] in TEC | COSAS or p[6:] == 'Afinidad elemental')
 def al(p): return p in CUANDO or (p.startswith('Al recibir ') and all(e in EFE or e in CATS for e in p[11:].split(' o ')))
 def cuando(x): return all(al(p) or cond(p) for p in x.split(' + ')) and any(al(p) for p in x.split(' + '))
 def efecto(x):
@@ -60,6 +65,8 @@ def efecto(x):
                          ('Sumar efectos de ', lambda y: y in EFE, 'Sumar efectos'), ('Quitar ', lambda y: y in EST, 'Quitar')]:
         if b.startswith(pre) and vale(b[len(pre):]): return e
     if b.startswith('Resistencia a ') and (b[14:] in CATS or b[14:] in EFE): return 'Resistencia a'
+    if b.startswith('Recuperar ') and b[10:] in CUERPO - {'Vida', 'Chakra', 'Salud'}: return 'Recuperar una estadística'
+    if b.startswith('Inmunidad a ') and lista(b[12:]): return 'Inmunidad a'
     if b.startswith('Ocultar ') and b[8:] in TEC: return 'Ocultar'
     if b.startswith('Encadenar ') and b[10:] in CATS: return 'Encadenar'
     if b.startswith('Deshacer ') and (b[9:] in CATS or b[9:] in TEC): return 'Deshacer'
@@ -67,24 +74,27 @@ def efecto(x):
     m = re.fullmatch('(Colocar|Pegar|Unir|Recoger) (.+)', b)
     if m and m[2] in OBJETOS: return m[1]
     if b.startswith('Desviar ') and nombra(b[8:]): return 'Desviar'
-    if b.startswith('Ocultar ') and b[8:] in CATS: return 'Ocultar'
+    if b.startswith('Ocultar ') and b[8:] in CATS | COSAS: return 'Ocultar'
     if b.startswith('Quitar cooldown de ') and b[19:] in CATS: return 'Quitar cooldown'
     m = re.fullmatch('(Acumular|Gastar|Ahorrar acciones|Daño adicional) ' + fm + ' de (.+)', x)
     if m and all(nombra(c) or c in TEC or c == 'Afinidad elemental' for c in re.split(r' \+ | y ', m[2])): return m[1]
     m = re.fullmatch('Sumar efectos( ' + fm + ')? de (.+)', x)
     if m and (nombra(m[2]) or m[2] == 'Técnica vencida'): return 'Sumar efectos'
-def lista(x): return all(all(c in CATS or c in TEC for c in p.split(' + ')) for p in x.split(' y '))
+def lista(x): return all(all(c in CATS or c in TEC or c in COSAS for c in p.split(' + ')) for p in x.split(' y '))
 # «Contra» nombra también un nivel o un efecto (Ivan, 31-12-2026)
 contra = lambda x: lista(x) or x in EFE or re.fullmatch(r'nivel \d+', x)
 def matiz(x):
     def uno(p):
         if p in MATIZ or re.fullmatch(r'\d+ vez por (turno|combate|misión)', p): return True
         m = re.fullmatch(r'\d+ vez por (.+)', p)
-        if m: return m[1] in TEC or m[1] in EST
+        if m: return m[1] in TEC or m[1] in EST or m[1] in COSAS
         if re.fullmatch('Por cada arma( de más| pequeña| mediana| grande)?', p): return True
-        if p.startswith('Salvo '): return p[6:] in CATS or p[6:] in EFE
+        if re.fullmatch(r'Hasta (nivel )?\d+', p): return True
+        m = re.fullmatch('Por cada (.+) encima', p)
+        if m: return m[1] in OBJETOS | COSAS
+        if p.startswith('Salvo '): return p[6:] in CATS or p[6:] in EFE or p[6:] in TEC
         if p.startswith('En lugar de '): return p[12:] in EFE
-        return p.startswith('En ') and (tec(p[3:]) or p[3:] in EFE or p[3:] in CATS)
+        return p.startswith('En ') and (tec(p[3:]) or p[3:] in EFE or p[3:] in CATS | COSAS)
     x = re.sub(r' \+ Contra quien lo retiene$', '', x)
     if x == 'Contra quien lo retiene': return True
     if ' + Contra ' in x: a, b = x.split(' + Contra '); return matiz(a) and contra(b)
@@ -101,7 +111,10 @@ P = {'¿Qué es?': cats, '¿Cómo afecta?': cats, '¿Cuánto dura?': cats, '¿Qu
  '¿Cooldown?': lambda x: x in ('Ninguno', 'Lo dice el estado') or re.fullmatch(r'\d+ turnos?', x), '¿Cuántas veces?': veces}
 # Preguntas que trae cada categoría (aprobadas por Ivan, 31-12-2026): solo las contesta quien la lleva
 POR_CAT = {'Área': {'¿Desde dónde sale?': lambda x: x in ('Usuario', 'Objetivo', 'Donde cae', 'Usuario o delante'), '¿Cuánto cubre?': lambda x: num(x) or x == 'Lo dice su objeto'},
- 'Proyectil': {'¿Cuántos se lanzan?': lambda x: num(x) or x == '1 por arma'}, 'Trampa': {'¿Qué la hace saltar?': lambda x: x == 'Lo dice su objeto'},
+ 'Proyectil': {'¿Cuántos se lanzan?': lambda x: num(x) or x == '1 por arma'}, # Objeto: armas y herramientas (Ivan, 01-01-2027)
+ 'Objeto': {'¿Qué Tamaño tiene?': lambda x: x in '0123', '¿Cuántos trae?': num, '¿Cuántas manos pide?': lambda x: x in '012', '¿Cuántos metros suma?': num,
+  '¿Qué le pasa al usarlo?': lambda x: x in ('Nada', 'Se gasta', 'Si se arroja, se clava', 'Si no da a nadie, vuelve')},
+ 'Trampa': {'¿Qué la hace saltar?': lambda x: x in ('Lo dice su objeto', 'Un enemigo a su alcance', 'Cruzarlo', 'Pisarla')},
  'Bukijutsu': {'¿Con qué arma?': lambda x: x in ('Ninguna', 'Cualquiera', 'Shurikens o Fūma Shuriken') or re.fullmatch('(Una|Una o varias) (empuñada|arrojada)s?( pequeña| mediana| grande)?', x),
   '¿Cuánta munición gasta?': lambda x: x in ('0', '1', '1 por arma', '1 por objeto')}}
 P.update({q: f for d in POR_CAT.values() for q, f in d.items()})
@@ -125,8 +138,8 @@ def falla(q, x, donde):
     if n: con_prop.setdefault(n, []).append((donde, q, x))
     else: mal.append((donde, q, x))
 COL = ['¿Cuándo?','¿De qué?','¿Qué efecto?','¿Con qué matiz?','¿Para qué sirve?','¿A quién?','¿Qué estado da?','¿Hasta cuándo?']
-C = [cuando, lambda x: x == 'Esta' or tec(x) or x in EST or lista(x), efecto, matiz, lambda x: x == 'Ninguna' or cats(x), cats,
-     lambda x: x == 'Ninguno' or all(e in EST for e in x.split(' o ')), lambda x: x in HASTA or (x.startswith('Mientras dure ') and x[13:].strip() in EST) or re.fullmatch(r'\d+ turnos?', x)]
+C = [cuando, lambda x: x == 'Esta' or x in ARMAS or tec(x) or x in EST or lista(x), efecto, matiz, lambda x: x == 'Ninguna' or cats(x), cats,
+     lambda x: x == 'Ninguno' or all(e in EST for e in x.split(' o ')), lambda x: x in HASTA or (x.startswith('Mientras dure ') and x[13:].strip() in EST) or re.fullmatch(r'\d+ (turno|segundo)s?', x)]
 tot, mal = 0, []
 def fila(n, f):
     global tot
@@ -141,7 +154,7 @@ def fila(n, f):
         pide = {c.strip() for c in EFE[e if e in EFE else base(e)][1].split('.')[0].split(',')} & set(FUN)
         pone = set(f[4].split(', ')) - {'Ninguna'}
         # Lo malo que cae sobre el propio usuario no pone categoría (normas 14.3)
-        propio = 'Estado' in EFE[e][1] and pide <= {'Debilitar', 'Ataque'} and f[5] == 'Usuario'
+        propio = 'Estado' in EFE[e][1] and pide <= {'Debilitar', 'Ataque'} and set(f[5].split(', ')) <= {'Usuario', 'Aliados'}
         if propio: pide = set()
         if pide != pone: mal.append((n, 'para qué sirve no cuadra', f'{f[2]}: {f[4]}, y la tabla dice {sorted(pide)}'))
         quien = {q for q in ('Usuario', 'Aliados', 'Enemigos') if q in EFE[e][1]}  # Comparativa no dice a quién
@@ -156,6 +169,8 @@ for r, ts, ms in S:
             tot += 1
             if not P[q](v): falla(q, v, x['nombre'])
         lleva = set(', '.join([x['preguntas']['¿Qué es?'], x['preguntas']['¿Qué alcance tiene?']]).split(', '))
+        # Lo que va en una trampa dice cómo la hace saltar (Ivan, 31-12-2026)
+        if 'Objeto' in lleva and 'Colocar una trampa' in x['preguntas']['¿Con qué técnica va?']: lleva.add('Trampa')
         toca = {q for c in lleva for q in POR_CAT.get(c, {})}; tiene = {q for d in POR_CAT.values() for q in d} & set(x['preguntas'])
         if toca != tiene: mal.append((x['nombre'], 'preguntas de sus categorías', f'sobran {tiene - toca}, faltan {toca - tiene}'))
         if ('Requisito' in lleva) != (x['preguntas']['¿Qué pide?'] != 'Nada'): mal.append((x['nombre'], 'Requisito', x['preguntas']['¿Qué pide?']))
