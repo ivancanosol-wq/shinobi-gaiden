@@ -1102,7 +1102,7 @@ Son las de las categorías, y se contestan con categorías. Todas contestan a to
 
 | Pregunta | Categorías con las que se contesta |
 |---|---|
-| Qué es | Técnica, Arma, Herramienta, Trampa, Acción |
+| Qué es | Técnica, Acción, Objeto, Arma, Herramienta, Trampa |
 | Arte | Ninjutsu, Taijutsu, Genjutsu, Bukijutsu, Dōjutsu, Senjutsu, Senpō, Invocación |
 | Puesto en su árbol | Base, Rama, Especialidad |
 | Si pide algo | Requisito |
@@ -1292,10 +1292,11 @@ Cada técnica lleva todas las que cumpla.
 | Senjutsu | Usa la energía natural | Entran las que reúnen o usan chakra natural. Solo las usa quien tiene un pacto |
 | Senpō | Técnica del modo Sennin | Solo se usa con un estado Sennin |
 | Invocación | Trae a un animal de un pacto | Entran todas las técnicas que invocan. Da el estado Invocado o Jefe invocado al animal |
-| Técnica | Jutsu, golpe o especialidad | Entra todo lo que no es una Acción |
+| Técnica | Jutsu, golpe o especialidad | Entra todo lo que no es una Acción ni un Objeto |
 | Arma | Un objeto que se empuña o se arroja, o una técnica que crea armas | Entran todas las que se empuñan o se lanzan. Una Acción no la lleva |
 | Activable | Objeto que, una vez puesto, su dueño activa cuando quiere | Se activa con la Acción Activar un objeto |
-| Acción | Se hace en combate sin ser una técnica | Entra todo lo que no es una Técnica |
+| Objeto | Se lleva encima o en la mano | Entra todo lo que no es una Técnica ni una Acción. Ocupa el inventario según su Tamaño |
+| Acción | Se hace en combate sin ser una técnica | Entra todo lo que no es una Técnica ni un Objeto |
 | Todo | La llevan todas |   |
 
 ### 14.3 Efectos
