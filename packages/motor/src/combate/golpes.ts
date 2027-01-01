@@ -17,6 +17,7 @@ import { resolverUltima, type Defensa, type ResultadoAtaque } from "./ataque.js"
 import { juntosCon } from "./segundos.js";
 import { esOfensiva } from "../turnos.js";
 import { ventajaAlDescubrir } from "./aturdido.js";
+import { hastaElTurno, toca } from "../tablas/momento.js";
 import { conPendiente, type Combate, type Participante, type Pendiente, type TecnicaLanzada } from "./base.js";
 import { motivoNoLoVe } from "./clima.js";
 import { busquedaExtra, marcarSorpresa, tiradaSigilo } from "./comparativas.js";
@@ -45,7 +46,8 @@ function seCancela(c: Combate, a: Participante, t: TecnicaLanzada): boolean {
  */
 function corta(c: Combate, a: Participante, t: TecnicaLanzada, suya: TecnicaLanzada): "siempre" | "si lo desconcentra" | null {
   if (suya.choque && chocaComoNinjutsu(suya)) return null;
-  if ((suya.id === GOLPE_RAPIDO || interrumpe(suya)) && seCancela(c, a, t)) return "siempre";
+  const golpe = suya.id === GOLPE_RAPIDO && !!toca("Cortar un jutsu", "Interrumpir", { momento: ["En respuesta", "Al dar"], entablado: false, golpe: { id: suya.id } });
+  if ((golpe || interrumpe(suya)) && seCancela(c, a, t)) return "siempre";
   // El Tsūga o el Nikudan Sensha, aunque ya girara de antes (Ivan, 29-12-2026).
   if (interrumpe(suya) && t.taladro) return "siempre";
   return sePrepara(t) && (interrumpe(suya) || (dañoDe(suya) > 0 && !chocaComoNinjutsu(suya))) ? "si lo desconcentra" : null;
@@ -89,8 +91,10 @@ export function cancelarConGolpeRapido(
 
 /** Un Golpe Fuerte que ha dado sin que lo paren. */
 export function trasGolpeFuerte(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, defensa: Defensa, perdida: number): string | null {
-  if (t.id !== GOLPE_FUERTE || atq.entablado || defensa !== "ninguna" || perdida <= 0 || atq === obj) return null;
-  atq.trasGolpeFuerte = { contra: obj.nombre, hasta: c.turno + 1 };
+  if (t.id !== GOLPE_FUERTE || atq === obj) return null;
+  const f = toca(GOLPE_FUERTE, "Sumar efectos de Golpe sigiloso", { momento: defensa === "ninguna" && perdida > 0 ? ["Al dar", "Al dar limpio"] : "Al dar", entablado: !!atq.entablado, golpe: { id: t.id } });
+  if (!f) return null;
+  atq.trasGolpeFuerte = { contra: obj.nombre, hasta: hastaElTurno(f, c.turno)! };
   return `${obj.nombre} pierde de vista a ${atq.nombre} un instante: su siguiente ataque contra ${obj.nombre} es sigiloso (el motor tira el Sigilo solo).`;
 }
 

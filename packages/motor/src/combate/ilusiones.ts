@@ -32,6 +32,7 @@ import { distanciaEntre, type Punto } from "./posiciones.js";
 import { atributosEnCombate, buscarParticipante, ganaComparativa, normal, valorDe } from "./preparar.js";
 import { limpiarSinCausa } from "./sangre.js";
 import { desactivarMantenida } from "./tecnicas.js";
+import { toca } from "../tablas/momento.js";
 
 export const EN_ILUSION = "En una ilusión";
 /** No se mueve ni esquiva, pero sí actúa y bloquea. */
@@ -356,6 +357,9 @@ const OCUPAN = /^YAMA/;
 /** Bajo el control: mientras se mantenga; si no, este turno y el siguiente. */
 export function ponerControl(a: Participante, o: Participante, t: TecnicaLanzada | null, tipo: TipoResistencia): void {
   if (!t || tipo === "ilusion" || esControl(t) || t.id === "TERU103E") return;
+  // El Agarre, lo que diga su tabla.
+  const fila = t.id === "TAIJ003R" ? toca(t.id, "Inmovilización", { momento: "Al ganar", entablado: !!a.entablado, golpe: { id: t.id } }) : undefined;
+  if (fila === null) return;
   const nombre = tipo === "control_fisico" ? CONTROL_FISICO : BAJO_CONTROL;
   const seMantiene = mantiene(a, t.id);
   o.efectos = o.efectos.filter((e) => !(e.nombre === nombre && e.origen === t.id && e.lanzador === a.nombre));

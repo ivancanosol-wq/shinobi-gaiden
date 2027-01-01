@@ -104,6 +104,9 @@ export function esperaDeTabla(id: string): "turno siguiente" | "este turno" | nu
   return pregunta(id, "¿Cuántas veces?") === "1 vez por turno" ? "este turno" : null;
 }
 
+/** Su tabla dice «Ninguno» y «Sin tope»: se repite sin esperar. */
+export const sinEsperaDeTabla = (id: string): boolean => pregunta(id, "¿Cooldown?") === "Ninguno" && pregunta(id, "¿Cuántas veces?") === "Sin tope";
+
 /** Los datos del paréntesis de una técnica, como los da leerDatosTecnica. */
 export function datosDeTabla(id: string): { nivel: string; activacion: number | null; porTurno: number | null } | null {
   const t = tecnicaDeTabla(id);
@@ -128,11 +131,14 @@ export function comoEfecto(f: Pick<FilaTabla, "¿Qué efecto?">): string | null 
   return ["Lesión", "Mareo", "Empuje"].includes(que) ? `[${formula}] de ${que}` : null;
 }
 
+/** Lo que se aplica al usarla; lo de «Cada turno», «Al librarse»… lo hace el motor en su momento (momento.ts). */
+const vaConElGolpe = (f: FilaTabla): boolean => /^(Al lanzarla|Al dar|Al dar limpio|Al cruzarse|Mientras dure)( \+|$)/.test(f["¿Cuándo?"]);
+
 /** La línea de efecto de una técnica: lo suyo y, si es uno de los tres golpes, su comparativa del estado Entablado. */
 export function efectoDeTabla(id: string): string | null {
   const t = tecnicaDeTabla(id);
   if (!t) return null;
-  const suyos = t.efectos.flatMap((f) => comoEfecto(f) ?? []);
+  const suyos = t.efectos.filter(vaConElGolpe).flatMap((f) => comoEfecto(f) ?? []);
   const golpe = ENTABLADO.golpes.find((g) => g.id === id);
   if (golpe) suyos.push(`[${golpe.comparativa}] de Comparativa en Entablar Taijutsu`);
   return [...new Set(suyos)].join(", ");
@@ -149,7 +155,7 @@ export function parteDeTabla(id: string, que: string): string {
 const NOMBRE_DE_MEJORA: Record<string, string> = { "de Vida": "Daño", "a su comparativa": "Comparativa en entablar taijutsu", "de Fuerza": "Fuerza" };
 const comoMejora = (m: MejoraTabla) => {
   const { formula, que } = leerEfecto(m["¿Qué efecto?"]);
-  return { nombre: `[${formula}] ${NOMBRE_DE_MEJORA[que] ?? que}`, nivel: m.nivel === "Cero" ? "CERO" : m.nivel, coste: `${m.chakra} de Chakra`, efecto: comoEfecto(m) ?? "" };
+  return { nombre: `[${formula}] ${NOMBRE_DE_MEJORA[que] ?? que}`, nivel: m.nivel === "Cero" ? "CERO" : m.nivel, coste: `${m.chakra} de Chakra`, efecto: (vaConElGolpe(m) && comoEfecto(m)) || "" };
 };
 
 /** Las seis mejoras de la rama de una técnica, cada una en su sitio de la ficha. */

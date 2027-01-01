@@ -94,6 +94,7 @@ import { caerAlHueco, empezarACaer, fraseHueco, librarseDeLaCaida, recolocarse, 
 import type { Aleatorio } from "../dados.js";
 import { alturaDe, bordeEntre, enCupula, apoyoDe, asentar, desnivel, encimaDe, finalDeRuta, huecoEn, recortarRuta, rutaEntre, type Punto, type Ruta, paredCercana } from "./ruta.js";
 import { llevarPegados } from "./herramientas.js";
+import { metrosDeTabla } from "../tablas/momento.js";
 
 export type { Punto } from "./ruta.js";
 /** «suelo»: lo que un jutsu deja en el suelo (terreno.ts); ni tapa ni frena. «cupula»: cierra por todos lados a quien está dentro. */
@@ -1024,7 +1025,7 @@ export function noLlega(c: Combate, atq: Participante, obj: Participante, t: Tec
   if (max !== undefined) return distancia > max ? `${t.nombre} solo llega a ${max} metros y ${obj.nombre} está a ${distancia}.` : tapa(cupula);
   if (esCuerpoACuerpo(t) && !t.taladro && !(t.id === RYUHA_NO_CHUKEI && t.centroUsuario)) {
     // Dōka, Gomu: sus golpes se estiran 5 o 10 m (materiales.ts).
-    if (distancia > alcanceDeZanzo(atq) + Math.max(ALCANCE_CUERPO, alcanceDeGoma(atq), alcanceDeBubun(atq, t)) + (t.alcanceArma ?? 0)) return `${t.nombre} es cuerpo a cuerpo y ${obj.nombre} está a ${distancia} m: primero hay que acercarse (mover).`;
+    if (distancia > alcanceDeZanzo(atq) + Math.max(metrosDeTabla(t.id) ?? ALCANCE_CUERPO, alcanceDeGoma(atq), alcanceDeBubun(atq, t)) + (t.alcanceArma ?? 0)) return `${t.nombre} es cuerpo a cuerpo y ${obj.nombre} está a ${distancia} m: primero hay que acercarse (mover).`;
     // Los muros de jutsu también paran los golpes (terreno.ts).
     const muro = enVuelo(atq) ? null : obstaculoEntre(c, atq.pos, obj.pos, (e) => !rompible(e) || pasa(e));
     return tapa(muro ?? cupula);

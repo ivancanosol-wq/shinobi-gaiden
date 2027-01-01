@@ -57,8 +57,9 @@ import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
 import { tirarDado, type Aleatorio } from "../dados.js";
 import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../pasivas.js";
-import { AGARRE, DAGEKI, prepararManiobra } from "./maniobras.js";
-import { esperaDeTabla } from "../tablas/lector.js";
+import { AGARRE, prepararManiobra } from "./maniobras.js";
+import { esperaDeTabla, sinEsperaDeTabla } from "../tablas/lector.js";
+import { toca } from "../tablas/momento.js";
 import { DOMINIO, MIMESIS, NAIZAI, amputar, gastarFuentes, lanzarPorLaBoca, motivoBoca, motivoFuentes, yaPorLaBoca } from "./manos.js";
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
@@ -527,8 +528,8 @@ export function registrarTecnica(
     !esOrdenDelTerreno(t) &&
     !seRepara(t.id) &&
     !declaradaIgnoraCooldown(p, t.id, con) &&
-    !t.finta &&
-    t.id !== DAGEKI &&
+    !(t.finta && (p.entablado || toca("TAIJ102E", "Quitar cooldown de Golpe Rápido", { momento: "Al lanzarla", entablado: false }))) &&
+    !sinEsperaDeTabla(t.id) &&
     // BUKI101B: «como el Bukijutsu usa armas con munición, no tiene cooldown entre turnos».
     normal(t.naturaleza).trim() !== "bukijutsu" &&
     // Kōri Shunpō: «no tiene cooldown y puede repetirse cuantas veces haga falta».

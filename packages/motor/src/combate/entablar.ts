@@ -14,9 +14,10 @@ import { dañoDe } from "./medidores.js";
 import { motivoNoEntabla } from "./ninken.js";
 import { atributosEnCombate, buscarParticipante, modDe, valorDe } from "./preparar.js";
 import { ENTABLADO } from "../tablas/entablado.js";
-import { formulaDeTabla } from "../tablas/lector.js";
-import { AGARRE, UKE, pararConUke, siguienteEsSigilosa } from "./maniobras.js";
-import { desactivarMantenida, reglasDe } from "./tecnicas.js";
+import { comoEfecto } from "../tablas/lector.js";
+import { aQuien, conMatiz, formulaDeFila, hastaElTurno, metrosMinimos, toca } from "../tablas/momento.js";
+import { AGARRE, ENTABLAR, ICHI_NI, KENSEI, SEKKO, UCHI, UKE, ZUTSU, pararConUke, siguienteEsSigilosa } from "./maniobras.js";
+import { desactivarMantenida } from "./tecnicas.js";
 import { derribarAlPasar, terrenoDe } from "./gigante.js";
 import { finalDeRuta, recortarRuta } from "./ruta.js";
 import { cupulaEntre, distanciaEntre, metrosPorSegundo, rutaDe } from "./posiciones.js";
@@ -62,6 +63,7 @@ export function entablarTaijutsu(
     if (p.cooldowns[COOLDOWN_ENTABLAR]) return { motivo: `${p.nombre} rompió un entablado y no puede entablar hasta el turno siguiente (normas 13.5).` };
     if (p.entablado && p.entablado.toLowerCase() !== (p === a ? b : a).nombre.toLowerCase()) return { motivo: `${p.nombre} ya tiene entablado el Taijutsu con ${p.entablado}.` };
   }
+  if (!toca(ENTABLAR, "Entablar", { momento: "Al cruzarse", entablado: !!a.entablado })) return { motivo: "Esos dos golpes no entablan Taijutsu (su tabla)." };
   const pend = (c.pendientes ?? []).find((x) => x.atacante === a.nombre && x.tecnica === a.ultima);
   const otro = a.entablado ? null : motivoBlanco(c, a, b.nombre, pend);
   if (otro) return { motivo: otro };
@@ -72,7 +74,8 @@ export function entablarTaijutsu(
   let acerca = "";
   if (c.mapa && a.pos && b.pos) {
     const d = distanciaEntre(a.pos, b.pos);
-    const alcance = Math.max(2, metrosPorSegundo(a, c));
+    const avanza = toca(ENTABLAR, "Avanzar", { momento: "Al cruzarse", entablado: !!a.entablado });
+    const alcance = Math.max(metrosMinimos(ENTABLAR), avanza ? metrosPorSegundo(a, c) : 0);
     if (d > alcance + 0.05) return { motivo: `${b.nombre} está a ${redondo(d)} m de ${a.nombre}: fuera de su alcance para entablar (${redondo(alcance)} m, Velocidad/2; normas 13.5).` };
     const cupula = cupulaEntre(c, a.pos, b.pos);
     if (cupula) return { motivo: `${cupula.nombre} separa a ${a.nombre} de ${b.nombre}: no pueden entablar.` };
@@ -96,7 +99,11 @@ export function entablarTaijutsu(
   const paraA = para(a, ta, b, tb);
   const paraB = para(b, tb, a, ta);
   const paradas = [paraA, paraB].filter((x) => x !== null).map((x) => `${x.frase}. `).join("");
-  const deUke = (p: Participante) => suma(p, formulaDeTabla(UKE, "a su comparativa"));
+  // Su ventaja, solo «Al defenderse».
+  const deUke = (p: Participante) => {
+    const f = toca(UKE, "a su comparativa", { momento: "Al defenderse", entablado: true });
+    return f ? suma(p, formulaDeFila(f)) : 0;
+  };
   const comp = (p: Participante, t: TecnicaLanzada, parado: boolean) => valorDe(t.efectos, /^de comparativa en entablar taijutsu$/) - (t.uke && !parado ? deUke(p) : 0);
   const misma = ta.id === tb.id;
   // Con el mismo golpe no cuentan las mejoras de comparativa; la ventaja de Uke Nagashi, sí.
@@ -128,27 +135,31 @@ export function entablarTaijutsu(
   const suya = gana === a ? tb : ta;
   // El golpe que gana ya estaba parado: no llega. Si los dos pararon, lo que llega es el contraataque.
   if ((gana === a ? paraB : paraA) && !(gana === a ? paraA : paraB)) return { resumen: `${acerca}${texto}: el contraataque no entra, y el golpe de ${gana.nombre} ya estaba parado.`, daño: 0, receptor: null, efectos: [], comparativas };
+  // Parar le deja contraatacar si su tabla encadena ahí el Golpe Rápido.
+  if ((gana === a ? paraA : paraB) && !toca(UKE, "Encadenar Golpe Rápido", { momento: "Al defenderse", entablado: true })) return { resumen: `${acerca}${texto}: ${gana.nombre} para el golpe y no contraataca.`, daño: 0, receptor: null, efectos: [], comparativas };
   if (t.finta) {
-    siguienteEsSigilosa(gana, "Kensei No Mōi", c.turno);
-    return { resumen: `${acerca}${texto}: gana ${gana.nombre}, pero era una finta (Kensei No Mōi): no hace daño y su acción inmediata es sigilosa. Si quiere, puede romper ahora el entablado (accion «romper»).`, daño: 0, receptor: null, efectos: [], comparativas };
+    const f = toca(KENSEI, "Sumar efectos de Golpe sigiloso", { momento: "Al ganar", entablado: true, golpe: { id: t.id } });
+    if (f) siguienteEsSigilosa(aQuien(f, gana, pierde), "Kensei No Mōi", hastaElTurno(f, c.turno)!);
+    const rompe = toca(KENSEI, "Quitar Entablado", { momento: "Al ganar", entablado: true, golpe: { id: t.id } });
+    return { resumen: `${acerca}${texto}: gana ${gana.nombre}, pero era una finta (Kensei No Mōi): no hace daño${f ? " y su acción inmediata es sigilosa" : ""}.${rompe ? " Si quiere, puede romper ahora el entablado (accion «romper»)." : ""}`, daño: 0, receptor: null, efectos: [], comparativas };
   }
   const uke = (gana === a ? paraB : paraA) ? null : pararConUke(c, pierde, suya, t, daño(gana, t));
   const d = uke ? uke.daño : daño(gana, t);
-  // Kansetsu Uchi (TAIJ203E): su Golpe Fuerte ganado con ventaja y directo causa además Lesión.
+  // Kansetsu Uchi (TAIJ203E): su Golpe Fuerte ganado con ventaja y limpio causa además Lesión.
   const conVentaja = VENCE_A[t.id] === (gana === a ? tb : ta).id || (gana === a ? ventajaA : ventajaB);
-  const extraEsp = conVentaja
-    ? reglasDe(gana).flatMap((r) => (r.regla.entablarConVentaja?.maniobra === t.id ? efectosDe(r.regla.entablarConVentaja.añade, atributosEnCombate(gana), t.nivel) : []))
-    : [];
+  const filaUchi = gana.especialidades?.includes(UCHI) ? toca(UCHI, "Lesión", { momento: uke ? "Al dar" : ["Al dar", "Al dar limpio"], entablado: true, ventaja: conVentaja, golpe: { id: t.id } }) : null;
+  const extraEsp = filaUchi ? efectosDe(comoEfecto(filaUchi)!, atributosEnCombate(gana), t.nivel) : [];
   // Zutsū Uchi solo vale fuera del entablado: si el golpe acaba en uno, no marea.
-  const efectos = efectosAlCuerpo([...(t.cabeza ? t.efectos.filter((e) => !/mareo/i.test(e.tipo)) : t.efectos), ...extraEsp], t.id);
+  const efectos = efectosAlCuerpo([...(t.cabeza && !toca(ZUTSU, "Mareo", { momento: ["Al dar", "Al dar limpio"], entablado: true, golpe: { id: t.id } }) ? t.efectos.filter((e) => !/mareo/i.test(e.tipo)) : t.efectos), ...extraEsp], t.id);
   if (t.id === "TAIJ003R") {
     // Sekkō Inyō: un sello en vez de la ventaja.
-    if (t.sello) gana.sellos = (gana.sellos ?? 0) + 1;
-    else gana.ventajaEntablado = true;
+    const sello = t.sello ? toca(SEKKO, "Acumular de Sellos", { momento: "Al ganar", entablado: true, golpe: { id: t.id } }) : null;
+    if (sello) gana.sellos = (gana.sellos ?? 0) + suma(gana, formulaDeFila(sello));
+    if (!sello || !conMatiz(sello, "En lugar de Ventaja en comparativa")) gana.ventajaEntablado = true;
     pierde.agarradoPor = gana.nombre;
     pierde.agarradoHasta = c.turno + 1;
   }
-  if (t.id === "TAIJ001R") gana.trasRapido = pierde.nombre;
+  if (toca(ICHI_NI, "Encadenar Golpe Fuerte", { momento: "Al ganar", entablado: true, golpe: { id: t.id } })) gana.trasRapido = pierde.nombre;
   const res = conCritico({
     resumen: `${acerca}${texto}: gana ${gana.nombre}${uke ? `; ${uke.frase}` : d ? ` y hace ${d} de daño` : ""}${t.id === "TAIJ003R" ? `; tiene agarrado a ${pierde.nombre} (${t.sello ? `Sekkō Inyō: ${gana.sellos} sello${gana.sellos! > 1 ? "s" : ""}, sin la ventaja` : "ventaja en la siguiente maniobra"}; no puede romper el entablado hasta que acabe el turno siguiente)` : ""}.`,
     daño: d,

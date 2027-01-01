@@ -47,6 +47,7 @@ import { atacarMuro, chocarConMuros, marcarTerreno, moverTerreno, objetivoMuro, 
 import { contraArmas, dañoSegunMaterial } from "./materiales.js";
 import { devolverGoma, esGoma, reflejoDeGoma } from "./goma.js";
 import { empujeHastaFuera, evadeComoGato, marcarConTenrou } from "./clanes-npc.js";
+import { toca } from "../tablas/momento.js";
 import { avanzarConElRival, trasManiobra } from "./maniobras.js";
 import { alBloquear, alcanceDeEsquiva, desaparecer, esquivaLoOculto, menosEmpuje, potencialMaximo, quienLoProtege, reaccionarAlSigilo, suavizar, trasBloquear } from "./defensas.js";
 import { cancelarConGolpeRapido, sigiloDelGolpe, trasGolpeFuerte } from "./golpes.js";
@@ -1730,7 +1731,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
   // Normas 14: el daño de un Diminuto se calcula al 50 %.
   const daño = atq.tamano === "diminuto" ? Math.floor(bruto / 2) : bruto;
   // Zutsū Uchi: con cualquier defensa por medio, el golpe no llega limpio a la cabeza.
-  const suyosT = t.cabeza && defensa !== "ninguna" ? t.efectos.filter((e) => !/mareo/i.test(e.tipo)) : t.efectos;
+  const suyosT = t.cabeza && !toca("TAIJ201E", "Mareo", { momento: defensa === "ninguna" ? ["Al dar", "Al dar limpio"] : "Al dar", entablado: false, golpe: { id: t.id } }) ? t.efectos.filter((e) => !/mareo/i.test(e.tipo)) : t.efectos;
   const efectos = conKugiri(atq, obj, t, efectosAlCuerpo([...suyosT, ...efectosPorPosicion(t, pos, daño)], t.id, atq.mantenidas.some((m) => m.id === t.id) ? atq.nombre : undefined));
   efectos.push(...efectosDeParo(t, sangra(obj)));
   if (atq.marca) {

@@ -8,7 +8,8 @@
  * terreno, sigilo de escena, objetos únicos) lo sigue llevando el narrador.
  */
 
-import { chakraDeTabla, parteDeTabla } from "./tablas/lector.js";
+import { chakraDeTabla, comoEfecto, leerEfecto, tecnicaDeTabla } from "./tablas/lector.js";
+import { conMatiz, pideEntablado, vaConDeTabla } from "./tablas/momento.js";
 
 /** A qué técnicas afecta: por ID, por naturaleza o por un efecto que ya lleven. */
 export interface CondicionEsp {
@@ -77,7 +78,6 @@ export interface ReglaEspecialidad {
   /** Puede aplicar las mejoras de la rama de esta técnica a otras que cumplan la condición. */
   mejorasDe?: { tecnica: string; cond: CondicionEsp };
   /** Golpe ganado en Entablar Taijutsu con ventaja (piedra, papel o tijera o Agarre previo). */
-  entablarConVentaja?: { maniobra: string; añade: string };
   /** Las llamas de sus técnicas que causan Quemadura se quedan en el sitio tantos turnos (Enryūka). */
   zonaEnLlamas?: string;
   /** Senjutsu (normas 10.1). */
@@ -86,11 +86,32 @@ export interface ReglaEspecialidad {
 
 const TAIJUTSU = { naturalezas: ["Taijutsu"] };
 
+/**
+ * Una especialidad de Taijutsu que se declara con un golpe: cuál, si pide estar entablado, su Chakra y lo que suma, de
+ * su tabla. `despues`: con el golpe que entabla aún no se sabe, y se mira al resolverlo. `parte`: el número que va con él.
+ */
+function deTaijutsu(id: string, { despues, parte }: { despues?: true; parte?: string } = {}): ReglaEspecialidad {
+  return {
+    get alDeclarar() {
+      const pide = despues ? null : pideEntablado(id);
+      const repite = tecnicaDeTabla(id)!.efectos.find((f) => f["¿Qué efecto?"].startsWith("Encadenar Golpe Rápido") && conMatiz(f, "Solo mejoras"));
+      const f = parte ? tecnicaDeTabla(id)!.efectos.find((x) => leerEfecto(x["¿Qué efecto?"]).que === parte && /^Al (dar|dar limpio|defenderse)$/.test(x["¿Cuándo?"])) : undefined;
+      const coste = chakraDeTabla(id);
+      return {
+        cond: { ids: [vaConDeTabla(id)!.id], ...(pide === true ? { enEntablado: true } : pide === false ? { fueraDeEntablado: true } : {}) },
+        ...(repite ? { sinDañoBase: true, ignoraCooldown: true } : {}),
+        ...(f ? { añade: comoEfecto(f)! } : {}),
+        ...(coste ? { coste } : {}),
+      };
+    },
+  };
+}
+
 export const REGLAS_ESPECIALIDAD: Record<string, ReglaEspecialidad> = {
   // --- Academia ---
   // Los números de Taijutsu salen de su tabla (tablas/lector.ts; Ivan, 31-12-2026).
-  // Kansetsu Uchi: Golpes Fuertes con ventaja y directos causan Lesión.
-  TAIJ203E: { entablarConVentaja: { maniobra: "TAIJ002R", añade: parteDeTabla("TAIJ203E", "Lesión") } },
+  // Kansetsu Uchi, pasiva: la aplica entablar.ts, con su tabla.
+  TAIJ203E: {},
   // Genjutsus (ilusiones.ts; Ivan, 25-12-2026)
   YIN101E: { alDeclarar: { cond: { ids: ["YIN001R"] }, añade: "[MCCKx5] de Rango" } },
   YIN103E: { alDeclarar: { cond: { ids: ["YIN001R"] } } },
@@ -100,15 +121,15 @@ export const REGLAS_ESPECIALIDAD: Record<string, ReglaEspecialidad> = {
   RESI303E: { alDeclarar: { cond: { ids: ["RESI003R"] } } },
   // Las maniobras de Taijutsu, en combate/maniobras.ts. Uke Nagashi: para la ofensiva y contraataca con ventaja.
   // Se declara también con el golpe con el que entabla: hasta resolverlo no se sabe, y sin entablado no hace nada.
-  TAIJ101E: { alDeclarar: { cond: { ids: ["TAIJ001R"] }, añade: parteDeTabla("TAIJ101E", "a su comparativa") } },
+  TAIJ101E: deTaijutsu("TAIJ101E", { despues: true, parte: "a su comparativa" }),
   // Rensoku Dageki: Golpes Rápidos encadenados fuera del entablado, sin daño base, con Empuje.
-  TAIJ103E: { alDeclarar: { cond: { ids: ["TAIJ001R"], fueraDeEntablado: true }, sinDañoBase: true, añade: parteDeTabla("TAIJ103E", "Empuje"), ignoraCooldown: true } },
+  TAIJ103E: deTaijutsu("TAIJ103E", { parte: "Empuje" }),
   // Kensei No Mōi, Ichi-Ni y Sekkō Inyō: finta, golpe que sigue a otro y sellos en los Agarres.
-  TAIJ102E: { alDeclarar: { cond: { ids: ["TAIJ001R"] } } },
-  TAIJ202E: { alDeclarar: { cond: { ids: ["TAIJ002R"], enEntablado: true } } },
-  TAIJ301E: { alDeclarar: { cond: { ids: ["TAIJ003R"] } } },
+  TAIJ102E: deTaijutsu("TAIJ102E"),
+  TAIJ202E: deTaijutsu("TAIJ202E"),
+  TAIJ301E: deTaijutsu("TAIJ301E", { despues: true }),
   // Zutsū Uchi: el Golpe Fuerte a la cabeza, pagando los dos costes.
-  TAIJ201E: { alDeclarar: { cond: { ids: ["TAIJ002R"], fueraDeEntablado: true }, añade: parteDeTabla("TAIJ201E", "Mareo"), coste: chakraDeTabla("TAIJ201E") } },
+  TAIJ201E: deTaijutsu("TAIJ201E", { parte: "Mareo" }),
   // Kōgeki Sakidori: Choque también contra Taijutsu y armas (combate/choque.ts).
   DEFE301E: {},
   // Ippan No Chikara: en su primer elemento, ventaja también contra ese mismo elemento.
