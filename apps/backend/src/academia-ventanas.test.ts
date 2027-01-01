@@ -266,6 +266,18 @@ describe('Especialidades de Taijutsu en las ventanas', () => {
     expect(s.yo.acciones).toBe(1); // el golpe y la defensa, en la misma acción
   });
 
+  it('mismo golpe y empate: se anulan los dos (Ivan, 1-1-2027)', async () => {
+    const s = await mesa([], { antes: false });
+    s.yami.atributos = { ...s.yo.atributos };
+    for (const id of ['TAIJ001R', 'TAIJ002R', 'TAIJ003R']) {
+      delete s.c.enCurso;
+      s.yo.acciones = s.yami.acciones = 0;
+      const visto = await juega(s, [await lanza(s, id)], [], { acciones: [{ segundo: 1, herramienta: 'tecnica_npc', entrada: { npc: 'Yami', id, mejoras: [] }, objetivo: 'Hinoka' }], defensas: [] });
+      expect(visto.join(' '), id).toMatch(/empatáis y se anulan/);
+    }
+    expect([s.yo.vida, s.yami.vida, s.yo.agarradoPor ?? null, s.yami.agarradoPor ?? null]).toEqual([5000, 5000, null, null]);
+  });
+
   it('lo mismo cuando el turno se juega entero de una vez: el narrador puede seguir con Ichi-Ni', async () => {
     const s = await mesa();
     planearPJ(s.c, { reacciones: [], acciones: [await lanza(s, 'TAIJ001R', { con: [{ id: 'TAIJ103E', veces: 2 }, { id: 'TAIJ202E' }] })] });
