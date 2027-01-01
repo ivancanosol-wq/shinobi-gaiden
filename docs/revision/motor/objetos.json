@@ -670,8 +670,28 @@
      {
       "¿Cuándo?": "Al dar",
       "¿De qué?": "Esta",
+      "¿Qué efecto?": "Sangrado [MDESx2]",
+      "¿Con qué matiz?": "Acumulable",
+      "¿Para qué sirve?": "Ataque",
+      "¿A quién?": "Enemigos",
+      "¿Qué estado da?": "Sangrando",
+      "¿Hasta cuándo?": "Lo dice el estado"
+     },
+     {
+      "¿Cuándo?": "Al dar",
+      "¿De qué?": "Esta",
       "¿Qué efecto?": "Lesión [MFUEx2]",
       "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Ataque",
+      "¿A quién?": "Enemigos",
+      "¿Qué estado da?": "Lesionado",
+      "¿Hasta cuándo?": "Lo dice el estado"
+     },
+     {
+      "¿Cuándo?": "Al dar",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Lesión [MFUEx2]",
+      "¿Con qué matiz?": "Acumulable",
       "¿Para qué sirve?": "Ataque",
       "¿A quién?": "Enemigos",
       "¿Qué estado da?": "Lesionado",
@@ -1060,8 +1080,28 @@
      {
       "¿Cuándo?": "Al dar",
       "¿De qué?": "Esta",
+      "¿Qué efecto?": "Sangrado [MDESx3]",
+      "¿Con qué matiz?": "Acumulable",
+      "¿Para qué sirve?": "Ataque",
+      "¿A quién?": "Enemigos",
+      "¿Qué estado da?": "Sangrando",
+      "¿Hasta cuándo?": "Lo dice el estado"
+     },
+     {
+      "¿Cuándo?": "Al dar",
+      "¿De qué?": "Esta",
       "¿Qué efecto?": "Lesión [MFUEx2]",
       "¿Con qué matiz?": "Ninguno",
+      "¿Para qué sirve?": "Ataque",
+      "¿A quién?": "Enemigos",
+      "¿Qué estado da?": "Lesionado",
+      "¿Hasta cuándo?": "Lo dice el estado"
+     },
+     {
+      "¿Cuándo?": "Al dar",
+      "¿De qué?": "Esta",
+      "¿Qué efecto?": "Lesión [MFUEx2]",
+      "¿Con qué matiz?": "Acumulable",
       "¿Para qué sirve?": "Ataque",
       "¿A quién?": "Enemigos",
       "¿Qué estado da?": "Lesionado",

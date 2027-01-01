@@ -351,7 +351,9 @@
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Al dar | Esta | Sangrado [MDESx2] | Ninguno | Ataque | Enemigos | Sangrando | Lo dice el estado |
+| Al dar | Esta | Sangrado [MDESx2] | Acumulable | Ataque | Enemigos | Sangrando | Lo dice el estado |
 | Al dar | Esta | Lesión [MFUEx2] | Ninguno | Ataque | Enemigos | Lesionado | Lo dice el estado |
+| Al dar | Esta | Lesión [MFUEx2] | Acumulable | Ataque | Enemigos | Lesionado | Lo dice el estado |
 
 ### Cadenas de las Espadas Kunai · Acción
 
@@ -558,7 +560,9 @@
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Al dar | Esta | Sangrado [MDESx3] | Ninguno | Ataque | Enemigos | Sangrando | Lo dice el estado |
+| Al dar | Esta | Sangrado [MDESx3] | Acumulable | Ataque | Enemigos | Sangrando | Lo dice el estado |
 | Al dar | Esta | Lesión [MFUEx2] | Ninguno | Ataque | Enemigos | Lesionado | Lo dice el estado |
+| Al dar | Esta | Lesión [MFUEx2] | Acumulable | Ataque | Enemigos | Lesionado | Lo dice el estado |
 
 ### Cadenas de Ōishi no ha · Acción
 

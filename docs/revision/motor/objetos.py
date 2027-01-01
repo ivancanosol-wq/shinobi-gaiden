@@ -45,7 +45,7 @@ SECCION = [
  o('Arco y Flechas','Arma',MANO+' y Bloqueo',M,'2','1','1',NADA,[f('Romper [Todo]',sirve='Ninguna',estado='Roto',hasta='El combate')]),
  o('Bō',A,MANO+' y '+PUNO,M,'2','1','2',NADA,[les('MFUEx2')],suma='[MDESx1]'),
  o('Espada Kunai',AC,MANO,M,'2','2','1',NADA,[sang('MDESx2'),les('MFUEx2')]),
- o('Espadas Kunai',AC,MANO3,M,'3','1','2',NADA,[sang('MDESx2'),les('MFUEx2')]),
+ o('Espadas Kunai',AC,MANO3,M,'3','1','2',NADA,[sang('MDESx2'),sang('MDESx2','Acumulable'),les('MFUEx2'),les('MFUEx2','Acumulable')]),
  o('Cadenas de las Espadas Kunai','Arma',MANO+' y Combinar objetos',M,'1','1','1',NADA,[f('Unir Arma')],suma='[MDESx2]'),
  o('Hoz',AC,MANO,M,'1','1','1',NADA,[sang('MDESx2'),les('MFUEx2')]),
  o('Kanabō no Samehada',A,MANO3,M,'3','1','1',NADA,[dano('MFUEx3'),les('MFUEx3')],suma='[MDESx1]'),
@@ -53,7 +53,7 @@ SECCION = [
  o('Nudillera Kunai',AC,PUNO,M,'1','1','1',NADA,[sang('MDESx2'),les('MFUEx2')]),
  o('Tantō',AC,MANO,M,'1','1','1',NADA,[sang('MDES+MFUE'),les('MDESx2')]),
  o('Ōishi no ha: una espada',AC,MANO,M,'2','2','1',NADA,[sang('MDESx3'),les('MFUEx2')]),
- o('Ōishi no ha',AC,MANO3,M,'3','1','2',NADA,[sang('MDESx3'),les('MFUEx2')]),
+ o('Ōishi no ha',AC,MANO3,M,'3','1','2',NADA,[sang('MDESx3'),sang('MDESx3','Acumulable'),les('MFUEx2'),les('MFUEx2','Acumulable')]),
  o('Cadenas de Ōishi no ha','Arma',MANO+' y Combinar objetos',M,'1','1','1',NADA,[f('Unir Arma')],suma='[MDESx2]'),
  o('Chakura Tō - Kōketsu',AC+', Daño por Turno',MANO+' y '+PUNO,M,'2','1','0',NADA,[sang('MDESx2'),f('Infección [Salud que quita su Sangrado]','Ninguno','Ataque',E,'Infectado','Lo dice el estado','Cada turno'),f('Permitir Sellos',cuando='Siempre',hasta='Siempre')]),
  o('Kareriroru Tate','Arma, Defensa',MANO+' y Bloqueo',M,'1','1','0',NADA,[
