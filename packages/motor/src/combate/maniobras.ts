@@ -50,6 +50,8 @@ export const ICHI_NI = "TAIJ202E";
 export const SEKKO = "TAIJ301E";
 export const DAGEKI = "TAIJ302E";
 export const KOSOKU = "TAIJ303E";
+/** Lo que se hace con alguien ya agarrado, sin gastar acción. */
+export const DEL_AGARRE = [DAGEKI, KOSOKU];
 /** De más, la Lesión de Kansetsu Dageki es definitiva: «más de 35» en su tabla. */
 const LESION_DEFINITIVA = Number(/\d+/.exec(condicionDeTabla(DAGEKI, "Lesión"))![0]);
 

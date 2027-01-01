@@ -111,6 +111,7 @@ import {
   SE_LANZAN_GRATIS,
   motivoKawarimi,
   motivoManiobra,
+  DEL_AGARRE,
   vaConOtra,
   conChoBubun,
   costeRedistribuido,
@@ -399,7 +400,8 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     const cargando = yo ? motivoCargando(yo, id, naturaleza) : null;
     if (cargando) return { motivo: cargando };
     const maniobra = yo ? (motivoManiobra(c, yo, id, []) ?? (torpe(yo) ? motivoNoActua(yo, naturaleza) : null)) : null;
-    if (maniobra) return { motivo: maniobra };
+    // Kansetsu Dageki y Kōsoku Shime, segundo a segundo: puede haberlo agarrado para entonces, y se mira en su segundo.
+    if (maniobra && !(c.iniciativas && DEL_AGARRE.includes(id) && !(yo && torpe(yo)))) return { motivo: maniobra };
     const aparte = yo ? (motivoTsuga(c, yo, id) ?? motivoCuatroPatas(yo, id) ?? motivoSellos(yo, { id, naturaleza }, [], c.turno) ?? motivoSanpo(c, yo, id)) : null;
     if (aparte) return { motivo: aparte };
     const m = yo && !(id === 'JIKI302E' && puedeTaiso(c, yo)) ? motivoCooldown(yo, id, c) : null;

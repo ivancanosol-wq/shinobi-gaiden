@@ -19,7 +19,7 @@ async function mesa(esp: string[] = Object.values(DE).flat(), mas: Parameters<ty
   return s;
 }
 const opciones = (s: Sala): Promise<OpcionesDeTurno> => opcionesDeTurno(s.ficha as never, s.c, rutaDocs);
-async function lanza(s: Sala, id: string, mas: { con?: ConPedido[]; contra?: string; mejoras?: number[] } = {}): Promise<LanzaPlan> {
+async function lanza(s: Sala, id: string, mas: { con?: ConPedido[]; contra?: string; mejoras?: number[]; variante?: string } = {}): Promise<LanzaPlan> {
   const t = lanzarDelPlan(await opciones(s), { id, ...mas });
   if ('motivo' in t) throw new Error(t.motivo);
   return t;
@@ -191,6 +191,24 @@ describe('Especialidades de Taijutsu en las ventanas', () => {
     const dentro = await juega(n, [await lanza(n, 'TAIJ002R', { con: [{ id: 'TAIJ201E' }] })], [], { acciones: [], defensas: [] });
     expect(dentro.join(' ')).toMatch(/Zutsū Uchi no sale: seguís entablados/);
     expect(n.yami.vida).toBeLessThan(5000 - 37);
+  });
+
+  it('Agarre, Kōsoku Shime y Kansetsu Dageki en el mismo turno: van detrás del Agarre, sin gastar acción', async () => {
+    const s = await mesa();
+    s.yami.atributos.FUE = 10;
+    const van = [await lanza(s, 'TAIJ003R'), await lanza(s, 'TAIJ303E'), await lanza(s, 'TAIJ302E', { variante: 'Brazo' })];
+    const visto = await juega(s, van);
+    expect(visto.join(' ')).toMatch(/Tu Kōsoku Shime: a Yami le causa Lesión/);
+    expect(s.yo.acciones).toBe(1);
+    expect(s.yo.torsion).toBeTruthy();
+    expect(s.yami.vida).toBe(5000 - 37);
+    // Si se resiste, no salen ni se pagan.
+    const n = await mesa();
+    n.yami.atributos.FUE = 200;
+    const antes = n.yo.chakra;
+    const no = await juega(n, [await lanza(n, 'TAIJ003R'), await lanza(n, 'TAIJ303E')]);
+    expect(no.join(' ')).toMatch(/Kōsoku Shime no sale/);
+    expect(antes - n.yo.chakra).toBe(35);
   });
 
   it('un rival usa sus especialidades de Taijutsu: Ichi-Ni, Rensoku Dageki y Uke Nagashi', async () => {

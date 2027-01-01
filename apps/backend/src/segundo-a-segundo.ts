@@ -31,7 +31,9 @@ import {
   ID_MARCAR,
   contraQuienes,
   esperarHasta,
+  DEL_AGARRE,
   MANIOBRAS,
+  motivoManiobra,
   golpesDeCadena,
   OCULTARSE,
   interrumpe,
@@ -105,6 +107,7 @@ const conSegundo = (a: AccionDeNpc): Record<string, unknown> =>
 const repiteGolpe = (plan: PlanDeNpc, a: AccionDeNpc): boolean =>
   MANIOBRAS.includes(String(a.entrada.id)) && plan.acciones.some((x) => x.segundo < a.segundo && x.entrada.id === a.entrada.id && autorDe(x) === autorDe(a));
 
+const AGARRE = 'TAIJ003R';
 const RENSOKU = 'TAIJ103E';
 const ICHI_NI = 'TAIJ202E';
 const UKE_NAGASHI = 'TAIJ101E';
@@ -480,7 +483,13 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
       sucesos.push(`Kage Shuriken no sale: ${no ?? textoALaVista(c, (salio as { motivo: string }).motivo)}`);
     }
   }
-  for (const t of limpio.acciones ?? []) if (!(chocaCon && t.id === ID_CHOQUE && !t.clon)) await lanzarSuya(t, false);
+  /** Kansetsu Dageki o Kōsoku Shime cuando aún no lo tiene agarrado: justo detrás del Agarre, del que forman parte. */
+  const trasAgarrar: LanzaPlan[] = [];
+  for (const t of limpio.acciones ?? []) {
+    if (chocaCon && t.id === ID_CHOQUE && !t.clon) continue;
+    if (!t.clon && DEL_AGARRE.includes(t.id) && motivoManiobra(c, pj, t.id, [])) trasAgarrar.push(t);
+    else await lanzarSuya(t, false);
+  }
   const lanzado: { autor: Participante; t: NonNullable<Participante['ultima']> }[] = [];
   const deNpc = async (a: AccionDeNpc, npc: string): Promise<void> => {
     const antes = c.ultimoAtaque;
@@ -546,6 +555,7 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
       // Un choque que sigue empujando se decide el turno que viene.
       if (x.forcejeo) salta.push(x);
       // Si han entablado, el que se resolvía puede ser el del rival.
+      if (x.atacante === pj.nombre && x.tecnica.id === AGARRE) await delAgarre(contra);
       if (cadenas.has(x.atacante) && x.tecnica.id === 'TAIJ001R') await encadenar(x.atacante, contra);
       if (cadenas.has(contra) && buscarParticipante(c, contra)?.entablado === x.atacante) await encadenar(contra, x.atacante);
       continue;
@@ -572,6 +582,21 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
   if (s < SEGUNDOS) for (const p of c.participantes) if (p.aturdido && !antesAturdido.has(p.nombre)) visto(p, p.esPJ ? 'Estás aturdido: no haces nada más este turno.' : `${p.nombre} está aturdido: no hace nada más este turno.`);
 
   /** Tras el Golpe Rápido, en la misma acción: Rensoku Dageki si no han entablado, Ichi-Ni si ha dado al entablar (maniobras.ts). */
+  /** Lanza lo que va con el Agarre, si ya lo tiene agarrado. */
+  async function delAgarre(contra: string): Promise<void> {
+    for (const t of trasAgarrar.splice(0)) {
+      const antes = c!.ultimoAtaque;
+      const no = motivoManiobra(c!, pj!, t.id, []);
+      if (no) sucesos.push(`${t.nombre} no sale: ${textoALaVista(c!, no)}`);
+      if (no) continue;
+      pj!.enElSegundo = s;
+      const salio = await lanzarSuya(t, false);
+      delete pj!.enElSegundo;
+      if (!salio || c!.ultimoAtaque === antes) continue;
+      ultimoDe(pj!.nombre)!.contra = contra;
+    }
+  }
+
   async function encadenar(quien: string, contra: string): Promise<void> {
     const va = cadenas.get(quien)!;
     const p = buscarParticipante(c!, quien);
@@ -664,7 +689,8 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
       const r = await usar('resolver_ataque', { atacante: x.atacante, objetivo: contra, defensa, tecnica: x.tecnica.id, ...(seVa ? { hacia: `${seVa.x}, ${seVa.y}` } : {}) }, `${que}, ${defensa === 'ninguna' ? 'sin defenderse' : defensa}`, true);
       if (r.ok) {
         const pierde = o ? Math.max(0, vida - o.vida) : 0;
-        const como = r.r.empate === true ? 'chocan y se paran' : pierde ? (o?.esPJ ? `te quita ${pierde} de Vida` : `le da a ${nombre}`) : x.forcejeo ? 'chocan y siguen empujando' : defensa === 'esquiva' ? `${nombre} lo esquiva` : defensa === 'bloqueo' ? `${nombre} lo bloquea` : `no le hace daño a ${nombre}`;
+        const deja = (Array.isArray(r.r.efectos) ? r.r.efectos.map(String) : []).map((e) => e.replace(/ (básico|medio|crítico|[\d.,]+)$/, ''));
+        const como = r.r.empate === true ? 'chocan y se paran' : pierde ? (o?.esPJ ? `te quita ${pierde} de Vida` : `le da a ${nombre}`) : x.forcejeo ? 'chocan y siguen empujando' : defensa === 'esquiva' ? `${nombre} lo esquiva` : defensa === 'bloqueo' ? `${nombre} lo bloquea` : deja.length ? `a ${nombre} le causa ${deja.join(' y ')}` : `no le hace daño a ${nombre}`;
         return { ok: true, frase: `${cuenta}: ${como}.` };
       }
       motivo = r.motivo;
