@@ -25,13 +25,11 @@ A, AC = 'Arma, Ataque, Estado', 'Arma, Ataque, Corte, Estado'
 ACTIVA = 'En Activar un objeto'
 CON_SELLO = ' + Con un Sello explosivo unido'
 PROPUESTAS = [
- (1,'¿Qué efecto?',r'Romper \[.+\]'),(1,'¿Qué estado da?','Roto'),
  (2,'¿Con qué matiz?','Solo una'),
  (3,'¿Hasta cuándo?',r'\d+ segundos'),
  (4,'¿Con qué matiz?',r'Hasta nivel \d'),
  (5,'¿Con qué matiz?','Baja 1 por turno|Misma estadística'),
  (6,'¿Con qué matiz?','Por cada Tetsubishi encima'),(6,'¿Qué la hace saltar?','Pisarla')]
-NUEVOS = {'Romper': set()}
 SECCION = [
 ('Arrojadizas', [
  o('Boomerang de Madera',A+', Sigilo',TIRO,R,'1','1','1',VUELVE,[sigilo('MDESx1'),les('MDESx1')]),

@@ -1427,6 +1427,7 @@ Cada efecto está una sola vez. Una técnica con varias categorías se mira en c
 | Acumular [X] de [qué] | Apoyo, Usuario | Guarda X puntos de lo que nombra, para otra fila de la técnica |  |  |  |
 | Gastar [X] de [qué] | Ninguna: es el precio de la técnica | Quita X puntos de los que guardó Acumular, o de los que nombra. Si no le quedan bastantes, no puede usarla |  |  |  |
 | Renunciar a [categoría] | Ninguna: es el precio de la técnica | El usuario no usa lo que lleve esa categoría, durante el tiempo que diga la técnica |  |  |  |
+| Romper [qué] | Ninguna: es el precio de la técnica o del arma | El arma que usa deja de hacer lo que nombra: un efecto, o Todo | Roto [qué] |  |  |
 | Permitir [qué] | Apoyo, Usuario | Usa lo que nombra aunque su estado no le deje |  |  |  |
 | Quitar cooldown [de qué] | Apoyo, Usuario | Lo que nombra se puede volver a usar ya |  |  |  |
 | Manejar armas [X] | Bukijutsu | Usa a la vez las armas cuyos Tamaños sumen X como mucho: 1 la pequeña, 2 la mediana y 3 la grande |  |  |  |
@@ -1577,6 +1578,7 @@ Las especialidades dicen ellas mismas si piden estar Entablado y qué hacen ento
 | Bajo tierra | Te alcanzan también el Raiden No Jutsu, un Terreno: hueco y quien también esté Bajo tierra | No le afecta: Todo, salvo Tierra | Salir, o el fin de la técnica |
 | Empuñada | La lleva un arma: la tienes en la mano. Es la que cuenta cuando una técnica dice «Arma empuñada», y ocupa tu mano, o las dos si las pide |  | Guardarla, arrojarla o que te desarmen |
 | Desarmada | La lleva un arma: la llevas encima, pero no en la mano | No usa: Bukijutsu + Melee con esa arma | Empuñarla. Si te la quitó un Desarme, cuesta 1 acción |
+| Roto [qué] | Lo lleva un arma: no causa el efecto que nombra, y lo demás sigue igual. Roto [Todo]: no hace nada | Con Roto [Todo], no usa: Todo con esa arma | Acabar el combate |
 
 #### Te ayudan
 
