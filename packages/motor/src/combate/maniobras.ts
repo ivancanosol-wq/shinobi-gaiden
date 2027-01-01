@@ -4,7 +4,8 @@
  * - Rensoku Dageki: tras un Golpe Rápido, hasta [MDESx1] más. Toda la cadena gasta la acción del
  *   primero (normas 13.1) y quien la da avanza con el rival al que empuja.
  * - Kensei No Mōi: el Golpe Rápido es una finta, sin daño ni cooldown, y la acción siguiente, sigilosa.
- * - Uke Nagashi: en el entablado para la ofensiva del rival con su Bloqueo o su Esquiva y contraataca.
+ * - Uke Nagashi: en el entablado para la ofensiva del rival con su Bloqueo o su Esquiva y después su
+ *   Golpe Rápido se compara contra ella con ventaja (Ivan, 1-1-2027).
  * - Zutsū Uchi: el Golpe Fuerte va a la cabeza. Mareo, solo si entra limpio.
  * - Ichi-Ni: tras un Golpe Rápido que ha dado en el entablado, un Golpe Fuerte sigiloso que lo rompe.
  * - Sekkō Inyō: los Agarres del entablado dan sellos en vez de ventaja, y el jutsu de después no gasta acción.
@@ -315,8 +316,11 @@ export function avanzarConElRival(c: Combate, de: Participante, a: Participante,
 // En el entablado (entablar.ts)
 // ---------------------------------------------------------------------------
 
-/** Uke Nagashi: ha perdido el intercambio y para la ofensiva. Devuelve lo que le llega, o null si no puede. */
-export function pararConUke(c: Combate, p: Participante, suya: TecnicaLanzada, t: TecnicaLanzada, daño: number): { daño: number; efectos: boolean; frase: string } | null {
+/**
+ * Uke Nagashi: para la ofensiva del rival. Con `entera`, antes de comparar, solo si la para del todo; sin él,
+ * cuando ya ha perdido, el Bloqueo que no la aguanta entera quita lo que puede. Devuelve lo que le llega, o null.
+ */
+export function pararConUke(c: Combate, p: Participante, suya: TecnicaLanzada, t: TecnicaLanzada, daño: number, entera = false): { daño: number; efectos: boolean; frase: string } | null {
   if (!suya.uke) return null;
   const b = p.bloqueo && t.id !== AGARRE && !motivoSinDefensa(p, "bloqueo", t) ? p.bloqueo : null;
   const gasto = t.nivel === 0 ? 1 : (p.esquiva?.nivel ?? 0);
@@ -326,7 +330,7 @@ export function pararConUke(c: Combate, p: Participante, suya: TecnicaLanzada, t
     p.defendidos = (p.defendidos ?? 0) + 1;
     return { daño: 0, efectos: false, frase: `${p.nombre} la esquiva con Uke Nagashi (gasta ${gasto} de potencial; le quedan ${esquiva.potencial})` };
   }
-  if (!b) return null;
+  if (!b || (entera && b.resistencia < daño)) return null;
   const pasa = Math.max(0, daño - b.resistencia);
   b.resistencia = Math.max(0, b.resistencia - daño);
   gastarDefensa(c, p, "bloqueo", undefined, t);

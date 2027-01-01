@@ -15,7 +15,7 @@ import { motivoNoEntabla } from "./ninken.js";
 import { atributosEnCombate, buscarParticipante, modDe, valorDe } from "./preparar.js";
 import { ENTABLADO } from "../tablas/entablado.js";
 import { formulaDeTabla } from "../tablas/lector.js";
-import { AGARRE, pararConUke, siguienteEsSigilosa } from "./maniobras.js";
+import { AGARRE, UKE, pararConUke, siguienteEsSigilosa } from "./maniobras.js";
 import { desactivarMantenida, reglasDe } from "./tecnicas.js";
 import { derribarAlPasar, terrenoDe } from "./gigante.js";
 import { finalDeRuta, recortarRuta } from "./ruta.js";
@@ -89,14 +89,21 @@ export function entablarTaijutsu(
   const ta = a.ultima!;
   const tb = b.ultima!;
   const daño = (p: Participante, t: TecnicaLanzada) => (p.tamano === "diminuto" ? Math.floor(dañoDe(t) / 2) : dañoDe(t));
-  const comp = (t: TecnicaLanzada) => valorDe(t.efectos, /^de comparativa en entablar taijutsu$/);
+  const suma = (p: Participante, f: string) => calcularFormula(f, atributosEnCombate(p)) ?? 0;
+  // Uke Nagashi (Ivan, 1-1-2027: «Paras y luego golpeas»): primero para el golpe del otro y después su
+  // Golpe Rápido se compara contra él con su ventaja. Si no lo para entero, no hay ventaja: se compara como siempre.
+  const para = (p: Participante, suya: TecnicaLanzada, o: Participante, t: TecnicaLanzada) => (t.finta ? null : pararConUke(c, p, suya, t, daño(o, t), true));
+  const paraA = para(a, ta, b, tb);
+  const paraB = para(b, tb, a, ta);
+  const paradas = [paraA, paraB].filter((x) => x !== null).map((x) => `${x.frase}. `).join("");
+  const deUke = (p: Participante) => suma(p, formulaDeTabla(UKE, "a su comparativa"));
+  const comp = (p: Participante, t: TecnicaLanzada, parado: boolean) => valorDe(t.efectos, /^de comparativa en entablar taijutsu$/) - (t.uke && !parado ? deUke(p) : 0);
   const misma = ta.id === tb.id;
   // Con el mismo golpe no cuentan las mejoras de comparativa; la ventaja de Uke Nagashi, sí.
-  const igual = (p: Participante, t: TecnicaLanzada) =>
-    t.id === AGARRE ? atributosEnCombate(p).FUE + valorDe(t.efectos, /^de fuerza$/) : daño(p, t) + (t.uke ? (calcularFormula(formulaDeTabla("TAIJ101E", "a su comparativa"), atributosEnCombate(p)) ?? 0) : 0);
-  let va = misma ? igual(a, ta) : comp(ta) + (extra.a ?? 0);
-  let vb = misma ? igual(b, tb) : comp(tb) + (extra.b ?? 0);
-  const suma = (p: Participante, f: string) => calcularFormula(f, atributosEnCombate(p)) ?? 0;
+  const igual = (p: Participante, t: TecnicaLanzada, parado: boolean) =>
+    t.id === AGARRE ? atributosEnCombate(p).FUE + valorDe(t.efectos, /^de fuerza$/) : daño(p, t) + (parado ? deUke(p) : 0);
+  let va = misma ? igual(a, ta, !!paraA) : comp(a, ta, !!paraA) + (extra.a ?? 0);
+  let vb = misma ? igual(b, tb, !!paraB) : comp(b, tb, !!paraB) + (extra.b ?? 0);
   if (VENCE_A[ta.id] === tb.id) va += suma(a, ENTABLADO.ventaja);
   if (VENCE_A[tb.id] === ta.id) vb += suma(b, ENTABLADO.ventaja);
   const ventajaA = !!a.ventajaEntablado;
@@ -115,16 +122,17 @@ export function entablarTaijutsu(
   a.entablado = b.nombre;
   b.entablado = a.nombre;
   const comparativas = { [a.nombre]: va, [b.nombre]: vb };
-  const texto = `${a.nombre}, ${NOMBRE_MANIOBRA[ta.id]} (${va}), contra ${b.nombre}, ${NOMBRE_MANIOBRA[tb.id]} (${vb})`;
+  const texto = `${paradas}${paradas ? "Contraataque: " : ""}${a.nombre}, ${NOMBRE_MANIOBRA[ta.id]} (${va}), contra ${b.nombre}, ${NOMBRE_MANIOBRA[tb.id]} (${vb})`;
   if (va === vb) return { resumen: `${acerca}${texto}: empatan y se anulan.`, daño: 0, receptor: null, efectos: [], comparativas };
   const [gana, pierde, t] = va > vb ? [a, b, ta] : [b, a, tb];
   const suya = gana === a ? tb : ta;
+  // El golpe que gana ya estaba parado: no llega. Si los dos pararon, lo que llega es el contraataque.
+  if ((gana === a ? paraB : paraA) && !(gana === a ? paraA : paraB)) return { resumen: `${acerca}${texto}: el contraataque no entra, y el golpe de ${gana.nombre} ya estaba parado.`, daño: 0, receptor: null, efectos: [], comparativas };
   if (t.finta) {
     siguienteEsSigilosa(gana, "Kensei No Mōi", c.turno);
     return { resumen: `${acerca}${texto}: gana ${gana.nombre}, pero era una finta (Kensei No Mōi): no hace daño y su acción inmediata es sigilosa. Si quiere, puede romper ahora el entablado (accion «romper»).`, daño: 0, receptor: null, efectos: [], comparativas };
   }
-  const uke = pararConUke(c, pierde, suya, t, daño(gana, t));
-  if (uke && !uke.daño) return { resumen: `${acerca}${texto}: gana ${gana.nombre}, pero ${uke.frase}.`, daño: 0, receptor: null, efectos: [], comparativas };
+  const uke = (gana === a ? paraB : paraA) ? null : pararConUke(c, pierde, suya, t, daño(gana, t));
   const d = uke ? uke.daño : daño(gana, t);
   // Kansetsu Uchi (TAIJ203E): su Golpe Fuerte ganado con ventaja y directo causa además Lesión.
   const conVentaja = VENCE_A[t.id] === (gana === a ? tb : ta).id || (gana === a ? ventajaA : ventajaB);

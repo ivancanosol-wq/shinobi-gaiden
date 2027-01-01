@@ -43,7 +43,7 @@ export function acompanantes(c: Combate, p: Participante, golpe: string): Acompa
         const id = defensa === "bloqueo" ? ID_BLOQUEO : ID_ESQUIVA;
         const activa = defensa === "bloqueo" ? p.bloqueo : p.esquiva;
         const no = motivoInmovilizado(p) ?? (!activa && p.cooldowns[id] ? `${defensa === "bloqueo" ? "El Bloqueo" : "La Esquiva"} está en cooldown.` : null);
-        lista.push({ id: UKE, nombre: `Uke Nagashi con ${defensa === "bloqueo" ? "Bloqueo" : "Esquiva"}`, detalle: `Si entabláis, ${defensa === "bloqueo" ? "bloqueas" : "esquivas"} su golpe y contraatacas con este`, defensa, ...(no ? { motivo: no } : {}) });
+        lista.push({ id: UKE, nombre: `Uke Nagashi con ${defensa === "bloqueo" ? "Bloqueo" : "Esquiva"}`, detalle: `Si entabláis, ${defensa === "bloqueo" ? "bloqueas" : "esquivas"} su golpe y después contraatacas con este, con ventaja`, defensa, ...(no ? { motivo: no } : {}) });
       }
     if (tiene(ICHI_NI)) lista.push({ id: ICHI_NI, nombre: "Ichi-Ni", detalle: "Si este golpe da al entablar, detrás va un Golpe Fuerte sigiloso en la misma acción, con su Chakra" });
   }

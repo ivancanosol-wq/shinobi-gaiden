@@ -172,7 +172,7 @@ describe('Taijutsu de academia', () => {
     expect(await s.ataca('ninguna', s.yami, s.yo)).toMatchObject({ daño: 75 });
   });
 
-  it('Uke Nagashi: gana ventaja también contra otro Golpe Rápido y, si pierde, bloquea o esquiva', async () => {
+  it('Uke Nagashi: primero para el golpe y después se compara su Golpe Rápido con ventaja', async () => {
     const entablados = async () => {
       const s = await sala(['Uke Nagashi']);
       await s.usa('TAIJ001R');
@@ -185,20 +185,29 @@ describe('Taijutsu de academia', () => {
     await s.usa('DEFE002R');
     await s.usa('TAIJ001R', { con: ['TAIJ101E'] });
     await s.el('TAIJ001R');
-    expect(await s.entabla()).toMatchObject({ receptor: 'Yami', daño: 37, comparativas: { Hinoka: 41, Yami: 37 } });
-    // Contra un Golpe Fuerte con mejoras pierde: el Bloqueo (150) para los 75 + 4, con su acción y su movimiento.
+    expect(await s.entabla()).toMatchObject({ receptor: 'Yami', daño: 37, comparativas: { Hinoka: 41, Yami: 37 }, resumen: expect.stringMatching(/bloquea con Uke Nagashi.*Contraataque/s) });
+    expect(s.yo.bloqueo!.resistencia).toBe(150 - 37);
+    expect(s.yo.vida).toBe(s.yo.vidaMax);
+    // Contra un Golpe Fuerte con mejoras el contraataque no entra, pero lo ha parado: 75 + 4 menos, con su acción y su movimiento.
     s.turno();
     const acciones = s.yo.acciones!;
     await s.usa('TAIJ001R', { con: ['TAIJ101E'] });
     await s.el('TAIJ002R', { mejoras: [0, 3, 4, 5] });
     expect(await s.entabla()).toMatchObject({ receptor: null, daño: 0, resumen: expect.stringMatching(/bloquea con Uke Nagashi/) });
-    expect(s.yo.bloqueo!.resistencia).toBe(150 - 79);
+    expect(s.yo.bloqueo!.resistencia).toBe(150 - 37 - 79);
     expect(s.yo.acciones).toBe(acciones + 2);
     const e = await entablados();
     await e.usa('DEFE001R');
     await e.usa('TAIJ001R', { con: ['TAIJ101E'] });
     await e.el('TAIJ002R', { mejoras: [3, 4] });
     expect(await e.entabla()).toMatchObject({ receptor: 'Hinoka' }); // de nivel 3, y su Esquiva es de nivel 1
+    // Un Bloqueo que no lo aguanta entero no lo para: ni contraataque ni ventaja, solo quita lo que puede.
+    const f = await entablados();
+    await f.usa('DEFE002R');
+    f.yo.bloqueo!.resistencia = 20;
+    await f.usa('TAIJ001R', { con: ['TAIJ101E'] });
+    await f.el('TAIJ002R');
+    expect(await f.entabla()).toMatchObject({ receptor: 'Hinoka', daño: 55, resumen: expect.not.stringMatching(/Contraataque/) });
   });
 
   it('Agarre: sus mejoras de Fuerza suman, y contra otro Agarre gana quien tenga más Fuerza', async () => {
