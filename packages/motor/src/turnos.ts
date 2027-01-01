@@ -171,7 +171,7 @@ export function anotarDeclaracion(c: Combate, p: Participante, opciones: { reacc
   arrancarTsuga(c, p, t);
   apuntarAlDeclarar(c, p, t);
   c.ultimoAtaque = (c.ultimoAtaque ?? 0) + 1;
-  c.pendientes = [...(c.pendientes ?? []), { id: c.ultimoAtaque, atacante: p.nombre, tecnica: t, ...(opciones.respuesta ? { respuesta: opciones.respuesta } : {}), ...(t.ola ? { alcanza: [] } : {}), ...(p.imitando !== undefined ? { imita: p.imitando } : {}), resueltoContra: [] }];
+  c.pendientes = [...(c.pendientes ?? []), { id: c.ultimoAtaque, atacante: p.nombre, tecnica: t, ...(opciones.respuesta ? { respuesta: opciones.respuesta } : {}), ...(t.ola ? { alcanza: [] } : {}), ...(p.imitando !== undefined ? { imita: p.imitando } : {}), /* Ha gastado en ella lo que le quedaba de Chakra: sale igual y cae (13.3). */ ...(estaInconsciente(p) ? { sale: true as const } : {}), resueltoContra: [] }];
   ponerEnSuSegundo(c, segundoDe(c, p));
   delete p.enElSegundo;
   declararDragones(c, p, opciones.respuesta);

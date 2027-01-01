@@ -20,7 +20,7 @@ Es parte de las normas: lo que dice aquí vale igual que lo que dicen ellas, y e
 
 - El usuario decide con qué mejoras lo lanza: a más mejoras, más nivel y más chakra. **Máximo 5.** Sin nivel mínimo.
 - El nivel y el coste los calcula el motor con `usar_tecnica` y `tecnica_npc`.
-- **Sin Chakra suficiente**: la técnica se lanza igual, el Chakra queda a 0 y el personaje cae inconsciente (13.2).
+- **Sin Chakra suficiente**: la técnica se lanza igual, el Chakra queda a 0 y el personaje cae inconsciente (13.2). Esa técnica llega a su objetivo; lo que tuviera para los segundos siguientes, no.
 
 ### 13.4 Técnicas básicas (Academia)
 

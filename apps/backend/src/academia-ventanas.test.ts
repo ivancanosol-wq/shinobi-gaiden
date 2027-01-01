@@ -211,6 +211,17 @@ describe('Especialidades de Taijutsu en las ventanas', () => {
     expect(antes - n.yo.chakra).toBe(35);
   });
 
+  it('la técnica en la que gasta su último Chakra sale y da, y después cae inconsciente (13.3)', async () => {
+    const s = await mesa();
+    s.yo.chakra = 3;
+    const visto = await juega(s, [await lanza(s, 'TAIJ001R'), await lanza(s, 'TAIJ002R')]);
+    expect(visto.join(' ')).toMatch(/Tu Golpe Rápido: le da a Yami/);
+    expect(visto.join(' ')).not.toMatch(/Golpe Fuerte/);
+    expect(s.yami.vida).toBeLessThan(5000);
+    expect(s.yo.chakra).toBe(0);
+    expect(s.c.enCurso?.acabado).toMatch(/inconsciente/);
+  });
+
   it('un rival usa sus especialidades de Taijutsu: Ichi-Ni, Rensoku Dageki y Uke Nagashi', async () => {
     const de = (id: string, con: string[]) => ({ acciones: [{ segundo: 1, herramienta: 'tecnica_npc', entrada: { npc: 'Yami', id, mejoras: [], con }, objetivo: 'Hinoka' }], defensas: [] });
     const ichi = await mesa([], { antes: false, npc: ['TAIJ202E'] });
