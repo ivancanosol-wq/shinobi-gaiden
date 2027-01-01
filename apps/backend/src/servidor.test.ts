@@ -890,6 +890,9 @@ describe('servidor', () => {
     const sistema = charla.sistema.map((b) => b.text).join('\n');
     for (const t of ['Shikaro Nara', 'Kagemaru Nara', 'haori verde', 'Porche', '### 1.11']) expect(sistema).toContain(t);
     expect(sistema).not.toContain('<normas_basicas_del_narrador>');
+    // El contador de réplicas va detrás, para que el sistema no cambie y se lea de la caché.
+    expect(sistema).not.toContain('Réplica');
+    expect(charla.contexto).toContain('Réplica 1 de');
     // La charla empieza en el turno que la abrió: el mensaje del jugador y la apertura del narrador.
     expect(charla.mensajes.map((m) => m.role)).toEqual(['user', 'assistant', 'user']);
     // 3. El PJ hace algo que no es hablar: se cierra y el mismo mensaje lo contesta el narrador.
