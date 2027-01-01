@@ -701,6 +701,7 @@
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Al lanzarla | Arma arrojada | +[1] de Nivel | Hasta nivel 5 | Apoyo, Buff | Usuario | Ninguno | Al momento |
+| Al lanzarla | Esta | Aumento de alcance [MDESx5] | En Agarre | Apoyo, Buff | Usuario | Ninguno | Al momento |
 | Al lanzarla | Esta | Ocultar Hilo metálico | Ninguno | Apoyo, Sigilo, Buff | Usuario | Ninguno | Al momento |
 | Al lanzarla | Esta | +[MINTx1] de Sigilo | En Ocultar | Apoyo, Buff | Usuario | Ninguno | Al momento |
 

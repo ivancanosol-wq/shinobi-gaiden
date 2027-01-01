@@ -68,6 +68,7 @@ SECCION = [
   f('Encadenar Sello explosivo',ACTIVA,cuando='Al dar')],mas={'¿Desde dónde sale?':'Donde cae','¿Cuánto cubre?':'[MCCKx1]','¿Qué la hace saltar?':'Un enemigo a su alcance'}),
  o('Hilo metálico','Herramienta, Apoyo, Sigilo, Buff, Estado, Suelo','Técnica + Bukijutsu + Proyectil y Combinar objetos y Combinar sello e hilo y Tirar del hilo y Colocar una trampa y Agarre','Rango, Línea','1','10','1',GASTA,[
   f('+[1] de Nivel','Hasta nivel 5',AB,de='Arma arrojada'),
+  f('Aumento de alcance [MDESx5]','En Agarre',AB),
   f('Ocultar Hilo metálico',sirve='Apoyo, Sigilo, Buff'),
   sigilo('MINTx1','En Ocultar')],mas={'¿Qué la hace saltar?':'Cruzarlo'}),
  o('Bomba de humo','Herramienta, Terreno, Control, Debilitar, Sigilo, Buff, Estado','Lanzar una bomba de humo y Combinar objetos y Colocar una trampa','Rango, Área, Círculo','1','3','1',GASTA,[
