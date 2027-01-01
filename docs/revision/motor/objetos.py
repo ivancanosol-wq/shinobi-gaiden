@@ -38,7 +38,7 @@ SECCION = [
   f('Romper [Todo]',ACTIVA,'Ninguna',U,'Roto','El combate','Al acabar'+CON_SELLO)],
   mas={'¿Desde dónde sale?':'Donde cae','¿Cuánto cubre?':'[MFUEx1]'}),
  o('Senbon',AC+', Sigilo',TIRO,R,'1','10','1',CLAVA,[sigilo('MDESx1','1 vez por Ataque Arrojadizo','Al lanzarla + Con Oculto'),les('MDESx1')]),
- o('Senbons Diminutas',AC,TIRO,R,'1','15','1',CLAVA,[f('Ocultar Senbons Diminutas',sirve='Apoyo, Sigilo, Buff'),les('MDESx1',c='Al dar limpio')]),
+ o('Senbons Diminutas',AC,TIRO,R,'1','15','1',CLAVA,[f('Golpe sigiloso',sirve='Ataque',quien=E),les('MDESx1',c='Al dar limpio')]),
  o('Shuriken',AC,TIRO,R,'1','5','1',CLAVA,[sang('MDES+MFUE')]),
  o('Flecha',AC,TIRO,R,'1','10','1',CLAVA,[les('MFUEx1')],suma='[MDESx5]',pide='Tener Arco y Flechas')], []),
 ('Empuñadas', [

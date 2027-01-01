@@ -193,7 +193,7 @@
 
 | ¿Cuándo? | ¿De qué? | ¿Qué efecto? | ¿Con qué matiz? | ¿Para qué sirve? | ¿A quién? | ¿Qué estado da? | ¿Hasta cuándo? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Al lanzarla | Esta | Ocultar Senbons Diminutas | Ninguno | Apoyo, Sigilo, Buff | Usuario | Ninguno | Al momento |
+| Al lanzarla | Esta | Golpe sigiloso | Ninguno | Ataque | Enemigos | Ninguno | Al momento |
 | Al dar limpio | Esta | Lesión [MDESx1] | Ninguno | Ataque | Enemigos | Lesionado | Lo dice el estado |
 
 ### Shuriken · Acción
