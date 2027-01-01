@@ -557,6 +557,16 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
     } else cadena = null;
   }
 
+  /** Un intercambio del entablado sin daño: qué ha pasado (combate/entablar.ts). */
+  function sinDaño(texto: string): string {
+    if (/empatan/.test(texto)) return 'empatáis y se anulan';
+    if (/era una finta/.test(texto)) return 'era una finta';
+    if (/ya estaba parado/.test(texto)) return 'el golpe queda parado, pero el contraataque no entra';
+    const agarrado = /tiene agarrado a/.test(texto) ? c!.participantes.find((p) => p.agarradoPor && p.entablado === p.agarradoPor) : undefined;
+    if (!agarrado) return 'ninguno hace daño al otro';
+    return agarrado.esPJ ? 'te agarra y gana ventaja para el golpe siguiente' : `agarras a ${nombreALaVista(c!, agarrado)} y ganas ventaja para el golpe siguiente`;
+  }
+
   async function resolver(x: Pendiente, contra: string): Promise<{ ok: true; frase: string } | { ok: false; motivo: string }> {
     const o = buscarParticipante(c!, contra);
     const que = `${x.tecnica.nombre} (${x.tecnica.id}) de ${x.atacante} contra ${contra}`;
@@ -572,7 +582,7 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
         const r = await usar('entablar_taijutsu', { accion: 'resolver', a: a.nombre, b: o.nombre, tecnicasA: [], tecnicasB: [] }, `${a.nombre} y ${o.nombre} entablan Taijutsu`, true);
         if (r.ok) {
           const [pierde, quita] = a.vida < antes[0]! ? [a, antes[0]! - a.vida] : [o, antes[1]! - o.vida];
-          const como = quita <= 0 ? 'ninguno hace daño al otro' : pierde.esPJ ? `te gana y te quita ${quita} de Vida` : `le da a ${nombreALaVista(c!, pierde)}`;
+          const como = quita <= 0 ? sinDaño(String(r.r.resumen ?? '')) : pierde.esPJ ? `te gana y te quita ${quita} de Vida` : `le da a ${nombreALaVista(c!, pierde)}`;
           return { ok: true, frase: `${x.tecnica.nombre} de ${nombreALaVista(c!, a)} contra ${y.tecnica.nombre} de ${nombre}, Taijutsu entablado: ${como}.` };
         }
       }
