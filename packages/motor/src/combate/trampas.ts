@@ -41,7 +41,8 @@ import { formulaDe } from "./tecnicas.js";
 import { bajoTierra, enVuelo } from "./vuelo.js";
 import { encadenar } from "./cadena.js";
 import { contarPegados, motivoEnTrampa, saltanEnjambres } from "./kikaichu.js";
-import { accionesCon } from "../tablas/momento.js";
+import { accionesCon, conMatiz, toca } from "../tablas/momento.js";
+import { formulaDeTabla } from "../tablas/lector.js";
 import { corchete, cubreObjeto } from "../tablas/objetos.js";
 import { avisoDeTrampa, dispararConInsectos, radioQueVigilan, saltanInsectos, soloInsectos, type InsectosDeTrampa } from "./insectos-trampa.js";
 
@@ -65,6 +66,8 @@ export interface Trampa {
   /** Entre qué dos puntos va el hilo, si salta al cruzarlo. */
   hilo?: { desde: Punto; hasta: Punto };
   sigilo: number;
+  /** Trampa secreta de Senryaku No Ura: no hay tirada que la descubra (Ivan, 1-1-2027). */
+  secreta?: true;
   /** La ha visto alguien del otro bando: ya no sorprende. */
   vista?: boolean;
   /** Turno desde el que se puede activar a distancia (el siguiente al de colocarla). */
@@ -85,7 +88,7 @@ const dentroDe = (t: Trampa, p: Punto) => distanciaEntre(t, p) <= t.radio;
 
 /** Sigilo de la trampa: el de su dueño, más [MINTx1] con el Kit de Trampas y otro [MINTx1] si salta con un Hilo metálico (objetos.md). La sombra del hilo no lo quita (Ivan, 22-12-2026). */
 export function sigiloDeTrampa(dueño: Participante, carga: CargaTrampa, conHilo = false): number {
-  return dueño.cuerpoActual.sigilo + (carga === "kit" ? formulaDe(dueño, corchete("Kit de Trampas", "de Sigilo", ["Ocultar"])) : 0) + (conHilo ? sigiloDelHilo(dueño) : 0);
+  return dueño.cuerpoActual.sigilo + (carga === "kit" && !dueño.kitSinSigilo ? formulaDe(dueño, corchete("Kit de Trampas", "de Sigilo", ["Ocultar"])) : 0) + (conHilo ? sigiloDelHilo(dueño) : 0);
 }
 
 /** Acciones que cuesta ponerla en combate: un turno completo, o 2 segundos con Senryaku No Ura. */
@@ -94,13 +97,15 @@ export const accionesParaTrampa = (p: Participante) => (accionesCon(ID_SENRYAKU,
 export function colocarTrampa(
   c: Combate,
   nombre: string,
-  datos: { x: number; y: number; radio?: number; carga: CargaTrampa; lleva?: string; activacion: ActivacionTrampa; hilo?: { desde: Punto; hasta: Punto }; preparada?: boolean; nombreTrampa?: string; enjambres?: number },
+  datos: { x: number; y: number; radio?: number; carga: CargaTrampa; lleva?: string; activacion: ActivacionTrampa; hilo?: { desde: Punto; hasta: Punto }; preparada?: boolean; /** Trampa secreta (Senryaku No Ura). */ secreta?: boolean; nombreTrampa?: string; enjambres?: number },
 ): { motivo: string } | { trampa: Trampa; resumen: string } {
   const p = buscarParticipante(c, nombre);
   if (!p) return { motivo: `«${nombre}» no está en el combate.` };
   const sinEnjambres = motivoEnTrampa(p, datos.enjambres ?? 0);
   if (sinEnjambres) return { motivo: sinEnjambres };
   if (datos.carga !== "tetsubishi" && !datos.lleva) return { motivo: "Di qué lleva la trampa (el objeto o la técnica que lanza al saltar)." };
+  const noEsSecreta = datos.secreta ? motivoSecreta(p, datos.lleva) : null;
+  if (noEsSecreta) return { motivo: noEsSecreta };
   if (datos.activacion === "hilo") {
     if (datos.carga === "tetsubishi") return { motivo: "Los Tetsubishi se pisan: no llevan hilo." };
     if (!datos.hilo) return { motivo: "Di entre qué dos puntos va el hilo." };
@@ -128,12 +133,27 @@ export function colocarTrampa(
     activacion: datos.activacion,
     ...(datos.activacion === "hilo" ? { hilo: datos.hilo! } : {}),
     sigilo: sigiloDeTrampa(p, datos.carga, datos.activacion === "hilo"),
+    ...(datos.secreta ? { secreta: true as const } : {}),
     desde: datos.preparada ? c.turno : c.turno + 1,
     ...(datos.enjambres ? { enjambres: datos.enjambres } : {}),
   };
   c.trampas = [...(c.trampas ?? []), trampa];
   if (datos.enjambres) contarPegados(c);
-  return { trampa, resumen: `${p.nombre} coloca ${trampa.nombre} (n.º ${id}) en (${trampa.x}, ${trampa.y}), ${radio} m de radio, que salta ${cuandoSalta(trampa)}; Sigilo ${trampa.sigilo}.${trampa.enjambres ? ` Dentro esperan ${trampa.enjambres} de sus enjambres.` : ""}` };
+  return { trampa, resumen: `${p.nombre} coloca ${trampa.nombre} (n.º ${id}) en (${trampa.x}, ${trampa.y}), ${radio} m de radio, que salta ${cuandoSalta(trampa)}; ${trampa.secreta ? "secreta: nadie la descubre" : `Sigilo ${trampa.sigilo}`}.${trampa.enjambres ? ` Dentro esperan ${trampa.enjambres} de sus enjambres.` : ""}` };
+}
+
+/** Trampa secreta: la tirada sale siempre a su favor («Ocultar Trampa, sin comparativa»). */
+function tirarContra(t: Trampa, rng: Aleatorio | undefined, busca: number): Salto["tirada"] {
+  const r = tiradaSigilo(t.sigilo, 0, rng, busca);
+  return t.secreta ? { ...r, detectada: false } : r;
+}
+/** Por qué no puede ser secreta, o null: la da Senryaku No Ura y lleva un solo objeto. Cuántas por misión lo cuenta el servidor. */
+function motivoSecreta(p: Participante, lleva: string | undefined): string | null {
+  if (!p.especialidades?.includes(ID_SENRYAKU)) return `Una trampa secreta la da Senryaku No Ura (${ID_SENRYAKU}), y ${p.nombre} no la tiene.`;
+  const f = toca("Trampa secreta", "Ocultar Trampa", { momento: "Al lanzarla", entablado: false });
+  if (!f || !conMatiz(f, "Sin comparativa")) throw new Error("La tabla de la Trampa secreta no dice que se oculte sin comparativa.");
+  const caben = Number(formulaDeTabla("Trampa secreta", "Usar objetos"));
+  return lleva && lleva.split(/,| y | con /).filter((x) => x.trim()).length > caben ? `Una trampa secreta lleva ${caben} objeto, sin mejoras.` : null;
 }
 
 export const cuandoSalta = (t: Trampa): string =>
@@ -143,6 +163,7 @@ export const cuandoSalta = (t: Trampa): string =>
 export function trampaDescubierta(c: Combate, id: number): string | null {
   const t = (c.trampas ?? []).find((x) => x.id === id);
   if (!t) return null;
+  if (t.secreta) return `${t.nombre} es una trampa secreta (Senryaku No Ura): nadie ve cómo la coloca y sigue puesta.`;
   c.trampas = (c.trampas ?? []).filter((x) => x !== t);
   if (t.enjambres) contarPegados(c);
   return `${t.dueño} es descubierto mientras coloca ${t.nombre}: se pierde.`;
@@ -160,9 +181,9 @@ export interface Salto {
 /** Hace saltar una trampa sobre alguien: tira el Sigilo y prepara lo que pasa. */
 function saltar(c: Combate, t: Trampa, v: Participante, rng?: Aleatorio, alPisar = false, respuesta?: string, hecha?: Salto["tirada"]): Salto {
   const dueño = buscarParticipante(c, t.dueño);
-  const tirada = hecha ?? tiradaSigilo(t.sigilo, 0, rng, v.cuerpoActual.sigilo + ventajaAlDescubrir(v, true).valor);
+  const tirada = hecha ?? tirarContra(t, rng, v.cuerpoActual.sigilo + ventajaAlDescubrir(v, true).valor);
   const vista = t.vista || tirada.detectada;
-  const partes = [`${v.nombre} ${vista ? "ve" : "no ve"} ${t.nombre} de ${t.dueño} (Sigilo ${tirada.busca} contra ${tirada.oculto}).`];
+  const partes = [`${v.nombre} ${vista ? "ve" : "no ve"} ${t.nombre} de ${t.dueño} ${t.secreta ? "(trampa secreta: sin tirada)" : `(Sigilo ${tirada.busca} contra ${tirada.oculto})`}.`];
   if (t.carga === "tetsubishi") {
     if (!vista) {
       clavar(c, t, v);
@@ -244,7 +265,7 @@ export function cruzarHilos(c: Combate, v: Participante, ruta: Punto[], rng?: Al
   }
   const saltos: Salto[] = [];
   for (const { t, en } of toca.sort((x, y) => x.tramo - y.tramo || x.k - y.k)) {
-    const tirada = tiradaSigilo(t.sigilo, 0, rng, v.cuerpoActual.sigilo);
+    const tirada = tirarContra(t, rng, v.cuerpoActual.sigilo);
     if (tirada.detectada) {
       t.vista = true;
       saltos.push({ trampa: t, victima: v.nombre, vista: true, tirada, resumen: `${v.nombre} ve el hilo de ${t.nombre} de ${t.dueño} (Sigilo ${tirada.busca} contra ${tirada.oculto}) y lo atraviesa sin que salte.` });

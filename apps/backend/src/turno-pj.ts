@@ -4,7 +4,7 @@
  * las ventanas y resuelve los ataques contra el PJ con la defensa que puso. Usa las mismas herramientas
  * que el narrador, así que el motor lo comprueba igual; lo que no sale queda dicho para el narrador.
  */
-import { CONCENTRARSE, OCULTARSE, ID_BLOQUEO, ID_CHOQUE, ID_ESQUIVA, ID_KAWARIMI, UCHI_MAWASHI, buscarParticipante, declaraDespues, delBandoPJ, estaInconsciente, type Combate, type LanzaPlan, type Participante } from '@shinobi/motor';
+import { KIT_DE_TRAMPAS, CONCENTRARSE, OCULTARSE, ID_BLOQUEO, ID_CHOQUE, ID_ESQUIVA, ID_KAWARIMI, UCHI_MAWASHI, buscarParticipante, declaraDespues, delBandoPJ, estaInconsciente, type Combate, type LanzaPlan, type Participante } from '@shinobi/motor';
 import { ErrorHerramienta, type LlamadaHerramienta } from './claude.js';
 import { combateDe, guardarCombate } from './herramientas/combate.js';
 import { herramientasSesion, type ContextoHerramientas } from './herramientas/sesion.js';
@@ -25,7 +25,7 @@ const RENSOKU = 'TAIJ103E';
 const ICHI_NI = 'TAIJ202E';
 const ZUTSU = 'TAIJ201E';
 /** Las especialidades que se declaran en el mismo golpe; Rensoku Dageki e Ichi-Ni van en los de después. */
-const conElGolpe = (t: LanzaPlan): string[] => (t.con ?? []).map((x) => x.id).filter((id) => id !== RENSOKU && id !== ICHI_NI).concat(t.ventaja ? `Chakura Tō:${t.ventaja}` : [], t.efecto ? `Ryūha:${t.efecto}` : []);
+const conElGolpe = (t: LanzaPlan): string[] => (t.con ?? []).map((x) => x.id).filter((id) => id !== RENSOKU && id !== ICHI_NI).concat(t.ventaja ? `Chakura Tō:${t.ventaja}` : [], t.efecto ? `Ryūha:${t.efecto}` : [], t.mecanismo ? KIT_DE_TRAMPAS : []);
 
 /** Un golpe más de la cadena, con las mismas mejoras y en la misma acción. */
 export const golpeDeCadena = (t: LanzaPlan): Record<string, unknown> => ({ ...entradaDe({ ...t, con: undefined }, false), con: [RENSOKU] });
@@ -163,7 +163,7 @@ async function defenderse(
     if (defensa === 'bloqueo' && !yo.bloqueo && !(await usar('usar_tecnica', activarDefensa('bloqueo', igual.mejoras), `${nombrePJ} activa el Bloqueo`))) return;
     // Si no le sale, bloquea igual.
     if (igual.especialidad === UCHI_MAWASHI && !yo.desvia) await usar('usar_tecnica', conLaDefensa(UCHI_MAWASHI), `${nombrePJ} usa Uchi Mawashi`);
-    const ok = await usar('resolver_ataque', { atacante: x.atacante, objetivo: nombrePJ, defensa, tecnica: x.tecnica.id }, `${que}, ${defensa === 'ninguna' ? 'sin defenderse' : defensa}`, true);
+    const ok = await usar('resolver_ataque', { atacante: x.atacante, objetivo: nombrePJ, defensa: defensa === 'bloqueo' && r.bandana ? 'bloqueo_bandana' : defensa, tecnica: x.tecnica.id }, `${que}, ${defensa === 'ninguna' ? 'sin defenderse' : defensa}`, true);
     if (!ok) return;
   }
 }

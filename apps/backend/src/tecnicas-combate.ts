@@ -189,6 +189,12 @@ import {
   idDeLiberarse,
   motivoJuntas,
   motivoUchi,
+  motivoBandana,
+  BAJO_LA_MANTA,
+  KIT_DE_TRAMPAS,
+  MANTA,
+  resistenciaDeBandana,
+  loQueProtege,
   nombreALaVista,
   retenidoPor,
   sellosListos,
@@ -289,6 +295,8 @@ export interface DefensaCombate {
   mejoras: (MejoraCombate & { sube: number })[];
   /** Kawarimi No Jutsu o Uchi Mawashi, si la tiene. `valor`: el nivel al que llega o el daño que desvía. */
   especialidad?: { id: 'DEFE101E' | 'DEFE202E'; nombre: string; detalle: string; chakra: number; valor: number; motivo?: string };
+  /** La Bandana Ninja: lo que suma a un Bloqueo, una vez por combate. */
+  bandana?: number;
 }
 export interface TecnicaCombate extends FormaDeLanzar {
   id: string;
@@ -308,6 +316,8 @@ export interface TecnicaCombate extends FormaDeLanzar {
   maximoArmas?: number;
   /** Puede repetirlo en su sombra: tiene Kage Shuriken (Ivan, 25-12-2026). */
   sombra?: Sombra;
+  /** Puede salir de su Kit de Trampas, sin que se vea venir: una vez por kit. */
+  mecanismo?: true;
   /** Si tiene variantes, la forma de cada una. */
   variantes?: (FormaDeLanzar & { nombre: string })[];
   /** Las que puede ponerle: las compradas de su rama y las que le presta una especialidad. */
@@ -724,7 +734,14 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       tecnicas.push({ id: OCULTARSE, nombre: 'Moverte oculto (Hide)', arbol: 'Sigilo', chakra: 0, apunta: false, ...(no ? { motivo: no } : {}) });
     }
   }
-  const { inventario } = await inventarioDe(datos.inventario, rutaDocs);
+  const ocultarse = tecnicas.find((t) => t.id === OCULTARSE);
+  const { inventario, equipo } = await inventarioDe(datos.inventario, rutaDocs);
+  const forma = { chakra: 0, apunta: false };
+  if (ocultarse && unidadesDe(inventario, MANTA)) Object.assign(ocultarse, { nombre: 'Ocultarte (Hide)', variantes: [{ ...forma, nombre: 'Moverte oculto' }, { ...forma, nombre: BAJO_LA_MANTA }] });
+  // El golpe desde el Kit de Trampas que lleva en el cuerpo, una vez por kit.
+  const arrojadizo = tecnicas.find((t) => t.id === ID_ATAQUE_ARROJADIZO);
+  if (yo && arrojadizo && unidadesDe(inventario, KIT_DE_TRAMPAS) && !yo.kitSinSigilo) arrojadizo.mecanismo = true;
+  if (yo) yo.protege = loQueProtege([...equipo, ...Object.values(inventario).flat().map((o) => o.nombre)]);
   const lleva = Object.entries(inventario).flatMap(([categoria, l]) => l.map((o) => ({ nombre: o.nombre, categoria }))).filter((o) => o.nombre !== VASIJA);
   const catalogo = await catalogoDeUso(rutaDocs);
   const quien = { clan: clanDe(f.nombre ?? yo?.nombre ?? ''), especialidades };
@@ -791,6 +808,7 @@ async function comoSeDefiende(
   };
   const esquiva = await de(ID_ESQUIVA, yo.esquiva?.nivel, () => 1, /^\+?(\d+) de nivel/i, { id: ID_KAWARIMI, detalle: 'Te cambias por un objeto: no pagas la Esquiva ni gasta acción, y si dejan de verte tu siguiente acción es sigilosa. Pide la Postura Defensiva este turno', motivo: motivoKawarimi(yo, c.turno) });
   const bloqueo = await de(ID_BLOQUEO, yo.bloqueo?.resistencia, (e) => e.find((x) => /resistencia/i.test(x.tipo))?.valor ?? 0, /^\+?(\d+) de resistencia/i, { id: UCHI_MAWASHI, detalle: 'Contra un ataque físico directo, desvía el daño que venga de sus mejoras y, cuerpo a cuerpo, se lo devuelve', motivo: motivoUchi({ ...yo, bloqueo: yo.bloqueo ?? { resistencia: 1 } } as typeof yo, UCHI_MAWASHI) });
+  if (bloqueo && !motivoBandana(yo)) bloqueo.bandana = resistenciaDeBandana(yo);
   return { ...(esquiva ? { esquiva } : {}), ...(bloqueo ? { bloqueo } : {}) };
 }
 
@@ -840,17 +858,17 @@ function deConcentrarse(c: Combate, yo: Combate['participantes'][number]): Tecni
   ];
 }
 
-const PARA = { vida: 'recuperar Vida', salud: 'recuperar Salud', velocidad: 'recuperar Velocidad', sangrado: 'parar el Sangrado', tenketsu: 'recuperar Tenketsu', sigilo: 'recuperar Sigilo' } as Record<string, string>;
+const PARA = { chakra: 'recuperar Chakra', vida: 'recuperar Vida', salud: 'recuperar Salud', velocidad: 'recuperar Velocidad', sangrado: 'parar el Sangrado', tenketsu: 'recuperar Tenketsu', sigilo: 'recuperar Sigilo' } as Record<string, string>;
 /** Curarse con el Botiquín o los analgésicos: solo lo que le serviría ahora (Ivan, 25-12-2026). */
 function deRemedios(c: Combate, yo: Combate['participantes'][number], lleva: (nombre: string) => number): TecnicaCombate[] {
-  return (['botiquin', 'analgesico'] as const).flatMap((r) => {
+  return (['botiquin', 'analgesico', 'pildora'] as const).flatMap((r) => {
     const usos = lleva(objetoDeRemedio(r));
     if (!usos) return [];
-    const { acciones } = costeDeRemedio(yo, usos);
+    const { acciones } = costeDeRemedio(yo, usos, r);
     return USOS_DE_REMEDIO[r].flatMap((para) => {
       if (motivoSinEfecto(yo, r, para)) return [];
       const no = motivoRemedio(c, yo, yo, r, para, usos);
-      return { id: idDeRemedio(r, para, acciones), nombre: `${r === 'botiquin' ? 'Botiquín' : 'Analgésicos'}: ${PARA[para]} (${acciones} ${acciones === 1 ? 'acción' : 'acciones'})`, arbol: 'Botiquín y analgésicos', chakra: 0, apunta: false, ...(no ? { motivo: no } : {}) };
+      return { id: idDeRemedio(r, para, acciones), nombre: `${{ botiquin: 'Botiquín', analgesico: 'Analgésicos', pildora: 'Píldora soldado' }[r]}: ${PARA[para]} (${acciones} ${acciones === 1 ? 'acción' : 'acciones'})`, arbol: 'Botiquín y analgésicos', chakra: 0, apunta: false, ...(no ? { motivo: no } : {}) };
     });
   });
 }
@@ -904,16 +922,17 @@ export function loQueAta(o: OpcionesDeTurno, t: TecnicaCombate, objetos: string[
 }
 
 /** Kage Shuriken y la ventaja de la Chakura Tō, solo si puede; lo demás se deja fuera (al leer el mensaje) o se rechaza (`motivoDeMas`). */
-export function loDeMas(o: OpcionesDeTurno, t: TecnicaCombate, objetos: string[], v: { sombra?: boolean; ventaja?: string }): Pick<LanzaPlan, 'sombra' | 'ventaja'> {
+export function loDeMas(o: OpcionesDeTurno, t: TecnicaCombate, objetos: string[], v: { sombra?: boolean; ventaja?: string; mecanismo?: boolean }): Pick<LanzaPlan, 'sombra' | 'ventaja' | 'mecanismo'> {
   const ventaja = v.ventaja ? ventajasCon(t.id, objetos, o.herramientas).find((x) => normalizar(x) === normalizar(v.ventaja!)) : undefined;
-  return { ...(v.sombra && t.sombra && !motivoSombra(t.sombra, objetos, o.herramientas) ? { sombra: true as const } : {}), ...(ventaja ? { ventaja } : {}) };
+  return { ...(v.sombra && t.sombra && !motivoSombra(t.sombra, objetos, o.herramientas) ? { sombra: true as const } : {}), ...(ventaja ? { ventaja } : {}), ...(v.mecanismo && t.mecanismo ? { mecanismo: true as const } : {}) };
 }
 /** El efecto que elige donde solo cabe uno; sin decirlo, el motor pone el mayor. */
 export function elEfecto(o: OpcionesDeTurno, t: Pick<TecnicaCombate, 'id' | 'recta'>, objetos: string[], v: { efecto?: string; sello?: string }): Pick<LanzaPlan, 'efecto'> {
   const e = v.efecto ? efectosAElegir(t.id, objetos, o.ata.especialidades, objetos.some(esSello) && v.sello !== 'clavado').find((x) => normalizar(x) === normalizar(v.efecto!)) : undefined;
   return e ? { efecto: e } : {};
 }
-function motivoDeMas(o: OpcionesDeTurno, t: TecnicaCombate, objetos: string[], v: { sombra?: boolean; ventaja?: string; clon?: string }): string | null {
+function motivoDeMas(o: OpcionesDeTurno, t: TecnicaCombate, objetos: string[], v: { sombra?: boolean; ventaja?: string; mecanismo?: boolean; clon?: string }): string | null {
+  if (v.mecanismo && (!t.mecanismo || v.clon)) return 'No te queda ningún Kit de Trampas con el que lanzarlo desde el cuerpo.';
   if (v.sombra && !t.sombra) return 'No tienes Kage Shuriken para esa técnica.';
   if (v.sombra && v.clon) return 'Tu clon solo tiene una acción: no le da para repetirlo.';
   const no = v.sombra ? motivoSombra(t.sombra!, objetos, o.herramientas) : null;
@@ -925,7 +944,7 @@ function motivoDeMas(o: OpcionesDeTurno, t: TecnicaCombate, objetos: string[], v
 export const cantidadPara = (unidad: { minimo?: number } | undefined, n: number | undefined): { cantidad?: number } => (unidad && n && (n > 1 || unidad.minimo === 0) ? { cantidad: n } : {});
 
 /** Lo que pide la app, comprobado con lo que tiene el PJ; el alcance y el nombre los pone el servidor. */
-export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: string; hacia?: LanzaPlan['hacia']; haciaNinken?: LanzaPlan['haciaNinken']; objetos?: string[]; cantidad?: number; mejoras?: number[]; prestadas?: number[]; sello?: string; clon?: string; sombra?: boolean; ventaja?: string; efecto?: string; segundo?: number; con?: ConPedido[]; contra?: string }): LanzaPlan | { motivo: string } {
+export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: string; hacia?: LanzaPlan['hacia']; haciaNinken?: LanzaPlan['haciaNinken']; objetos?: string[]; cantidad?: number; mejoras?: number[]; prestadas?: number[]; sello?: string; clon?: string; sombra?: boolean; mecanismo?: boolean; ventaja?: string; efecto?: string; segundo?: number; con?: ConPedido[]; contra?: string }): LanzaPlan | { motivo: string } {
   const t = o.tecnicas.find((x) => x.id === v.id);
   if (!t) return { motivo: 'No tienes esa técnica.' };
   // Lo que a él no le deja (un cooldown), a su clon sí.

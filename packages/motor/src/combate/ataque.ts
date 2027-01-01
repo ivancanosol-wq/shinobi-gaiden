@@ -50,6 +50,7 @@ import { empujeHastaFuera, evadeComoGato, marcarConTenrou } from "./clanes-npc.j
 import { toca } from "../tablas/momento.js";
 import { avanzarConElRival, trasManiobra } from "./maniobras.js";
 import { alBloquear, alcanceDeEsquiva, desaparecer, esquivaLoOculto, menosEmpuje, potencialMaximo, quienLoProtege, reaccionarAlSigilo, suavizar, trasBloquear } from "./defensas.js";
+import { cubrirse, motivoBandana } from "./escudos.js";
 import { cancelarConGolpeRapido, sigiloDelGolpe, trasGolpeFuerte } from "./golpes.js";
 import { APLASTADO, PARO, aguanteContra, VAN_SOLAS, atacarSapo, atacarSerpiente, caerSapo, compartirConYamata, conCabezas, efectosDeParo, enChoque, esEmbestida, objetivoSapo, objetivoSerpiente } from "./sapos-serpientes.js";
 import { desconcentrarAlGolpear } from "./concentrado.js";
@@ -863,7 +864,7 @@ function resolverSinCortar(
   nombreObjetivo: string,
   defensa: Defensa,
   /** forma: cuántas serpientes (Hachi Hebi) o con qué ataque (Yamata). */
-  opciones: { tecnica?: string; respuesta?: string; forma?: string; hacia?: Punto; /** Quienes no tienen mejoras con las que reforzar un choque. */ sinRefuerzo?: string[] } = {},
+  opciones: { tecnica?: string; respuesta?: string; forma?: string; hacia?: Punto; /** Bloquea con la placa de la bandana (escudos.ts). */ bandana?: boolean; /** Quienes no tienen mejoras con las que reforzar un choque. */ sinRefuerzo?: string[] } = {},
 ): ResultadoAtaque | { motivo: string } {
   nombreObjetivo = conClonSolido(c, nombreObjetivo);
   const a = buscarParticipante(c, nombreAtacante);
@@ -919,7 +920,13 @@ function resolverSinCortar(
   const sola = guardia ? defenderEnPostura(c, o, p!, (d) => resolverConReaccion(c, nombreAtacante, nombreObjetivo, d, opciones)) : null;
   if (sola && !sola.falla) defensa = p!.defensas![o.nombre]!;
   const sinVerlo = guardia && !sola && noLoVeVenir(o, p!) ? motivoNoLoVeVenir(o, p!) : "";
+  if (opciones.bandana && defensa === "bloqueo" && o.esPJ) {
+    const sinPlaca = motivoBandana(o);
+    if (sinPlaca) return { motivo: sinPlaca };
+    o.conBandana = true;
+  }
   const r = sola ?? resolverConReaccion(c, nombreAtacante, nombreObjetivo, defensa, opciones);
+  delete o.conBandana;
   if ("motivo" in r) return r;
   if (sinVerlo) r.resumen = `${sinVerlo} ${r.resumen}`;
   if (r.receptor === o.nombre) avisarInstinto(o, a.nombre, t);
@@ -1798,21 +1805,24 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     if (!obj.bloqueo) return { motivo: `${obj.nombre} no tiene el Bloqueo activo: primero tiene que usarlo (DEFE002R).` };
     if (obj.tamano === "diminuto" && atq.tamano !== "diminuto") return { motivo: `${obj.nombre} es Diminuto: no puede bloquear el daño de quien no lo es (normas 14).` };
     // La embestida de Sanhebi: una defensa física le aguanta la mitad.
-    const aguanta = aguanteContra(t, null, obj.bloqueo.resistencia);
+    const suyo = aguanteContra(t, null, obj.bloqueo.resistencia);
     // Patrón 9: el daño «a escudos / a defensas / contra barreras» cuenta contra el Bloqueo.
     const { desviado, directo } = alBloquear(obj, t, daño);
     const contraDefensa = daño - desviado - directo + dañoSi(t, "defensa");
-    obj.bloqueo.resistencia = Math.max(0, aguanta - contraDefensa) * (esEmbestida(t) ? 2 : 1);
+    // El Kareriroru Tate y la bandana paran antes que el Bloqueo (escudos.ts).
+    const cubre = cubrirse(obj, t, contraDefensa - suyo);
+    const aguanta = suyo + cubre.resistencia;
+    obj.bloqueo.resistencia = Math.min(suyo, Math.max(0, aguanta - contraDefensa)) * (esEmbestida(t) ? 2 : 1);
     const roto = Math.max(0, contraDefensa - aguanta);
     const excedente = roto + directo;
     frenar(t, aguanta, `el Bloqueo de ${obj.nombre}`, anteEl(t, obj), contraDefensa);
     // DEFE002R: el excedente pasa al usuario; los efectos, si el ataque toca su cuerpo.
-    const alCuerpo = roto > 0 ? suavizar(obj, efectos) : [];
+    const alCuerpo = roto > 0 && !cubre.sinEfectos ? suavizar(obj, efectos) : [];
     const golpe = {
       resumen:
         roto > 0
-          ? `${obj.nombre} bloquea ${t.nombre}, pero el Bloqueo se rompe y le llegan ${excedente} de daño.`
-          : `${obj.nombre} bloquea ${t.nombre} entero (al Bloqueo le quedan ${obj.bloqueo.resistencia} de resistencia)${directo ? `; ${directo} de daño le llegan directos, sin gastarlo (Kōgeki No Kōtai)` : ""}.`,
+          ? `${obj.nombre} bloquea ${t.nombre}, pero el Bloqueo se rompe y le llegan ${excedente} de daño.${cubre.nota}`
+          : `${obj.nombre} bloquea ${t.nombre} entero (al Bloqueo le quedan ${obj.bloqueo.resistencia} de resistencia)${directo ? `; ${directo} de daño le llegan directos, sin gastarlo (Kōgeki No Kōtai)` : ""}.${cubre.nota}`,
       daño: excedente,
       receptor: obj.nombre,
       ...recibir(obj, excedente, alCuerpo, t, espalda, true, true),

@@ -203,6 +203,8 @@ export function vaEnLugar(id: string): boolean {
 }
 export const unaVezPor = (id: string, que: string): boolean => tabla(id)?.preguntas["¿Cuántas veces?"] === `1 vez por ${que}`;
 /** «Contra Ninjutsu + Rango y Genjutsu + Rango»: con «+», todas esas categorías a la vez. */
+/** «1 vez por Kit de Trampas» en una fila suya: cada kit da uno. */
+export const unaVezPorKit = (nombre: string): boolean => !!tabla(nombre)?.efectos.some((f) => conMatiz(f, `1 vez por ${nombre}`));
 export const valeContraCategorias = (f: FilaTabla, tiene: string[]): boolean => {
   const m = /^Contra (.+)$/.exec(f["¿Con qué matiz?"]);
   return !m || m[1]!.split(/, | y /).some((x) => x.split(" + ").every((y) => tiene.includes(y)));

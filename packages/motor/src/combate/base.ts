@@ -701,6 +701,15 @@ export interface Participante {
   atadas?: string[];
   /** Armas suyas rotas hasta que acabe el combate, una por unidad, y qué han perdido: «Todo», «Sangrado» (armas-turno.ts). */
   rotas?: { nombre: string; que: string[] }[];
+  /** Lo que lleva y le ayuda al bloquear: el Kareriroru Tate y la Bandana Ninja (escudos.ts). */
+  protege?: string[];
+  bandanaUsada?: true;
+  /** Está quieto bajo la Manta de Camuflaje (manta.ts). */
+  manta?: true;
+  /** Ya ha gastado el golpe de su Kit de Trampas: el kit no le suma Sigilo (manta.ts). */
+  kitSinSigilo?: true;
+  /** El jugador ha elegido gastar la bandana en el golpe que se resuelve ahora. */
+  conBandana?: true;
   /** Ha saltado una trampa suya: lo que lleva lo lanza sin gastar acción (trampas.ts). */
   trampaDisparada?: number;
   /** Kogeki Mushi: los insectos que siguen atacando cada turno, y a quién (insectos-trampa.ts). */

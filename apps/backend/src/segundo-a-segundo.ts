@@ -37,6 +37,7 @@ import {
   golpesDeCadena,
   sigiloSinHide,
   OCULTARSE,
+  BAJO_LA_MANTA,
   interrumpe,
   loDelSegundo,
   mapaPanel,
@@ -324,7 +325,7 @@ function herramientaDe(t: LanzaPlan, pj: string, reaccion: boolean): { nombre: s
   if (t.id === CLONES_CONCENTRADOS) return { nombre: 'concentrarse', entrada: { participante: pj, clones: t.cantidad ?? 1 } };
   if (t.id === TOQUE_DE_CLON) return { nombre: 'invocacion', entrada: { accion: 'atacar', nombre: t.clon } };
   if (t.id === ID_MARCAR) return { nombre: 'herramienta', entrada: { accion: 'marcar', personaje: t.clon, ...segundo } };
-  if (t.id === OCULTARSE) return { nombre: 'tirada_sigilo', entrada: { personaje: pj, reduccion: 0, moverse: true } };
+  if (t.id === OCULTARSE) return { nombre: 'tirada_sigilo', entrada: { personaje: pj, reduccion: 0, moverse: true, ...(t.variante === BAJO_LA_MANTA ? { manta: true } : {}) } };
   const suelta = leerLiberarse(t.id);
   if (suelta) return { nombre: 'resistir_control', entrada: { atacante: suelta.de, objetivo: pj, tipo: suelta.tipo, liberandose: true } };
   const [clase, uso, dato] = t.id.split(':');
@@ -470,7 +471,7 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
       sucesos.push(salio.r.gana === 'atacante' ? `Intentas liberarte de ${leerLiberarse(t.id)!.de}, pero no puedes.` : `Te liberas de ${leerLiberarse(t.id)!.de}.`);
       return true;
     }
-    sucesos.push(t.id === KANSETSU && !pj.entablado ? `Kansetsu Dageki: tu Agarre le lesionará ${t.variante === 'Pierna' ? 'la pierna' : 'el brazo'} al acabar el turno siguiente, en vez de hacerle daño.` : t.id === OCULTARSE ? (salio.r.resultado === 'Detectada' ? 'Intentas moverte oculto, pero te ven.' : 'Te mueves oculto: no saben dónde estás.') : `${t.clon ? `${quien.nombre} usa` : 'Usas'} ${t.nombre}${van.length ? ` con ${van.join(' y ')}` : ''}.`);
+    sucesos.push(t.id === KANSETSU && !pj.entablado ? `Kansetsu Dageki: tu Agarre le lesionará ${t.variante === 'Pierna' ? 'la pierna' : 'el brazo'} al acabar el turno siguiente, en vez de hacerle daño.` : t.id === OCULTARSE ? (salio.r.resultado === 'Detectada' ? (t.variante === BAJO_LA_MANTA ? 'Te escondes bajo la manta, pero te ven.' : 'Intentas moverte oculto, pero te ven.') : (t.variante === BAJO_LA_MANTA ? 'Te quedas bajo la manta: no saben dónde estás.' : 'Te mueves oculto: no saben dónde estás.')) : `${t.clon ? `${quien.nombre} usa` : 'Usas'} ${t.nombre}${van.length ? ` con ${van.join(' y ')}` : ''}.`);
     if (t.contra && c.ultimoAtaque !== antes) ultimoDe(quien.nombre)!.contra = deVista(t.contra, quien)?.nombre ?? t.contra;
     if (!t.clon && (golpesDeMas(t) || golpeDeIchiNi(t))) cadenas.set(pj.nombre, { quedan: golpesDeMas(t), golpe: golpeDeCadena(t), fuerte: golpeDeIchiNi(t) });
     // Una cura que no dice a quién es para él.
@@ -734,7 +735,7 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
         if (!gira.ok) sucesos.push(`Uchi Mawashi no sale: ${textoALaVista(c!, gira.motivo)}`);
       }
       const seVa = defensa === 'esquiva' && o && !o.esPJ ? dondeSeAparta(c!, o, x) : null;
-      const r = await usar('resolver_ataque', { atacante: x.atacante, objetivo: contra, defensa, tecnica: x.tecnica.id, ...(seVa ? { hacia: `${seVa.x}, ${seVa.y}` } : {}) }, `${que}, ${defensa === 'ninguna' ? 'sin defenderse' : defensa}`, true);
+      const r = await usar('resolver_ataque', { atacante: x.atacante, objetivo: contra, defensa: defensa === 'bloqueo' && suya?.bandana && suya.ataque === x.id ? 'bloqueo_bandana' : defensa, tecnica: x.tecnica.id, ...(seVa ? { hacia: `${seVa.x}, ${seVa.y}` } : {}) }, `${que}, ${defensa === 'ninguna' ? 'sin defenderse' : defensa}`, true);
       if (r.ok) {
         const pierde = o ? Math.max(0, vida - o.vida) : 0;
         const deja = (Array.isArray(r.r.efectos) ? r.r.efectos.map(String) : []).map((e) => e.replace(/ (básico|medio|crítico|[\d.,]+)$/, ''));
@@ -754,7 +755,7 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
     try {
       if (o.esPJ) await ejecutar(copia, 'usar_tecnica', activarDefensa(defensa as 'esquiva' | 'bloqueo', suya?.mejoras));
       else await ejecutar(copia, 'tecnica_npc', { id: defensa === 'esquiva' ? ID_ESQUIVA : ID_BLOQUEO, mejoras: [], reaccion: true, npc: o.nombre });
-      await ejecutar(copia, 'resolver_ataque', { atacante: x.atacante, objetivo: o.nombre, defensa, tecnica: x.tecnica.id, ...(seVa ? { hacia: `${seVa.x}, ${seVa.y}` } : {}) });
+      await ejecutar(copia, 'resolver_ataque', { atacante: x.atacante, objetivo: o.nombre, defensa: defensa === 'bloqueo' && suya?.bandana && suya.ataque === x.id ? 'bloqueo_bandana' : defensa, tecnica: x.tecnica.id, ...(seVa ? { hacia: `${seVa.x}, ${seVa.y}` } : {}) });
       return null;
     } catch (error) {
       if (!(error instanceof ErrorHerramienta)) throw error;

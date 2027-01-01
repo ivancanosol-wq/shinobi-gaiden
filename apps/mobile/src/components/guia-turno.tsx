@@ -526,15 +526,17 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, segundo: parada, 
   const susDefensas = (a: Ataque, defensa: 'esquiva' | 'bloqueo'): DefensaCombate | undefined => {
     const d = opciones.data?.defensas?.[defensa];
     const antes = ataques.slice(0, ataques.indexOf(a)).map((x) => reacciones.get(x.id)).find((r) => r?.defensa === defensa && r.especialidad !== KAWARIMI);
-    if (!d || d.activa || !antes) return d;
-    return { ...d, activa: true, chakra: 0, valor: d.valor + d.mejoras.reduce((n, m) => n + (antes.mejoras?.some((x) => x.indice === m.indice) ? m.sube : 0), 0), mejoras: [] };
+    // La bandana solo para un golpe: si ya va en otro, aquí no sale.
+    const yaVa = ataques.some((x) => x.id !== a.id && reacciones.get(x.id)?.bandana);
+    if (!d || d.activa || !antes) return d && yaVa ? { ...d, bandana: undefined } : d;
+    return { ...d, activa: true, chakra: 0, valor: d.valor + d.mejoras.reduce((n, m) => n + (antes.mejoras?.some((x) => x.indice === m.indice) ? m.sube : 0), 0), mejoras: [], ...(yaVa ? { bandana: undefined } : {}) };
   };
   /** Con qué mejoras esquiva o bloquea, y el Kawarimi o Uchi Mawashi (Ivan, 29-12-2026). */
   const alActivar = (ataque: Ataque): Paso[] => {
     const r = reacciones.get(ataque.id);
     if ((r?.defensa !== 'esquiva' && r?.defensa !== 'bloqueo') || conElDe(ataque, reacciones)) return [];
     const d = susDefensas(ataque, r.defensa);
-    return d && (d.mejoras.length || (d.especialidad && !motivoEspecialidad(d, ataque))) ? [{ clave: `defensa${ataque.id}:${r.defensa}`, tipo: 'defensa', ataque }] : [];
+    return d && (d.mejoras.length || d.bandana || (d.especialidad && !motivoEspecialidad(d, ataque))) ? [{ clave: `defensa${ataque.id}:${r.defensa}`, tipo: 'defensa', ataque }] : [];
   };
   /** El Kawarimi pide la Postura Defensiva este turno: vale si va a entrar en ella. */
   const motivoEspecialidad = (d: DefensaCombate, a: Ataque) => (d.especialidad?.id === KAWARIMI && enPostura(a.segundo) ? null : (d.especialidad?.motivo ?? null));
@@ -904,9 +906,9 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, segundo: parada, 
             con={d}
             nivel={ataque.nivel}
             motivoEspecialidad={motivoEspecialidad(d, ataque)}
-            elegido={{ mejoras: r.mejoras ?? (r.especialidad === KAWARIMI ? [] : conLaQueLlega(r.defensa, d, ataque.nivel)), especialidad: r.especialidad }}
-            onListo={({ mejoras, especialidad }) => {
-              reaccionar(ataque, { ...r, mejoras: mejoras.length ? mejoras : undefined, especialidad });
+            elegido={{ mejoras: r.mejoras ?? (r.especialidad === KAWARIMI ? [] : conLaQueLlega(r.defensa, d, ataque.nivel)), especialidad: r.especialidad, bandana: r.bandana }}
+            onListo={({ mejoras, especialidad, bandana }) => {
+              reaccionar(ataque, { ...r, mejoras: mejoras.length ? mejoras : undefined, especialidad, bandana });
               hecho();
             }}
           />

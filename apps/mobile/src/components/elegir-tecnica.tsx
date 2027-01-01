@@ -99,6 +99,7 @@ export function AjustarTecnica({ clave, base, lanza, segundo = 1, libres, onList
   const [clon, setClon] = useState<string | undefined>(lanza.clon ?? (soloClones(base) ? base.clones?.[0] : undefined));
   const [sello, setSello] = useState<NonNullable<LanzaPlan['sello']>>(lanza.sello ?? 'al_llegar');
   const [repite, setRepite] = useState(!!lanza.sombra);
+  const [delKit, setDelKit] = useState(!!lanza.mecanismo);
   const [pideVentaja, setVentaja] = useState<string | undefined>(lanza.ventaja);
   const [pideEfecto, setEfecto] = useState<string | undefined>(lanza.efecto);
   /** Las especialidades de Taijutsu que van con el golpe, y a quién va (Ivan, 29-12-2026). Son suyas: su clon no las usa. */
@@ -106,6 +107,7 @@ export function AjustarTecnica({ clave, base, lanza, segundo = 1, libres, onList
   const [contra, setContra] = useState<string | undefined>(lanza.contra);
   const con = clon ? [] : suyas;
   const { ata, tecnica = base, forma = base, herramientas, arrojadas, error, calculando } = useForma(clave, { id: base.id, variante: variante ?? undefined, mejoras, cantidad: cuantasPide, objetos, clon });
+  const mecanismo = delKit && !!tecnica.mecanismo && !clon;
   /** Las que manda: algunas técnicas tienen un mínimo (Sen'Eijashu, 3). */
   const manda = Math.max(Math.min(cuantasPide, forma.unidad?.maximo ?? 1), forma.unidad?.minimo ?? 1);
 
@@ -321,6 +323,15 @@ export function AjustarTecnica({ clave, base, lanza, segundo = 1, libres, onList
           </View>
         </>
       ) : null}
+      {tecnica.mecanismo && !clon ? (
+        <>
+          <Text style={texto.cuerpo}>¿Desde tu Kit de Trampas?</Text>
+          <View style={styles.fila}>
+            <Opcion titulo="Con la mano" elegida={!mecanismo} onPress={() => setDelKit(false)} />
+            <Opcion titulo="Oculto en el cuerpo" detalle="Si ganas el Sigilo, no lo ven venir. Una vez por kit: después ese kit ya no da Sigilo" elegida={mecanismo} onPress={() => setDelKit(true)} />
+          </View>
+        </>
+      ) : null}
       {tecnica.sombra ? (
         <>
           <Text style={texto.cuerpo}>¿Lo repites en su sombra?</Text>
@@ -373,6 +384,7 @@ export function AjustarTecnica({ clave, base, lanza, segundo = 1, libres, onList
             ...(atar ? { atar } : {}),
             ...(conSello ? { sello } : {}),
             ...(sombra ? { sombra: true as const } : {}),
+            ...(mecanismo ? { mecanismo: true as const } : {}),
             ...(lanza.oculta ? { oculta: true as const } : {}),
             ...(ventaja ? { ventaja } : {}),
             ...(efecto ? { efecto } : {}),

@@ -10,6 +10,7 @@
 
 export { aCiegas, descubrir, dondeLoCree, motivoBuscar, moverseOculto, ocultarse, ocultoPara, textoOculto } from "./combate/oculto.js";
 export { MUGEN, motivoUchi, UCHI_MAWASHI } from "./combate/defensas.js";
+export { BANDANA, loQueProtege, motivoBandana, resistenciaDeBandana } from "./combate/escudos.js";
 export { activaInstinto, cansarseAlLiberarse, segundaMente } from "./combate/liberarse.js";
 export { ID_BLOQUEO, ID_ESQUIVA, ID_KAWARIMI, ID_POSTURA, conPendiente, controlaJugador, esperaAlJugador, pendienteDe, tirarIniciativa } from "./combate/base.js";
 export type { Combate, EfectoActivo, Escena, EstadoSenjutsu, Iniciativa, ModoSennin, MomentoEscena, Nube, Participante, Pendiente, TamanoCombate, TecnicaLanzada, Visibilidad } from "./combate/base.js";
@@ -110,7 +111,8 @@ export { enjambresListos, llevaEnjambresDe, ponerTate, tateDe, sacudirse, motivo
 export { armaCreada, armasCreadasAhora, moldear, motivoCantidadCreada, type ArmaCreada } from "./combate/armas-creadas.js";
 export { apuntarACortar, cortar, leerCorte, sitioDelCorte } from "./combate/cortar.js";
 export { DESARMADO, accionDeEmpunar, apuntarLanzamiento, avisarDesvio, motivoArmas, motivoDesarmado, motivoKageShuriken, motivoSombra, paresQuePide, recuperarMunicion, romper, rotasAlUsar, segundoLanzamiento, seSueltan, sombraDe, usarArmas, volverAEmpunar, type ArmaEnMano, type Sombra, type UsoEnTurno } from "./combate/armas-turno.js";
-export { ANALGESICOS, BOTIQUIN, USOS_DE_REMEDIO, costeDeRemedio, motivoRemedio, motivoSinEfecto, objetoDeRemedio, usarRemedio, type Remedio } from "./combate/remedios.js";
+export { BAJO_LA_MANTA, KIT_DE_TRAMPAS, MANTA, motivoMecanismo, ponerManta, sigiloDeManta, sigiloDelMecanismo } from "./combate/manta.js";
+export { ANALGESICOS, BOTIQUIN, PILDORA, USOS_DE_REMEDIO, costeDeRemedio, motivoRemedio, motivoSinEfecto, objetoDeRemedio, usarRemedio, type Remedio } from "./combate/remedios.js";
 export { HIRU_TO_YORU, momentoEn } from "./combate/cielo.js";
 export { metrosDeSalto } from "./combate/desplazar.js";
 export { BONO_ARENA, esChoetsu, amainar, enArena, frenoDeArena, hayTormenta, motivoTormenta } from "./combate/arena.js";

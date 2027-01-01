@@ -53,6 +53,9 @@ import {
   moldear,
   segundoLanzamiento,
   separarVentajas,
+  KIT_DE_TRAMPAS,
+  motivoMecanismo,
+  sigiloDelMecanismo,
   usarArmas,
   ventajaDeChakuraTo,
   volverAEmpunar,
@@ -704,6 +707,26 @@ function nombresDeObjetos(v: unknown): string[] {
  * calcula sus efectos. Con `inventario` comprueba que el PJ las lleva y devuelve
  * el inventario con la munición gastada.
  */
+/** Los kits de trampas del PJ que aún no han gastado su golpe desde el cuerpo (Ivan, 1-1-2027). */
+export async function kitsPorUsar(ctx: ContextoHerramientas): Promise<number> {
+  const datos = (ficha(ctx).datos as Record<string, unknown> | null) ?? {};
+  const { inventario } = await inventarioDe(datos.inventario, ctx.rutaDocs!);
+  const lleva = inventario.herramientas.filter((o) => o.nombre === KIT_DE_TRAMPAS).length;
+  return Math.max(0, lleva - Number(datos.kitsUsados ?? 0));
+}
+/** Ya lanzado desde el cuerpo: ese kit no vuelve a sumar Sigilo. */
+async function gastarKit(ctx: ContextoHerramientas, p: Participante): Promise<void> {
+  if (p.esPJ) {
+    const f = ficha(ctx);
+    const datos = { ...((f.datos as Record<string, unknown>) ?? {}) };
+    datos.kitsUsados = Number(datos.kitsUsados ?? 0) + 1;
+    await ctx.sesion.actualizarFicha(ctx.partida.id, { datos });
+    f.datos = datos as typeof f.datos;
+    if (await kitsPorUsar(ctx)) return;
+  }
+  p.kitSinSigilo = true;
+}
+
 async function armasDeUso(
   rutaDocs: string,
   nombres: string[],
@@ -718,8 +741,8 @@ async function armasDeUso(
   /** El sello explosivo no estalla al llegar: el arma se queda clavada con él (Ivan, 22-12-2026). */
   selloClavado = false,
   /** Quién las usa: sus armas creadas, su clan y la ventaja de su Chakura Tō (Ivan, 25-12-2026). */
-  de: { nombre: string; p?: Participante | null; turno?: number; ventaja?: string; ryuha?: string; /** Ōgata No Kiryū. */ canalizable?: boolean; /** Mejoras de Uso De Herramientas. */ extra?: number },
-): Promise<LoAtado & { /** Lo que se rompe al usarlo así (el arco con el que golpea). */ rompe?: { nombre: string; que: string }[]; objetos: ArmaEnMano[]; deArmas: DeArmas; /** Lo que cuesta la ventaja de la Chakura Tō. */ chakra: number; creadas: ArmaCreada[]; lleva?: (nombre: string) => number; /** Cada arma con lo que lleva atado: atarlo cuesta acciones. */ conAtado: string[]; efectos: EfectoCalculado[]; modo?: ModoArma; clava?: boolean; explosivo?: boolean; forjadas?: number; /** Armas que arroja a la vez. */ lanzadas?: string[]; nivelExtra: number; notas: string[]; inventario: Inventario | null; gasto: string[] }> {
+  de: { nombre: string; p?: Participante | null; turno?: number; ventaja?: string; ryuha?: string; /** Desde el Kit de Trampas que lleva en el cuerpo. */ mecanismo?: true; /** Ōgata No Kiryū. */ canalizable?: boolean; /** Mejoras de Uso De Herramientas. */ extra?: number },
+): Promise<LoAtado & { /** Lo que se rompe al usarlo así (el arco con el que golpea). */ rompe?: { nombre: string; que: string }[]; /** Gasta el golpe de su Kit de Trampas. */ mecanismo?: true; objetos: ArmaEnMano[]; deArmas: DeArmas; /** Lo que cuesta la ventaja de la Chakura Tō. */ chakra: number; creadas: ArmaCreada[]; lleva?: (nombre: string) => number; /** Cada arma con lo que lleva atado: atarlo cuesta acciones. */ conAtado: string[]; efectos: EfectoCalculado[]; modo?: ModoArma; clava?: boolean; explosivo?: boolean; forjadas?: number; /** Armas que arroja a la vez. */ lanzadas?: string[]; nivelExtra: number; notas: string[]; inventario: Inventario | null; gasto: string[] }> {
   const catalogo = await catalogoDeUso(rutaDocs);
   const portador = { clan: clanDe(de.nombre), especialidades };
   const buscar = (n: string) => buscarArma(catalogo, n, portador);
@@ -745,6 +768,9 @@ async function armasDeUso(
   for (const [i, roto] of rotas.entries()) if (roto) objetos[i] = { ...objetos[i]!, roto };
   const uso = usoDeArmas(tecnica, objetos, atr, nivel, conMejoras, especialidades, selloClavado, { sarutobi: portador.clan === 'sarutobi', ...(de.canalizable ? { canalizable: true } : {}), ...(de.extra ? { extra: de.extra } : {}), ...(de.ryuha || de.ventaja ? { efecto: de.ryuha || de.ventaja } : {}), ...(Object.keys(de.p?.ocultoDe ?? {}).length ? { oculto: true } : {}) });
   if ('motivo' in uso) throw new ErrorHerramienta(uso.motivo);
+  const sinKit = de.mecanismo ? (motivoMecanismo(de.p, tecnica) ?? (!de.p ? 'El golpe desde el Kit de Trampas es para un combate.' : de.p.esPJ && inventario && !unidadesDe(inventario, KIT_DE_TRAMPAS) ? `El PJ no lleva ${KIT_DE_TRAMPAS}.` : null)) : null;
+  if (sinKit) throw new ErrorHerramienta(sinKit);
+  if (de.mecanismo) uso.sigilo = (uso.sigilo ?? 0) + sigiloDelMecanismo(de.p!);
   const ventaja = de.ventaja ? ventajaDeChakuraTo(de.ventaja, objetos, uso.efectos, atr, uso.modo, !!de.p?.mantenidas.some((m) => m.id === 'SNJU001R')) : null;
   if (ventaja && 'motivo' in ventaja) throw new ErrorHerramienta(ventaja.motivo);
   if (ventaja) {
@@ -789,7 +815,7 @@ async function armasDeUso(
     ...(uso.alcance ? { alcanceArma: uso.alcance } : {}),
     ...(uso.canalizada ? { canalizada: true } : {}),
     // Lo que dicen sus tablas: Tōmei Sōbi y las Senbons Diminutas van ocultas; el Boomerang y el Senbon suman Sigilo.
-    ...(uso.sigilosa ? { sigilosa: uso.sigilosa } : {}),
+    ...(de.mecanismo ? { sigilosa: 'Desde el Kit de Trampas que lleva en el cuerpo' } : uso.sigilosa ? { sigilosa: uso.sigilosa } : {}),
     ...(uso.sigilo ? { sigiloDeMas: uso.sigilo } : {}),
     ...(uso.limpio ? { limpio: uso.limpio } : {}),
     ...(uso.tamanos ? { tamanos: uso.tamanos } : {}),
@@ -797,7 +823,7 @@ async function armasDeUso(
     ...(ventaja?.contraNinjutsu ? { contraNinjutsu: true } : {}),
     ...(tecnica === RYUHA_NO_CHUKEI && armas.length ? { centroUsuario: true } : {}),
   };
-  return { objetos, deArmas, creadas, ...(uso.rompe ? { rompe: uso.rompe } : {}), chakra: ventaja ? COSTE_CHAKURA_TO : 0, ...(inventario ? { lleva: (n: string) => cuantasLleva(inventario, deInventario(n)) } : {}), efectos: uso.efectos, conAtado, ...loAtado(uso), ...(lanzadas.length ? { lanzadas } : {}), ...(uso.modo ? { modo: uso.modo } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...(deForja.length ? { forjadas: deForja.length } : {}), nivelExtra: uso.nivelExtra, notas: uso.notas, inventario: inv, gasto: uso.gasto.flatMap((g) => {
+  return { objetos, deArmas, creadas, ...(de.mecanismo ? { mecanismo: true as const } : {}), ...(uso.rompe ? { rompe: uso.rompe } : {}), chakra: ventaja ? COSTE_CHAKURA_TO : 0, ...(inventario ? { lleva: (n: string) => cuantasLleva(inventario, deInventario(n)) } : {}), efectos: uso.efectos, conAtado, ...loAtado(uso), ...(lanzadas.length ? { lanzadas } : {}), ...(uso.modo ? { modo: uso.modo } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...(deForja.length ? { forjadas: deForja.length } : {}), nivelExtra: uso.nivelExtra, notas: uso.notas, inventario: inv, gasto: uso.gasto.flatMap((g) => {
     const n = g.cantidad - (libres.get(g.nombre) ?? 0);
     return n > 0 ? [`${n} ${g.nombre}`] : [];
   }) };
@@ -1325,6 +1351,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           espT = [...espT, `${x.nombre} paga su parte: ${mediasTSuyo} de Chakra (${x.chakra} / ${x.chakraMax})`];
         }
         if (armasPJ) espT = [...espT, ...usarLasArmas(combate, yo, yo, t.tecnica.id, reaccionDe(e), armasPJ, uso.chakra, repite)];
+        if (armasPJ?.mecanismo) await gastarKit(ctx, yo);
         const atado = armasPJ && !deTrampa ? pagarAtado(yo, armasPJ.conAtado, llevaPJ) : null;
         if (atado) espT = [...espT, atado];
         if (TAI_ATARI.test(t.efecto)) espT = [...espT, cargarTaiAtari(yo, t.tecnica.id, t.tecnica.nombre)];
@@ -1594,6 +1621,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         }
         if (dueñoClon?.atadas) p.atadas = dueñoClon.atadas;
         if (armasN) espP = [...espP, ...usarLasArmas(combate, p, pagador!, t.tecnica.id, reaccionDe(d), armasN, uso.chakra, repiteN)];
+        if (armasN?.mecanismo) await gastarKit(ctx, p);
         const atado = armasN && !deTrampa ? pagarAtado(p, armasN.conAtado) : null;
         if (dueñoClon) {
           dueñoClon.atadas = p.atadas;

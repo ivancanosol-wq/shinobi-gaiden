@@ -127,6 +127,8 @@ export interface LanzaPlan {
   atar?: number;
   /** Lo repites en su sombra (Kage Shuriken): 1 acción más y otra vez su Chakra y sus armas. */
   sombra?: true;
+  /** Sale de tu Kit de Trampas, sin que se vea venir. */
+  mecanismo?: true;
   /** Con tu Hide: al lanzarla se tira Sigilo. */
   oculta?: true;
   /** La ventaja de tu Chakura Tō, por 20 de Chakra: el efecto que sube o «ninjutsu». */
@@ -219,6 +221,8 @@ export interface DefensaCombate {
   mejoras: (MejoraCombate & { sube: number })[];
   /** Kawarimi No Jutsu o Uchi Mawashi. `valor`: el nivel al que llega o el daño que desvía. */
   especialidad?: { id: 'DEFE101E' | 'DEFE202E'; nombre: string; detalle: string; chakra: number; valor: number; motivo?: string };
+  /** La placa de la bandana: lo que suma a un Bloqueo, una vez por combate. */
+  bandana?: number;
 }
 export interface TecnicaCombate extends FormaDeLanzar {
   id: string;
@@ -237,6 +241,8 @@ export interface TecnicaCombate extends FormaDeLanzar {
   maximoArmas?: number;
   /** Tienes Kage Shuriken: cuánto peso admite. */
   sombra?: { maximo: number; porFuerza?: true };
+  /** Puede salir de tu Kit de Trampas: una vez por kit. */
+  mecanismo?: true;
   variantes?: (FormaDeLanzar & { nombre: string })[];
   /** Las que tienes compradas para ella y las que te presta una especialidad. */
   mejoras?: MejoraCombate[];
@@ -266,7 +272,7 @@ export interface OpcionesDeTurno {
 
 /** Lo que el jugador elige en las ventanas del turno (motor combate/plan.ts; Ivan, 22-12-2026). */
 export interface PlanTurno {
-  reacciones: { ataque: number; defensa: 'esquiva' | 'bloqueo' | 'tecnica' | 'ninguna'; hacia?: { x: number; y: number; z?: number }; lanza?: LanzaPlan; /** Con las que activas la Esquiva o el Bloqueo. */ mejoras?: { indice: number; nombre: string }[]; /** Kawarimi No Jutsu o Uchi Mawashi. */ especialidad?: 'DEFE101E' | 'DEFE202E' }[];
+  reacciones: { ataque: number; defensa: 'esquiva' | 'bloqueo' | 'tecnica' | 'ninguna'; hacia?: { x: number; y: number; z?: number }; lanza?: LanzaPlan; /** Con las que activas la Esquiva o el Bloqueo. */ mejoras?: { indice: number; nombre: string }[]; /** Kawarimi No Jutsu o Uchi Mawashi. */ especialidad?: 'DEFE101E' | 'DEFE202E'; /** Con la placa de la bandana, una vez por combate. */ bandana?: true }[];
   /** Lo que lanzas este turno, en orden. */
   acciones?: LanzaPlan[];
   mover?: { x: number; y: number; z?: number };

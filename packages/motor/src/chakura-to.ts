@@ -70,11 +70,12 @@ export function cuantasLleva(inv: Inventario, nombre: string): number {
 }
 
 /** Saca de «con» la ventaja que pide: «Chakura Tō:Sangrado», «Chakura Tō:anular», «Chakura Tō:ninjutsu»; y el efecto de Ryūha, «Ryūha:Lesión». */
-export function separarVentajas(con: string[]): { con: string[]; ventaja?: string; ryuha?: string } {
-  const r: { con: string[]; ventaja?: string; ryuha?: string } = { con: [] };
+export function separarVentajas(con: string[]): { con: string[]; ventaja?: string; ryuha?: string; mecanismo?: true } {
+  const r: { con: string[]; ventaja?: string; ryuha?: string; /** Sale del Kit de Trampas que lleva en el cuerpo (manta.ts). */ mecanismo?: true } = { con: [] };
   for (const x of con) {
     if (/^\s*chakura/i.test(x)) r.ventaja = formaDeChakuraTo(x) || "efecto";
     else if (/^\s*ry[uū]ha/i.test(x.normalize("NFC"))) r.ryuha = x.split(":")[1]?.trim() ?? "";
+    else if (/^\s*kit de trampas/i.test(x)) r.mecanismo = true;
     else r.con.push(x);
   }
   return r;

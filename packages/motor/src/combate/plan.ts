@@ -41,6 +41,8 @@ import { ID_CHOQUE, choqueContra, refuerzaCon } from "./choque.js";
 import { SEGUNDOS, juntosCon, porSegundos, sigueAlcanzado, sitioAlLanzar, yaDefendido, yaHabiaDeclarado } from "./segundos.js";
 import { formulaDe, motivoCooldown } from "./tecnicas.js";
 import { SHUNPO } from "./yuki.js";
+import { motivoBandana } from "./escudos.js";
+import { BAJO_LA_MANTA } from "./manta.js";
 import { enLinea, enTrayectoria, ladoDe } from "./trayectoria.js";
 import { porElAgua } from "./electricidad.js";
 import { quedanEnExplosion } from "./herramientas.js";
@@ -134,6 +136,8 @@ export interface LanzaPlan {
   atar?: number;
   /** Lo repite en su sombra: Kage Shuriken, 1 acción más y otra vez su Chakra y sus armas (Ivan, 25-12-2026). */
   sombra?: true;
+  /** Sale del Kit de Trampas que lleva en el cuerpo: sigiloso, una vez por kit (manta.ts). */
+  mecanismo?: true;
   /** Con su Hide (13.6): al lanzarla se tira Sigilo y, si no la ven venir, no hay defensa. */
   oculta?: true;
   /** Nikudan Sensha sin estar en el Baika: 1 acción más para expandirse (nikudan.ts). */
@@ -214,6 +218,8 @@ export interface ReaccionPlan {
   mejoras?: { indice: number; nombre: string }[];
   /** La especialidad que va con ella: Kawarimi No Jutsu al esquivar, Uchi Mawashi al bloquear (defensas.ts). */
   especialidad?: "DEFE101E" | "DEFE202E";
+  /** Bloquea cubriéndose con la placa de la bandana: una vez por combate (escudos.ts). */
+  bandana?: true;
   /** Llega a la vez que este otro (Pendiente.id) y la misma defensa vale para los dos: no gasta nada (segundos.ts). */
   con?: number;
 }
@@ -477,6 +483,8 @@ function calcularPlan(c: Combate, plan: PlanPJ): { motivo: string } | { resumen:
       limpio.reacciones.push({ ataque: r.ataque, defensa: "tecnica", lanza });
       continue;
     }
+    const sinPlaca = r.bandana ? (motivoBandana(p) ?? (limpio.reacciones.some((y) => y.bandana) ? "La bandana solo para un golpe por combate." : null)) : null;
+    if (sinPlaca) return { motivo: sinPlaca };
     const kawarimi = r.defensa === "esquiva" && r.especialidad === ID_KAWARIMI;
     if (kawarimi && !posturaVale(p, c.turno) && ![...(plan.acciones ?? []), ...(c.enCurso?.acciones ?? []).map((a) => a.lanza)].some((t) => t.id === ID_POSTURA && !t.clon)) return { motivo: motivoKawarimi(p, c.turno)! };
     const m = motivoSinDefensa(kawarimi ? { ...p, kawarimi: p.kawarimi ?? { nivel: 0 } } : p, r.defensa, x.tecnica, p, x.segundo);
@@ -498,7 +506,7 @@ function calcularPlan(c: Combate, plan: PlanPJ): { motivo: string } | { resumen:
     const mal = hacia ? noSale(c, x, desde!, hacia) : null;
     if (mal) return { motivo: mal };
     if (hacia) desde = hacia;
-    limpio.reacciones.push({ ataque: r.ataque, defensa: r.defensa, ...(hacia ? { hacia } : {}), ...(r.mejoras?.length ? { mejoras: r.mejoras } : {}), ...(r.especialidad ? { especialidad: r.especialidad } : {}) });
+    limpio.reacciones.push({ ataque: r.ataque, defensa: r.defensa, ...(hacia ? { hacia } : {}), ...(r.mejoras?.length ? { mejoras: r.mejoras } : {}), ...(r.especialidad ? { especialidad: r.especialidad } : {}), ...(r.bandana && r.defensa === "bloqueo" ? { bandana: true as const } : {}) });
   }
   if (plan.reacciones.some((r) => !ataques.some((x) => x.id === r.ataque))) return { motivo: "Ese ataque ya no está pendiente: vuelve a abrir el turno." };
   if (suyos.length) {
@@ -607,7 +615,7 @@ const conMejoras = (t: Pick<LanzaPlan, "mejoras">) =>
 /** Lo que hace con un arma clavada va en las ventanas como una técnica más: «CLAVADA:detonar:3». */
 export const idDeClavada = (uso: string, numero: number) => `CLAVADA:${uso}:${numero}`;
 const como = (t: LanzaPlan) => {
-  if (t.id === OCULTARSE) return "se oculta para moverse (tirada_sigilo con moverse)";
+  if (t.id === OCULTARSE) return t.variante === BAJO_LA_MANTA ? "se esconde bajo su manta, quieto (tirada_sigilo con moverse y manta)" : "se oculta para moverse (tirada_sigilo con moverse)";
   if (t.id === CONCENTRARSE) return `se concentra ${t.cantidad ?? 1} s (concentrarse, segundos ${t.cantidad ?? 1})`;
   if (t.id === CLONES_CONCENTRADOS) return `manda ${t.cantidad ?? 1} de sus clones a concentrarse (concentrarse, clones ${t.cantidad ?? 1})`;
   if (t.id === TOQUE_DE_CLON) return `${t.clon} se lanza a tocar a un rival (invocacion «atacar», nombre «${t.clon}»)`;

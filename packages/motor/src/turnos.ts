@@ -1,3 +1,4 @@
+import { salirDeLaManta } from "./combate/manta.js";
 import { KIKAICHU } from "./kikaichu.js";
 import { reinasEnMapa } from "./combate/reina.js";
 import { tateDe } from "./combate/kikaichu.js";
@@ -166,6 +167,7 @@ export function anotarDeclaracion(c: Combate, p: Participante, opciones: { reacc
     return;
   }
   if (!ofensiva) return;
+  salirDeLaManta(c, p, "Ataque");
   if (p.ocultoDe) p.seRevela = true;
   soltarCuervos(c, p);
   arrancarTsuga(c, p, t);

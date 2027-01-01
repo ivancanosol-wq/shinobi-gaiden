@@ -10,6 +10,8 @@ import {
   precioFinal,
   tiendaDisponible,
   piezasDe,
+  PILDORA,
+  cuantasTrae,
   type ArmaDeUso,
   type Comprador,
   type ObjetoCatalogo,
@@ -56,7 +58,9 @@ export async function catalogoDeUso(rutaDocs: string): Promise<ArmaDeUso[]> {
   const todas: ArmaDeUso[] = leerCatalogo(await leerDoc(rutaDocs, 'objetos.md'), { deUso: true });
   // Las espadas y las cadenas de un par, sueltas: se llevan con el par (tablas/objetos.ts; Ivan, 1-1-2027).
   const sueltas = todas.flatMap((par) => piezasDe(par.nombre).map((x): ArmaDeUso => ({ ...par, ...x, gasta: par.nombre })));
-  return [...todas, ...sueltas];
+  // Las píldoras de la Bolsa Ninja no tienen apartado en objetos.md, pero sí tabla.
+  const pildora: ArmaDeUso = { ...buscarObjeto(todas, 'Kit de Analgésicos')!, nombre: PILDORA, descripcion: 'Píldora de la Bolsa Ninja: Chakra según tus Tenketsu o una Curación básica.', efectos: [], precio: 0, tamano: 1, municion: cuantasTrae(PILDORA) };
+  return [...todas, ...sueltas, pildora];
 }
 
 export async function compradorDe(ficha: FichaParaEstado & { ryos: number }, rutaDocs: string): Promise<Comprador> {
