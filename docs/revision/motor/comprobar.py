@@ -113,7 +113,7 @@ P = {'¿Qué es?': cats, '¿Cómo afecta?': cats, '¿Cuánto dura?': cats, '¿Qu
 POR_CAT = {'Área': {'¿Desde dónde sale?': lambda x: x in ('Usuario', 'Objetivo', 'Donde cae', 'Usuario o delante'), '¿Cuánto cubre?': lambda x: num(x) or x == 'Lo dice su objeto'},
  'Proyectil': {'¿Cuántos se lanzan?': lambda x: num(x) or x == '1 por arma'}, # Objeto: armas y herramientas (Ivan, 01-01-2027)
  'Objeto': {'¿Qué Tamaño tiene?': lambda x: x in '0123', '¿Cuántos trae?': num, '¿Cuántas manos pide?': lambda x: x in '012', '¿Cuántos metros suma?': num,
-  '¿Qué le pasa al usarlo?': lambda x: x in ('Nada', 'Se gasta', 'Si se arroja, se clava', 'Si se arroja, vuelve')},
+  '¿Qué le pasa al usarlo?': lambda x: x in ('Nada', 'Se gasta', 'Si se arroja, se clava', 'Si no da a nadie, vuelve')},
  'Trampa': {'¿Qué la hace saltar?': lambda x: x in ('Lo dice su objeto', 'Un enemigo a su alcance', 'Cruzarlo', 'Pisarla')},
  'Bukijutsu': {'¿Con qué arma?': lambda x: x in ('Ninguna', 'Cualquiera', 'Shurikens o Fūma Shuriken') or re.fullmatch('(Una|Una o varias) (empuñada|arrojada)s?( pequeña| mediana| grande)?', x),
   '¿Cuánta munición gasta?': lambda x: x in ('0', '1', '1 por arma', '1 por objeto')}}

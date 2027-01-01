@@ -9,7 +9,7 @@ MANO = 'Técnica + Bukijutsu + Melee'
 MANO3 = MANO + ' y Canalizar por el arma'
 TIRO = 'Técnica + Bukijutsu + Proyectil y Desviar un arma y Tirar del hilo'
 M, R, MR = 'Melee, Objetivo único', 'Rango, Proyectil', 'Melee, Rango, Objetivo único, Proyectil'
-CLAVA, VUELVE, GASTA, NADA = 'Si se arroja, se clava', 'Si se arroja, vuelve', 'Se gasta', 'Nada'
+CLAVA, VUELVE, GASTA, NADA = 'Si se arroja, se clava', 'Si no da a nadie, vuelve', 'Se gasta', 'Nada'
 def o(nombre, que, va, alcance, tam, trae, manos, pasa, efectos, suma='0', dura='Instantáneo', pide='Nada', veces='Sin tope', con='Brazos', **k):
     x = _t('', nombre, 'Objeto' + (', ' + que if que else ''), dura, alcance, '0', '0', 'Ninguno', va, 'Ninguno' if va == 'Ninguna' else 'Además', pide, 'Ninguno', veces, efectos, con=con)
     x['preguntas'].update({'¿Qué Tamaño tiene?': tam, '¿Cuántos trae?': trae, '¿Cuántas manos pide?': manos, '¿Cuántos metros suma?': suma, '¿Qué le pasa al usarlo?': pasa})

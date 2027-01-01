@@ -1126,6 +1126,18 @@ Lo que no es una categoría son sus datos: con qué técnica va, qué pide, nive
 
 Cada efecto contesta además cuándo, qué hace, a quién (Usuario, Aliados o Enemigos) y cuánto dura. Si pasa y termina, «Al momento»; si deja un estado que hay que curar, «Hasta que se cure».
 
+#### Las preguntas de los objetos
+
+Solo las contestan las armas y las herramientas, las que llevan Objeto.
+
+| Pregunta | Respuestas |
+|---|---|
+| ¿Qué Tamaño tiene? | 1 pequeño, 2 mediano, 3 grande. 0 si no ocupa |
+| ¿Cuántos trae? | Los que da cada compra |
+| ¿Cuántas manos pide? | 0, 1 o 2 |
+| ¿Cuántos metros suma? | Los que añade al alcance de la técnica con que se usa |
+| ¿Qué le pasa al usarlo? | Nada: sigue contigo. Se gasta: 1 menos. Si se arroja, se clava: cae donde acaba su línea y se puede recoger. Si no da a nadie, vuelve: regresa a la mano en línea recta y puede dar a quien esté en medio; si da o lo bloquean, cae ahí |
+
 #### Cuándo se aplica cada efecto
 
 El cuándo sale siempre de esta tabla, y las filas de una técnica van en este orden.
