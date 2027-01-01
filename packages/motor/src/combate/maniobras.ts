@@ -31,7 +31,7 @@ import { CONTROL_FISICO } from "./ilusiones.js";
 import { UCHI_MAWASHI, motivoBloqueo, motivoUchi } from "./defensas.js";
 import { menosEsquiva } from "./efectos-texto.js";
 import { JIHI, RANHANSHA, motivoInstinto } from "./liberarse.js";
-import { gastarDefensa, motivoSinDefensa } from "./plan.js";
+import { motivoSinDefensa } from "./plan.js";
 import { ALCANCE_CUERPO, distanciaEntre } from "./posiciones.js";
 import { atributosEnCombate, buscarParticipante, delBandoPJ, nivelIntensidad, normal } from "./preparar.js";
 import { asentar } from "./ruta.js";
@@ -322,7 +322,7 @@ export function avanzarConElRival(c: Combate, de: Participante, a: Participante,
  */
 export function pararConUke(c: Combate, p: Participante, suya: TecnicaLanzada, t: TecnicaLanzada, daño: number, entera = false): { daño: number; efectos: boolean; frase: string } | null {
   if (!suya.uke) return null;
-  const b = p.bloqueo && t.id !== AGARRE && !motivoSinDefensa(p, "bloqueo", t) ? p.bloqueo : null;
+  const b = p.bloqueo && t.id !== AGARRE && !motivoSinDefensa(p, "bloqueo", t, { ...p, acciones: 0 }) ? p.bloqueo : null;
   const gasto = t.nivel === 0 ? 1 : (p.esquiva?.nivel ?? 0);
   const esquiva = p.esquiva && p.esquiva.nivel >= t.nivel && p.esquiva.potencial - menosEsquiva(p, t) >= gasto && !motivoSinDefensa(p, "esquiva", t) ? p.esquiva : null;
   if (esquiva && !(b && b.resistencia >= daño)) {
@@ -333,7 +333,9 @@ export function pararConUke(c: Combate, p: Participante, suya: TecnicaLanzada, t
   if (!b || (entera && b.resistencia < daño)) return null;
   const pasa = Math.max(0, daño - b.resistencia);
   b.resistencia = Math.max(0, b.resistencia - daño);
-  gastarDefensa(c, p, "bloqueo", undefined, t);
+  // La acción de su segundo es la del Golpe Rápido con el que va (normas 13.1; su tabla: 0 acciones): solo gasta el movimiento.
+  p.bloqueados = (p.bloqueados ?? 0) + 1;
+  p.defendidos = (p.defendidos ?? 0) + 1;
   return { daño: pasa, efectos: pasa > 0, frase: `${p.nombre} la bloquea con Uke Nagashi${pasa ? `, pero le llegan ${pasa} de daño` : ` (le quedan ${b.resistencia} de resistencia)`}` };
 }
 

@@ -832,7 +832,7 @@ Es una pelea cuerpo a cuerpo a piedra, papel o tijera. Es opcional y no se puede
 
 - **La ventaja no gana sola:** a quien vence en el piedra, papel o tijera se le suma [MFUEx1] a su comparativa, y gana el número más alto. Si empatan, los dos golpes se anulan.
 - **El mismo golpe:** con dos Golpes Rápidos o dos Golpes Fuertes gana el que más daño hace. Con dos Agarres, quien tenga más Fuerza. Las mejoras de comparativa no cuentan.
-- **Con Uke Nagashi** primero paras su golpe, con tu Bloqueo si lo aguanta entero o con tu Esquiva, y después tu Golpe Rápido se compara contra él con +[MDESx1]. Si ganas, le das; si no, ya lo habías parado.
+- **Con Uke Nagashi** primero paras su golpe, con tu Bloqueo si lo aguanta entero o con tu Esquiva, y después tu Golpe Rápido se compara contra él con +[MDESx1]. Si ganas, le das; si no, ya lo habías parado. Todo va en la misma acción.
 - **Si gana un Agarre,** tienes esa misma ventaja en el siguiente golpe y el rival no puede alejarse hasta que acabe el turno siguiente.
 - **Mientras dura,** esos tres golpes no tienen cooldown.
 - **Se rompe** si uno se aleja más de lo que el otro avanza en un segundo. Entonces ninguno de los dos puede entablar durante 1 turno.

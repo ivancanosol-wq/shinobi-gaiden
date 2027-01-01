@@ -188,14 +188,14 @@ describe('Taijutsu de academia', () => {
     expect(await s.entabla()).toMatchObject({ receptor: 'Yami', daño: 37, comparativas: { Hinoka: 41, Yami: 37 }, resumen: expect.stringMatching(/bloquea con Uke Nagashi.*Contraataque/s) });
     expect(s.yo.bloqueo!.resistencia).toBe(150 - 37);
     expect(s.yo.vida).toBe(s.yo.vidaMax);
-    // Contra un Golpe Fuerte con mejoras el contraataque no entra, pero lo ha parado: 75 + 4 menos, con su acción y su movimiento.
+    // Contra un Golpe Fuerte con mejoras el contraataque no entra, pero lo ha parado: 75 + 4 menos, en la misma acción del golpe.
     s.turno();
     const acciones = s.yo.acciones!;
     await s.usa('TAIJ001R', { con: ['TAIJ101E'] });
     await s.el('TAIJ002R', { mejoras: [0, 3, 4, 5] });
     expect(await s.entabla()).toMatchObject({ receptor: null, daño: 0, resumen: expect.stringMatching(/bloquea con Uke Nagashi/) });
     expect(s.yo.bloqueo!.resistencia).toBe(150 - 37 - 79);
-    expect(s.yo.acciones).toBe(acciones + 2);
+    expect(s.yo.acciones).toBe(acciones + 1);
     const e = await entablados();
     await e.usa('DEFE001R');
     await e.usa('TAIJ001R', { con: ['TAIJ101E'] });

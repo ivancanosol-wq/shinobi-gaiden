@@ -583,7 +583,7 @@ export async function jugarSegundo(ctx: ContextoHerramientas, plan: PlanPJ): Pro
         if (r.ok) {
           const [pierde, quita] = a.vida < antes[0]! ? [a, antes[0]! - a.vida] : [o, antes[1]! - o.vida];
           const como = quita <= 0 ? sinDaño(String(r.r.resumen ?? '')) : pierde.esPJ ? `te gana y te quita ${quita} de Vida` : `le da a ${nombreALaVista(c!, pierde)}`;
-          return { ok: true, frase: `${x.tecnica.nombre} de ${nombreALaVista(c!, a)} contra ${y.tecnica.nombre} de ${nombre}, Taijutsu entablado: ${como}.` };
+          return { ok: true, frase: `${x.tecnica.nombre} de ${nombreALaVista(c!, a)} contra ${y.tecnica.nombre} de ${nombre}, Taijutsu entablado: ${/ con Uke Nagashi .*Contraataque:/.test(String(r.r.resumen ?? '')) ? 'Uke Nagashi para el golpe y contraataca; ' : ''}${como}.` };
         }
       }
     }

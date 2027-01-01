@@ -178,6 +178,8 @@ describe('Especialidades de Taijutsu en las ventanas', () => {
     const visto = await juega(s, [await lanza(s, 'TAIJ001R', { con: [{ id: 'TAIJ101E', defensa: 'bloqueo', mejoras: [2] }] })]);
     expect(s.yo.vida, visto.join(' ')).toBe(5000);
     expect(s.c.enCurso!.hecho.join(' ')).toMatch(/bloquea con Uke Nagashi/);
+    expect(visto.join(' ')).toMatch(/Uke Nagashi para el golpe/);
+    expect(s.yo.acciones).toBe(1); // el golpe y la defensa, en la misma acción
   });
 
   it('lo mismo cuando el turno se juega entero de una vez: el narrador puede seguir con Ichi-Ni', async () => {
