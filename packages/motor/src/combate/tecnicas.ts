@@ -517,6 +517,8 @@ export function registrarTecnica(
         ...(Object.keys(aumento).length ? { aumento } : {}),
         // Desde qué turno está activa.
         ...(opciones.combate ? { desde: (t.id === ID_POSTURA ? undefined : p.mantenidas.find((m) => m.id === t.id)?.desde) ?? opciones.combate.turno } : {}),
+        // Jugando segundo a segundo se activa ya en el suyo (parada.ts).
+        ...(t.id === ID_POSTURA && opciones.combate?.iniciativas && (!opciones.combate.enCurso || opciones.combate.enCurso.acabado || opciones.combate.enCurso.segundo >= 3) ? { segundo: segundoDe(opciones.combate, p) } : {}),
       });
     if (t.id === YOROI) cuidarYoroi(opciones.combate, p, opciones.porTurno ?? 0);
   } else if (

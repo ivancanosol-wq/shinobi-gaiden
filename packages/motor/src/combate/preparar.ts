@@ -246,8 +246,8 @@ export function reduccionDeteccion(p: Participante, turno?: number, oculto?: Par
 }
 
 /**
- * Postura Defensiva (DEFE101B; Ivan, 25-12-2026): vale solo el turno en que se activa, desde el
- * segundo 1. También para el Kawarimi.
+ * Postura Defensiva (DEFE101B; Ivan, 25-12-2026): vale solo el turno en que se activa, desde su
+ * segundo (enGuardia en postura.ts). También para el Kawarimi.
  */
 export function posturaVale(p: Participante, turno: number): boolean {
   const m = p.mantenidas.find((x) => x.id === ID_POSTURA);

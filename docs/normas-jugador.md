@@ -808,7 +808,7 @@ Las conocen todos los ninjas.
 
 - **Bloqueo:** te ocupa la acción y el movimiento del segundo en que lo usas (13.1). El daño que paras va gastando su aguante, y lo que sobra te llega. El aguante solo vuelve cuando el Bloqueo sale del cooldown: pagarlo otra vez no lo rellena. Los efectos, como un veneno o una parálisis, se aplican si el ataque toca tu cuerpo.
 - <!-- estado: postura --> **Postura Defensiva:** es un estado, y su icono sale junto a tu ficha mientras está activa.
-  - **Protege desde el segundo 1 y solo el turno en que la activas,** salvo en el segundo en que regeneras Chakra. Contra cada ataque usa la Esquiva básica, de nivel 1 y sin mejoras. Si no te queda potencial o el ataque es de más nivel, usa el Bloqueo. No gasta más acciones ni movimiento, pero la Esquiva y el Bloqueo que active cuestan su Chakra. Si te dejarían sin Chakra, no los activa.
+  - **Protege desde el segundo en que la activas hasta el final de ese turno,** salvo en el segundo en que regeneras Chakra. Sale en el orden en que la escribes: si quieres cubrir todo el turno, ponla la primera. Contra cada ataque usa la Esquiva básica, de nivel 1 y sin mejoras. Si no te queda potencial o el ataque es de más nivel, usa el Bloqueo. No gasta más acciones ni movimiento, pero la Esquiva y el Bloqueo que active cuestan su Chakra. Si te dejarían sin Chakra, no los activa.
   - **No sirve** si estás inmovilizado, ni contra los genjutsus, que se resisten como siempre.
   - **Al activarla** gastas 1 acción, y la Esquiva, el Bloqueo y Choque salen del cooldown: puedes volver a usarlos ya. El ninjutsu con el que chocaste sigue en el suyo.
   - **Ese turno,** quien te ataca a escondidas tiene [MDESx1] menos de Sigilo y tú puedes usar el **Kawarimi**, que la necesita.

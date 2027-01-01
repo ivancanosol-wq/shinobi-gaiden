@@ -471,8 +471,10 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, segundo: parada, 
   const llevado = (segundo: number, quien = yo?.nombre): Punto | undefined => (quien ? previa.segundos[segundo - 1]?.sitios[quien] : undefined);
   const pasosDados = susPasos.filter((x) => !llevado(x.segundo, x.clon));
   const lanzadas = enSegundos.reduce((s, x) => s + x.gasta, 0);
-  /** Entra en Postura Defensiva: esquiva o bloquea sola todo lo que le llegue este turno. */
-  const enPostura = acciones.some((x) => x.t?.id === ID_POSTURA) || (!!parada && (combate.enCurso?.acciones ?? []).some((x) => x.lanza.id === ID_POSTURA && x.cae <= parada));
+  /** Desde qué segundo está en Postura Defensiva: esquiva o bloquea sola lo que le llegue a partir de él (Ivan, 1-1-2027). */
+  const suPostura = acciones.findIndex((x) => x.t?.id === ID_POSTURA);
+  const posturaDesde = parada ? (suPostura >= 0 || (combate.enCurso?.acciones ?? []).some((x) => x.lanza.id === ID_POSTURA && x.cae <= parada) ? 1 : Infinity) : suPostura < 0 ? Infinity : porSegundos ? enSegundos[suPostura]!.segundo : 1;
+  const enPostura = (segundo = 1) => segundo >= posturaDesde;
   const antesChoque = choca && susAcciones.some((x) => x.puesta) && sigueChocando;
   /** Lo que se queda fuera y lo que pierde por no usarlo: se avisa, no se elige. */
   const avisos = (): string[] => {
@@ -490,7 +492,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, segundo: parada, 
       ...(fuera.length ? [`No te da para todo. Se queda fuera lo último que has escrito: ${fuera.map(nombre).join('; ')}.`] : []),
       ...(lectura?.sinReaccion ?? []).flatMap((x) => {
         const a = ataques.find((y) => y.id === x.ataque);
-        return a && !x.duda ? [`No has dicho cómo te defiendes de ${a.tecnica}, de ${a.de}: ${a.ilusion ? 'tiras para resistirlo.' : enPostura ? 'lo hace sola tu Postura Defensiva.' : a.tarde ? 'declaraste antes que él, así que lo recibes.' : 'lo recibes.'}`] : [];
+        return a && !x.duda ? [`No has dicho cómo te defiendes de ${a.tecnica}, de ${a.de}: ${a.ilusion ? 'tiras para resistirlo.' : enPostura(a.segundo) ? 'lo hace sola tu Postura Defensiva.' : a.tarde ? 'declaraste antes que él, así que lo recibes.' : 'lo recibes.'}`] : [];
       }),
       ...ataques.flatMap((a) => {
         const otro = conElDe(a, reacciones);
@@ -514,7 +516,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, segundo: parada, 
   };
   // Si no ha dicho cómo se defiende, se le pregunta: no defenderse es una opción más (Ivan, 29-12-2026).
   // Ni con todas sus mejoras llega: tampoco vale lo que había escrito.
-  const noLlegaEsquiva = (a: Ataque) => (enPostura && opciones.data?.defensas?.esquiva?.especialidad ? null : motivoDeNivel(opciones.data?.defensas?.esquiva, a.nivel));
+  const noLlegaEsquiva = (a: Ataque) => (enPostura(a.segundo) && opciones.data?.defensas?.esquiva?.especialidad ? null : motivoDeNivel(opciones.data?.defensas?.esquiva, a.nivel));
   const preguntar = lectura ? ataques.filter((a) => lectura.sinReaccion.some((x) => x.ataque === a.id) || (lectura.reacciones.some((x) => x.ataque === a.id && x.defensa === 'esquiva') && !!noLlegaEsquiva(a))) : ataques;
   const pasoMover: Paso = { clave: 'mover', tipo: 'mover' };
   const lineas = avisos();
@@ -532,10 +534,10 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, segundo: parada, 
     const r = reacciones.get(ataque.id);
     if ((r?.defensa !== 'esquiva' && r?.defensa !== 'bloqueo') || conElDe(ataque, reacciones)) return [];
     const d = susDefensas(ataque, r.defensa);
-    return d && (d.mejoras.length || (d.especialidad && !motivoEspecialidad(d))) ? [{ clave: `defensa${ataque.id}:${r.defensa}`, tipo: 'defensa', ataque }] : [];
+    return d && (d.mejoras.length || (d.especialidad && !motivoEspecialidad(d, ataque))) ? [{ clave: `defensa${ataque.id}:${r.defensa}`, tipo: 'defensa', ataque }] : [];
   };
   /** El Kawarimi pide la Postura Defensiva este turno: vale si va a entrar en ella. */
-  const motivoEspecialidad = (d: DefensaCombate) => (d.especialidad?.id === KAWARIMI && enPostura ? null : (d.especialidad?.motivo ?? null));
+  const motivoEspecialidad = (d: DefensaCombate, a: Ataque) => (d.especialidad?.id === KAWARIMI && enPostura(a.segundo) ? null : (d.especialidad?.motivo ?? null));
   const alDefenderse = (ataque: Ataque): Paso[] => {
     const r = reacciones.get(ataque.id);
     return r?.defensa === 'tecnica' && r.lanza && !conElDe(ataque, reacciones) ? concretarTecnica(r.lanza, ataque) : [];
@@ -691,7 +693,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, segundo: parada, 
       return x.t && segundo <= acaba && segundo > acaba - Math.max(1, gastaDe(x.t)) ? [{ t: x.t, sigue: segundo < acaba }] : [];
     });
     return [
-        ...llegan.map((a) => `Te llega ${a.tecnica}, de ${a.de}: ${enPostura && (reacciones.get(a.id)?.defensa ?? 'ninguna') === 'ninguna' ? 'se encarga tu Postura Defensiva' : COMO[reacciones.get(a.id)?.defensa ?? 'ninguna']}${conQue(reacciones.get(a.id))}.`),
+        ...llegan.map((a) => `Te llega ${a.tecnica}, de ${a.de}: ${enPostura(segundo) && (reacciones.get(a.id)?.defensa ?? 'ninguna') === 'ninguna' ? 'se encarga tu Postura Defensiva' : COMO[reacciones.get(a.id)?.defensa ?? 'ninguna']}${conQue(reacciones.get(a.id))}.`),
         ...suyas.map(({ t, sigue }) => `${t.clon ? '' : 'Tu acción: '}${describir({ ...t, hacia: undefined, segundo: undefined })}${sigue ? ' (la preparas, sale después)' : ''}.`),
     ];
   };
@@ -700,7 +702,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, segundo: parada, 
     if (parada && segundo !== parada) return segundo < parada ? ['Hecho'] : (combate.enCurso?.acciones ?? []).filter((x) => x.cae === segundo).map((x) => queLanza(x.lanza));
     const llegan = ataques.filter((a) => (a.segundo ?? 1) === segundo).map((a) => reacciones.get(a.id)?.defensa);
     return [
-      ...new Set(llegan.map((d) => (!d ? '¿Te defiendes?' : d === 'ninguna' ? (enPostura ? 'Te cubres' : 'Lo recibes') : NOMBRE_BREVE[d]))),
+      ...new Set(llegan.map((d) => (!d ? '¿Te defiendes?' : d === 'ninguna' ? (enPostura(segundo) ? 'Te cubres' : 'Lo recibes') : NOMBRE_BREVE[d]))),
       ...acciones.flatMap((x, i) => (x.t && enSegundos[i]!.segundo === segundo ? [queLanza(x.t)] : [])),
       ...pasosDados.flatMap((x) => (x.segundo === segundo ? [x.clon ? `Va ${x.clon}` : 'Te mueves'] : [])),
     ];
@@ -779,13 +781,13 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, segundo: parada, 
           );
         return (
           <>
-            <Text style={texto.cuerpo}>{leida?.duda ?? (enPostura && !ataque.ilusion ? 'Tu Postura Defensiva se encarga sola, salvo que hagas otra cosa. ¿Qué haces?' : null) ?? (ataque.ilusion ? 'Es una ilusión: no se esquiva ni se bloquea. ¿Qué haces?' : '¿Cómo te defiendes?')}</Text>
+            <Text style={texto.cuerpo}>{leida?.duda ?? (enPostura(ataque.segundo) && !ataque.ilusion ? 'Tu Postura Defensiva se encarga sola, salvo que hagas otra cosa. ¿Qué haces?' : null) ?? (ataque.ilusion ? 'Es una ilusión: no se esquiva ni se bloquea. ¿Qué haces?' : '¿Cómo te defiendes?')}</Text>
             {leida?.parecidas.length ? <View style={styles.opciones}>{parecidas({ duda: '', ...leida }, ataque)}</View> : null}
             <Reaccionar
               ataque={ataque}
               defensa={combate.defensa}
               sinNivel={noLlegaEsquiva(ataque)}
-              enPostura={enPostura}
+              enPostura={enPostura(ataque.segundo)}
               // Lo que queda sin contar lo que ya gasta esta misma reacción.
               quedan={{ ...cuenta(ataques.filter((x) => x !== ataque)), lanzas: lanzadas }}
               gratis={(d) => d !== 'tecnica' && !!conElDe(ataque, reacciones, { defensa: d })}
@@ -901,7 +903,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, segundo: parada, 
             defensa={r.defensa as 'esquiva' | 'bloqueo'}
             con={d}
             nivel={ataque.nivel}
-            motivoEspecialidad={motivoEspecialidad(d)}
+            motivoEspecialidad={motivoEspecialidad(d, ataque)}
             elegido={{ mejoras: r.mejoras ?? (r.especialidad === KAWARIMI ? [] : conLaQueLlega(r.defensa, d, ataque.nivel)), especialidad: r.especialidad }}
             onListo={({ mejoras, especialidad }) => {
               reaccionar(ataque, { ...r, mejoras: mejoras.length ? mejoras : undefined, especialidad });

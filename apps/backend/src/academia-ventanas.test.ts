@@ -95,6 +95,23 @@ describe('Defensas en las ventanas', () => {
     expect(s.c.enCurso!.hecho.join(' ')).toMatch(/Kawarimi/);
   });
 
+  it('la Postura sale en el orden escrito y protege desde su segundo (Ivan, 1-1-2027)', async () => {
+    const golpe = (segundo: number) => ({ acciones: [{ segundo, herramienta: 'tecnica_npc', entrada: { npc: 'Yami', id: 'TAIJ001R', mejoras: [] }, objetivo: 'Hinoka' }], defensas: [] });
+    const turno = async (ids: string[], segundo: number) => {
+      const s = await mesa([], { antes: false });
+      await juega(s, await Promise.all(ids.map((id) => lanza(s, id))), [], golpe(segundo));
+      return s.yo.vida < 5000;
+    };
+    expect(await turno(['DEFE003R', 'DEFE101B'], 1)).toBe(true); // aún no está activa
+    expect(await turno(['DEFE003R', 'DEFE101B'], 2)).toBe(false);
+    expect(await turno(['DEFE003R', 'DEFE101B'], 3)).toBe(false);
+    expect(await turno(['DEFE101B', 'DEFE003R'], 1)).toBe(false);
+    // El Kawarimi no puede ir antes que su Postura.
+    const k = await mesa();
+    await k.el('TAIJ002R');
+    await expect(juega(k, [await lanza(k, 'DEFE003R'), await lanza(k, 'DEFE101B')], [{ ataque: ataque(k), defensa: 'esquiva', hacia: { x: -4, y: 0 }, especialidad: 'DEFE101E' }])).rejects.toThrow(/segundo 2: ponla antes/);
+  });
+
   it('lo mismo cuando el turno se juega entero de una vez', async () => {
     const s = await mesa();
     await s.el('TAIJ002R', { mejoras: [3, 4] });

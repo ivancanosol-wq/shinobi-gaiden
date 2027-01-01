@@ -7,8 +7,8 @@
  * se había declarado: en cada segundo solo se concreta.
  *
  * Decisiones de Claude: cada acción tiene su segundo desde que se declara, y defenderse con una técnica ocupa el segundo del
- * ataque; Choque va en otro que quede libre, mejor antes; la Postura Defensiva, en el primero, porque protege todo el
- * turno. Un golpe cuerpo a cuerpo sin objetivo dicho va contra el rival más cercano. Deshacer el Tsūga pasa al segundo siguiente lo
+ * ataque; Choque va en otro que quede libre, mejor antes. La Postura Defensiva va en el orden en que la escribe (Ivan,
+ * 1-1-2027). Un golpe cuerpo a cuerpo sin objetivo dicho va contra el rival más cercano. Deshacer el Tsūga pasa al segundo siguiente lo
  * que tenía declarado y no podía lanzar girando. Kage Shuriken sale en dos segundos seguidos, uno por lanzamiento; si en el
  * segundo se defiende gastando su acción, ese ya no sale.
  */
@@ -16,7 +16,7 @@ import { accionesLibres } from "./acciones.js";
 import { estaInconsciente, fueraDelArea, radioDeArea } from "./ataque.js";
 import { ID_CHOQUE } from "./choque.js";
 import { esControl, sujeta } from "./cuerpo-ajeno.js";
-import { ID_POSTURA, type Combate, type Participante, type Pendiente } from "./base.js";
+import { ID_KAWARIMI, ID_POSTURA, type Combate, type Participante, type Pendiente } from "./base.js";
 import { esIlusion } from "./ilusiones.js";
 import { accionesDeLanza, enSuSegundo, type LanzaPlan, type ReaccionPlan } from "./plan.js";
 import { distanciaEntre } from "./posiciones.js";
@@ -84,8 +84,7 @@ function repartir(c: Combate, p: Participante, reacciones: ReaccionPlan[], accio
     // Se lanza justo antes del ninjutsu con el que choca.
     sale.push({ lanza: choque, desde: s, cae: s });
   }
-  const postura = (t: LanzaPlan) => (t.id === ID_POSTURA && !t.segundo ? 0 : 1);
-  const lista = acciones.filter((t) => t !== choque).sort((a, b) => postura(a) - postura(b));
+  const lista = acciones.filter((t) => t !== choque);
   const lugares = enSuSegundo(lista, [...usados], gastadas);
   lista.forEach((lanza, i) => {
     const { desde, segundo, gasta } = lugares[i]!;
@@ -104,6 +103,9 @@ export function empezarEnCurso(c: Combate, datos: { texto: string; reacciones: R
   if (c.enCurso) return { motivo: "Ya has declarado este turno." };
   const { acciones, gasto } = repartir(c, p, datos.reacciones, datos.acciones);
   if (gasto > accionesLibres(p)) return { motivo: `Eso gasta ${gasto} acciones y te quedan ${accionesLibres(p)}.` };
+  const postura = acciones.find((a) => a.lanza.id === ID_POSTURA && !a.lanza.clon);
+  const tarde = postura && datos.reacciones.find((r) => r.especialidad === ID_KAWARIMI && ((c.pendientes ?? []).find((x) => x.id === r.ataque)?.segundo ?? 1) < postura.cae);
+  if (tarde) return { motivo: `El Kawarimi necesita la Postura Defensiva ya activa, y sale en el segundo ${postura.cae}: ponla antes.` };
   c.enCurso = { texto: datos.texto, segundo: 0, reacciones: datos.reacciones, acciones, rivales: [], hecho: [], fallos: [] };
   delete c.planPJ;
   return { resumen: acciones.map((a) => `${a.lanza.nombre}, en el segundo ${a.cae}`).join("; ") || "Sin acciones." };

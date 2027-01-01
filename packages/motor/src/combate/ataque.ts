@@ -888,7 +888,7 @@ function resolverSinCortar(
   if (nada) return { motivo: nada };
   // Declaró antes que el ataque: solo tiene la Postura Defensiva (segundos.ts y postura.ts).
   const tarde = !!p && yaHabiaDeclarado(c, p, protege ?? o) && !(defensa === "choque" && (o.choque || armaAvisada(c, p, o)));
-  const guardia = !!p && enGuardia(c, o) && !esIlusion(p.tecnica) && (defensa === "ninguna" || (esDefensaActiva(defensa) && (tarde || (!o.kawarimi && !(defensa === "esquiva" ? o.esquiva : o.bloqueo)))));
+  const guardia = !!p && enGuardia(c, o, p) && !esIlusion(p.tecnica) && (defensa === "ninguna" || (esDefensaActiva(defensa) && (tarde || (!o.kawarimi && !(defensa === "esquiva" ? o.esquiva : o.bloqueo)))));
   if (tarde && !guardia && defensa !== "ninguna" && defensa !== "fuera_de_alcance") {
     return { motivo: `${(protege ?? o).nombre} declaró antes que ${a.nombre}: no puede reaccionar a ${p!.tecnica.nombre} (normas 13.1). Solo se defiende si está en Postura Defensiva, y entonces lo hace sola; resuélvelo con «ninguna».` };
   }

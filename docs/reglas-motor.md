@@ -30,7 +30,7 @@ Golpe Rápido, Golpe Fuerte, Agarre, Esquiva, Bloqueo, Postura Defensiva, Choque
 - **El Bloqueo** activo no recupera su Resistencia aunque se vuelva a pagar: solo al salir del cooldown.
 - **Postura Defensiva:**
   - **Activarla** gasta **1 acción** y reinicia el cooldown de Esquiva, Bloqueo y Choque (el de Choque, no el del ninjutsu con el que se chocó). Se paga el Chakra de la Esquiva y del Bloqueo al activarse, y no se activan si dejarían sin Chakra.
-  - **Protege desde el segundo 1 y solo el turno en que se activa**, sin coste por turno. Contra cada ataque usa sola la **Esquiva básica**, de nivel 1 y sin mejoras; si no le queda potencial o no puede esquivarlo, activa el **Bloqueo**. No gasta acciones ni movimiento, así que quien declara el primero también se defiende.
+  - **Protege desde el segundo en que se activa hasta el final de ese turno**, sin coste por turno. Sale en el orden en que se declara: para cubrir el turno entero, va la primera. Contra cada ataque usa sola la **Esquiva básica**, de nivel 1 y sin mejoras; si no le queda potencial o no puede esquivarlo, activa el **Bloqueo**. No gasta acciones ni movimiento, así que quien declara el primero también se defiende.
   - Inmovilizado no defiende, y los genjutsus se resisten como siempre.
   - Ese turno valen también su reducción de Sigilo y el Kawarimi. La Esquiva no la necesita.
   - Activa, la Postura es un estado con su icono en el mapa, que no sale si el rival la activó sin que el PJ lo viera.

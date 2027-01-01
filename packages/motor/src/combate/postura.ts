@@ -1,6 +1,6 @@
 /**
  * Postura Defensiva (DEFE101B; Ivan, 25-12-2026): gasta 1 acción (Ivan, 26-12-2026) y dura el turno en que se activa,
- * desde el segundo 1. Contra cada ataque usa sola la Esquiva básica, sin mejoras; si no puede
+ * desde el segundo en que se activa (Ivan, 1-1-2027: «En el orden que escribo»). Contra cada ataque usa sola la Esquiva básica, sin mejoras; si no puede
  * esquivarlo o ya no le queda potencial, activa el Bloqueo. De lo que no ha visto venir no defiende. No gasta acciones ni movimiento, así que
  * quien declara el primero también puede reaccionar.
  *
@@ -11,7 +11,7 @@
 import { esquivarConLosSuyos } from "./imitar.js";
 import type { Defensa, ResultadoAtaque } from "./ataque.js";
 import { estaInconsciente } from "./ataque.js";
-import { ID_BLOQUEO, ID_ESQUIVA, type Combate, type Participante, type Pendiente } from "./base.js";
+import { ID_BLOQUEO, ID_ESQUIVA, ID_POSTURA, type Combate, type Participante, type Pendiente } from "./base.js";
 import { noLoVeVenir } from "./comparativas.js";
 import { motivoConcentrado } from "./concentrado.js";
 import { ponerEsquiva, quitarEsquiva } from "./defensas.js";
@@ -25,7 +25,7 @@ import type { Punto } from "./ruta.js";
 const chakraDe = (id: typeof ID_ESQUIVA | typeof ID_BLOQUEO): number => (id === ID_ESQUIVA ? 20 : 25);
 
 /** Está en Postura y puede defenderse. */
-export const enGuardia = (c: Combate, p: Participante): boolean => posturaVale(p, c.turno) && !estaInconsciente(p) && movimientosMaximos(p) > 0 && !motivoInmovilizado(p) && !motivoConcentrado(p);
+export const enGuardia = (c: Combate, p: Participante, /** El ataque: antes de activarla no protege. */ x?: Pendiente): boolean => posturaVale(p, c.turno) && (x?.segundo ?? 3) >= (p.mantenidas.find((m) => m.id === ID_POSTURA)?.segundo ?? 1) && !estaInconsciente(p) && movimientosMaximos(p) > 0 && !motivoInmovilizado(p) && !motivoConcentrado(p);
 
 /** El sitio más cercano que lo saca de ese ataque, en un segundo. */
 export function dondeSeAparta(c: Combate, p: Participante, x: Pendiente): Punto | null {
