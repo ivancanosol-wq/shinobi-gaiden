@@ -1198,6 +1198,8 @@ Un efecto puede llevar uno o varios, unidos con «+». El número del efecto no 
 | Solo mejoras | Solo cuentan las mejoras, no el Daño base |
 | Igual que el primero | Repite armas, nivel y mejoras |
 | Por cada arma | Una vez por cada arma que use. También: de más, pequeña, mediana o grande |
+| Por cada proyectil | Una vez por cada proyectil que le dé a ese objetivo. También: de más |
+| Repartido | El número se divide a partes iguales entre los proyectiles lanzados, y cada objetivo recibe la parte de los que le dan, en un solo golpe |
 | Por cada [objeto] encima | Una vez por cada uno que lleve pegado o clavado: «Por cada Tetsubishi encima» |
 | Con manos libres | Solo entran las armas que quepan en sus manos |
 | Única en el turno | Si la usa así, no repite esa técnica en el turno |
@@ -2075,6 +2077,8 @@ Decisión del 31 de diciembre (herramientas a escondidas, de Ivan): usar una her
 Decisión del 31 de diciembre (brazos y piernas, de Ivan): categorías Brazos y Piernas, con las que se hace un golpe. Con un solo Brazo inútil se golpea con el sano; con los dos, no se usan técnicas de Brazos. Con las piernas, igual.
 
 Decisión del 31 de diciembre (arma empuñada, de Ivan): cada arma está Empuñada o Desarmada, siempre en uno de los dos, como Volando y En el suelo; la cambian empuñar, guardar, lanzar y que te desarmen. Empuñarla es gratis, salvo si te la quitaron. Las técnicas dicen «Arma empuñada» o «Arma arrojada», y en el sitio de una técnica se puede nombrar también una categoría. De Claude: guardar es gratis; el estado Desarmado pasa a llamarse Desarmada, porque lo lleva el arma.
+
+Decisión del 2 de enero de 2027 (elementos, Katon, de Ivan): Ryūshi es Canalizado y Mantenido, así que también lo corta Interrumpir. Matices nuevos Por cada proyectil y Repartido, para los jutsus de varios proyectiles: con 3 bolas de Hōenka, 30 de Daño y Lesión 3, si dan 2 son −20 de Vida en un golpe de nivel 2 y Lesión 3 dos veces.
 
 Decisión del 1 de enero de 2027 (armas y herramientas, de Ivan): categoría Objeto con sus cinco preguntas; efecto Romper y estado Roto; matices Solo una, Hasta X, Baja 1 por turno, Misma estadística y Por cada objeto encima; condición «Sin un Ataque en camino». El Efecto Diminuto es un Golpe sigiloso, con su tirada. El Boomerang vuelve si no da a nadie, y puede dar a la vuelta. Las dos Espadas Kunai (y las dos de Ōishi no ha) suman sus efectos dos veces. El Botiquín quita cualquier Sangrado. Con un hilo, el Agarre llega [MDESx5] metros más. El sello explosivo no lleva mecha. La píldora soldado gasta 1 acción y da [4 x Tenketsu] de Chakra o una Curación básica. El Kit de Trampas puesto en el cuerpo da un Ataque Arrojadizo por sorpresa, una vez. Cambiar un arma de dirección con el hilo ya lo cubre su +1 de nivel. Quien lleva algo pegado no puede esquivarlo cuando actúa, pero sí bloquearlo (14.3, Pegar).
 

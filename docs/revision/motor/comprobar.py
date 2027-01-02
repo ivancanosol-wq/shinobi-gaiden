@@ -12,7 +12,7 @@ EFE = {base(f[0]): f for f in filas(sec('### 14.3 ', '### 14.4 ')) if len(f) == 
 EST = {base(f[0]) for f in filas(sec('### 14.4 ', '### 14.5 ')) if len(f) == 4}
 CUANDO = ['Siempre','Al empezar el combate','Al lanzarla','En respuesta','Al cruzarse','Al ganar','Al perder','Al dar','Al dar limpio','Al defenderse','Mientras dure','Cada turno','Al librarse el rival','Al acabar']
 HASTA = ['Al momento','Este turno','Final del turno siguiente','Siguiente comparativa','Mientras dure','Siempre','Lo dice el estado','El combate','La misión']
-MATIZ = ['Ninguno','Opcional','Acumulable','Solo mejoras','Mismo objetivo','Misma técnica','Sin comparativa','Sin reintento','A ciegas','Contra quien lo retiene','A elegir','Solo una','Baja 1 por turno','Misma estadística','En el siguiente Ataque','En la siguiente acción',
+MATIZ = ['Ninguno','Opcional','Acumulable','Solo mejoras','Mismo objetivo','Misma técnica','Sin comparativa','Sin reintento','A ciegas','Contra quien lo retiene','A elegir','Solo una','Repartido','Baja 1 por turno','Misma estadística','En el siguiente Ataque','En la siguiente acción',
  'Con manos libres','Única en el turno','Sin mejoras','Igual que el primero','En el segundo siguiente','En el mismo segundo','Solo de 1 acción']
 FUN = ['Ataque','Defensa','Movimiento','Control','Debilitar','Apoyo','Curación','Terreno','Sigilo','Visión','Creación','Buff']
 TEC = {t['nombre'] for _, ts, _ in S for t in ts} | {'Esquiva', 'Bloqueo'} | {f[0] for f in filas(sec('### 14.6 ', '### 14.7 ')) if len(f) == 6}
@@ -89,6 +89,7 @@ def matiz(x):
         m = re.fullmatch(r'\d+ vez por (.+)', p)
         if m: return m[1] in TEC or m[1] in EST or m[1] in COSAS
         if re.fullmatch('Por cada arma( de más| pequeña| mediana| grande)?', p): return True
+        if p in ('Por cada proyectil', 'Por cada proyectil de más'): return True
         if re.fullmatch(r'Hasta (nivel )?\d+', p): return True
         m = re.fullmatch('Por cada (.+) encima', p)
         if m: return m[1] in OBJETOS | COSAS
